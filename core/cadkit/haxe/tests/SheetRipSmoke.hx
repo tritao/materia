@@ -4,6 +4,7 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.RecomputeError;
 import cadkit.parametric.recording.DocumentBuilder;
+using cadkit.sheetmetal.SheetDocumentBuilder;
 import cadkit.sheetmetal.HemSpec;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;

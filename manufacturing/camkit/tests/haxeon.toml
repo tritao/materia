@@ -7,6 +7,7 @@ outputDir = "build"
 name = "camkit-tests"
 
 [dependencies]
+"cadkit.sheetmetal" = { workspace = true }
 "manufacturingkit.sheet" = { workspace = true }
 drawingkit = { workspace = true }
 camkit = { workspace = true }

@@ -2,6 +2,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentHxon;
+import cadkit.sheetmetal.SheetHxon;
 import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BooleanOperation;
@@ -561,32 +562,32 @@ part "Turned Bushing" #b001 {
     gap = 1mm
   }
 }';
-    final doc = DocumentHxon.parse(source).unwrap();
+    final doc = SheetHxon.parse(source).unwrap();
     defer doc.close();
-    final sheet = doc.sheetFeature() ?? throw new Exception("Missing sheet output feature");
+    final sheet = SheetHxon.sheetFeature(doc) ?? throw new Exception("Missing sheet output feature");
     check(sheet.sheet().walls().length == 3,
       'expected 3 walls (base + flange + hem), got ${sheet.sheet().walls().length}');
     check(sheet.sheet().bends().length == 2, 'expected 2 bends (flange + hem), got ${sheet.sheet().bends().length}');
 
-    final pattern = doc.sheetFlatPattern() ?? throw new Exception("Missing flat pattern");
+    final pattern = SheetHxon.flatPattern(doc) ?? throw new Exception("Missing flat pattern");
     check(pattern.bends().length == 2, "flat pattern exposes both bend lines");
-    final flat = doc.sheetFlatShape() ?? throw new Exception("Missing flat 3D shape");
+    final flat = SheetHxon.flatShape(doc) ?? throw new Exception("Missing flat 3D shape");
     defer flat.close();
     near(flat.bounds().get_max().get_z() - flat.bounds().get_min().get_z(), 2.0,
       "flat 3D sheet thickness equals 2mm");
     check(flat.bounds().get_max().get_x() - flat.bounds().get_min().get_x() > 105.0,
       "flat blank unfolds flange and hem length");
 
-    final dxf = doc.exportSheetFlat(false);
+    final dxf = SheetHxon.exportFlat(doc, false);
     check(dxf.contains("SECTION") && dxf.contains("ENTITIES"), "DXF flat export contains valid DXF sections");
-    final svg = doc.exportSheetFlat(true);
+    final svg = SheetHxon.exportFlat(doc, true);
     check(svg.contains("<svg") && svg.contains("</svg>"), "SVG flat export contains valid SVG markup");
 
     // Incremental flange length edit should work cleanly and update blank width.
     final taller = doc.editField("fl1", "length", Units.lengthMm(35.0)).unwrap();
     defer taller.close();
     check(taller.lastEditWasIncremental, "sheetFlange length edit is incremental");
-    final tallerFlat = taller.sheetFlatShape() ?? throw new Exception("Missing taller flat shape");
+    final tallerFlat = SheetHxon.flatShape(taller) ?? throw new Exception("Missing taller flat shape");
     defer tallerFlat.close();
     near((tallerFlat.bounds().get_max().get_x() - tallerFlat.bounds().get_min().get_x())
       - (flat.bounds().get_max().get_x() - flat.bounds().get_min().get_x()), 10.0,
@@ -596,9 +597,9 @@ part "Turned Bushing" #b001 {
     final cornerSource = source.replace('output = "h1"', 'output = "cr1"')
       .replace('sheetHem "Top Hem" #h1 {',
       'sheetFlange "Top Flange" #fl2 { source = "fl1" wall = 1 edge_id = "sketch:l3" length = 25mm angle = 90deg radius = 2mm }\n  sheetCorner "Corner Seam" #cr1 { source = "fl2" first_wall = 2 first_edge = "flange:end" second_wall = 3 second_edge = "flange:start" join = "gap" gap = 1mm relief = "round" relief_size = 2mm }\n  sheetHem "Top Hem" #h1 { active = false');
-    final cornerDoc = DocumentHxon.parse(cornerSource).unwrap();
+    final cornerDoc = SheetHxon.parse(cornerSource).unwrap();
     defer cornerDoc.close();
-    check(cornerDoc.sheetFeature() != null, "sheetCorner compiles into sheet output");
+    check(SheetHxon.sheetFeature(cornerDoc) != null, "sheetCorner compiles into sheet output");
   }
 
   static function freeformSketchCurves():Void {

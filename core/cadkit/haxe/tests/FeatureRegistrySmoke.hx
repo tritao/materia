@@ -149,6 +149,7 @@ class FeatureRegistrySmoke {
       "a name CadKit registers itself");
 
     // Every type, CadKit's own included, arrives through the registry.
+    cadkit.sheetmetal.SheetFeatureTypes.register();
     for (type in [
       "extrude",
       "constrained-sketch",

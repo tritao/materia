@@ -3,6 +3,7 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.HoleSpec;
 import cadkit.parametric.HoleSpec.HoleKind;
 import cadkit.parametric.recording.DocumentBuilder;
+using cadkit.sheetmetal.SheetDocumentBuilder;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetEdgeFeature.SheetSelectedEdge;

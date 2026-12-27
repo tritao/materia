@@ -1,4 +1,3 @@
-import cadkit.drawing.*;
 import cadkit.sheetmetal.*;
 import drawingkit.dxf.*;
 import drawingkit.dxf.DxfError.DxfErrors;

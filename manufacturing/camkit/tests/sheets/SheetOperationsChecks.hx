@@ -86,7 +86,7 @@ class SheetOperationsChecks {
       check((area > 0) == ((direction == Climb) != outside), "inside/outside climb/conventional winding");
     }
     var circleText = "0\nSECTION\n2\nENTITIES\n0\nCIRCLE\n8\nCUT\n10\n50\n20\n50\n40\n30\n0\nENDSEC\n0\nEOF\n";
-    var imported = cadkit.drawing.DxfContours.assemble(drawingkit.dxf.Dxf.read(circleText).curves);
+    var imported = cadkit.sheetmetal.DxfContours.assemble(drawingkit.dxf.Dxf.read(circleText).curves);
     var mapped = CamSheetProfiles.fromDxf(imported.parts[0], 0.018),
       circlePlan = CamSheetProfile.plan(mapped.outer,
         tool,

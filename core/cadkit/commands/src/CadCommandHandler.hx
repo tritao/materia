@@ -7,6 +7,7 @@ import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.DocumentCodecError.DocumentCodecErrors;
 import cadkit.parametric.DocumentHxon;
+import cadkit.sheetmetal.SheetHxon;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureGraphLowerer;
 import cadkit.parametric.NamedParameter;
@@ -245,7 +246,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     if (active == null) return Err(CadCommandError("no_document", "No CAD document is open"));
     if (fromStack.length == 0) return Err(CadCommandError("nothing_to_" + verb, 'There is nothing to $verb'));
     final targetSource = fromStack[fromStack.length - 1];
-    final next = switch DocumentHxon.parse(targetSource) {
+    final next = switch SheetHxon.parse(targetSource) {
       case Ok(parsed): parsed;
       case Err(reason): return Err(CadCommandError("recompute_failed", reason));
     };
@@ -277,7 +278,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
 
   public function openHxon(request:CadHxonInput):Result<CadHxonSummary, CadCommandError> {
     final text = try resolveHxonInput(request);
-    final parsed = switch DocumentHxon.parse(text) {
+    final parsed = switch SheetHxon.parse(text) {
       case Ok(doc): doc;
       case Err(reason): return Err(CadCommandError("invalid_hxon", reason));
     };
@@ -287,7 +288,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
 
   public function validateHxon(request:CadHxonInput):Result<CadHxonValidation, CadCommandError> {
     final text = try resolveHxonInput(request);
-    switch DocumentHxon.parse(text) {
+    switch SheetHxon.parse(text) {
       case Ok(doc):
         try {
           final summary = summarizeHxon(doc);
@@ -314,7 +315,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
       case Ok(next): next;
       case Err(reason): return Err(CadCommandError("invalid_edit", reason));
     };
-    final compiled = switch DocumentHxon.parse(staged.source) {
+    final compiled = switch SheetHxon.parse(staged.source) {
       case Ok(next): next;
       case Err(reason): return Err(CadCommandError("recompute_failed", reason));
     };
@@ -405,12 +406,12 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
 
   public function exportSheetFlat(request:ExportSheetFlatRequest):Result<ExportedFile, CadCommandError> {
     final active = try currentHxon();
-    if (active.sheetFeature() == null)
+    if (SheetHxon.sheetFeature(active) == null)
       return Err(CadCommandError("not_sheet_metal", "The open part has no sheet-metal output feature"));
     if (!request.overwrite && Files.metadata(request.path).isOk()) return Err(fileExists(request.path));
     final isSvg = request.path.toLowerCase().endsWith(".svg");
     final text = try {
-      active.exportSheetFlat(isSvg);
+      SheetHxon.exportFlat(active, isSvg);
     } catch (error:Exception) {
       return Err(CadCommandError("export_failed", error.message));
     };
@@ -460,9 +461,9 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     final datumAxes:Array<String> = [];
     for (da in part.datumAxis)
       datumAxes.push(da.header.id ?? (da.header.labels.length > 0 ? da.header.labels[0] : "datumAxis"));
-    final isSheet = doc.sheetFeature() != null;
+    final isSheet = SheetHxon.sheetFeature(doc) != null;
     final bends:Array<CadSheetBend> = [];
-    final flat = doc.sheetFlatPattern();
+    final flat = SheetHxon.flatPattern(doc);
     if (flat != null) {
       for (b in flat.bends()) {
         bends.push(CadSheetBend(b.id, b.up() ? "up" : "down", Radians.of(b.angle).toDegrees().value,

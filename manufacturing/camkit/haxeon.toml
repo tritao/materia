@@ -7,6 +7,7 @@ name = "camkit"
 [dependencies]
 drawingkit = { workspace = true }
 cadkit = { workspace = true }
+"cadkit.sheetmetal" = { workspace = true }
 gearkit = { workspace = true }
 manufacturingkit = { workspace = true }
 "manufacturingkit.sheet" = { workspace = true }

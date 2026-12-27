@@ -6,6 +6,7 @@ name = "machinekit-process"
 
 [dependencies]
 cadkit = { workspace = true }
+"cadkit.sheetmetal" = { workspace = true }
 machinekit = { workspace = true }
 machinekit-pressbrake = { workspace = true }
 machinekit-welding = { workspace = true }

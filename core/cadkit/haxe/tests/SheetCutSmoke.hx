@@ -8,6 +8,7 @@ import cadkit.parametric.RecomputeError;
 import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
+using cadkit.sheetmetal.SheetDocumentBuilder;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetCutFeature;
 import cadkit.sheetmetal.SheetCutGeometry;

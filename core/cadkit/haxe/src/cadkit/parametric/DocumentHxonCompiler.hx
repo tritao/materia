@@ -25,23 +25,6 @@ import cadkit.parametric.features.DraftFeature;
 import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.features.LoftFeature;
 import cadkit.parametric.features.SketchFeature;
-import cadkit.sheetmetal.CornerJoin;
-import cadkit.sheetmetal.CornerRelief;
-import cadkit.sheetmetal.FlangePosition;
-import cadkit.sheetmetal.HemSpec;
-import cadkit.sheetmetal.LengthSpec;
-import cadkit.sheetmetal.SheetBaseFeature;
-import cadkit.sheetmetal.SheetCornerFeature;
-import cadkit.sheetmetal.SheetEdgeFeature;
-import cadkit.sheetmetal.SheetEdgeFlangeFeature;
-import cadkit.sheetmetal.SheetEdgeReference;
-import cadkit.sheetmetal.SheetFeature;
-import cadkit.sheetmetal.SheetHemFeature;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sheetmetal.SheetRipFeature;
-import cadkit.sheetmetal.SheetSide;
-import materialkit.MaterialLibrary;
-import materialkit.sheetmetal.KFactorTable;
 import spatialkit.LengthUnit;
 import std.document.Block;
 import std.schema.Binding;
@@ -79,7 +62,7 @@ typedef CompileOutput = {
 @:allow(cadkit.parametric.DocumentHxonProjection)
 class DocumentHxonCompiler {
   /** The solid an operation modifies, or null for one that starts a new solid. */
-  static function baseSolid(feature:Feature):Null<Feature> {
+  static function baseSolid(feature:Feature, ?sheetMetal:SheetMetalHxonExtension):Null<Feature> {
     if (feature is BooleanFeature) return feature.first;
     if (feature is PocketFeature) return feature.target;
     if (feature is FilletFeature) return feature.source;
@@ -89,23 +72,20 @@ class DocumentHxonCompiler {
     if (feature is DraftFeature) return feature.source;
     if (feature is MirrorFeature) return feature.source;
     if (feature is ChamferFeature) return feature.source;
-    if (feature is SheetEdgeFeature) return feature.source;
-    if (feature is SheetRipFeature) return feature.source;
-    if (feature is SheetCornerFeature) return feature.source;
-    return null;
+    return sheetMetal?.baseSolid(feature);
   }
 
-  static function visibleOutput(feature:Feature):Feature {
+  static function visibleOutput(feature:Feature, ?sheetMetal:SheetMetalHxonExtension):Feature {
     var current = feature;
     while (!current.active) {
-      current = baseSolid(current)
+      current = baseSolid(current, sheetMetal)
         ?? throw new ParametricError("Cannot suppress the output without a base solid");
     }
     return current;
   }
 
   static function compile(binding:Binding<HxonPart>, ?onFailure:(String) -> Void,
-      ?producer:String):Result<CompileOutput, String> {
+      ?producer:String, ?sheetMetal:SheetMetalHxonExtension):Result<CompileOutput, String> {
     final part = binding.value;
     final metresPerUnit = try {
       LengthUnit.metresPerUnit(part.length_unit);
@@ -221,12 +201,9 @@ class DocumentHxonCompiler {
         return source;
       }
 
-      function sheetInput(key:String, owner:String):SheetFeature {
-        final source = compileByRef(key, owner);
-        final sheet = source as? SheetFeature;
-        if (sheet == null) throw new ParametricError('$owner requires a sheet feature source');
-        return sheet;
-      }
+      function requireSheetMetal(kind:String):SheetMetalHxonExtension
+        return sheetMetal
+          ?? throw new ParametricError('Sheet-metal block "$kind" requires a SheetMetalHxonExtension (use SheetHxon.parse or pass SheetHxon.extension())');
 
       function datumPlaneByRef(key:String, owner:String):Plane {
         final existing = datumPlanes.get(key);
@@ -605,71 +582,19 @@ class DocumentHxonCompiler {
             };
           case "sheetBase":
             final data = sheetBases.get(path) ?? throw new ParametricError('Missing sheetBase at $path');
-            final sketch = compileByRef(data.source, 'sheetBase "$path" source') as? ConstrainedSketchFeature
-              ?? throw new ParametricError('sheetBase "$path" requires a constrained sketch source');
-            final stock = buildSheetMaterial(data.material, data.thickness.value / mmPerUnit, data.k_factor,
-              data.grain_angle == null ? null : data.grain_angle.value);
-            final side = data.side == "B" ? SheetSide.B : SheetSide.A;
-            final feat = cadDoc.add(new SheetBaseFeature(sketch, stock, side));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            requireSheetMetal("sheetBase").compileSheetBase(path, data, cadDoc, mmPerUnit, compileByRef);
           case "sheetFlange":
             final data = sheetFlanges.get(path) ?? throw new ParametricError('Missing sheetFlange at $path');
-            final source = sheetInput(data.source, 'sheetFlange "$path" source');
-            final ref = new SheetEdgeReference(data.wall, data.edge_id);
-            final radiusVal:Null<Float> = data.radius == null ? null : data.radius.value / mmPerUnit;
-            final feat = cadDoc.add(new SheetEdgeFlangeFeature(source, [ref],
-              data.length.value / mmPerUnit,
-              data.angle.value,
-              radiusVal,
-              parseLengthSpec(data.length_spec),
-              parseFlangePosition(data.position),
-              data.offset.value / mmPerUnit,
-              data.gap1.value / mmPerUnit,
-              data.gap2.value / mmPerUnit,
-              data.extend1.value / mmPerUnit,
-              data.extend2.value / mmPerUnit));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            requireSheetMetal("sheetFlange").compileSheetFlange(path, data, cadDoc, mmPerUnit, compileByRef);
           case "sheetHem":
             final data = sheetHems.get(path) ?? throw new ParametricError('Missing sheetHem at $path');
-            final source = sheetInput(data.source, 'sheetHem "$path" source');
-            final ref = new SheetEdgeReference(data.wall, data.edge_id);
-            final hemSpec:HemSpec = switch data.type {
-              case "closed": HemSpec.Closed;
-              case "open": HemSpec.Open(data.gap.value / mmPerUnit);
-              case "teardrop": HemSpec.Teardrop(data.gap.value / mmPerUnit,
-                data.radius == null ? null : data.radius.value / mmPerUnit);
-              case other: throw new ParametricError('Unknown hem type "$other"');
-            };
-            final side = data.side == "B" ? SheetSide.B : SheetSide.A;
-            final feat = cadDoc.add(new SheetHemFeature(source, [ref], hemSpec, data.length.value / mmPerUnit, side));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            requireSheetMetal("sheetHem").compileSheetHem(path, data, cadDoc, mmPerUnit, compileByRef);
           case "sheetRip":
             final data = sheetRips.get(path) ?? throw new ParametricError('Missing sheetRip at $path');
-            final source = sheetInput(data.source, 'sheetRip "$path" source');
-            final feat = cadDoc.add(new SheetRipFeature(source, data.bend));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            requireSheetMetal("sheetRip").compileSheetRip(path, data, cadDoc, mmPerUnit, compileByRef);
           case "sheetCorner":
             final data = sheetCorners.get(path) ?? throw new ParametricError('Missing sheetCorner at $path');
-            final source = sheetInput(data.source, 'sheetCorner "$path" source');
-            final first = new SheetEdgeReference(data.first_wall, data.first_edge);
-            final second = new SheetEdgeReference(data.second_wall, data.second_edge);
-            final feat = cadDoc.add(new SheetCornerFeature(source, first, second,
-              parseCornerJoin(data.join),
-              data.gap.value / mmPerUnit,
-              data.overlap.value / mmPerUnit,
-              parseCornerRelief(data.relief),
-              data.relief_size.value / mmPerUnit));
-            {
-              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
-            };
+            requireSheetMetal("sheetCorner").compileSheetCorner(path, data, cadDoc, mmPerUnit, compileByRef);
           case "boolean":
             final data = booleans.get(path);
             if (data == null) throw new ParametricError('Missing bound boolean at $path');
@@ -738,7 +663,7 @@ class DocumentHxonCompiler {
         for (rec in nodesInOrder) compileRecord(rec);
       }
       else {
-        cadDoc.setOutput(visibleOutput(compileByRef(producer, "reference repair")));
+        cadDoc.setOutput(visibleOutput(compileByRef(producer, "reference repair"), sheetMetal));
       }
 
       if (producer == null) {
@@ -758,7 +683,7 @@ class DocumentHxonCompiler {
             ? resolveFeature(featureLookup, bodyOutName, 'body "$bodyLabel" output')
             : lastBodySolid;
           if (bodyOut != null) {
-            final element = cadDoc.createElement(bodyLabel, visibleOutput(bodyOut));
+            final element = cadDoc.createElement(bodyLabel, visibleOutput(bodyOut, sheetMetal));
             final bodyId = bodyData.header.id;
             if (bodyId != null) elementsByBodyId.set(bodyId, element);
           }
@@ -768,9 +693,9 @@ class DocumentHxonCompiler {
       final explicitOutput = part.output;
       if (producer == null && explicitOutput != null) {
         cadDoc.setOutput(visibleOutput(resolveFeature(featureLookup, explicitOutput,
-          'part "${labelOf(part.header)}" output')));
+          'part "${labelOf(part.header)}" output'), sheetMetal));
       } else if (producer == null && lastSolidFeature != null) {
-        cadDoc.setOutput(visibleOutput(lastSolidFeature));
+        cadDoc.setOutput(visibleOutput(lastSolidFeature, sheetMetal));
       }
 
       cadDoc.recompute();
@@ -911,45 +836,6 @@ class DocumentHxonCompiler {
     if (resolved == null) throw new ParametricError('Invalid $owner configuration');
     return resolved;
   }
-
-  static function buildSheetMaterial(materialId:String, thickness:Float, kFactor:Null<Float>,
-      grainAngle:Null<Float>):SheetMaterial {
-    final def = MaterialLibrary.get(materialId);
-    if (def != null && def.sheet != null) {
-      final stock = SheetMaterial.fromDefinition(def, thickness, def.sheet.grain ? (grainAngle ?? 0.0) : null);
-      if (kFactor == null) return stock;
-      return new SheetMaterial(stock.id, thickness, new KFactorTable([0], [kFactor]), null, stock.mechanical,
-        stock.defaultRadiusRatio, stock.minRadiusRatio, stock.grainAngle);
-    }
-    final k = kFactor ?? 0.44;
-    return new SheetMaterial(materialId, thickness, new KFactorTable([0], [k]), null,
-      def?.mechanical, 1.0, 0.5, grainAngle);
-  }
-
-  static function parseLengthSpec(value:String):LengthSpec return switch value {
-    case "outer-sharp": LengthSpec.OuterSharp;
-    case "inner-sharp": LengthSpec.InnerSharp;
-    case "tangential": LengthSpec.Tangential;
-    default: LengthSpec.Leg;
-  };
-
-  static function parseFlangePosition(value:String):FlangePosition return switch value {
-    case "material-inside": FlangePosition.MaterialInside;
-    case "material-outside": FlangePosition.MaterialOutside;
-    case "offset": FlangePosition.Offset;
-    default: FlangePosition.BendOutside;
-  };
-
-  static function parseCornerJoin(value:String):CornerJoin return switch value {
-    case "overlap-first": CornerJoin.OverlapFirst;
-    case "overlap-second": CornerJoin.OverlapSecond;
-    default: CornerJoin.Gap;
-  };
-
-  static function parseCornerRelief(value:String):CornerRelief return switch value {
-    case "square": CornerRelief.Square;
-    default: CornerRelief.Round;
-  };
 
   @:allow(cadkit.parametric.HxonReferenceRepair)
   static function resolveVector(values:Array<Float>, owner:String):Vector

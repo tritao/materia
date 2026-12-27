@@ -53,25 +53,6 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
-import cadkit.sheetmetal.SheetBaseFeature;
-import cadkit.sheetmetal.SheetFeature;
-import cadkit.sheetmetal.SheetEdgeFlangeFeature;
-import cadkit.sheetmetal.SheetEdgeFeature.SheetSelectedEdge;
-import cadkit.sheetmetal.SheetHemFeature;
-import cadkit.sheetmetal.SheetRipFeature;
-import cadkit.sheetmetal.SheetCutFeature;
-import cadkit.sheetmetal.SheetHolesFeature;
-import cadkit.sheetmetal.SheetCornerFeature;
-import cadkit.sheetmetal.SheetEdgeReference;
-import cadkit.sheetmetal.CornerJoin;
-import cadkit.sheetmetal.CornerRelief;
-import cadkit.sheetmetal.HemSpec;
-import cadkit.sheetmetal.LengthSpec;
-import cadkit.sheetmetal.FlangePosition;
-import cadkit.sheetmetal.ReliefType;
-import cadkit.sheetmetal.ReliefSizing;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sheetmetal.SheetSide;
 
 /** Explicit recorder for the serializable document feature set.
  * Methods borrow features and dimensions and return document-owned features.
@@ -263,135 +244,10 @@ class DocumentBuilder implements std.Disposable {
     return feature;
   }
 
-  /** Base stock from one closed constrained-sketch region, with an optional shared thickness dimension. */
-  public function sheetBase(source:ConstrainedSketchFeature,
-      stock:SheetMaterial,
-      ?thickness:Dimension,
-      side:SheetSide = A):SheetBaseFeature {
-    check();
-    var selectedStock = thickness == null ? stock : stock.withThickness(thickness.number());
-    var feature = document.add(new SheetBaseFeature(source, selectedStock, side));
-    if (thickness != null) bind(thickness, feature, "sheet.thickness");
-    return feature;
+  /** Binds a shared recording `Dimension` to a parameter on a feature added by an extension kit. */
+  public function bindFeatureParameter(dimension:Dimension, feature:Feature, parameterName:String):Void {
+    bind(dimension, feature, parameterName);
   }
-
-  /** Through-wall cut from an exact constrained sketch on the chosen sheet side. */
-  public function sheetCut(source:SheetFeature,
-      profile:ConstrainedSketchFeature, wall:Int, side:SheetSide = A):SheetCutFeature {
-    check();
-    return document.add(new SheetCutFeature(source, profile, wall, side));
-  }
-
-  /* Cut the child-side seam of one permanent bend without deleting its allowance strip. */
-  /** Holes cut in the developed blank, on whichever walls each passes through square (see `SheetHolesFeature`). */
-  public function sheetHoles(source:SheetFeature, holes:ReadonlyArray<HoleSpec>):SheetHolesFeature {
-    check();
-    return document.add(new SheetHolesFeature(source, holes));
-  }
-
-  public function sheetRip(source:SheetFeature, bend:Int):SheetRipFeature {
-    check();
-    return document.add(new SheetRipFeature(source, bend));
-  }
-
-  /** Close two graph-owned flange ends, with shared gap, relief and optional overlap dimensions. */
-  public function sheetCorner(source:SheetFeature,
-      first:SheetEdgeReference,
-      second:SheetEdgeReference,
-      gap:Dimension,
-      relief:CornerRelief,
-      reliefSize:Dimension,
-      join:CornerJoin = Gap,
-      ?overlap:Dimension):SheetCornerFeature {
-    check();
-    var feature = document.add(new SheetCornerFeature(source,
-      first,
-      second,
-      join,
-      gap.number(),
-      overlap?.number() ?? 0,
-      relief,
-      reliefSize.number()));
-    bind(gap, feature, "sheet.corner.gap");
-    bind(reliefSize, feature, "sheet.corner.relief-size");
-    if (overlap != null) bind(overlap, feature, "sheet.corner.overlap");
-    return feature;
-  }
-
-  /** Return hem on selected wall sides (`SheetEdgeReference.fromFace` turns a pick into one), with one shared straight-return dimension. */
-  public function sheetHem(source:SheetFeature,
-      edges:Array<SheetEdgeReference>,
-      spec:HemSpec,
-      length:Dimension,
-      side:SheetSide = A):SheetHemFeature {
-    check();
-    var feature = document.add(new SheetHemFeature(source, edges, spec, length.number(), side));
-    bind(length, feature, "sheet.hem.length");
-    return feature;
-  }
-
-  /** Flange selected wall sides, with shared length/angle dimensions and an optional explicit radius. */
-  public function sheetEdgeFlange(source:SheetFeature,
-      edges:Array<SheetEdgeReference>,
-      length:Dimension,
-      angle:Dimension,
-      ?radius:Dimension,
-      lengthSpec:LengthSpec = Leg,
-      position:FlangePosition = BendOutside,
-      offset:Float = 0,
-      gap1:Float = 0,
-      gap2:Float = 0,
-      extend1:Float = 0,
-      extend2:Float = 0,
-      reliefType:ReliefType = None,
-      reliefSizing:ReliefSizing = Absolute,
-      reliefWidth:Float = 0,
-      reliefDepth:Float = 0):SheetEdgeFlangeFeature {
-    check();
-    var feature = document.add(new SheetEdgeFlangeFeature(source,
-      edges,
-      length.number(),
-      angle.number(),
-      radius?.number(),
-      lengthSpec,
-      position,
-      offset,
-      gap1,
-      gap2,
-      extend1,
-      extend2,
-      null,
-      null,
-      reliefType,
-      reliefSizing,
-      reliefWidth,
-      reliefDepth));
-    bind(length, feature, "sheet.length");
-    bind(angle, feature, "sheet.angle");
-    if (radius != null) bind(radius, feature, "sheet.radius");
-    return feature;
-  }
-
-  /** An edge flange on edges named by wall and outline identity (`sketch:e1` on the base wall, `flange:tip` on a flange's wall). */
-  public function sheetFlange(source:SheetFeature,
-      edges:Array<SheetSelectedEdge>,
-      length:Dimension,
-      angle:Dimension,
-      ?radius:Dimension,
-      lengthSpec:LengthSpec = Leg,
-      position:FlangePosition = BendOutside,
-      offset:Float = 0,
-      gap1:Float = 0,
-      gap2:Float = 0,
-      extend1:Float = 0,
-      extend2:Float = 0,
-      reliefType:ReliefType = None,
-      reliefSizing:ReliefSizing = Absolute,
-      reliefWidth:Float = 0,
-      reliefDepth:Float = 0):SheetEdgeFlangeFeature return sheetEdgeFlange(source,
-    [for (edge in edges) new SheetEdgeReference(edge.wall, edge.identity)], length, angle, radius,
-    lengthSpec, position, offset, gap1, gap2, extend1,
-    extend2, reliefType, reliefSizing, reliefWidth, reliefDepth);
 
   /**
    * One closed polygon as a constrained sketch with every vertex fixed, in `plane` (XY when omitted). Edge `i` runs from point

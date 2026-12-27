@@ -10,10 +10,6 @@ import cadkit.parametric.features.HoleFeature;
 import cadkit.parametric.features.PocketFeature;
 import cadkit.parametric.features.RevolveFeature;
 import cadkit.parametric.features.SketchFeature;
-import cadkit.sheetmetal.SheetBaseFeature;
-import cadkit.sheetmetal.SheetCornerFeature;
-import cadkit.sheetmetal.SheetEdgeFlangeFeature;
-import cadkit.sheetmetal.SheetHemFeature;
 import std.expression.Evaluator;
 import std.expression.Units;
 import std.schema.Quantity;
@@ -34,7 +30,7 @@ typedef ProjectionResult = {
 @:allow(cadkit.parametric.DocumentHxon)
 class DocumentHxonProjection {
   static function analyzeIncremental(entriesByPath:Map<String, FeatureEntry>,
-      hasProjections:Bool, evaluator:Evaluator):ProjectionResult {
+      hasProjections:Bool, evaluator:Evaluator, ?sheetMetal:SheetMetalHxonExtension):ProjectionResult {
     final evaluated = evaluator.evaluatedKeys();
     final dirtyFieldsByPath = new Map<String, Map<String, Bool>>();
     // A changed solid can make a selector ambiguous. Resolve against the new
@@ -57,7 +53,7 @@ class DocumentHxonProjection {
 
       if (prefix.startsWith("param.")) continue;
       final entry = entriesByPath.get(prefix);
-      if (entry == null || !isEditableParameterField(entry.kind, fieldName)) {
+      if (entry == null || !isEditableParameterField(entry.kind, fieldName, sheetMetal)) {
         canApplyInPlace = false;
       }
     }
@@ -79,7 +75,8 @@ class DocumentHxonProjection {
     };
   }
 
-  static function isEditableParameterField(kind:String, fieldName:String):Bool {
+  static function isEditableParameterField(kind:String, fieldName:String,
+      ?sheetMetal:SheetMetalHxonExtension):Bool {
     return switch kind {
       case "block": fieldName == "x" || fieldName == "y" || fieldName == "z";
       case "sketch": fieldName == "width" || fieldName == "height" || fieldName == "radius";
@@ -91,17 +88,12 @@ class DocumentHxonProjection {
         || fieldName == "recess_diameter" || fieldName == "recess_depth" || fieldName == "included_angle";
       case "fillet": fieldName == "radius";
       case "chamfer": fieldName == "distance";
-      case "sheetBase": fieldName == "thickness";
-      case "sheetFlange": fieldName == "length" || fieldName == "angle" || fieldName == "radius"
-        || fieldName == "offset" || fieldName == "gap1" || fieldName == "gap2" || fieldName == "extend1"
-        || fieldName == "extend2";
-      case "sheetHem": fieldName == "length" || fieldName == "gap" || fieldName == "radius";
-      case "sheetCorner": fieldName == "gap" || fieldName == "overlap" || fieldName == "relief_size";
-      default: false;
+      default: sheetMetal?.isEditableField(kind, fieldName) ?? false;
     };
   }
 
-  static function applyDirtyFeatureParameters(entry:FeatureEntry, evaluator:Evaluator, mmPerUnit:Float):Void {
+  static function applyDirtyFeatureParameters(entry:FeatureEntry, evaluator:Evaluator, mmPerUnit:Float,
+      ?sheetMetal:SheetMetalHxonExtension):Void {
     final prefix = entry.path;
     final feature = entry.editableFeature;
     switch entry.kind {
@@ -152,32 +144,8 @@ class DocumentHxonProjection {
         final chamferFeature = feature as? ChamferFeature
           ?? throw new ParametricError("expected chamfer feature: " + prefix);
         chamferFeature.distance.set(requireLength(evaluator, prefix + ".distance", mmPerUnit));
-      case "sheetBase":
-        final sb = feature as? SheetBaseFeature ?? throw new ParametricError("expected sheetBase feature: " + prefix);
-        sb.thickness.set(requireLength(evaluator, prefix + ".thickness", mmPerUnit));
-      case "sheetFlange":
-        final sf = feature as? SheetEdgeFlangeFeature
-          ?? throw new ParametricError("expected sheetFlange feature: " + prefix);
-        sf.length.set(requireLength(evaluator, prefix + ".length", mmPerUnit));
-        sf.angle.set(requireAngle(evaluator, prefix + ".angle"));
-        if (!sf.useMaterialRadius) sf.radius.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
-        sf.offset.set(requireLength(evaluator, prefix + ".offset", mmPerUnit));
-        sf.gap1.set(requireLength(evaluator, prefix + ".gap1", mmPerUnit));
-        sf.gap2.set(requireLength(evaluator, prefix + ".gap2", mmPerUnit));
-        sf.extend1.set(requireLength(evaluator, prefix + ".extend1", mmPerUnit));
-        sf.extend2.set(requireLength(evaluator, prefix + ".extend2", mmPerUnit));
-      case "sheetHem":
-        final sh = feature as? SheetHemFeature ?? throw new ParametricError("expected sheetHem feature: " + prefix);
-        sh.length.set(requireLength(evaluator, prefix + ".length", mmPerUnit));
-        sh.gap?.set(requireLength(evaluator, prefix + ".gap", mmPerUnit));
-        sh.radius?.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
-      case "sheetCorner":
-        final sc = feature as? SheetCornerFeature
-          ?? throw new ParametricError("expected sheetCorner feature: " + prefix);
-        sc.gap.set(requireLength(evaluator, prefix + ".gap", mmPerUnit));
-        sc.overlap.set(requireLength(evaluator, prefix + ".overlap", mmPerUnit));
-        sc.reliefSize.set(requireLength(evaluator, prefix + ".relief_size", mmPerUnit));
       default:
+        sheetMetal?.applyDirtyParameters(entry.kind, prefix, feature, evaluator, mmPerUnit);
     }
   }
 
@@ -189,14 +157,14 @@ class DocumentHxonProjection {
     };
   }
 
-  static function requireLength(evaluator:Evaluator, key:String, mmPerUnit:Float):Float {
+  public static function requireLength(evaluator:Evaluator, key:String, mmPerUnit:Float):Float {
     final q = readQuantity(evaluator, key);
     if (q.dimension != Units.LENGTH)
       throw new ParametricError('Expected length quantity for $key, got ${q.dimension}');
     return q.amount / mmPerUnit;
   }
 
-  static function requireAngle(evaluator:Evaluator, key:String):Float {
+  public static function requireAngle(evaluator:Evaluator, key:String):Float {
     final q = readQuantity(evaluator, key);
     if (q.dimension != Units.ANGLE)
       throw new ParametricError('Expected angle quantity for $key, got ${q.dimension}');

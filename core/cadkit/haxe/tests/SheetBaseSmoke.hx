@@ -6,6 +6,7 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.RecomputeError;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
+using cadkit.sheetmetal.SheetDocumentBuilder;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;

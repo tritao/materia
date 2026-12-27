@@ -1,6 +1,7 @@
 import cadkit.Shape;
 import cadkit.commands.CadCommandHandler;
 import cadkit.commands.CadExportHelpers;
+import cadkit.sheetmetal.SheetHxon;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import projectkit.commands.DrawingCommandHandler.DrawingAssemblyInput;
@@ -38,7 +39,7 @@ class McpDrawingSourceProvider implements DrawingSourceProvider {
     return {
       id: id,
       title: label,
-      material: hxon?.sheetFeature()?.sheet()?.material?.id ?? "",
+      material: hxon == null ? "" : (SheetHxon.sheetFeature(hxon)?.sheet()?.material?.id ?? ""),
       metresPerUnit: doc.metresPerUnit,
       boundsCenter: extracted.boundsCenter,
       artifact: extracted.part

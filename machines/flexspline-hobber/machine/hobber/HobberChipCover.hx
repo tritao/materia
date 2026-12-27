@@ -6,6 +6,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
+using cadkit.sheetmetal.SheetDocumentBuilder;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sheetmetal.SheetMaterial;

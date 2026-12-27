@@ -7,6 +7,7 @@ import cadkit.parametric.Parameter;
 import cadkit.parametric.RecomputeError;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
+using cadkit.sheetmetal.SheetDocumentBuilder;
 import cadkit.sheetmetal.FlangePosition;
 import cadkit.sheetmetal.LengthSpec;
 import cadkit.sheetmetal.Sheet;

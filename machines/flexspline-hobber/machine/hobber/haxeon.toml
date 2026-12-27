@@ -8,6 +8,7 @@ name = "flexspline-hobber-parts"
 [dependencies]
 materialkit = { workspace = true }
 cadkit = { workspace = true }
+"cadkit.sheetmetal" = { workspace = true }
 gearkit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-catalog = { workspace = true }

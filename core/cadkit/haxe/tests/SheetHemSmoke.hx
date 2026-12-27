@@ -4,6 +4,7 @@ import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
+using cadkit.sheetmetal.SheetDocumentBuilder;
 import cadkit.sheetmetal.HemGeometry;
 import cadkit.sheetmetal.HemSpec;
 import cadkit.sheetmetal.HemType;

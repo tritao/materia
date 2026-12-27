@@ -6,6 +6,7 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.Feature;
 import cadkit.parametric.ParameterRole;
 import cadkit.parametric.recording.DocumentBuilder;
+using cadkit.sheetmetal.SheetDocumentBuilder;
 import std.collections.ReadonlyArray;
 
 /** A part's saved recording and its top-level steps (history row id, label with its group, faces it made). */

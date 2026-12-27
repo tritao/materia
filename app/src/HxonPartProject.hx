@@ -20,6 +20,7 @@ import cadkit.parametric.ParameterKind;
 import cadkit.parametric.PreparedManifoldGraph;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.ExtrudeFeature;
+import cadkit.sheetmetal.SheetHxon;
 import cadkit.sketch.FaceWorkplane;
 import cadkit.sketch.edit.DimensionInput;
 import haxeon.ui.editing.EditorDocument;
@@ -240,7 +241,7 @@ class HxonPartProject implements std.Observable {
       case Ok(value): value;
       case Err(reason):
         if (failed == null) throw new Exception(reason);
-        recovery = HxonReferenceRepair.broken(source);
+        recovery = HxonReferenceRepair.broken(source, SheetHxon.extension());
         if (recovery.find(target -> target.owner == failed) == null) throw new Exception(reason);
         openSupport(source, recovery);
     };
@@ -258,7 +259,7 @@ class HxonPartProject implements std.Observable {
   }
 
   static function openSupport(source:String, issues:Array<HxonPickTarget>):HxonDocumentSession {
-    final support = switch HxonReferenceRepair.preview(source, issues[0].producer) {
+    final support = switch HxonReferenceRepair.preview(source, issues[0].producer, SheetHxon.extension()) {
       case Ok(part): part;
       case Err(reason): throw new Exception('Could not open the part before ${issues[0].producer}: $reason');
     };
@@ -456,11 +457,12 @@ class HxonPartProject implements std.Observable {
   public function beginReferenceRepair(id:String):Bool {
     final target = referenceTargets().find(t -> t.id == id);
     if (target == null) return false;
-    final repair = switch HxonReferenceRepair.open(failedSource ?? current.source, target.owner, id) {
-      case Ok(value): value;
-      case Err(reason): report(reason);
-        return false;
-    };
+    final repair = switch HxonReferenceRepair.open(failedSource ?? current.source, target.owner, id,
+      SheetHxon.extension()) {
+        case Ok(value): value;
+        case Err(reason): report(reason);
+          return false;
+      };
     final input = new PartReferenceDraft(repair, brokenPicks);
     final kept = featureDraft == null ? currentFailure() : heldFailure;
     try showReferenceSource(input) catch (problem:Exception) {
@@ -509,7 +511,7 @@ class HxonPartProject implements std.Observable {
 
   function rememberFailure(source:String):Void {
     failedSource = source;
-    brokenPicks = HxonReferenceRepair.broken(source);
+    brokenPicks = HxonReferenceRepair.broken(source, SheetHxon.extension());
   }
 
   function clearFailure():Void {
@@ -948,7 +950,7 @@ class HxonPartProject implements std.Observable {
       final replacement = draft.replacement;
       if (failedStep != null && replacement == null) rememberFailure(source);
       if (replacement != null) {
-        final remaining = HxonReferenceRepair.broken(source);
+        final remaining = HxonReferenceRepair.broken(source, SheetHxon.extension());
         if (remaining.find(t -> t.owner == failedStep) != null
           && remaining.find(t -> t.id == replacement.repair.target.id) == null) {
           // Other picks on this same feature can still prevent even a partial preview.
@@ -967,7 +969,7 @@ class HxonPartProject implements std.Observable {
   }
 
   function showRepairedFeature(source:String, id:String):Bool {
-    final part = switch HxonReferenceRepair.preview(source, id) {
+    final part = switch HxonReferenceRepair.preview(source, id, SheetHxon.extension()) {
       case Ok(value): value;
       case Err(_): return false;
     };
@@ -1135,15 +1137,20 @@ class HxonPartProject implements std.Observable {
 
   /** Whether the current `.part.hxon` output is a sheet-metal solid. */
   public var isSheetPart:Bool {
-    get return current.partDocument?.sheetFeature() != null;
+    get {
+      final doc = current.partDocument;
+      return doc != null && SheetHxon.sheetFeature(doc) != null;
+    }
   }
 
   /** True when the viewport is displaying the unfolded 3D flat pattern instead of the folded sheet. */
   public private(set) var sheetFlatView:Bool = false;
 
   /** Developed 2D flat pattern for the active sheet-metal output, or null for solid parts. */
-  public function sheetFlatPattern():Null<cadkit.sheetmetal.FlatPattern>
-    return current.partDocument?.sheetFlatPattern();
+  public function sheetFlatPattern():Null<cadkit.sheetmetal.FlatPattern> {
+    final doc = current.partDocument;
+    return doc == null ? null : SheetHxon.flatPattern(doc);
+  }
 
   /** Developed bend lines for the bend table and viewport flat overlay. */
   public function sheetBends():std.collections.ReadonlyArray<cadkit.sheetmetal.FlatBend> {
@@ -1158,7 +1165,7 @@ class HxonPartProject implements std.Observable {
     if (sheetFlatView == flat) return true;
     try {
       if (flat) {
-        final flatShape = doc.sheetFlatShape();
+        final flatShape = SheetHxon.flatShape(doc);
         if (flatShape == null) return false;
         defer flatShape.close();
         final preview = project(current, revision, null, false, null, ++previewSerial, null, flatShape);
@@ -1181,7 +1188,7 @@ class HxonPartProject implements std.Observable {
   public function exportSheetFlat(svg:Bool = false):Result<String, String> {
     final doc = current.partDocument;
     if (doc == null || !isSheetPart) return Err("Current part is not a sheet-metal part");
-    return try Ok(doc.exportSheetFlat(svg)) catch (failure:Exception) Err(failure.message);
+    return try Ok(SheetHxon.exportFlat(doc, svg)) catch (failure:Exception) Err(failure.message);
   }
 
   public function canAddSheetBase():Bool
@@ -1211,7 +1218,7 @@ class HxonPartProject implements std.Observable {
     final pick = scene.pickedFace;
     if (doc == null || pick == null || !isSheetPart || sheetFlatView)
       return Err("Pick a straight wall-side face on the folded sheet");
-    final sheet = doc.sheetFeature();
+    final sheet = SheetHxon.sheetFeature(doc);
     if (sheet == null) return Err("Current part has no sheet-metal output");
     final nodes = current.sceneTree();
     final node = nodes.find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == sheet);

@@ -6,12 +6,10 @@ name = "cadkit"
 
 [dependencies]
 componentkit = { workspace = true }
-drawingkit = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }
 haxeon-schema = { workspace = true }
 kinematicskit = { workspace = true }
-materialkit = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 spatialkit = { workspace = true }

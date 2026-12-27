@@ -13,6 +13,7 @@ import std.collections.ReadonlyMap;
  * `geometry()` returns a new owned Part in the component's CAD frame; the caller closes it.
  */
 import machinekit.component.PartRecordings.RecordedHistory;
+using cadkit.sheetmetal.SheetDocumentBuilder;
 import std.collections.ReadonlyArray;
 
 class MachineComponent {

@@ -10,6 +10,7 @@ archkit = { workspace = true }
 "archkit.commands" = { workspace = true }
 "bimkit.core" = { workspace = true }
 cadkit = { workspace = true }
+"cadkit.sheetmetal" = { workspace = true }
 "cadkit.commands" = { workspace = true }
 cnckit = { workspace = true }
 "cnckit.commands" = { workspace = true }

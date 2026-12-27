@@ -3,6 +3,7 @@ package app;
 import app.HxonCodePanel.HxonCodeState;
 import app.HxonSourceLinks.HxonSourceLocation;
 import cadkit.parametric.DocumentHxon;
+import cadkit.sheetmetal.SheetHxon;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.ParameterKind;
 import cadkit.sketch.edit.DimensionInput;
@@ -290,7 +291,7 @@ class HxonDocumentSession implements std.Disposable {
   /** Open a `.part.hxon` parametric CAD document from source text. */
   public static function openPart(source:String, ?path:String,
       ?onFailure:(String) -> Void):Result<HxonDocumentSession, String> {
-    final initial = try DocumentHxon.parse(source, onFailure:);
+    final initial = try DocumentHxon.parse(source, onFailure:, sheetMetal: SheetHxon.extension());
     return Ok(adoptPart(initial, path));
   }
 
@@ -314,7 +315,7 @@ class HxonDocumentSession implements std.Disposable {
       final staged = state.staged;
       if (staged != null && staged.hxon == candidate) return Ok();
       state.clearStaged();
-      state.staged = try DocumentHxon.fromHxonDocument(candidate);
+      state.staged = try DocumentHxon.fromHxonDocument(candidate, SheetHxon.extension());
       return Ok();
     },
       onChange: (_: HxonDocument<HxonPart>, next: HxonDocument<HxonPart>, _: Bool) -> {
@@ -326,7 +327,7 @@ class HxonDocumentSession implements std.Disposable {
         return;
       }
       state.clearStaged();
-      if (DocumentHxon.fromHxonDocument(next) is Ok(compiled)) {
+      if (DocumentHxon.fromHxonDocument(next, SheetHxon.extension()) is Ok(compiled)) {
         state.adopt(compiled);
       }
     },

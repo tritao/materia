@@ -20,6 +20,7 @@ import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetDrawing;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetFeature;
+import cadkit.sheetmetal.SheetHxon;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sketch.edit.SketchSpace;
 import drawingkit.dxf.Drawing2D;
@@ -122,7 +123,10 @@ class SceneCadFeatures {
 
   public static function selectedSheetFeature(scene:EditorScene):Null<SheetFeature> {
     final part = scene.part;
-    if (part != null) return part.current.partDocument?.sheetFeature();
+    if (part != null) {
+      final doc = part.current.partDocument;
+      return doc == null ? null : SheetHxon.sheetFeature(doc);
+    }
     if (scene.object(scene.selectedId) == null
       || !EditorScene.isCadKind(scene.requiredObject(scene.selectedId).kind)) {
       return null;

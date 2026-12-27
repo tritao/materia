@@ -7,6 +7,7 @@ import app.drawing.PaperSheetCanvas.PaperSnapReticle;
 import app.editor.FastPreviewController.LatestWinsAsyncWorker;
 import cadkit.Mesh;
 import cadkit.commands.CadExportHelpers;
+import cadkit.sheetmetal.SheetHxon;
 import drawingkit.Sheet;
 import drawingkit.Sheet.DrawingRevision;
 import drawingkit.Sheet.SheetDetails;
@@ -879,7 +880,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       final label = doc.part.header.labels.length > 0 ? doc.part.header.labels[0] : (doc.part.header.id ?? "Part");
       final id = doc.part.header.id ?? label;
       final extracted = CadExportHelpers.shapeToSceneArtifactPart(id, label, shape);
-      final sheetMat = doc.sheetFeature()?.sheet()?.material?.id ?? "";
+      final sheetMat = SheetHxon.sheetFeature(doc)?.sheet()?.material?.id ?? "";
       return Ok({
         key: "hxon:" + part.revision + ":" + id,
         part: extracted.part,

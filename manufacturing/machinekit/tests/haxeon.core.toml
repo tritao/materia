@@ -52,6 +52,7 @@ drawingkit = { workspace = true }
 materialkit = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
+"cadkit.sheetmetal" = { workspace = true }
 camkit = { workspace = true }
 casting-shop = { workspace = true }
 cnckit = { workspace = true }

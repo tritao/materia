@@ -4,6 +4,7 @@ import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.DocumentCodecError.DocumentCodecErrors;
 import cadkit.parametric.DocumentHxon;
+import cadkit.sheetmetal.SheetHxon;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionError.AssemblyDefinitionErrors;
 import materia.hxon.AssemblyHxon;
@@ -98,7 +99,7 @@ function openPart(part:Null<String>):Result<Null<OpenedPart>, String> {
   if (part == null) return Ok(null);
   final source = try Files.readText(part).mapErr(error -> 'Cannot read $part: $error');
   if (part.endsWith(".hxon")) {
-    return Ok(OpenedPart(null, try DocumentHxon.parse(source)));
+    return Ok(OpenedPart(null, try SheetHxon.parse(source)));
   }
   return Ok(OpenedPart(try DocumentCodec.tryDecode(source).mapErr(DocumentCodecErrors.format), null));
 }
