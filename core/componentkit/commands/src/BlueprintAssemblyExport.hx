@@ -6,7 +6,6 @@ import cadkit.commands.CadExportHelpers;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.PlacementFrames;
-import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import componentkit.extensions.ExtensionCapability;
@@ -547,12 +546,9 @@ class BlueprintAssemblyExport {
   static function extractOccurrenceFeatures(occ:ResolvedOccurrence):DrawingFeatureMetadata {
     final bp = occ.blueprint;
     if (bp == null) return HoleCalloutExtractor.empty();
-    return switch bp.body {
-      case BlueprintBody.HxonPart(_, source, params):
-        HoleCalloutExtractor.extractFromHxonPart(source, params);
-      default:
-        HoleCalloutExtractor.empty();
-    };
+    final hxon = bp.hxonSource();
+    return hxon != null ? HoleCalloutExtractor.extractFromHxonPart(hxon.source, hxon.params)
+      : HoleCalloutExtractor.empty();
   }
 
   static function transformAnalyticalCircle(c:DrawingAnalyticalCircle, p:BlueprintPose,

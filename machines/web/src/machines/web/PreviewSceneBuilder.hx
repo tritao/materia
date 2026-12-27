@@ -137,12 +137,8 @@ class PreviewSceneBuilder {
     final opacity = opacityForComponent(componentId);
 
     final program:FeatureGraphProgramData = switch blueprint.body {
-      case FeatureGraph(features):
-        FeatureGraphProgramEncoder.encodeFeatures(features) ?? fallbackProgram(blueprint);
-
-      case HxonPart(_, source, params):
-        FeatureGraphProgramEncoder.lowerHxonPart(source, params, scene.importedMeshesBySha)
-          ?? fallbackProgram(blueprint);
+      case Part(source):
+        FeatureGraphProgramEncoder.lowerPart(source, scene.importedMeshesBySha) ?? fallbackProgram(blueprint);
 
       case SubAssembly(children):
         if (depth >= MAX_SUBASSEMBLY_DEPTH) return;

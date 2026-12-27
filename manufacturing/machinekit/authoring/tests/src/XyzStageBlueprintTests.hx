@@ -33,7 +33,7 @@ function fixturePartDescriptor():ComponentDescriptor {
       default: 80.0;
     };
     Ok(Blueprint("user.work-fixture", "1.0.0",
-      HxonPart("fixture-doc", 'part "Workpiece Fixture" {}', inputs), [
+      Blueprint.hxonBody("fixture-doc", 'part "Workpiece Fixture" {}', inputs), [
         BlueprintPort.datum("mount", "machinekit.tool-mount", BlueprintPose.identity(), [
           "plateWidth" => Number(width, "length")
         ])

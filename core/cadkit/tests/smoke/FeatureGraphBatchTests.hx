@@ -9,7 +9,6 @@ import cadkit.parametric.PartComponent;
 import cadkit.parametric.PreparedManifoldGraph;
 import cadkit.sheetmetal.SheetHxon;
 import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.BlueprintPort;
 import componentkit.Blueprint.BlueprintPose;
@@ -257,12 +256,12 @@ class FeatureGraphBatchTests {
     check(r4.status != CadKit.Result.Ok, "empty solid cut must fail");
 
     // BlueprintCompiler error paths
-    final unsupportedBp = Blueprint("test/unsupported", "1.0.0", FeatureGraph([
+    final unsupportedBp = Blueprint("test/unsupported", "1.0.0", Blueprint.featuresBody([
       BlueprintFeature("bad", "torus_unknown", Map())
     ]), [], [], []);
     check(BlueprintCompiler.compile(unsupportedBp).isErr(), "unsupported feature kind fails cleanly");
 
-    final badBoxBp = Blueprint("test/bad-box", "1.0.0", FeatureGraph([
+    final badBoxBp = Blueprint("test/bad-box", "1.0.0", Blueprint.featuresBody([
       BlueprintFeature("b", "box", [
         "x" => Units.lengthMm(-5.0),
         "y" => Units.lengthMm(10.0),
@@ -491,7 +490,7 @@ part "Boss Plate" #bp1 {
   static function testMultiFeatureBlueprintWithIntermediateAnchor():Void {
     final before = CadKit.resourceCountsGetChecked();
 
-    final servoLikeBp = Blueprint("test/servo-like", "1.0.0", FeatureGraph([
+    final servoLikeBp = Blueprint("test/servo-like", "1.0.0", Blueprint.featuresBody([
       BlueprintFeature("flange", "box", [
         "x" => Units.lengthMm(60.0),
         "y" => Units.lengthMm(60.0),
@@ -634,7 +633,7 @@ part "Boss Plate" #bp1 {
 
     // 2. BlueprintCompiler.compileFastPreviewMesh on multi-feature servo-like FeatureGraph.
     {
-      final servoBp = Blueprint("test/servo-fast-preview", "1.0.0", FeatureGraph([
+      final servoBp = Blueprint("test/servo-fast-preview", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("flange", "box", [
           "x" => Units.lengthMm(60.0),
           "y" => Units.lengthMm(60.0),
@@ -681,7 +680,7 @@ part "Boss Plate" #bp1 {
 
     // 3. BlueprintCompiler.compileFastPreviewMesh on FeatureGraph with fillet (skip vs strict).
     {
-      final filletedBp = Blueprint("test/filleted-block", "1.0.0", FeatureGraph([
+      final filletedBp = Blueprint("test/filleted-block", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("body", "box", [
           "x" => Units.lengthMm(40.0),
           "y" => Units.lengthMm(20.0),
@@ -820,7 +819,7 @@ part "Fast Preview Plate" #fpp1 {
 
     // 1. Procedural FeatureGraph "extrude": L-bracket with inner rectangular cutout hole + bolt hole.
     {
-      final lBracketBp = Blueprint("test/extrude-l-bracket", "1.0.0", FeatureGraph([
+      final lBracketBp = Blueprint("test/extrude-l-bracket", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("gusset", "extrude", [
           "points" => List([
             pt2(0.0, 0.0),
@@ -892,7 +891,7 @@ part "Fast Preview Plate" #fpp1 {
         pt2(5.0, 18.0)
       ]);
       for (angle in [360.0, 180.0, 270.0]) {
-        final pulleyBp = Blueprint('test/revolve-pulley-$angle', "1.0.0", FeatureGraph([
+        final pulleyBp = Blueprint('test/revolve-pulley-$angle', "1.0.0", Blueprint.featuresBody([
           BlueprintFeature("pulley", "revolve", [
             "points" => pulleyPts,
             "angle" => Number(angle, ""),
@@ -1114,7 +1113,7 @@ part "Half Ring" #hr1 {
 
     // 4. Error paths for invalid extrude / revolve features -> clean Err + 0 leaks!
     {
-      final badRevBp = Blueprint("test/bad-revolve-neg-r", "1.0.0", FeatureGraph([
+      final badRevBp = Blueprint("test/bad-revolve-neg-r", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("bad", "revolve", [
           "points" => List([pt2(-2.0, 0.0), pt2(10.0, 0.0), pt2(10.0, 10.0), pt2(-2.0, 10.0)]),
           "angle" => Number(360.0, "")
@@ -1123,7 +1122,7 @@ part "Half Ring" #hr1 {
       check(BlueprintCompiler.compile(badRevBp).isErr(), "negative-r revolve fails cleanly on OCCT");
       check(BlueprintCompiler.compileFastPreviewMesh(badRevBp).isErr(), "negative-r revolve fails cleanly on Manifold");
 
-      final badExtBp = Blueprint("test/bad-extrude-zero-h", "1.0.0", FeatureGraph([
+      final badExtBp = Blueprint("test/bad-extrude-zero-h", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("bad", "extrude", [
           "points" => List([pt2(0.0, 0.0), pt2(10.0, 0.0), pt2(10.0, 10.0)]),
           "height" => Units.lengthMm(0.0)
@@ -1148,7 +1147,7 @@ part "Half Ring" #hr1 {
 
     // 1. Procedural `rounded_rect` plate with circular & slot inner cutouts (OCCT vs Manifold exact parity!).
     {
-      final plateBp = Blueprint("test/rounded-rect-slotted-plate", "1.0.0", FeatureGraph([
+      final plateBp = Blueprint("test/rounded-rect-slotted-plate", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("plate", "extrude", [
           "shape" => Text("rounded_rect"),
           "width" => Units.lengthMm(120.0),
@@ -1209,7 +1208,7 @@ part "Half Ring" #hr1 {
 
     // 2. Procedural `slot` extrude + bulge-arc polygon extrude (semicircle bulge = 1.0)
     {
-      final slotBp = Blueprint("test/slot-extrude", "1.0.0", FeatureGraph([
+      final slotBp = Blueprint("test/slot-extrude", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("link", "extrude", [
           "shape" => Text("slot"),
           "length" => Units.lengthMm(60.0),
@@ -1240,7 +1239,7 @@ part "Half Ring" #hr1 {
       near(preview.volume, occt.part.volume(), "slot link Manifold vs OCCT exact parity", occt.part.volume() * 1e-4);
 
       // Bulge-arc polygon: D-shaped lug (40x20 rectangle with a 180-deg semicircle arc on the right edge, bulge = 1.0)
-      final bulgeBp = Blueprint("test/bulge-arc-lug", "1.0.0", FeatureGraph([
+      final bulgeBp = Blueprint("test/bulge-arc-lug", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("lug", "extrude", [
           "points" => List([
             List([Number(0.0, "length"), Number(-10.0, "length")]),
@@ -1263,7 +1262,7 @@ part "Half Ring" #hr1 {
 
     // 3. Procedural `linear_pattern` (positive ribs fused onto plate) + `circular_pattern` (6 bolt holes cut from flange)
     {
-      final ribbedPlateBp = Blueprint("test/linear-pattern-ribs", "1.0.0", FeatureGraph([
+      final ribbedPlateBp = Blueprint("test/linear-pattern-ribs", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("plate", "box", [
           "x" => Units.lengthMm(140.0),
           "y" => Units.lengthMm(60.0),
@@ -1294,7 +1293,7 @@ part "Half Ring" #hr1 {
       near(occt.part.volume(), expectedVol, "linear_pattern ribs OCCT volume", 0.05);
       near(preview.volume, expectedVol, "linear_pattern ribs Manifold volume", 0.05);
 
-      final flangeBp = Blueprint("test/circular-pattern-flange", "1.0.0", FeatureGraph([
+      final flangeBp = Blueprint("test/circular-pattern-flange", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("flange", "cylinder", [
           "radius" => Units.lengthMm(36.0),
           "from" => Units.lengthMm(0.0),
@@ -1444,7 +1443,7 @@ part "Partial Arc Lugs" #pal1 {
 
     // 5. Invalid pattern & shape inputs fail cleanly on both OCCT and Manifold with 0 leaks.
     {
-      final badPatternBp = Blueprint("test/bad-pattern-count", "1.0.0", FeatureGraph([
+      final badPatternBp = Blueprint("test/bad-pattern-count", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("b", "box", [
           "x" => Units.lengthMm(10.0),
           "y" => Units.lengthMm(10.0),
@@ -1459,7 +1458,7 @@ part "Partial Arc Lugs" #pal1 {
       check(BlueprintCompiler.compile(badPatternBp).isErr(), "count=0 linear_pattern fails on OCCT");
       check(BlueprintCompiler.compileFastPreviewMesh(badPatternBp).isErr(), "count=0 linear_pattern fails on Manifold");
 
-      final badRadiusBp = Blueprint("test/bad-rounded-rect", "1.0.0", FeatureGraph([
+      final badRadiusBp = Blueprint("test/bad-rounded-rect", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("p", "extrude", [
           "shape" => Text("rounded_rect"),
           "width" => Units.lengthMm(20.0),
@@ -1615,7 +1614,7 @@ part "Live Pad" #lp1 {
 
     // 1. Square-to-circle transition loft: OCCT vs Manifold parity (< 0.2mm bounds, < 1% volume)
     {
-      final loftBp = Blueprint("test/square-to-circle-loft", "1.0.0", FeatureGraph([
+      final loftBp = Blueprint("test/square-to-circle-loft", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("duct", "loft", [
           "ruled" => Boolean(true),
           "sections" => List([
@@ -1653,7 +1652,7 @@ part "Live Pad" #lp1 {
       final d = 40.0;
       final h = 20.0;
       final r = 3.0;
-      final vFilBp = Blueprint("test/vertical-fillet", "1.0.0", FeatureGraph([
+      final vFilBp = Blueprint("test/vertical-fillet", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("body", "box", [
           "x" => Units.lengthMm(w),
           "y" => Units.lengthMm(d),
@@ -1671,7 +1670,7 @@ part "Live Pad" #lp1 {
       near(occtV.part.volume(), expectedV, "VERTICAL fillet analytical volume", 1e-3);
 
       final c = 2.0;
-      final tChamBp = Blueprint("test/top-chamfer", "1.0.0", FeatureGraph([
+      final tChamBp = Blueprint("test/top-chamfer", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("body", "box", [
           "x" => Units.lengthMm(w),
           "y" => Units.lengthMm(d),
@@ -1689,7 +1688,7 @@ part "Live Pad" #lp1 {
       near(occtT.part.volume(), expectedT, "TOP chamfer analytical volume", 1e-3);
 
       // FEATURE_TAG + TOP chamfer on a through-hole (countersinks ONLY the hole top rim!)
-      final cskBp = Blueprint("test/tag-countersink", "1.0.0", FeatureGraph([
+      final cskBp = Blueprint("test/tag-countersink", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("base", "box", [
           "x" => Units.lengthMm(60.0),
           "y" => Units.lengthMm(40.0),
@@ -1753,7 +1752,7 @@ part "Live Pad" #lp1 {
 
     // 1. Hollow circular pipe Sweep (outer R=10, inner bore R=7) along 90-deg elbow: OCCT vs Manifold parity!
     {
-      final pipeBp = Blueprint("test/hollow-pipe-sweep", "1.0.0", FeatureGraph([
+      final pipeBp = Blueprint("test/hollow-pipe-sweep", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("pipe", "sweep", [
           "shape" => Text("circle"),
           "radius" => Units.lengthMm(10.0),
@@ -1784,7 +1783,7 @@ part "Live Pad" #lp1 {
 
     // 2. 3D dogleg & closed rectangular frame Sweep: OCCT vs Manifold parity (< 0.1%)
     {
-      final doglegBp = Blueprint("test/dogleg-sweep", "1.0.0", FeatureGraph([
+      final doglegBp = Blueprint("test/dogleg-sweep", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("rail", "sweep", [
           "shape" => Text("rect"),
           "width" => Units.lengthMm(8.0),
@@ -1804,7 +1803,7 @@ part "Live Pad" #lp1 {
       near(occt.part.volume(), 64.0 * 105.0, "3D dogleg OCCT analytical volume", 1e-2);
       near(preview.volume, occt.part.volume(), "3D dogleg Manifold vs OCCT volume", 1e-2);
 
-      final closedBp = Blueprint("test/closed-frame-sweep", "1.0.0", FeatureGraph([
+      final closedBp = Blueprint("test/closed-frame-sweep", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("frame", "sweep", [
           "shape" => Text("rect"),
           "width" => Units.lengthMm(8.0),
@@ -1828,7 +1827,7 @@ part "Live Pad" #lp1 {
 
     // 3. OCCT Shell analytical volumes via BlueprintCompiler + Manifold skip/strict behavior
     {
-      final enclosureBp = Blueprint("test/shell-enclosure", "1.0.0", FeatureGraph([
+      final enclosureBp = Blueprint("test/shell-enclosure", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("body", "box", [
           "x" => Units.lengthMm(60.0),
           "y" => Units.lengthMm(40.0),
@@ -1903,7 +1902,7 @@ part "Open Box Enclosure" #obe1 {
 
     // 1. Asymmetric L-bracket Mirror (copy & keepOriginal) + 45-deg tilted plane: OCCT vs Manifold < 1e-4 rel vol!
     {
-      final mirJoinBp = Blueprint("test/mirror-join-bracket", "1.0.0", FeatureGraph([
+      final mirJoinBp = Blueprint("test/mirror-join-bracket", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("base", "box", [
           "x" => Units.lengthMm(30.0),
           "y" => Units.lengthMm(12.0),
@@ -1939,7 +1938,7 @@ part "Open Box Enclosure" #obe1 {
       near(pb.get_max().get_x(), ob.get_max().get_x(), "Mirror+Join max X", 1e-3);
 
       // 45-deg tilted mirror plane
-      final tiltedBp = Blueprint("test/mirror-tilted-45", "1.0.0", FeatureGraph([
+      final tiltedBp = Blueprint("test/mirror-tilted-45", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("arm", "box", [
           "x" => Units.lengthMm(30.0),
           "y" => Units.lengthMm(12.0),
@@ -1972,7 +1971,7 @@ part "Open Box Enclosure" #obe1 {
       final a2Hole = (10.0 + 2.0 * t) * (10.0 + 2.0 * t);
       final vHole = (h / 3.0) * (a1Hole + a2Hole + Math.sqrt(a1Hole * a2Hole));
 
-      final holedDraftBp = Blueprint("test/drafted-extrude-holed", "1.0.0", FeatureGraph([
+      final holedDraftBp = Blueprint("test/drafted-extrude-holed", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("housing", "extrude", [
           "shape" => Text("rect"),
           "width" => Units.lengthMm(40.0),
@@ -2001,7 +2000,7 @@ part "Open Box Enclosure" #obe1 {
     {
       final t = 20.0 * Math.tan(5.0 * (Math.PI / 180.0));
       final expectedBoxVol = 20.0 * (60.0 * 40.0 - t * 100.0 + (4.0 / 3.0) * t * t);
-      final draftBp = Blueprint("test/draft-box", "1.0.0", FeatureGraph([
+      final draftBp = Blueprint("test/draft-box", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("blank", "box", [
           "x" => Units.lengthMm(60.0),
           "y" => Units.lengthMm(40.0),
@@ -2111,7 +2110,7 @@ part "Drafted Housing" #dh01 {
 
     // 1. Multi-turn coil spring, tapered conical helix, left-handed helix, arbitrary-axis helix
     {
-      final springBp = Blueprint("test/helix-spring", "1.0.0", FeatureGraph([
+      final springBp = Blueprint("test/helix-spring", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("coil", "helix", [
           "radius" => Units.lengthMm(15.0),
           "turns" => Number(3.0, ""),
@@ -2137,7 +2136,7 @@ part "Drafted Housing" #dh01 {
       near(preview.bounds.get_max().get_z(), ob.get_max().get_z(), "helix spring max Z parity", 0.15);
 
       // Tapered left-handed arbitrary-axis helix
-      final taperedBp = Blueprint("test/helix-tapered", "1.0.0", FeatureGraph([
+      final taperedBp = Blueprint("test/helix-tapered", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("cone", "helix", [
           "radius" => Units.lengthMm(18.0),
           "endRadius" => Units.lengthMm(8.0),
@@ -2161,7 +2160,7 @@ part "Drafted Housing" #dh01 {
       near(prevT.volume, occtT.part.volume(), "tapered helix OCCT vs Manifold volume", occtT.part.volume() * 1.5e-2);
 
       // Subtracted helical thread groove on cylinder
-      final threadBp = Blueprint("test/helix-thread", "1.0.0", FeatureGraph([
+      final threadBp = Blueprint("test/helix-thread", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("shaft", "cylinder", [
           "radius" => Units.lengthMm(12.0),
           "from" => Units.lengthMm(-3.0),
@@ -2192,7 +2191,7 @@ part "Drafted Housing" #dh01 {
 
     // 2. Structural Rib: closed triangular gusset (midplane & one-sided) + open-path straight & L-web with draft
     {
-      final gussetBp = Blueprint("test/rib-gusset", "1.0.0", FeatureGraph([
+      final gussetBp = Blueprint("test/rib-gusset", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("base", "box", [
           "x" => Units.lengthMm(40.0),
           "y" => Units.lengthMm(30.0),
@@ -2228,7 +2227,7 @@ part "Drafted Housing" #dh01 {
       near(prevG.volume, occtG.part.volume(), "gusset rib OCCT vs Manifold parity", occtG.part.volume() * 1e-4);
 
       // Open-path L-web rib with 3 deg draft fused to base plate
-      final webBp = Blueprint("test/rib-lweb-draft", "1.0.0", FeatureGraph([
+      final webBp = Blueprint("test/rib-lweb-draft", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("plate", "box", [
           "x" => Units.lengthMm(60.0),
           "y" => Units.lengthMm(50.0),

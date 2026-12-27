@@ -10,6 +10,7 @@ import cadkit.ir.HxonLowererValues.HxonCylTrackMeta;
 import cadkit.ir.HxonLowererValues.HxonDatumAxis;
 import cadkit.ir.HxonLowererValues.HxonLoweredPath3D;
 import componentkit.Blueprint.BlueprintFeature;
+import componentkit.Blueprint.PartBodySource;
 import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.document.Document;
@@ -19,12 +20,21 @@ import std.expression.Units;
 import std.expression.Value;
 import std.schema.HxonPath;
 
-/** Pure-data result of lowering a `.part.hxon` document into unified `FeatureGraph` IR. */
+/** Pure-data result of lowering a single solid part into unified `FeatureGraph` IR. */
 struct LoweredFeatureGraph {
   public final features:ReadonlyArray<BlueprintFeature>;
-  public final outputFeatureId:String;
+  public final outputFeatureId:Null<String>;
   public final tagPrefix:String;
   public final importedMeshes:ReadonlyArray<FeatureGraphImportedMesh> = [];
+}
+
+/** Optional lowering configuration for `FeatureGraphLowerer.lowerPartBody` and `lowerPartProgram`. */
+typedef PartLowerOptions = {
+  ?circularSegments:Int,
+  ?solvedProfiles:Map<String, SolvedSketchProfile>,
+  ?targetOutputId:String,
+  ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>,
+  ?componentId:String
 }
 
 /** Kernel-free 2D point in millimetres. */
@@ -145,6 +155,40 @@ class FeatureGraphLowerer {
   }
 
   /**
+   * Lower any single-part `PartBodySource` (`Features` or `HxonSource`) into pure-data
+   * `LoweredFeatureGraph` IR. Returns `Ok(null)` when an `HxonSource` requires full B-Rep
+   * (`DocumentHxon`) evaluation.
+   */
+  public static function lowerPartBody(source:PartBodySource,
+      ?options:PartLowerOptions):Result<Null<LoweredFeatureGraph>, String> {
+    return switch source {
+      case Features(features):
+        Ok(LoweredFeatureGraph(features, options?.targetOutputId, "bp-"));
+      case HxonSource(_, hxonSource, params):
+        tryLowerSource(hxonSource, params, options?.solvedProfiles, options?.targetOutputId,
+          options?.importedMeshesBySha);
+    };
+  }
+
+  /**
+   * Lower and encode any single-part `PartBodySource` (`Features` or `HxonSource`) directly
+   * into a backend-agnostic `FeatureGraphProgramData`. Returns `Ok(null)` when an `HxonSource`
+   * requires full B-Rep (`DocumentHxon`) evaluation.
+   */
+  public static function lowerPartProgram(source:PartBodySource,
+      ?options:PartLowerOptions):Result<Null<FeatureGraphProgramData>, String> {
+    final lowered = try lowerPartBody(source, options);
+    if (lowered == null) return Ok(null);
+    final ownerLabel = options?.componentId ?? switch source {
+      case Features(_): "FeatureGraph";
+      case HxonSource(_, _, _): "HxonPart";
+    };
+    final program = try FeatureGraphProgram.fromFeatures(lowered.features, options?.circularSegments ?? 0,
+      lowered.tagPrefix, lowered.outputFeatureId, ownerLabel, lowered.importedMeshes);
+    return Ok(program);
+  }
+
+  /**
    * Parse, lower, and encode a `.part.hxon` source string directly into a `FeatureGraphProgramData`.
    * Returns `Ok(null)` when the document requires full B-Rep (`DocumentHxon`) evaluation.
    */
@@ -152,11 +196,12 @@ class FeatureGraphLowerer {
       ?solvedProfiles:Map<String, SolvedSketchProfile>,
       ?targetOutputId:String,
       ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Result<Null<FeatureGraphProgramData>, String> {
-    final lowered = try tryLowerSource(source, params, solvedProfiles, targetOutputId, importedMeshesBySha);
-    if (lowered == null) return Ok(null);
-    final program = try FeatureGraphProgram.fromFeatures(lowered.features, circularSegments, lowered.tagPrefix,
-      lowered.outputFeatureId, "HxonPart", lowered.importedMeshes);
-    return Ok(program);
+    return lowerPartProgram(HxonSource("", source, params ?? Map()), {
+      circularSegments: circularSegments,
+      solvedProfiles: solvedProfiles,
+      targetOutputId: targetOutputId,
+      importedMeshesBySha: importedMeshesBySha
+    });
   }
 
   /** Attempt to lower an already-parsed `std.document.Document` into `LoweredFeatureGraph`. */

@@ -168,7 +168,7 @@ class RecipeBlueprintAdapter {
 
     final ports = buildPorts(component);
     final facets = buildFacets(recipe, component, bom, partNumber, bomKey);
-    return Ok(Blueprint(recipe.id, version, FeatureGraph(features), ports, facets, []));
+    return Ok(Blueprint(recipe.id, version, Blueprint.featuresBody(features), ports, facets, []));
   }
 
   static function buildPorts(component:MachineComponent):Array<BlueprintPort> {

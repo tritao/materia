@@ -100,7 +100,7 @@ function expectAllPosesValid(bp:Blueprint):Void {
   final forked = registry.fork();
   final custom = ComponentDescriptor({id: "archkit.custom_probe", label: "Probe", version: "1.0", sourceKind: Code}, [],
     [],
-    (_, _) -> Ok(Blueprint("archkit.custom_probe", "1.0", FeatureGraph([]), [], [], [])));
+    (_, _) -> Ok(Blueprint("archkit.custom_probe", "1.0", Blueprint.featuresBody([]), [], [], [])));
   Expect.that(forked.register(custom).isOk());
   Expect.that(forked.has("archkit.custom_probe"));
   Expect.that(!registry.has("archkit.custom_probe"));

@@ -85,28 +85,8 @@ class BlueprintHash {
 
   static function appendBody(out:StringBuilder, body:BlueprintBody):Void {
     switch body {
-      case FeatureGraph(features):
-        out.append("features[");
-        for (i in 0...features.length) {
-          if (i > 0) out.append(",");
-          final f = features[i];
-          out.append("{id=");
-          appendText(out, f.id);
-          out.append(",k=");
-          appendText(out, f.kind);
-          out.append(",f=");
-          appendMap(out, f.fields);
-          out.append("}");
-        }
-        out.append("]");
-      case HxonPart(documentId, source, params):
-        out.append("hxonPart{doc=");
-        appendText(out, documentId);
-        out.append(",src=");
-        appendHxonSource(out, source);
-        out.append(",p=");
-        appendMap(out, params);
-        out.append("}");
+      case Part(source):
+        appendPartSource(out, source);
       case SubAssembly(children):
         out.append("sub[");
         for (i in 0...children.length) {
@@ -125,6 +105,33 @@ class BlueprintHash {
           out.append("}");
         }
         out.append("]");
+    }
+  }
+
+  static function appendPartSource(out:StringBuilder, source:PartBodySource):Void {
+    switch source {
+      case Features(features):
+        out.append("features[");
+        for (i in 0...features.length) {
+          if (i > 0) out.append(",");
+          final f = features[i];
+          out.append("{id=");
+          appendText(out, f.id);
+          out.append(",k=");
+          appendText(out, f.kind);
+          out.append(",f=");
+          appendMap(out, f.fields);
+          out.append("}");
+        }
+        out.append("]");
+      case HxonSource(documentId, src, params):
+        out.append("hxonPart{doc=");
+        appendText(out, documentId);
+        out.append(",src=");
+        appendHxonSource(out, src);
+        out.append(",p=");
+        appendMap(out, params);
+        out.append("}");
     }
   }
 

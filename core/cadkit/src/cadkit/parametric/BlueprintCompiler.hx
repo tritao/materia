@@ -11,11 +11,11 @@ import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.BlueprintFacet;
 import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.BlueprintPort;
 import componentkit.Blueprint.BlueprintPose;
+import componentkit.Blueprint.PartBodySource;
 import componentkit.Blueprint.PortAnchor;
 import componentkit.Blueprint.TopologyKind;
 import componentkit.Blueprint.TopologySelector;
@@ -169,10 +169,19 @@ private typedef BatchCompileRequest = {
   ?importedShapesByKey:Map<String, Shape>
 }
 
+private typedef CompiledPartOutput = {
+  part:Part,
+  document:Null<Document>,
+  mmPerUnit:Float,
+  featuresById:Map<String, Feature>,
+  exportedFeatureShapes:Map<String, Shape>,
+  finalFeatureIds:Map<String, Bool>
+}
+
 /**
- * Compiles pure-data ADR-006 `Blueprint`s (`HxonPart`, `FeatureGraph`, or recursive `SubAssembly`)
- * into CadKit B-rep solids (`Part`) and resolves all `BlueprintPort`s (`DatumFrame` and
- * `TopologyAnchor`) into concrete 3D frames.
+ * Compiles pure-data ADR-006 `Blueprint`s (`Part` — `Features` or `HxonSource` — or recursive
+ * `SubAssembly`) into CadKit B-rep solids (`Part`) and resolves all `BlueprintPort`s (`DatumFrame`
+ * and `TopologyAnchor`) into concrete 3D frames.
  */
 class BlueprintCompiler {
   static inline final FLAG_STRICT_BREP_OPS = 2;
@@ -245,36 +254,23 @@ class BlueprintCompiler {
     final cached = inPassCache.get(hash);
     if (cached != null) return Ok(cached);
 
-    var features:ReadonlyArray<BlueprintFeature>;
-    var tagPrefix = "bp-";
-    var explicitOutputId:Null<String> = null;
-    var importedMeshes:ReadonlyArray<FeatureGraphImportedMesh> = [];
-
     switch blueprint.body {
-      case FeatureGraph(fg):
-        features = fg;
-      case HxonPart(_documentId, source, params):
-        final effectiveSource = switch PartComponent.applyParams(source, params) {
-          case Ok(s): s;
-          case Err(e): return Err('Blueprint "${blueprint.componentId}" failed applying params: $e');
-        };
-        final importedBySha = if (blueprint.assets.length > 0 || effectiveSource.contains("import")) {
-          try preloadImportedMeshes(effectiveSource, assetStore);
-        } else {
-          null;
-        };
-        final lowered = switch FeatureGraphLowerer.tryLowerSourceWithSolvedSketches(effectiveSource, null, 32,
-          importedBySha, assetStore) {
-            case Ok(l): l;
-            case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
-          };
-        if (lowered == null) {
-          return Err('Blueprint "${blueprint.componentId}" HxonPart uses B-Rep operations outside the fast-preview FeatureGraph subset');
-        }
-        features = lowered.features;
-        tagPrefix = lowered.tagPrefix;
-        explicitOutputId = lowered.outputFeatureId;
-        importedMeshes = lowered.importedMeshes;
+      case Part(partSource):
+        final lowered = lowerPartForFastPreview(blueprint, partSource, assetStore)?;
+        final result = try executeManifoldFastPreview({
+          componentId: blueprint.componentId,
+          version: blueprint.version,
+          hash: hash,
+          features: lowered.features,
+          tagPrefix: lowered.tagPrefix,
+          explicitOutputId: lowered.outputFeatureId,
+          circularSegments: circularSegments,
+          strictBrepOps: strictBrepOps,
+          importedMeshes: lowered.importedMeshes
+        });
+        inPassCache.set(hash, result);
+        return Ok(result);
+
       case SubAssembly(childSpecs):
         if (registry == null) {
           return Err('Blueprint "${blueprint.componentId}" SubAssembly requires compileFastPreviewMeshWithRegistry(...)');
@@ -352,20 +348,33 @@ class BlueprintCompiler {
         inPassCache.set(hash, combined);
         return Ok(combined);
     }
+  }
 
-    final result = try executeManifoldFastPreview({
-      componentId: blueprint.componentId,
-      version: blueprint.version,
-      hash: hash,
-      features: features,
-      tagPrefix: tagPrefix,
-      explicitOutputId: explicitOutputId,
-      circularSegments: circularSegments,
-      strictBrepOps: strictBrepOps,
-      importedMeshes: importedMeshes
-    });
-    inPassCache.set(hash, result);
-    return Ok(result);
+  static function lowerPartForFastPreview(blueprint:Blueprint, partSource:PartBodySource,
+      assetStore:Null<AssetStore>):Result<LoweredFeatureGraph, String> {
+    return switch partSource {
+      case Features(features):
+        Ok(LoweredFeatureGraph(features, null, "bp-"));
+      case HxonSource(_documentId, source, params):
+        final effectiveSource = switch PartComponent.applyParams(source, params) {
+          case Ok(s): s;
+          case Err(e): return Err('Blueprint "${blueprint.componentId}" failed applying params: $e');
+        };
+        final importedBySha = if (blueprint.assets.length > 0 || effectiveSource.contains("import")) {
+          try preloadImportedMeshes(effectiveSource, assetStore);
+        } else {
+          null;
+        };
+        final lowered = switch FeatureGraphLowerer.tryLowerSourceWithSolvedSketches(effectiveSource, null, 32,
+          importedBySha, assetStore) {
+            case Ok(l): l;
+            case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+          };
+        if (lowered == null) {
+          return Err('Blueprint "${blueprint.componentId}" HxonPart uses B-Rep operations outside the fast-preview FeatureGraph subset');
+        }
+        Ok(lowered);
+    };
   }
 
   static function preloadImportedMeshes(source:String,
@@ -745,7 +754,6 @@ class BlueprintCompiler {
     final resolvedPorts = Map<String, ResolvedPort>();
     final transformedShapes:Array<Shape> = [];
     final transformedByChild = Map<String, Shape>();
-    final importedOwnedShapes:Array<Shape> = [];
 
     function closeOwned():Void {
       final p = compiledPart;
@@ -758,79 +766,18 @@ class BlueprintCompiler {
     defer {
       for (shape in transformedShapes) shape.close();
       for (shape in exportedFeatureShapes) shape.close();
-      for (shape in importedOwnedShapes) shape.close();
     }
 
     try {
       switch blueprint.body {
-        case HxonPart(_documentId, source, params):
-          final effectiveSource = switch PartComponent.applyParams(source, params) {
-            case Ok(s): s;
-            case Err(e): return Err('Blueprint "${blueprint.componentId}" failed applying params: $e');
-          };
-          final hasNamePort = hasElementNamePort(blueprint.ports);
-          final preloadedImports = if (!hasNamePort
-            && (blueprint.assets.length > 0 || effectiveSource.contains("import"))) {
-              switch preloadImportedShapes(effectiveSource, assetStore) {
-                case Ok(p): p;
-                case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
-              }
-            } else {
-            null;
-          };
-          if (preloadedImports != null) {
-            for (s in preloadedImports.ownedShapes) importedOwnedShapes.push(s);
-          }
-          final lowered = if (hasNamePort) {
-            switch FeatureGraphLowerer.tryLowerSource(effectiveSource) {
-              case Ok(l): l;
-              case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
-            }
-          } else {
-            switch FeatureGraphLowerer.tryLowerSourceWithSolvedSketchesExact(effectiveSource, null,
-              preloadedImports?.boundsByKey) {
-              case Ok(l): l;
-              case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
-            }
-          };
-          if (lowered != null) {
-            final batchOut = compileFeatureGraphBatch({
-              componentId: blueprint.componentId,
-              features: lowered.features,
-              ports: blueprint.ports,
-              tagPrefix: lowered.tagPrefix,
-              explicitOutputId: lowered.outputFeatureId,
-              importedMeshes: lowered.importedMeshes,
-              importedShapesByKey: preloadedImports?.shapesByKey
-            })?;
-            compiledPart = batchOut.part;
-            for (id => shape in batchOut.exportedById) exportedFeatureShapes.set(id, shape);
-            for (id in batchOut.finalFeatureIds.keys()) finalFeatureIds.set(id, true);
-          } else {
-            final docHxon = switch DocumentHxon.parse(effectiveSource, null, null, null, null, assetStore) {
-              case Ok(d): d;
-              case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
-            };
-            compiledDoc = docHxon.document;
-            mmPerUnit = LengthUnit.metresPerUnit(docHxon.part.length_unit) * 1000.0;
-            for (step in docHxon.timeline()) {
-              final feat = docHxon.featureByBlockId(step.id);
-              if (feat != null) featuresById.set(step.id, feat);
-            }
-            compiledPart = Part(docHxon.result().cloneShape());
-          }
-
-        case FeatureGraph(features):
-          final batchOut = compileFeatureGraphBatch({
-            componentId: blueprint.componentId,
-            features: features,
-            ports: blueprint.ports,
-            tagPrefix: "bp-",
-            explicitOutputId: null
-          })?;
-          compiledPart = batchOut.part;
-          for (id => shape in batchOut.exportedById) exportedFeatureShapes.set(id, shape);
-          for (id in batchOut.finalFeatureIds.keys()) finalFeatureIds.set(id, true);
+        case Part(partSource):
+          final partOut = compilePart(blueprint, partSource, assetStore)?;
+          compiledPart = partOut.part;
+          compiledDoc = partOut.document;
+          mmPerUnit = partOut.mmPerUnit;
+          for (id => feat in partOut.featuresById) featuresById.set(id, feat);
+          for (id => shape in partOut.exportedFeatureShapes) exportedFeatureShapes.set(id, shape);
+          for (id in partOut.finalFeatureIds.keys()) finalFeatureIds.set(id, true);
 
         case SubAssembly(childSpecs):
           if (registry == null) {
@@ -948,6 +895,101 @@ class BlueprintCompiler {
       closeOwned();
       return Err('Blueprint "${blueprint.componentId}" compile failed: ${error.message}');
     }
+  }
+
+  /**
+   * Unified single-part OCCT compiler handling BOTH `PartBodySource.Features` and
+   * `PartBodySource.HxonSource` through ONE lowered `FeatureGraphProgramData` batch execution
+   * path, falling back to `DocumentHxon` only when an `HxonSource` requires sheet-metal
+   * flat-pattern, curved constrained sketches, or persistent `ElementMap` topology naming.
+   */
+  static function compilePart(blueprint:Blueprint, partSource:PartBodySource,
+      assetStore:Null<AssetStore>):Result<CompiledPartOutput, String> {
+    var lowered:Null<LoweredFeatureGraph> = null;
+    var preloadedImports:Null<PreloadedImportShapes> = null;
+    var fallbackSource:Null<String> = null;
+
+    defer {
+      if (preloadedImports != null) {
+        for (shape in preloadedImports.ownedShapes) shape.close();
+      }
+    }
+
+    switch partSource {
+      case Features(features):
+        lowered = LoweredFeatureGraph(features, null, "bp-");
+
+      case HxonSource(_documentId, source, params):
+        final effectiveSource = switch PartComponent.applyParams(source, params) {
+          case Ok(s): s;
+          case Err(e): return Err('Blueprint "${blueprint.componentId}" failed applying params: $e');
+        };
+        fallbackSource = effectiveSource;
+        final hasNamePort = hasElementNamePort(blueprint.ports);
+        preloadedImports = if (!hasNamePort
+          && (blueprint.assets.length > 0 || effectiveSource.contains("import"))) {
+            switch preloadImportedShapes(effectiveSource, assetStore) {
+              case Ok(p): p;
+              case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+            }
+          } else {
+          null;
+        };
+        lowered = if (hasNamePort) {
+          switch FeatureGraphLowerer.tryLowerSource(effectiveSource) {
+            case Ok(l): l;
+            case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+          }
+        } else {
+          switch FeatureGraphLowerer.tryLowerSourceWithSolvedSketchesExact(effectiveSource, null,
+            preloadedImports?.boundsByKey) {
+            case Ok(l): l;
+            case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+          }
+        };
+    }
+
+    if (lowered != null) {
+      final batchOut = compileFeatureGraphBatch({
+        componentId: blueprint.componentId,
+        features: lowered.features,
+        ports: blueprint.ports,
+        tagPrefix: lowered.tagPrefix,
+        explicitOutputId: lowered.outputFeatureId,
+        importedMeshes: lowered.importedMeshes,
+        importedShapesByKey: preloadedImports?.shapesByKey
+      })?;
+      return Ok({
+        part: batchOut.part,
+        document: null,
+        mmPerUnit: 1.0,
+        featuresById: Map(),
+        exportedFeatureShapes: batchOut.exportedById,
+        finalFeatureIds: batchOut.finalFeatureIds
+      });
+    }
+
+    final docSource = fallbackSource;
+    if (docSource == null) {
+      return Err('Blueprint "${blueprint.componentId}" produced no part geometry');
+    }
+    final docHxon = switch DocumentHxon.parse(docSource, null, null, null, null, assetStore) {
+      case Ok(d): d;
+      case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+    };
+    final featuresById = Map<String, Feature>();
+    for (step in docHxon.timeline()) {
+      final feat = docHxon.featureByBlockId(step.id);
+      if (feat != null) featuresById.set(step.id, feat);
+    }
+    return Ok({
+      part: Part(docHxon.result().cloneShape()),
+      document: docHxon.document,
+      mmPerUnit: LengthUnit.metresPerUnit(docHxon.part.length_unit) * 1000.0,
+      featuresById: featuresById,
+      exportedFeatureShapes: Map(),
+      finalFeatureIds: Map()
+    });
   }
 
   /** Convert a kernel-free `BlueprintPose` into a CadKit/ProjectKit `AssemblyFrame`. */

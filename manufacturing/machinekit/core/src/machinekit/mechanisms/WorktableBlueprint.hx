@@ -231,6 +231,6 @@ class WorktableBlueprint {
     }
 
     final findings = describe(inputs, _host).findings;
-    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, Blueprint.featuresBody(features), ports, facets, findings));
   }
 }

@@ -358,7 +358,7 @@ class LinearStageBlueprint {
     final whipWarn = ballscrewWhipFinding(travel, params.drive);
     if (whipWarn != null) findings.push(whipWarn);
 
-    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, Blueprint.featuresBody(features), ports, facets, findings));
   }
 
   static function payloadFinding(payload:Mass, row:LinearStageSeriesRow):Null<ComponentDiagnostic> {

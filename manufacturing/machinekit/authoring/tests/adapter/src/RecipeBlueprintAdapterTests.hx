@@ -146,7 +146,7 @@ function facetBool(bp:Blueprint, facetKind:String, field:String):Null<Bool> {
   Expect.equal(facetText(plateBp, "machinekit.purchasing", "process") ?? "", "CNC machining");
   Expect.equal(facetText(plateBp, "materialkit.material", "spec") ?? "", "aluminium 6061");
   switch plateBp.body {
-    case FeatureGraph(features):
+    case Part(Features(features)):
       Expect.equal(features.length, 1);
       Expect.equal(features[0].kind, "machinekit.recipe");
     default:

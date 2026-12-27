@@ -262,7 +262,7 @@ class DoorBlueprint {
       "quantity" => Number(1.0, "")
     ]);
 
-    return Ok(Blueprint(ID, VERSION, FeatureGraph(features), ports, [
+    return Ok(Blueprint(ID, VERSION, Blueprint.featuresBody(features), ports, [
       scheduleFacet,
       wallFitFacet,
       materialFacet,

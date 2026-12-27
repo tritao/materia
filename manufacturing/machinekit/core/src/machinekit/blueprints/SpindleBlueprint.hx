@@ -282,7 +282,7 @@ class SpindleBlueprint {
     final coolingWarn = coolingFinding(power, params.cooling);
     if (coolingWarn != null) findings.push(coolingWarn);
 
-    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, Blueprint.featuresBody(features), ports, facets, findings));
   }
 
   static function coolingFinding(power:Power, cooling:String):Null<ComponentDiagnostic> {

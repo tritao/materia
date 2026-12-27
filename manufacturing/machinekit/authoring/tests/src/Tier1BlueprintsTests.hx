@@ -95,7 +95,7 @@ function tier1FeatureBounds(f:BlueprintFeature):Tier1BoxBounds {
 
 function assertNoFeatureOverlap(bp:Blueprint):Void {
   final features = switch bp.body {
-    case FeatureGraph(fs): fs;
+    case Part(Features(fs)): fs;
     default: throw Exception('Expected FeatureGraph body on ${bp.componentId}');
   };
   Expect.that(features.length > 0);
@@ -127,7 +127,7 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
   Expect.equal(bp.findings.length, 0);
   assertNoFeatureOverlap(bp);
   switch bp.body {
-    case FeatureGraph(features):
+    case Part(Features(features)):
       Expect.equal(features.length, 16); // 4 feet + 4 posts + 4 bottom rails + 4 top rails
     default:
       Expect.that(false);
@@ -199,7 +199,7 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
   Expect.equal(wideAuto.findings.length, 0);
   assertNoFeatureOverlap(wideAuto);
   switch wideAuto.body {
-    case FeatureGraph(features):
+    case Part(Features(features)):
       Expect.equal(features.length, 17);
       Expect.that([for (f in features) f.id].contains("cross_brace"));
     default:
@@ -210,7 +210,7 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
   final noFeet = desc.build(["hasLevelingFeet" => Boolean(false), "series" => Text("3030")]).unwrap();
   assertNoFeatureOverlap(noFeet);
   switch noFeet.body {
-    case FeatureGraph(features): Expect.equal(features.length, 12);
+    case Part(Features(features)): Expect.equal(features.length, 12);
     default: Expect.that(false);
   }
   Expect.that(noFeet.hash() != bp.hash());

@@ -1,7 +1,6 @@
 package projectkit.authoring;
 
 import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.BlueprintFacet;
 import componentkit.Blueprint.BlueprintPort;
 import componentkit.Blueprint.BlueprintPose;
@@ -169,7 +168,7 @@ private typedef ExportedParam = {
  * `param` blocks as `InputSpec`s, `port` blocks as `DatumFrame` or `TopologyAnchor`
  * `BlueprintPort`s, `facet` blocks as `BlueprintFacet`s, and active `import` blocks as
  * `PinnedAssetRef`s, and constructs a kernel-free `ComponentDescriptor` producing pure-data
- * `Blueprint`s (`BlueprintBody.HxonPart`).
+ * `Blueprint`s (`BlueprintBody.Part(HxonSource(...))`).
  */
 class PurePartComponent {
   static final partSchema = switch Schema.parse(Embed.text("../../../cadkit/schemas/parametric.schema.hxon")) {
@@ -375,7 +374,7 @@ class PurePartComponent {
     final ports = try extractTypedPorts(input.port);
     final facets = extractFacets(input.facet);
     final assets = try extractActiveAssets(documentId, input);
-    final body = BlueprintBody.HxonPart(documentId, currentDoc.source, effectiveParams);
+    final body = Blueprint.hxonBody(documentId, currentDoc.source, effectiveParams);
 
     return Ok(Blueprint(documentId, version, body, ports, facets, [], assets));
   }

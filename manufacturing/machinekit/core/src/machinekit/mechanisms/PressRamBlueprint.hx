@@ -6,13 +6,13 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
+import machinekit.mechanisms.MechanismHelpers.Vec3;
 import std.expression.Value;
 import std.units.Area;
 import std.units.Force;
 import std.units.Length;
 import std.units.Mass;
 import std.units.Pressure;
-import machinekit.mechanisms.MechanismHelpers.Vec3;
 
 /** Single-source parameter struct for the hydraulic press brake ram blueprint. */
 struct PressRamParams {
@@ -219,6 +219,6 @@ class PressRamBlueprint {
       "make-assembly", "MachineKit Forming", mass, bomItems));
 
     final findings = describe(inputs, _host).findings;
-    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, Blueprint.featuresBody(features), ports, facets, findings));
   }
 }

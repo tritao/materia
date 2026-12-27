@@ -114,7 +114,8 @@ class AssemblySimBridgeTests {
     final registry = buildSyntheticRegistry();
     // Register a part with NO explicit mass facet so we verify overridden bounds also drive mass/inertia.
     final noMassBp = Blueprint("test.cad_plate", "1.0.0",
-      HxonPart("test.cad_plate", 'part "Plate" { import "Body" #a1 { asset = "plate.step" sha256 = "deadbeef" } }',
+      Blueprint.hxonBody("test.cad_plate",
+      'part "Plate" { import "Body" #a1 { asset = "plate.step" sha256 = "deadbeef" } }',
       Map()), [
         BlueprintPort.datum("in", "mount", BlueprintPose.identity())
       ], [], [], [PinnedAssetRef("plate.step", "deadbeef", "step")]);
@@ -225,7 +226,7 @@ assembly "Plate Override Mass" #plate_asm {
         "mass" => Number(massKg, "mass")
       ])
     ];
-    final bp = Blueprint(id, "1.0.0", FeatureGraph(features), ports, facets, []);
+    final bp = Blueprint(id, "1.0.0", Blueprint.featuresBody(features), ports, facets, []);
     return ComponentDescriptor({id: id, label: id, version: "1.0.0", sourceKind: Code}, [], [],
       (_inputs, _host) -> Ok(bp),
       (_inputs, _host) -> InterfaceState(Map(), []));

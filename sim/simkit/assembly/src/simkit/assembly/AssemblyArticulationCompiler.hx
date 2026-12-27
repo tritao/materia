@@ -646,67 +646,61 @@ class AssemblyArticulationCompiler {
       }
     }
 
-    // 1. Unified FeatureGraph & HxonPart bounds via Layer-1 componentkit (in millimetres).
-    if (bp != null) {
-      switch bp.body {
-        case FeatureGraph(features):
-          if (FeatureGraphProgram.fromFeatures(features) is Ok(program)) {
-            final b = FeatureGraphProgram.estimateBounds(program);
-            if (b != null) expand(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
-          }
-        case HxonPart(_, source, params):
-          if (FeatureGraphLowerer.lowerHxonPart(source, params) is Ok(program)) {
-            if (program != null) {
-              final b = FeatureGraphProgram.estimateBounds(program);
-              if (b != null) expand(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
-            }
-          }
-          if (!hasBounds) {
-            final sx = readDimensionHintMm(params, inputs, [
-              "width",
-              "widthMm",
-              "length",
-              "plate_width",
-              "panel_width",
-              "tote_length",
-              "tray_width",
-              "bed_width",
-              "base_size",
-              "finger_width",
-              "x"
-            ]);
-            final sy = readDimensionHintMm(params, inputs, [
-              "depth",
-              "depthMm",
-              "plate_depth",
-              "panel_thickness",
-              "tote_width",
-              "tray_depth",
-              "bed_depth",
-              "base_size",
-              "reach_length",
-              "y"
-            ]);
-            final sz = readDimensionHintMm(params, inputs, [
-              "height",
-              "heightMm",
-              "plate_thickness",
-              "panel_height",
-              "tote_height",
-              "tray_height",
-              "bed_height",
-              "pedestal_height",
-              "bowl_height",
-              "barrel_length",
-              "thickness",
-              "step_height",
-              "z"
-            ]);
-            if (sx != null && sy != null && sz != null) {
-              expand(-sx * 0.5, -sy * 0.5, 0.0, sx * 0.5, sy * 0.5, sz);
-            }
-          }
-        case SubAssembly(_):
+    // 1. Unified single-part bounds via Layer-1 cadkit.ir (in millimetres).
+    final partSource = bp?.partSource();
+    if (partSource != null) {
+      if (FeatureGraphLowerer.lowerPartProgram(partSource) is Ok(program)) {
+        if (program != null) {
+          final b = FeatureGraphProgram.estimateBounds(program);
+          if (b != null) expand(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
+        }
+      }
+      final hxon = !hasBounds ? bp?.hxonSource() : null;
+      if (hxon != null) {
+        final params = hxon.params;
+        final sx = readDimensionHintMm(params, inputs, [
+          "width",
+          "widthMm",
+          "length",
+          "plate_width",
+          "panel_width",
+          "tote_length",
+          "tray_width",
+          "bed_width",
+          "base_size",
+          "finger_width",
+          "x"
+        ]);
+        final sy = readDimensionHintMm(params, inputs, [
+          "depth",
+          "depthMm",
+          "plate_depth",
+          "panel_thickness",
+          "tote_width",
+          "tray_depth",
+          "bed_depth",
+          "base_size",
+          "reach_length",
+          "y"
+        ]);
+        final sz = readDimensionHintMm(params, inputs, [
+          "height",
+          "heightMm",
+          "plate_thickness",
+          "panel_height",
+          "tote_height",
+          "tray_height",
+          "bed_height",
+          "pedestal_height",
+          "bowl_height",
+          "barrel_length",
+          "thickness",
+          "step_height",
+          "z"
+        ]);
+        if (sx != null && sy != null && sz != null) {
+          expand(-sx * 0.5, -sy * 0.5, 0.0, sx * 0.5, sy * 0.5, sz);
+        }
       }
     }
 

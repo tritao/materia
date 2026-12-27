@@ -322,7 +322,7 @@ class BeltDriveBlueprint {
     final spanWarn = beltSpanFinding(spanX, spanY, row);
     if (spanWarn != null) findings.push(spanWarn);
 
-    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, Blueprint.featuresBody(features), ports, facets, findings));
   }
 
   static function beltSpanFinding(spanX:Length, spanY:Length, row:BeltSpecRow):Null<ComponentDiagnostic> {

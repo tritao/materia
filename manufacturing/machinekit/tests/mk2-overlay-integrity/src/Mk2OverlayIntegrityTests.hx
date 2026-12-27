@@ -6,7 +6,6 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.PartComponent;
 import cadkit.parametric.recording.DocumentBuilder;
 import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.BlueprintPort;
 import componentkit.Blueprint.BlueprintPose;
@@ -447,7 +446,7 @@ class Mk2OverlayIntegrityTests {
 
   static function boxDescriptor(id:String, sx:Float, sy:Float, sz:Float, ox:Float = 0.0):ComponentDescriptor {
     return ComponentDescriptor({id: id, label: id, version: "1.0.0", sourceKind: Code}, [], [], (_, _) -> {
-      Ok(Blueprint(id, "1.0.0", FeatureGraph([
+      Ok(Blueprint(id, "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("body", "box", [
           "x" => Number(sx, "length"),
           "y" => Number(sy, "length"),
@@ -594,7 +593,7 @@ class Mk2OverlayIntegrityTests {
         case Number(n, _): n;
         default: 120.0;
       };
-      Ok(Blueprint("rigid.occt.pedestal", "1.0.0", FeatureGraph([
+      Ok(Blueprint("rigid.occt.pedestal", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("body", "box", [
           "x" => Number(100.0, "length"),
           "y" => Number(100.0, "length"),

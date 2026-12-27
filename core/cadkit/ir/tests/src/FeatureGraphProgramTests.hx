@@ -2,6 +2,7 @@ import cadkit.ir.FeatureGraphLowerer;
 import cadkit.ir.FeatureGraphProgram;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode;
 import componentkit.Blueprint.BlueprintFeature;
+import componentkit.Blueprint.PartBodySource;
 import std.expression.Units;
 import std.expression.Value;
 import std.test.Expect;
@@ -1487,6 +1488,46 @@ part "Sheet U-Bracket" #ub1 {
       Expect.that(approx(sb.maxY, 30.0, 0.2));
       Expect.that(approx(sb.minZ, -2.0, 0.2));
       Expect.that(approx(sb.maxZ, 32.0, 0.2));
+    }
+  }
+}
+
+@:test function unifiedLowerPartProgramHandlesFeaturesAndHxonIdentically():Void {
+  final featuresSource = PartBodySource.Features([
+    BlueprintFeature("b1", "box", [
+      "x" => Units.lengthMm(40.0),
+      "y" => Units.lengthMm(20.0),
+      "z" => Units.lengthMm(10.0)
+    ])
+  ]);
+  final hxonSource = PartBodySource.HxonSource("parts/box",
+    '
+part "Box" #p1 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 40mm y = 20mm z = 10mm }
+}
+',
+    Map());
+
+  final fLowered = expectOk(FeatureGraphLowerer.lowerPartBody(featuresSource));
+  final hLowered = expectOk(FeatureGraphLowerer.lowerPartBody(hxonSource));
+  Expect.that(fLowered != null && hLowered != null);
+
+  final fProg = expectOk(FeatureGraphLowerer.lowerPartProgram(featuresSource));
+  final hProg = expectOk(FeatureGraphLowerer.lowerPartProgram(hxonSource));
+  Expect.that(fProg != null && hProg != null);
+  if (fProg != null && hProg != null) {
+    Expect.equal(fProg.ops.length, 1);
+    Expect.equal(hProg.ops.length, 1);
+    Expect.equal(fProg.ops[0].opcode, FeatureGraphOpCode.BOX);
+    Expect.equal(hProg.ops[0].opcode, FeatureGraphOpCode.BOX);
+    final fb = FeatureGraphProgram.estimateBounds(fProg);
+    final hb = FeatureGraphProgram.estimateBounds(hProg);
+    Expect.that(fb != null && hb != null);
+    if (fb != null && hb != null) {
+      Expect.that(approx(fb.maxX - fb.minX, hb.maxX - hb.minX, 1e-6));
+      Expect.that(approx(fb.maxY - fb.minY, hb.maxY - hb.minY, 1e-6));
+      Expect.that(approx(fb.maxZ - fb.minZ, hb.maxZ - hb.minZ, 1e-6));
     }
   }
 }

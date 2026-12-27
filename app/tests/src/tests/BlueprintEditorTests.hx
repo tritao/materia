@@ -2177,11 +2177,12 @@ assembly "Locked Drive Cell" {
         fields.set("width", Number(w, "length"));
         fields.set("depth", Number(d, "length"));
         fields.set("height", Number(h, "length"));
-        Ok(Blueprint(id, "1.0.0", FeatureGraph([componentkit.Blueprint.BlueprintFeature("b", "block", fields)]), [
-          BlueprintPort.datum("bottom", "machinekit.mount", bottomPose),
-          BlueprintPort.datum("top", "machinekit.mount", topPose),
-          BlueprintPort.datum("power_in", "electrical.power", BlueprintPose.translate(w * 0.5, 0.0, h * 0.5))
-        ], [], []));
+        Ok(Blueprint(id, "1.0.0",
+          Blueprint.featuresBody([componentkit.Blueprint.BlueprintFeature("b", "block", fields)]), [
+            BlueprintPort.datum("bottom", "machinekit.mount", bottomPose),
+            BlueprintPort.datum("top", "machinekit.mount", topPose),
+            BlueprintPort.datum("power_in", "electrical.power", BlueprintPose.translate(w * 0.5, 0.0, h * 0.5))
+          ], [], []));
       });
   }
 

@@ -28,7 +28,7 @@ function lockServoDescriptor(version:String = "1.0.0", bodyLengthMm:Float = 120.
       case Number(n, _): n;
       default: 14.0;
     };
-    Ok(Blueprint("acme.servo", version, FeatureGraph([
+    Ok(Blueprint("acme.servo", version, Blueprint.featuresBody([
       BlueprintFeature("body", "box", [
         "x" => Number(60.0, "length"),
         "y" => Number(60.0, "length"),
@@ -52,7 +52,7 @@ function lockLugDescriptor(version:String = "1.0.0", extraBoss:Bool = false):Com
     InputSpec("width", "quantity:length", Number(40.0, "length"), "mm", ParameterHints([], 10.0, 200.0))
   ], [], (inputs, _) -> {
     final docSrc = extraBoss ? 'part "Lug" { boss = true }' : 'part "Lug" {}';
-    Ok(Blueprint("acme.lug", version, HxonPart("lug-doc", docSrc, inputs), [
+    Ok(Blueprint("acme.lug", version, Blueprint.hxonBody("lug-doc", docSrc, inputs), [
       BlueprintPort.datum("base", "cadkit.mount", BlueprintPose.identity()),
       BlueprintPort.topology("bore", "cadkit.axis", "hole_pin", Axis, "center")
     ], [], []));
@@ -68,7 +68,7 @@ function lockBearingDescriptor(version:String = "1.0.0", assetSha256:String = "d
         case Text(s): s;
         default: "grease";
       };
-      Ok(Blueprint("supplier.bearing", version, HxonPart("supplier.bearing",
+      Ok(Blueprint("supplier.bearing", version, Blueprint.hxonBody("supplier.bearing",
         'part "608 Bearing" { import "Body" #a1 { asset = "assets/608.step" sha256 = "$assetSha256" format = "step" } }',
         Map()), [
           BlueprintPort.datum("inner", "machinekit.bore", BlueprintPose.identity()),

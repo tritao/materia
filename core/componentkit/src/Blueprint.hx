@@ -245,10 +245,15 @@ struct PinnedAssetRef {
   public final format:String;
 }
 
-/** How the host materializes a blueprint into geometry or nested components. */
+/** Pure-data source describing a single solid part body. */
+enum PartBodySource {
+  Features(features:ReadonlyArray<BlueprintFeature>);
+  HxonSource(documentId:String, source:String, params:Map<String, Value>);
+}
+
+/** How the host materializes a blueprint into a single solid part or nested sub-assembly. */
 enum BlueprintBody {
-  FeatureGraph(features:ReadonlyArray<BlueprintFeature>);
-  HxonPart(documentId:String, source:String, params:Map<String, Value>);
+  Part(source:PartBodySource);
   SubAssembly(children:ReadonlyArray<BlueprintChild>);
 }
 
@@ -261,6 +266,43 @@ struct Blueprint {
   public final facets:ReadonlyArray<BlueprintFacet>;
   public final findings:ReadonlyArray<ComponentDiagnostic>;
   public final assets:ReadonlyArray<PinnedAssetRef> = [];
+
+  /** Construct a `BlueprintBody.Part` backed by a procedural `BlueprintFeature` graph. */
+  public static function featuresBody(features:ReadonlyArray<BlueprintFeature>):BlueprintBody
+    return Part(Features(features));
+
+  /** Construct a `BlueprintBody.Part` backed by a `.part.hxon` document source and parameter map. */
+  public static function hxonBody(documentId:String, source:String, params:Map<String, Value>):BlueprintBody
+    return Part(HxonSource(documentId, source, params));
+
+  /** True when this blueprint represents a single solid part (rather than a `SubAssembly`). */
+  public function isPart():Bool return body.match(Part(_));
+
+  /** Extract the `PartBodySource` when this blueprint is a single solid part, or `null` for `SubAssembly`. */
+  public function partSource():Null<PartBodySource> {
+    return switch body {
+      case Part(source): source;
+      case SubAssembly(_): null;
+    };
+  }
+
+  /** Extract the procedural `BlueprintFeature` list when backed by `Features`, or `null`. */
+  public function partFeatures():Null<ReadonlyArray<BlueprintFeature>> {
+    return switch body {
+      case Part(Features(features)): features;
+      case Part(HxonSource(_, _, _)), SubAssembly(_): null;
+    };
+  }
+
+  /** Extract the `.part.hxon` source record when backed by `HxonSource`, or `null`. */
+  public function hxonSource():Null<{documentId:String, source:String, params:Map<String, Value>}> {
+    return switch body {
+      case Part(HxonSource(documentId, source, params)):
+        {documentId: documentId, source: source, params: params};
+      case Part(Features(_)), SubAssembly(_):
+        null;
+    };
+  }
 
   public function port(name:String):Null<BlueprintPort> {
     for (item in ports) {

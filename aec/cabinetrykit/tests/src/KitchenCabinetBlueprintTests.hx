@@ -143,7 +143,7 @@ function inputsFor(params:KitchenCabinetBlueprintParams):Map<String, Value> {
 
 function featureList(bp:Blueprint):Array<BlueprintFeature> {
   return switch bp.body {
-    case FeatureGraph(features): [for (f in features) f];
+    case Part(Features(features)): [for (f in features) f];
     default: throw Exception("Expected FeatureGraph body");
   };
 }

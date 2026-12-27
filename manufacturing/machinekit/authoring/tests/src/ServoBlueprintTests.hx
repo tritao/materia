@@ -178,7 +178,7 @@ function servoUnits():Context {
 
   // FeatureGraph: flange + body + shaft (no brake when brake == false)
   switch nominal.body {
-    case FeatureGraph(features):
+    case Part(Features(features)):
       final ids = [for (f in features) f.id];
       Expect.equal(features.length, 3);
       Expect.that(ids.contains("flange") && ids.contains("body") && ids.contains("shaft") && !ids.contains("brake"));
@@ -274,7 +274,7 @@ function servoUnits():Context {
   // Brake adds a brake feature and updates SKU + hash
   final braked = desc.build(["brake" => Boolean(true)]).unwrap();
   switch braked.body {
-    case FeatureGraph(features):
+    case Part(Features(features)):
       Expect.equal(features.length, 4);
       Expect.that([for (f in features) f.id].contains("brake"));
     default:

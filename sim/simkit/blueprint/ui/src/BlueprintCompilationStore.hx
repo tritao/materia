@@ -317,10 +317,7 @@ class BlueprintCompilationStore {
 
   public static function isSelfContainedBlueprint(bp:Blueprint):Bool {
     if (bp.assets.length > 0) return false;
-    return switch bp.body {
-      case FeatureGraph(_), HxonPart(_, _, _): true;
-      case SubAssembly(_): false;
-    };
+    return bp.isPart();
   }
 
   public static function disposeList(list:Array<CompiledBlueprint>):Void {

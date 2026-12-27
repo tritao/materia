@@ -40,7 +40,7 @@ import std.units.Voltage;
   Expect.that(wire.fields.get("series") == Value.Text("60mm"));
   Expect.that(wire.fields.get("brake") == Value.Boolean(true));
 
-  final bp = Blueprint("test.motor", "1.0.0", FeatureGraph([]), [], [wire], []);
+  final bp = Blueprint("test.motor", "1.0.0", Blueprint.featuresBody([]), [], [wire], []);
   final decoded = MotorDriveFacet.fromBlueprint(bp).unwrap();
   Expect.that(decoded != null);
   if (decoded != null) {
@@ -118,7 +118,7 @@ import std.units.Voltage;
   Expect.that(key.effectiveArea().approxEqual(Area.mm2(160.0), Area.mm2(1e-4)));
 
   // Round-trip all of them through one Blueprint.
-  final bp = Blueprint("test.mounting", "1.0.0", FeatureGraph([]), [], [
+  final bp = Blueprint("test.mounting", "1.0.0", Blueprint.featuresBody([]), [], [
     clamped.toFacet(),
     tapped.toFacet(),
     drilled.toFacet(),
@@ -188,7 +188,7 @@ import std.units.Voltage;
   final feeder = WeldingFacet.wireFeed(Length.mm(1.2), Speed.mps(0.3), 0.95, "integrated");
   final clamp = WeldingFacet.workReturn("ground_in", "clamp_jaw");
 
-  final bp = Blueprint("test.subsystems", "1.0.0", FeatureGraph([]), [], [
+  final bp = Blueprint("test.subsystems", "1.0.0", Blueprint.featuresBody([]), [], [
     motorHalf.toFacet(),
     cup.toFacet(),
     pump.toFacet(),

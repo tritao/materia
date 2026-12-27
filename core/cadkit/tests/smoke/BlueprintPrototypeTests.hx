@@ -301,7 +301,7 @@ part "608-2RS Deep Groove Bearing" #brg1 {
     check(descriptor.inputs.length == 0, "bearing has 0 exported inputs");
 
     final bp = descriptor.build(Map()).unwrap();
-    check(bp.body.match(HxonPart(_, _, _)), "bearing flows through unified HxonPart body");
+    check(bp.hxonSource() != null, "bearing flows through unified Part(HxonSource) body");
     check(bp.assets.length == 1, "bearing declares 1 pinned asset ref");
     check(bp.assets[0].asset == "supplier/bearings/608-2rs.step", "import asset path");
     check(bp.assets[0].sha256 == sha, "import sha256");
@@ -360,7 +360,7 @@ part "608-2RS Deep Groove Bearing" #brg1 {
 
   /** Verify procedural `FeatureGraph` (`box`, `cylinder`, `cut`, `hole`) + port resolution. */
   static function featureGraphCompilation():Void {
-    final bp = Blueprint("procedural/flange-block", "1.0.0", FeatureGraph([
+    final bp = Blueprint("procedural/flange-block", "1.0.0", Blueprint.featuresBody([
       BlueprintFeature("body", "box", [
         "width" => Units.lengthMm(40.0),
         "depth" => Units.lengthMm(40.0),
@@ -556,7 +556,7 @@ part "Spacer" #sp1 {
         case Number(n, _): n;
         default: 30.0;
       };
-      Ok(Blueprint("test/block", "1.0.0", FeatureGraph([
+      Ok(Blueprint("test/block", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("body", "box", [
           "x" => Units.lengthMm(20.0),
           "y" => Units.lengthMm(10.0),

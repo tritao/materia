@@ -5,7 +5,6 @@ import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.PartComponent;
 import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.BlueprintPort;
 import componentkit.Blueprint.BlueprintPose;
@@ -360,7 +359,7 @@ class PrototypeGateTests {
       (inputs, _h) -> {
         final fx = readFloat(inputs, "footprintX", 1440.0);
         final fy = readFloat(inputs, "footprintY", 1240.0);
-        Ok(Blueprint("machinekit.gantry.frame", "1.0.0", FeatureGraph([
+        Ok(Blueprint("machinekit.gantry.frame", "1.0.0", Blueprint.featuresBody([
           BlueprintFeature("base", "box", [
             "x" => Number(fx, "length"),
             "y" => Number(fy, "length"),
@@ -378,7 +377,7 @@ class PrototypeGateTests {
     }, [], [], (inputs, _h) -> {
       final travel = readFloat(inputs, "travel", 1000.0);
       final dia = readFloat(inputs, "screwDiameter", 16.0);
-      Ok(Blueprint("machinekit.gantry.ball-screw-axis", "1.0.0", FeatureGraph([
+      Ok(Blueprint("machinekit.gantry.ball-screw-axis", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("screw", "cylinder", [
           "diameter" => Number(dia, "length"),
           "length" => Number(travel, "length")
@@ -393,7 +392,7 @@ class PrototypeGateTests {
       version: "1.0.0",
       sourceKind: Code
     }, [], [], (_inputs, _h) -> {
-      Ok(Blueprint("machinekit.welding.ca-torch-head", "1.0.0", FeatureGraph([
+      Ok(Blueprint("machinekit.welding.ca-torch-head", "1.0.0", Blueprint.featuresBody([
         BlueprintFeature("nozzle", "cylinder", [
           "diameter" => Number(20.0, "length"),
           "length" => Number(120.0, "length")
@@ -409,7 +408,7 @@ class PrototypeGateTests {
       sourceKind: Code
     },
       [], [], (_inputs, _h) -> {
-        Ok(Blueprint("machinekit.welding.wire-feeder", "1.0.0", FeatureGraph([
+        Ok(Blueprint("machinekit.welding.wire-feeder", "1.0.0", Blueprint.featuresBody([
           BlueprintFeature("housing", "box", [
             "x" => Number(160.0, "length"),
             "y" => Number(120.0, "length"),

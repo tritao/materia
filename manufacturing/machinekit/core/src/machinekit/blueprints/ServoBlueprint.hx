@@ -291,7 +291,7 @@ class ServoBlueprint {
     final shaftWarn = shaftFinding(row, shaftDia);
     if (shaftWarn != null) findings.push(shaftWarn);
 
-    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, Blueprint.featuresBody(features), ports, facets, findings));
   }
 
   static function shaftFinding(row:ServoFrameCatalogRow, shaft:Length):Null<ComponentDiagnostic> {

@@ -1,7 +1,6 @@
 package projectkit.authoring;
 
 import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.PinnedAssetRef;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
@@ -757,11 +756,11 @@ class ComponentLockfile {
     final currentAsset = bp.assets[0];
     if (currentAsset.sha256 == lockedAssetSha) return false;
     final restoredAssets = [PinnedAssetRef(currentAsset.asset, lockedAssetSha, currentAsset.format)];
-    final restoredBody = switch bp.body {
-      case HxonPart(docId, src, params) if (currentAsset.sha256 != "" && src.contains(currentAsset.sha256)):
-        BlueprintBody.HxonPart(docId, src.replace(currentAsset.sha256, lockedAssetSha), params);
-      default:
-        bp.body;
+    final hxon = bp.hxonSource();
+    final restoredBody = if (hxon != null && currentAsset.sha256 != "" && hxon.source.contains(currentAsset.sha256)) {
+      Blueprint.hxonBody(hxon.documentId, hxon.source.replace(currentAsset.sha256, lockedAssetSha), hxon.params);
+    } else {
+      bp.body;
     };
     final restored = Blueprint(bp.componentId, bp.version, restoredBody, bp.ports, bp.facets, bp.findings,
       restoredAssets);

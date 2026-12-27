@@ -7,6 +7,7 @@ import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
+import machinekit.mechanisms.MechanismHelpers.Vec3;
 import std.expression.Value;
 import std.units.AngularVelocity;
 import std.units.Current;
@@ -17,7 +18,6 @@ import std.units.Power;
 import std.units.Speed;
 import std.units.Torque;
 import std.units.Voltage;
-import machinekit.mechanisms.MechanismHelpers.Vec3;
 
 /** Single-source parameter struct for the differential-drive mobile robot chassis blueprint. */
 struct MobileChassisParams {
@@ -247,6 +247,6 @@ class MobileChassisBlueprint {
       "make-assembly", "MachineKit Mobility", mass, bomItems));
 
     final findings = describe(inputs, _host).findings;
-    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, Blueprint.featuresBody(features), ports, facets, findings));
   }
 }

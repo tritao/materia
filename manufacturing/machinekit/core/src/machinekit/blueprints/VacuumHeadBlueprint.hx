@@ -238,7 +238,7 @@ class VacuumHeadBlueprint {
     final oversized = oversizedArrayFinding(params.cupCount, cupDia);
     if (oversized != null) findings.push(oversized);
 
-    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, Blueprint.featuresBody(features), ports, facets, findings));
   }
 
   static function lowVacuumFinding(vacuum:Pressure):Null<ComponentDiagnostic> {

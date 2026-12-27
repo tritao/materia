@@ -273,7 +273,7 @@ class GantryWelderBlueprint {
       (inputs, _h) -> {
         final fx = readFloat(inputs, "footprintX", 1440.0);
         final fy = readFloat(inputs, "footprintY", 1240.0);
-        Ok(Blueprint("machinekit.gantry.frame", DEFAULT_VERSION, FeatureGraph([
+        Ok(Blueprint("machinekit.gantry.frame", DEFAULT_VERSION, Blueprint.featuresBody([
           BlueprintFeature("base", "box", [
             "x" => Number(fx, Length.DIMENSION),
             "y" => Number(fy, Length.DIMENSION),
@@ -292,7 +292,7 @@ class GantryWelderBlueprint {
         (inputs, _h) -> {
       final travel = readFloat(inputs, "travel", 1000.0);
       final dia = readFloat(inputs, "screwDiameter", 16.0);
-      Ok(Blueprint("machinekit.gantry.ball-screw-axis", DEFAULT_VERSION, FeatureGraph([
+      Ok(Blueprint("machinekit.gantry.ball-screw-axis", DEFAULT_VERSION, Blueprint.featuresBody([
         BlueprintFeature("screw", "cylinder", [
           "diameter" => Number(dia, Length.DIMENSION),
           "length" => Number(travel, Length.DIMENSION)
@@ -308,7 +308,7 @@ class GantryWelderBlueprint {
         sourceKind: Code
       }, [], [],
       (_inputs, _h) -> {
-      Ok(Blueprint("machinekit.welding.ca-torch-head", DEFAULT_VERSION, FeatureGraph([
+      Ok(Blueprint("machinekit.welding.ca-torch-head", DEFAULT_VERSION, Blueprint.featuresBody([
         BlueprintFeature("nozzle", "cylinder", [
           "diameter" => Number(20.0, Length.DIMENSION),
           "length" => Number(120.0, Length.DIMENSION)
@@ -324,7 +324,7 @@ class GantryWelderBlueprint {
         sourceKind: Code
       }, [], [],
       (_inputs, _h) -> {
-      Ok(Blueprint("machinekit.welding.wire-feeder", DEFAULT_VERSION, FeatureGraph([
+      Ok(Blueprint("machinekit.welding.wire-feeder", DEFAULT_VERSION, Blueprint.featuresBody([
         BlueprintFeature("housing", "box", [
           "x" => Number(160.0, Length.DIMENSION),
           "y" => Number(120.0, Length.DIMENSION),

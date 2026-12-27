@@ -8,6 +8,7 @@ import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
 import machinekit.facets.PneumaticFacet;
+import machinekit.mechanisms.MechanismHelpers.Vec3;
 import std.expression.Value;
 import std.units.AngularVelocity;
 import std.units.Current;
@@ -17,7 +18,6 @@ import std.units.Power;
 import std.units.Pressure;
 import std.units.Torque;
 import std.units.Voltage;
-import machinekit.mechanisms.MechanismHelpers.Vec3;
 
 /** Single-source parameter struct for the CNC milling spindle head blueprint. */
 struct MillHeadParams {
@@ -232,6 +232,6 @@ class MillHeadBlueprint {
     }
 
     final findings = describe(inputs, _host).findings;
-    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, Blueprint.featuresBody(features), ports, facets, findings));
   }
 }

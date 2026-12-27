@@ -6,6 +6,7 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
+import machinekit.mechanisms.MechanismHelpers.Vec3;
 import std.expression.Value;
 import std.units.Area;
 import std.units.Current;
@@ -13,7 +14,6 @@ import std.units.Length;
 import std.units.Mass;
 import std.units.Power;
 import std.units.Voltage;
-import machinekit.mechanisms.MechanismHelpers.Vec3;
 
 /** Single-source parameter struct for the CNC hotwire foam-cutting bow blueprint. */
 struct HotwireBowParams {
@@ -216,6 +216,6 @@ class HotwireBowBlueprint {
       "MachineKit Thermal", mass, bomItems));
 
     final findings = describe(inputs, _host).findings;
-    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, Blueprint.featuresBody(features), ports, facets, findings));
   }
 }

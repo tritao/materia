@@ -67,7 +67,7 @@ function claddingDescriptor(version:String = "1.0", thicknessMm:Float = 18.0):Co
       case Number(n, _): n;
       default: 6.0;
     };
-    Ok(Blueprint("archkit.cladding-panel", version, FeatureGraph([
+    Ok(Blueprint("archkit.cladding-panel", version, Blueprint.featuresBody([
       BlueprintFeature("panel", "box", [
         "x" => Number(2000.0, "length"),
         "y" => Number(thicknessMm, "length"),

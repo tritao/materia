@@ -95,7 +95,7 @@ function featureAabb(feat:BlueprintFeature):Null<Aabb> {
 function assertNonOverlappingAxisAlignedFeatures(bp:Blueprint):Void {
   final boxes:Array<Aabb> = [];
   switch bp.body {
-    case FeatureGraph(features):
+    case Part(Features(features)):
       Expect.that(features.length > 0);
       for (feat in features) {
         final box = featureAabb(feat);
@@ -293,7 +293,7 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
   // Verify interior volume is completely open (no feature overlaps an enclosed machine inside)
   final interiorProbe = Aabb("enclosed_machine", -600.0, 600.0, -500.0, 500.0, 100.0, 1700.0);
   switch bp.body {
-    case FeatureGraph(features):
+    case Part(Features(features)):
       for (feat in features) {
         final box = featureAabb(feat);
         Expect.that(box != null);
@@ -358,7 +358,7 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
     .unwrap();
   assertNonOverlappingAxisAlignedFeatures(rack);
   switch rack.body {
-    case FeatureGraph(features):
+    case Part(Features(features)):
       final shelfIds = [for (f in features) if (f.id.startsWith("shelf_")) f.id];
       Expect.equal(shelfIds.length, 3);
     default:
@@ -386,7 +386,7 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
   assertNonOverlappingAxisAlignedFeatures(opened);
   assertAllPortsValid(opened, ["mount", "tcp", "power_in", "air_in"]);
   switch opened.body {
-    case FeatureGraph(features):
+    case Part(Features(features)):
       var leftBox:Null<Aabb> = null;
       var rightBox:Null<Aabb> = null;
       for (f in features) {
@@ -531,7 +531,8 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
   function punchDaylight(bp:Blueprint):Float {
     var dieTop = 0.0;
     var punchBottom = 0.0;
-    if (bp.body is FeatureGraph(features)) {
+    final features = bp.partFeatures();
+    if (features != null) {
       for (f in features) {
         final box = featureAabb(f);
         if (box != null && f.id == "v_die") dieTop = box.maxZ;

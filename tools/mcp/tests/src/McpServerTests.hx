@@ -1304,7 +1304,7 @@ function jsonText(text:String):String return Json.print(Text(text));
   //    via solved sketch profiles with exact volume parity and zero OCCT handle leaks.
   final bpCountsBefore = CadKit.resourceCountsGetChecked();
   final sketchBp = Blueprint("parts/sketch-plate", "1.0.0",
-    HxonPart("parts/sketch-plate", exactCases[0].source, Map()), [], [], []);
+    Blueprint.hxonBody("parts/sketch-plate", exactCases[0].source, Map()), [], [], []);
   final bpFp = BlueprintCompiler.compileFastPreviewMesh(sketchBp, 64).unwrap();
   Expect.that(bpFp.watertight);
   Expect.equal(bpFp.skippedBrepOps, 0);

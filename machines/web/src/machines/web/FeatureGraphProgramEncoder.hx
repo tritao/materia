@@ -5,31 +5,39 @@ import cadkit.ir.FeatureGraphProgram;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import componentkit.Blueprint.BlueprintFeature;
+import componentkit.Blueprint.PartBodySource;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 import std.json.JsonField;
 
 /**
- * Thin adapter over Layer-1 `cadkit.ir.FeatureGraphProgram` for `machines/web` preview scenes.
+ * Thin adapter over Layer-1 `cadkit.ir.FeatureGraphLowerer` and `FeatureGraphProgram` for
+ * `machines/web` preview scenes.
  */
 class FeatureGraphProgramEncoder {
-  /** Encode a `BlueprintFeature` graph via `cadkit.ir.FeatureGraphProgram`. */
-  public static function encodeFeatures(features:ReadonlyArray<BlueprintFeature>,
-      ?explicitOutputId:String):Null<FeatureGraphProgramData> {
-    return switch FeatureGraphProgram.fromFeatures(features, 0, "", explicitOutputId) {
+  /** Lower and encode any single-part `PartBodySource` (`Features` or `HxonSource`). */
+  public static function lowerPart(source:PartBodySource,
+      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Null<FeatureGraphProgramData> {
+    return switch FeatureGraphLowerer.lowerPartProgram(source, {importedMeshesBySha: importedMeshesBySha}) {
       case Ok(prog): prog;
       case Err(_): null;
     };
   }
 
-  /** Lower and encode a `.part.hxon` source string via `cadkit.ir.FeatureGraphLowerer`. */
-  public static function lowerHxonPart(source:String,
-      ?params:Map<String, Value>,
-      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Null<FeatureGraphProgramData> {
-    return switch FeatureGraphLowerer.lowerHxonPart(source, params, 0, null, null, importedMeshesBySha) {
+  /** Encode a `BlueprintFeature` graph via the unified `FeatureGraphLowerer.lowerPartProgram` pipeline. */
+  public static function encodeFeatures(features:ReadonlyArray<BlueprintFeature>,
+      ?explicitOutputId:String):Null<FeatureGraphProgramData> {
+    return switch FeatureGraphLowerer.lowerPartProgram(Features(features), {targetOutputId: explicitOutputId}) {
       case Ok(prog): prog;
       case Err(_): null;
     };
+  }
+
+  /** Lower and encode a `.part.hxon` source string via the unified `FeatureGraphLowerer.lowerPartProgram` pipeline. */
+  public static function lowerHxonPart(source:String,
+      ?params:Map<String, Value>,
+      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Null<FeatureGraphProgramData> {
+    return lowerPart(HxonSource("", source, params ?? Map()), importedMeshesBySha);
   }
 
   /** Build a fallback box centered at `(cx, cy, cz)` with extents `(sx, sy, sz)`. */

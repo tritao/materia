@@ -335,7 +335,7 @@ class ExtrusionFrameBlueprint {
     final lightWarn = lightDutyFinding(width, depth, height, row);
     if (lightWarn != null) findings.push(lightWarn);
 
-    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, Blueprint.featuresBody(features), ports, facets, findings));
   }
 
   static function crossBraceFinding(width:Length, depth:Length,

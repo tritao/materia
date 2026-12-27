@@ -92,11 +92,10 @@ class OpeningDefinition {
     final gap = spec == null ? 0.0 : spec.installationGap * 1.0;
     final door = isDoorBlueprint(blueprint);
 
-    final features = switch blueprint.body {
-      case FeatureGraph(list): list;
-      default:
-        return Err('Opening blueprint "${blueprint.componentId}" requires a FeatureGraph body for BIM definitions');
-    };
+    final features = blueprint.partFeatures();
+    if (features == null) {
+      return Err('Opening blueprint "${blueprint.componentId}" requires a FeatureGraph body for BIM definitions');
+    }
 
     final transaction = document.hasActiveTransaction() ? null : document.beginTransaction();
     final graph = Document(null, false);

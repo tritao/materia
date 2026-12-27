@@ -198,7 +198,7 @@ class HvacUnitBlueprint {
       ])
     ];
 
-    return Ok(Blueprint(ID, VERSION, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, VERSION, Blueprint.featuresBody(features), ports, facets, findings));
   }
 
   static function decodeParams(inputs:Map<String, Value>):Result<HvacUnitBlueprintParams, String> {

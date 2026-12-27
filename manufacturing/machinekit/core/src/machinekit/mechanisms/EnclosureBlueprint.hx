@@ -6,11 +6,11 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
+import machinekit.mechanisms.MechanismHelpers.Vec3;
 import std.expression.Value;
 import std.units.Length;
 import std.units.Mass;
 import std.units.Volume;
-import machinekit.mechanisms.MechanismHelpers.Vec3;
 
 /** Single-source parameter struct for the modular machine safety enclosure blueprint. */
 struct EnclosureParams {
@@ -233,6 +233,6 @@ class EnclosureBlueprint {
       "make-assembly", "MachineKit Enclosures", mass, bomItems));
 
     final findings = describe(inputs, _host).findings;
-    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, Blueprint.featuresBody(features), ports, facets, findings));
   }
 }

@@ -21,7 +21,6 @@ import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
 import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.parametric.Document;
 import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintFeature;
 import componentkit.BlueprintHash;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
@@ -1101,11 +1100,17 @@ class FastPreviewModel {
       case Err(_): null;
     };
 
+    final fallbackFn:Null<() -> Result<MeshExecOutput, String>> = if (bp != null) {
+      final resolvedBp = bp;
+      () -> occtBlueprintFallback(resolvedBp, ox, oy, oz, xDir, blueprintCache);
+    } else {
+      null;
+    };
     buildOrCache(o.id, contentKey, () -> {
-      if (bp == null) return Err('Opening ${o.id} could not build blueprint');
-      return buildBlueprintPlaced(bp, ox, oy, oz, xDir, circularSegments, null);
-    }, () -> openingAnalyticBounds(o, wallDepth, ox, oy, oz, xDir),
-      bp == null ? null : () -> occtBlueprintFallback(bp, ox, oy, oz, xDir, blueprintCache));
+      final resolvedBp = bp;
+      if (resolvedBp == null) return Err('Opening ${o.id} could not build blueprint');
+      return buildBlueprintPlaced(resolvedBp, ox, oy, oz, xDir, circularSegments, null);
+    }, () -> openingAnalyticBounds(o, wallDepth, ox, oy, oz, xDir), fallbackFn);
 
     if (!includeOpeningParts || bp == null) return;
     final fullKey = '$contentKey:seg=$circularSegments';
@@ -1117,10 +1122,7 @@ class FastPreviewModel {
       }
     }
 
-    final features = switch bp.body {
-      case FeatureGraph(list): list;
-      default: null;
-    };
+    final features = bp.partFeatures();
     if (features == null || features.length == 0) return;
 
     final buckets = Map<String, PreviewMeshEntry>();
@@ -1197,11 +1199,8 @@ class FastPreviewModel {
    */
   static function buildBlueprintPlaced(blueprint:Blueprint, ox:Float, oy:Float, oz:Float,
       xDir:Vector, circularSegments:Int, bucketFilter:Null<Int>):Result<MeshExecOutput, String> {
-    final features:ReadonlyArray<BlueprintFeature> = switch blueprint.body {
-      case FeatureGraph(list): list;
-      default:
-        return Err('Blueprint "${blueprint.componentId}" is not a FeatureGraph');
-    };
+    final features = blueprint.partFeatures();
+    if (features == null) return Err('Blueprint "${blueprint.componentId}" is not a FeatureGraph');
     if (features.length == 0) return Err('Blueprint "${blueprint.componentId}" has no features');
 
     final g = ManifoldGraphBuilder();

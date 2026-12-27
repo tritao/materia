@@ -741,7 +741,7 @@ class MachinesWebConfiguratorTests {
       case Err(e): throw Exception('helix blueprint build failed: $e');
     };
     final helixSource = switch helixBp.body {
-      case HxonPart(_, src, _): src;
+      case Part(HxonSource(_, src, _)): src;
       default: throw Exception("expected HxonPart body for helix blueprint");
     };
     final helixLowered = switch FeatureGraphLowerer.lowerHxonPart(helixSource) {
@@ -785,7 +785,7 @@ class MachinesWebConfiguratorTests {
       case Err(e): throw Exception('rib blueprint build failed: $e');
     };
     final ribSource = switch ribBp.body {
-      case HxonPart(_, src, _): src;
+      case Part(HxonSource(_, src, _)): src;
       default: throw Exception("expected HxonPart body for rib blueprint");
     };
     final ribLowered = switch FeatureGraphLowerer.lowerHxonPart(ribSource) {
@@ -817,7 +817,7 @@ class MachinesWebConfiguratorTests {
       case Err(e): throw Exception('csink blueprint build failed: $e');
     };
     final csinkSource = switch csinkBp.body {
-      case HxonPart(_, src, _): src;
+      case Part(HxonSource(_, src, _)): src;
       default: throw Exception("expected HxonPart body for csink blueprint");
     };
     final csinkLowered = switch FeatureGraphLowerer.lowerHxonPart(csinkSource) {
@@ -848,7 +848,7 @@ class MachinesWebConfiguratorTests {
       case Err(e): throw Exception('thread blueprint build failed: $e');
     };
     final threadSource = switch threadBp.body {
-      case HxonPart(_, src, _): src;
+      case Part(HxonSource(_, src, _)): src;
       default: throw Exception("expected HxonPart body for thread blueprint");
     };
     final threadLowered = switch FeatureGraphLowerer.lowerHxonPart(threadSource) {
@@ -884,7 +884,7 @@ class MachinesWebConfiguratorTests {
       case Err(e): throw Exception('flange blueprint build failed: $e');
     };
     final flangeSource = switch flangeBp.body {
-      case HxonPart(_, src, _): src;
+      case Part(HxonSource(_, src, _)): src;
       default: throw Exception("expected HxonPart body for flange blueprint");
     };
     final flangeLowered = switch FeatureGraphLowerer.lowerHxonPart(flangeSource) {

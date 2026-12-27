@@ -21,7 +21,7 @@ function doorFacetSignature(facet:BlueprintFacet):String {
 
 function doorFeatureById(blueprint:Blueprint, id:String):Null<BlueprintFeature> {
   return switch blueprint.body {
-    case FeatureGraph(features):
+    case Part(Features(features)):
       for (f in features) {
         if (f.id == id) return f;
       }

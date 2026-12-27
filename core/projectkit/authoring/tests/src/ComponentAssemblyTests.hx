@@ -42,7 +42,7 @@ function servoDescriptor(id:String = "acme.servo", version:String = "1.0", bodyS
       default: 1.27;
     };
     final cable = inputs.get("cableLength") ?? Value.Nil;
-    Ok(Blueprint(id, version, FeatureGraph([
+    Ok(Blueprint(id, version, Blueprint.featuresBody([
       BlueprintFeature("body", "box", [
         "x" => Number(60.0 * bodyScale, "length"),
         "y" => Number(60.0 * bodyScale, "length"),
@@ -79,7 +79,7 @@ function lugDescriptor():ComponentDescriptor {
     InputSpec("width", "quantity:length", Number(40.0, "length"), "mm", ParameterHints([], 10.0, 200.0)),
     InputSpec("thickness", "quantity:length", Number(12.0, "length"), "mm", ParameterHints([], 4.0, 40.0))
   ], [], (inputs, _) -> {
-    Ok(Blueprint("acme.lug", "1.0", HxonPart("lug-doc", 'part "Lug" {}', inputs), [
+    Ok(Blueprint("acme.lug", "1.0", Blueprint.hxonBody("lug-doc", 'part "Lug" {}', inputs), [
       BlueprintPort.datum("base", "cadkit.mount", BlueprintPose.identity()),
       BlueprintPort.topology("bore", "cadkit.axis", "hole_pin", Axis, "center")
     ], [], []));
@@ -94,7 +94,7 @@ function bearingDescriptor():ComponentDescriptor {
       case Text(s): s;
       default: "grease";
     };
-    Ok(Blueprint("supplier.bearing", "1.0", HxonPart("supplier.bearing",
+    Ok(Blueprint("supplier.bearing", "1.0", Blueprint.hxonBody("supplier.bearing",
       'part "608 Bearing" { import "Body" #a1 { asset = "assets/608.step" sha256 = "deadbeef01234567" format = "step" } }',
       Map()), [
         BlueprintPort.datum("inner", "machinekit.bore", BlueprintPose.identity()),
@@ -441,7 +441,7 @@ assembly "Workcell" {
   ], [
     HostInputSpec("supplyBar", "Float", true)
   ], (inputs, host) -> {
-    Ok(Blueprint("vendor.gripper", "2.1", HxonPart("vendor.gripper",
+    Ok(Blueprint("vendor.gripper", "2.1", Blueprint.hxonBody("vendor.gripper",
       'part "Gripper" { import "Body" #a1 { asset = "vendor/gripper.step" sha256 = "cafe1234" format = "step" } }',
       Map()), [
         BlueprintPort.datum("base", "machinekit.flange", BlueprintPose.identity())
@@ -590,7 +590,7 @@ function gasSupplyDescriptor():ComponentDescriptor {
     version: "1.0",
     sourceKind: PinnedAsset
   }, [], [], (_, _) -> {
-    Ok(Blueprint("acme.gas-cylinder", "1.0", HxonPart("acme.gas-cylinder",
+    Ok(Blueprint("acme.gas-cylinder", "1.0", Blueprint.hxonBody("acme.gas-cylinder",
       'part "Gas" { import "Body" #a1 { asset = "assets/gas.step" sha256 = "aa11bb22" format = "step" } }',
       Map()), [
         BlueprintPort.datum("outlet", "fluid.gas", BlueprintPose.translate(0, 0, 1200), [
@@ -612,7 +612,7 @@ function gasSupplyDescriptor():ComponentDescriptor {
 function welderHeadDescriptor():ComponentDescriptor {
   return ComponentDescriptor({id: "acme.welder-head", label: "Welder Head", version: "1.0", sourceKind: Code}, [], [],
     (_, _) -> {
-      Ok(Blueprint("acme.welder-head", "1.0", FeatureGraph([
+      Ok(Blueprint("acme.welder-head", "1.0", Blueprint.featuresBody([
         BlueprintFeature("body", "box", ["x" => Number(200.0, "length")])
       ]), [
         BlueprintPort.datum("gas_in", "fluid.gas", BlueprintPose.identity(), [
@@ -1199,7 +1199,7 @@ function welderHeadDescriptor():ComponentDescriptor {
   final reg = ComponentRegistry();
   final linkDesc = ComponentDescriptor({id: "kin.link", label: "Rigid Link", version: "1.0", sourceKind: Code}, [], [],
     (_, _) -> {
-      Ok(Blueprint("kin.link", "1.0", FeatureGraph([
+      Ok(Blueprint("kin.link", "1.0", Blueprint.featuresBody([
         BlueprintFeature("body", "box", [
           "x" => Number(100.0, "length"),
           "y" => Number(20.0, "length"),
@@ -1349,7 +1349,7 @@ function welderHeadDescriptor():ComponentDescriptor {
         default: 100.0;
       };
       final topPose = BlueprintPose(10.0, 20.0, h, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
-      Ok(Blueprint("rigid.frame", "1.0", FeatureGraph([]), [
+      Ok(Blueprint("rigid.frame", "1.0", Blueprint.featuresBody([]), [
         BlueprintPort.datum("base", "rigid.mount", BlueprintPose.identity()),
         BlueprintPort.datum("top", "rigid.mount", topPose),
         BlueprintPort.datum("side", "rigid.mount", BlueprintPose.translate(50.0, 0.0, h / 2.0))
@@ -1366,7 +1366,7 @@ function welderHeadDescriptor():ComponentDescriptor {
   }, [], [], (_, _) -> {
     final mountPose = BlueprintPose(5.0, -10.0, 15.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
     final outPose = BlueprintPose.translate(5.0, -10.0, 55.0);
-    Ok(Blueprint("rigid.adapter", "1.0", FeatureGraph([]), [
+    Ok(Blueprint("rigid.adapter", "1.0", Blueprint.featuresBody([]), [
       BlueprintPort.datum("mount", "rigid.mount", mountPose),
       BlueprintPort.datum("out", "rigid.mount", outPose)
     ], [], []));
@@ -1375,7 +1375,7 @@ function welderHeadDescriptor():ComponentDescriptor {
   // Sensor with base at (0, 0, -5) and tip at (0, 0, 25).
   final sensorDesc = ComponentDescriptor({id: "rigid.sensor", label: "End Sensor", version: "1.0", sourceKind: Code},
     [], [], (_, _) -> {
-      Ok(Blueprint("rigid.sensor", "1.0", FeatureGraph([]), [
+      Ok(Blueprint("rigid.sensor", "1.0", Blueprint.featuresBody([]), [
         BlueprintPort.datum("base", "rigid.mount", BlueprintPose.translate(0.0, 0.0, -5.0)),
         BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(0.0, 0.0, 25.0))
       ], [], []));
@@ -1384,7 +1384,7 @@ function welderHeadDescriptor():ComponentDescriptor {
   // Rigid link for kinematic + rigid mate composition.
   final linkDesc = ComponentDescriptor({id: "rigid.link", label: "Rigid Link", version: "1.0", sourceKind: Code}, [],
     [], (_, _) -> {
-      Ok(Blueprint("rigid.link", "1.0", FeatureGraph([]), [
+      Ok(Blueprint("rigid.link", "1.0", Blueprint.featuresBody([]), [
         BlueprintPort.datum("base", "rigid.mount", BlueprintPose.identity()),
         BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(100.0, 0.0, 0.0))
       ], [], []));
@@ -1658,14 +1658,14 @@ function welderHeadDescriptor():ComponentDescriptor {
       case Number(n, _): n;
       default: 100.0;
     };
-    Ok(Blueprint("snap.frame", "1.0", FeatureGraph([]), [
+    Ok(Blueprint("snap.frame", "1.0", Blueprint.featuresBody([]), [
       BlueprintPort.datum("base", "cadkit.frame", BlueprintPose.identity()),
       BlueprintPort.datum("top", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, h))
     ], [], []));
   });
   final headDesc = ComponentDescriptor({id: "snap.head", label: "Head", version: "1.0", sourceKind: Code}, [], [],
     (_, _) -> {
-      Ok(Blueprint("snap.head", "1.0", FeatureGraph([]), [
+      Ok(Blueprint("snap.head", "1.0", Blueprint.featuresBody([]), [
         BlueprintPort.datum("mount", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, -10.0)),
         BlueprintPort.datum("tip", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, 25.0))
       ], [], []));
@@ -1824,7 +1824,7 @@ assembly "Kin" {
     final topPort = BlueprintPose(0.0, 0.0, h, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
     final leftRail = BlueprintPose.translate(-50.0, 0.0, h);
     final rightRail = BlueprintPose.translate(50.0, 0.0, h);
-    Ok(Blueprint("align.base", "1.0", FeatureGraph([]), [
+    Ok(Blueprint("align.base", "1.0", Blueprint.featuresBody([]), [
       BlueprintPort.datum("top", "rigid.mount", topPort),
       BlueprintPort.datum("left_rail", "rigid.mount", leftRail),
       BlueprintPort.datum("right_rail", "rigid.mount", rightRail)
@@ -1834,7 +1834,7 @@ assembly "Kin" {
   // Tool with outward +Z mount port at (0, 0, 10) and tip port at (20, 0, -30).
   final toolDesc = ComponentDescriptor({id: "align.tool", label: "Align Tool", version: "1.0", sourceKind: Code}, [],
     [], (_, _) -> {
-      Ok(Blueprint("align.tool", "1.0", FeatureGraph([]), [
+      Ok(Blueprint("align.tool", "1.0", Blueprint.featuresBody([]), [
         BlueprintPort.datum("mount", "rigid.mount", BlueprintPose.translate(0.0, 0.0, 10.0)),
         BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(20.0, 0.0, -30.0))
       ], [], []));
@@ -1843,7 +1843,7 @@ assembly "Kin" {
   // Link with base at identity and tip at (0, 0, 50).
   final linkDesc = ComponentDescriptor({id: "align.link", label: "Align Link", version: "1.0", sourceKind: Code}, [],
     [], (_, _) -> {
-      Ok(Blueprint("align.link", "1.0", FeatureGraph([]), [
+      Ok(Blueprint("align.link", "1.0", Blueprint.featuresBody([]), [
         BlueprintPort.datum("base", "rigid.mount", BlueprintPose.identity()),
         BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(0.0, 0.0, 50.0))
       ], [], []));
@@ -2393,10 +2393,10 @@ assembly "Kin" {
   final partRefB =
     'part "Plate" { param "w" #p_width { value = 80mm } block "B" #b1 { x = #p_width.value y = 10mm z = 5mm } }';
   final partRefC = 'part "Plate" { param "w" #p_w { value = 80mm } block "B" #b1 { x = #p_w.other y = 10mm z = 5mm } }';
-  final bpA = Blueprint("hash.test", "1.0", HxonPart("d", partRefA, Map()), [], [], []);
-  final bpAComment = Blueprint("hash.test", "1.0", HxonPart("d", partRefAComment, Map()), [], [], []);
-  final bpB = Blueprint("hash.test", "1.0", HxonPart("d", partRefB, Map()), [], [], []);
-  final bpC = Blueprint("hash.test", "1.0", HxonPart("d", partRefC, Map()), [], [], []);
+  final bpA = Blueprint("hash.test", "1.0", Blueprint.hxonBody("d", partRefA, Map()), [], [], []);
+  final bpAComment = Blueprint("hash.test", "1.0", Blueprint.hxonBody("d", partRefAComment, Map()), [], [], []);
+  final bpB = Blueprint("hash.test", "1.0", Blueprint.hxonBody("d", partRefB, Map()), [], [], []);
+  final bpC = Blueprint("hash.test", "1.0", Blueprint.hxonBody("d", partRefC, Map()), [], [], []);
   Expect.that(BlueprintHash.canonical(bpA).contains('RefP("p_w",["value"])'));
   Expect.equal(BlueprintHash.digest(bpA), BlueprintHash.digest(bpAComment));
   Expect.that(BlueprintHash.digest(bpA) != BlueprintHash.digest(bpB));
@@ -2676,7 +2676,7 @@ assembly "Kin" {
       case Number(n, _): n;
       default: 40.0;
     };
-    Ok(Blueprint("geom.base", "1.0", FeatureGraph([]), [
+    Ok(Blueprint("geom.base", "1.0", Blueprint.featuresBody([]), [
       BlueprintPort.datum("bore", "cadkit.axis", BlueprintPose.translate(25.0, -10.0, h)),
       BlueprintPort.datum("face", "cadkit.face", BlueprintPose.translate(25.0, -10.0, h))
     ], [], []));
@@ -2687,7 +2687,7 @@ assembly "Kin" {
     version: "1.0",
     sourceKind: Code
   }, [], [], (_, _) -> {
-    Ok(Blueprint("geom.bearing", "1.0", FeatureGraph([]), [
+    Ok(Blueprint("geom.bearing", "1.0", Blueprint.featuresBody([]), [
       BlueprintPort.datum("shaft", "cadkit.axis", BlueprintPose.identity()),
       BlueprintPort.datum("flange", "cadkit.face", BlueprintPose.identity())
     ], [], []));
@@ -2753,7 +2753,7 @@ assembly "Kin" {
   final reg = ComponentRegistry();
   final blockDesc = ComponentDescriptor({id: "geom.block", label: "Block", version: "1.0", sourceKind: Code}, [], [],
     (_, _) -> {
-      Ok(Blueprint("geom.block", "1.0", FeatureGraph([]), [
+      Ok(Blueprint("geom.block", "1.0", Blueprint.featuresBody([]), [
         BlueprintPort.datum("ref", "cadkit.frame", BlueprintPose.identity())
       ], [], []));
     });
@@ -2799,7 +2799,7 @@ assembly "Kin" {
       case Number(n, _): n;
       default: 50.0;
     };
-    Ok(Blueprint("loop.bar", "1.0", FeatureGraph([]), [
+    Ok(Blueprint("loop.bar", "1.0", Blueprint.featuresBody([]), [
       BlueprintPort.datum("a", "cadkit.pin", BlueprintPose.identity()),
       BlueprintPort.datum("b", "cadkit.pin", BlueprintPose.translate(len, 0.0, 0.0))
     ], [], []));
@@ -2863,7 +2863,7 @@ assembly "Kin" {
   final reg = fullRegistry();
   final plateDesc = ComponentDescriptor({id: "diag.plate", label: "Plate", version: "1.0", sourceKind: Code}, [], [],
     (_, _) -> {
-      Ok(Blueprint("diag.plate", "1.0", FeatureGraph([]), [
+      Ok(Blueprint("diag.plate", "1.0", Blueprint.featuresBody([]), [
         BlueprintPort.datum("face", "cadkit.face", BlueprintPose.identity())
       ], [], []));
     });
@@ -2920,7 +2920,7 @@ assembly "Kin" {
     version: "1.0",
     sourceKind: Code
   }, [], [], (_, _) -> {
-    Ok(Blueprint("topo.housing", "1.0", FeatureGraph([]), [
+    Ok(Blueprint("topo.housing", "1.0", Blueprint.featuresBody([]), [
       BlueprintPort.datum("base", "cadkit.frame", BlueprintPose.identity()),
       BlueprintPort.topology("bore_axis", "cadkit.axis", "h_bore", Axis, "cylinder:max_radius"),
       BlueprintPort.topology("seat_face", "cadkit.frame", "h_bore", Face, "aligned:min:+z"),
@@ -2933,7 +2933,7 @@ assembly "Kin" {
     version: "1.0",
     sourceKind: Code
   }, [], [], (_, _) -> {
-    Ok(Blueprint("topo.bearing", "1.0", FeatureGraph([]), [
+    Ok(Blueprint("topo.bearing", "1.0", Blueprint.featuresBody([]), [
       BlueprintPort.datum("outer_axis", "cadkit.axis", BlueprintPose.translate(0.0, 0.0, 3.5)),
       BlueprintPort.datum("bottom_face", "cadkit.frame", BlueprintPose(0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0,
         0.0, 0.0, -1.0))
@@ -3054,7 +3054,7 @@ assembly "Kin" {
   final reg = ComponentRegistry();
   final blockDesc = ComponentDescriptor({id: "cpl.block", label: "Block", version: "1.0", sourceKind: Code}, [], [],
     (_, _) -> {
-      Ok(Blueprint("cpl.block", "1.0", FeatureGraph([]), [
+      Ok(Blueprint("cpl.block", "1.0", Blueprint.featuresBody([]), [
         BlueprintPort.datum("base", "cadkit.frame", BlueprintPose.identity()),
         BlueprintPort.datum("mount_a", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, 0.0)),
         BlueprintPort.datum("mount_b", "cadkit.frame", BlueprintPose.translate(100.0, 0.0, 0.0)),
@@ -3214,7 +3214,7 @@ assembly "Kin" {
   final reg = ComponentRegistry();
   final blockDesc = ComponentDescriptor({id: "cplv.block", label: "Block", version: "1.0", sourceKind: Code}, [], [],
     (_, _) -> {
-      Ok(Blueprint("cplv.block", "1.0", FeatureGraph([]), [
+      Ok(Blueprint("cplv.block", "1.0", Blueprint.featuresBody([]), [
         BlueprintPort.datum("base", "cadkit.frame", BlueprintPose.identity())
       ], [], []));
     });
@@ -3267,7 +3267,7 @@ assembly "Kin" {
   final reg = ComponentRegistry();
   final housingDesc = ComponentDescriptor({id: "m3.housing", label: "Housing", version: "1.0", sourceKind: Code}, [],
     [], (_, _) -> {
-      Ok(Blueprint("m3.housing", "1.0", FeatureGraph([]), [
+      Ok(Blueprint("m3.housing", "1.0", Blueprint.featuresBody([]), [
         BlueprintPort.datum("bore", "cadkit.axis", BlueprintPose.translate(25.0, -10.0, 30.0)),
         BlueprintPort.datum("seat", "cadkit.frame", BlueprintPose.translate(25.0, -10.0, 30.0)),
         BlueprintPort.datum("rail_top", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, 15.0)),
@@ -3276,14 +3276,14 @@ assembly "Kin" {
     });
   final bearingDesc = ComponentDescriptor({id: "m3.bearing", label: "Bearing", version: "1.0", sourceKind: Code}, [],
     [], (_, _) -> {
-      Ok(Blueprint("m3.bearing", "1.0", FeatureGraph([]), [
+      Ok(Blueprint("m3.bearing", "1.0", Blueprint.featuresBody([]), [
         BlueprintPort.datum("shaft", "cadkit.axis", BlueprintPose.identity()),
         BlueprintPort.datum("flange", "cadkit.frame", BlueprintPose.identity())
       ], [], []));
     });
   final carriageDesc = ComponentDescriptor({id: "m3.carriage", label: "Carriage", version: "1.0", sourceKind: Code},
     [], [], (_, _) -> {
-      Ok(Blueprint("m3.carriage", "1.0", FeatureGraph([]), [
+      Ok(Blueprint("m3.carriage", "1.0", Blueprint.featuresBody([]), [
         BlueprintPort.datum("bottom", "cadkit.frame", BlueprintPose.identity()),
         BlueprintPort.datum("side", "cadkit.frame", BlueprintPose.fromEulerDeg(0.0, 0.0, 0.0, 0.0, 0.0, 90.0))
       ], [], []));

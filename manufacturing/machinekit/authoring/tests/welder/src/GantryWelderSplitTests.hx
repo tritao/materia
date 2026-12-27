@@ -26,7 +26,7 @@ function weldingTableDescriptor():ComponentDescriptor {
       final len = readFloat(inputs, "length", 900.0);
       final wid = readFloat(inputs, "width", 500.0);
       final h = readFloat(inputs, "height", 800.0);
-      Ok(Blueprint("user.welding-table", "1.0.0", HxonPart("table-doc", 'part "Welding Table" {}', inputs), [
+      Ok(Blueprint("user.welding-table", "1.0.0", Blueprint.hxonBody("table-doc", 'part "Welding Table" {}', inputs), [
         BlueprintPort.datum("base", "machinekit.mount", BlueprintPose.identity()),
         BlueprintPort.datum("top_surface", "machinekit.mount", BlueprintPose.translate(0.0, 0.0, h), [
           "length" => Number(len, "length"),
@@ -54,7 +54,7 @@ function fixtureClampDescriptor():ComponentDescriptor {
   }, [
     InputSpec("length", "quantity:length", Number(240.0, "length"), "mm", ParameterHints([], 50.0, 600.0))
   ], [], (inputs, _) -> {
-    Ok(Blueprint("user.plate-fixture", "1.0.0", HxonPart("fixture-doc", 'part "Edge Fixture" {}', inputs), [
+    Ok(Blueprint("user.plate-fixture", "1.0.0", Blueprint.hxonBody("fixture-doc", 'part "Edge Fixture" {}', inputs), [
       BlueprintPort.datum("base", "machinekit.mount", BlueprintPose.identity())
     ], [
       BlueprintFacet("machinekit.purchasing", [
@@ -84,7 +84,7 @@ function gasCylinderDescriptor():ComponentDescriptor {
       default: "Ar/CO2 82/18";
     };
     Ok(Blueprint("supplier.gas-cylinder", "1.0.0",
-      HxonPart("supplier.gas-cylinder",
+      Blueprint.hxonBody("supplier.gas-cylinder",
       'part "Gas" { import "Body" #a1 { asset = "assets/gas_cylinder_50l.step" sha256 = "c0ffee1234567890" format = "step" } }',
       Map()), [
         BlueprintPort.datum("base", "machinekit.mount", BlueprintPose.identity()),
@@ -117,7 +117,7 @@ function powerSourceDescriptor():ComponentDescriptor {
   ], [], (inputs, _) -> {
     final amps = readFloat(inputs, "maxCurrent", 350.0);
     Ok(Blueprint("supplier.mig-power-source", "1.0.0",
-      HxonPart("supplier.mig-power-source",
+      Blueprint.hxonBody("supplier.mig-power-source",
       'part "PSU" { import "Body" #a1 { asset = "assets/mig_psu_350a.step" sha256 = "feedface87654321" format = "step" } }',
       Map()), [
         BlueprintPort.datum("base", "machinekit.mount", BlueprintPose.identity()),

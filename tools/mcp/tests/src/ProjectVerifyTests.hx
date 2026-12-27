@@ -1,5 +1,4 @@
 import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.BlueprintFacet;
 import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.BlueprintPort;
@@ -78,7 +77,7 @@ private class PricedTestExtension implements MateriaExtension {
           "unitCostUsd" => Value.Number(240.0, "")
         ])
       ];
-      Ok(Blueprint("test.priced-block", "1.0.0", FeatureGraph(features), ports, facets, []));
+      Ok(Blueprint("test.priced-block", "1.0.0", Blueprint.featuresBody(features), ports, facets, []));
     });
     return registry.register(desc);
   }
