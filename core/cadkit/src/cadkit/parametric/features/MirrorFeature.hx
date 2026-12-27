@@ -2,6 +2,7 @@ package cadkit.parametric.features;
 
 import CadKit;
 import cadkit.Shape;
+import cadkit.ir.PartFeatureSemantics;
 import cadkit.modeling.Vector;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
@@ -19,14 +20,14 @@ class MirrorFeature extends Feature {
 
   public function new(source:Feature, planeOrigin:Vector, planeNormal:Vector, mode:String = "copy") {
     super();
-    if (mode != "copy"
-      && mode != "both" && mode != "fuse") {
-      throw new ParametricError("mirror mode must be copy, both, or fuse");
-    }
+    final canonicalMode = switch PartFeatureSemantics.parseMirrorMode(mode) {
+      case Ok(parsed): PartFeatureSemantics.mirrorModeToken(parsed);
+      case Err(reason): throw new ParametricError(reason);
+    };
     this.source = source;
     this.planeOrigin = planeOrigin;
     this.planeNormal = planeNormal.normalized();
-    this.mode = mode;
+    this.mode = canonicalMode;
   }
 
   override public function serializationType():String {

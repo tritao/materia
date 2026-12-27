@@ -209,12 +209,12 @@ class FeatureGraphProgram {
 
         case "cut", "fuse", "add", "union", "common", "intersect", "boolean":
           final opName = kind == "boolean" ? (readString(fields, ["operation"]) ?? "fuse") : kind;
-          final opcode = switch opName.toLowerCase() {
-            case "fuse", "add", "union": FeatureGraphOpCode.FUSE;
-            case "cut", "subtract": FeatureGraphOpCode.CUT;
-            case "common", "intersect": FeatureGraphOpCode.COMMON;
-            case other:
-              return Err('FeatureGraph boolean "${f.id}" has unknown operation "$other"');
+          final opcode = switch PartFeatureSemantics.parseBooleanOp(opName, true) {
+            case Ok(Fuse): FeatureGraphOpCode.FUSE;
+            case Ok(Cut): FeatureGraphOpCode.CUT;
+            case Ok(Common): FeatureGraphOpCode.COMMON;
+            case Err(_):
+              return Err('FeatureGraph boolean "${f.id}" has unknown operation "$opName"');
           };
           final firstId = readString(fields, ["first", "target"]);
           final secondId = readString(fields, ["second", "tool"]);
@@ -292,7 +292,11 @@ class FeatureGraphProgram {
           if (srcIdx < 0) {
             return Err('FeatureGraph $kind "${f.id}" missing source feature');
           }
-          final amount = try requireLength(fields, isFillet ? ["radius"] : ["distance"], 'feature "${f.id}"');
+          final rawAmount = try requireLength(fields, isFillet ? ["radius"] : ["distance"], 'feature "${f.id}"');
+          final amount = switch PartFeatureSemantics.validateFinishAmount(kind, rawAmount) {
+            case Ok(v): v;
+            case Err(reason): return Err('FeatureGraph $kind "${f.id}": $reason');
+          };
           final selectorFlags = try readEdgeSelectorFlags(fields, '$kind "${f.id}"');
           final featureRef = readString(fields, ["feature", "featureTag", "feature_tag"]);
           var opFlags = selectorFlags;
@@ -459,14 +463,7 @@ class FeatureGraphProgram {
             "coilRadius",
             "coil_radius"
           ], helixOwner);
-          if (!Math.isFinite(radius) || radius <= 1e-6) {
-            return Err('FeatureGraph $helixOwner requires finite positive coil radius');
-          }
-          final endRadius = readOptionalLength(fields, ["endRadius", "end_radius", "topRadius", "top_radius"])
-            ?? radius;
-          if (!Math.isFinite(endRadius) || endRadius <= 1e-6) {
-            return Err('FeatureGraph $helixOwner requires finite positive endRadius');
-          }
+          final endRadiusOpt = readOptionalLength(fields, ["endRadius", "end_radius", "topRadius", "top_radius"]);
 
           final profSpec = try readHelixProfile(fields, profileSegs, helixOwner);
           final outerLoop = profSpec.outer;
@@ -480,39 +477,11 @@ class FeatureGraphProgram {
             : ["helixHeight", "helix_height", "axialHeight", "axial_height", "height", "length"];
           final heightOpt = readOptionalLength(fields, heightKeys);
 
-          var turns = 0.0;
-          var pitch = 0.0;
-          var height = 0.0;
-          if (turnsOpt != null && pitchOpt != null && heightOpt != null) {
-            turns = turnsOpt;
-            pitch = pitchOpt;
-            height = heightOpt;
-            if (!Math.isFinite(turns) || !Math.isFinite(pitch) || !Math.isFinite(height) || turns <= 1e-6
-              || pitch <= 1e-6 || height <= 1e-6) {
-              return Err('FeatureGraph $helixOwner requires strictly positive finite turns, pitch, and height');
-            }
-            if (Math.abs(turns * pitch - height) > 1e-4 * Math.max(1.0, height)) {
-              return Err('FeatureGraph $helixOwner inconsistent turns ($turns) * pitch ($pitch) != height ($height)');
-            }
-          } else if (turnsOpt != null && pitchOpt != null) {
-            turns = turnsOpt;
-            pitch = pitchOpt;
-            height = turns * pitch;
-          } else if (heightOpt != null && turnsOpt != null) {
-            height = heightOpt;
-            turns = turnsOpt;
-            pitch = turns > 1e-12 ? height / turns : 0.0;
-          } else if (heightOpt != null && pitchOpt != null) {
-            height = heightOpt;
-            pitch = pitchOpt;
-            turns = pitch > 1e-12 ? height / pitch : 0.0;
-          } else {
-            return Err('FeatureGraph $helixOwner requires at least two of (turns, pitch, height)');
-          }
-          if (!Math.isFinite(turns) || !Math.isFinite(pitch) || !Math.isFinite(height) || turns <= 1e-6
-            || pitch <= 1e-6 || height <= 1e-6) {
-            return Err('FeatureGraph $helixOwner requires strictly positive finite turns, pitch, and height');
-          }
+          final dims = switch PartFeatureSemantics.resolveHelixDims(radius, endRadiusOpt, pitchOpt, heightOpt,
+            turnsOpt) {
+              case Ok(d): d;
+              case Err(reason): return Err('FeatureGraph $helixOwner: $reason');
+            };
 
           final helixOrigin:Vec3 = if (fields.exists("origin")) {
             try readRawVec3(fields, ["origin"], {x: 0.0, y: 0.0, z: 0.0}, '$helixOwner origin');
@@ -536,36 +505,23 @@ class FeatureGraphProgram {
           if (!Math.isFinite(startAngleDeg)) {
             return Err('FeatureGraph $helixOwner startAngle must be finite');
           }
-          final handedStr = readString(fields, ["handedness", "hand"]);
-          final leftHanded = if (fields.exists("leftHanded") || fields.exists("left_handed")) {
-            readBool(fields, ["leftHanded", "left_handed"], false);
-          } else if (handedStr != null) {
-            switch handedStr.trim().toLowerCase() {
-              case "right", "rh", "right-handed", "right_handed": false;
-              case "left", "lh", "left-handed", "left_handed": true;
-              case other:
-                return Err('FeatureGraph $helixOwner unknown handedness "$other" (expected right or left)');
-            }
-          } else {
-            false;
-          };
-          final rawSegsPerTurn = readOptionalScalar(fields,
-            ["segmentsPerTurn", "segments_per_turn", "helixSegments", "helix_segments"]);
-          var segsPerTurn = FeatureGraphOpCode.DEFAULT_HELIX_SEGMENTS_PER_TURN;
-          if (rawSegsPerTurn != null) {
-            if (!Math.isFinite(rawSegsPerTurn) || rawSegsPerTurn <= 0.0) {
-              return Err('FeatureGraph $helixOwner segmentsPerTurn must be positive');
-            }
-            segsPerTurn = Math.round(rawSegsPerTurn);
-            if (segsPerTurn < FeatureGraphOpCode.MIN_HELIX_SEGMENTS_PER_TURN)
-              segsPerTurn = FeatureGraphOpCode.MIN_HELIX_SEGMENTS_PER_TURN;
-            if (segsPerTurn > FeatureGraphOpCode.MAX_HELIX_SEGMENTS_PER_TURN)
-              segsPerTurn = FeatureGraphOpCode.MAX_HELIX_SEGMENTS_PER_TURN;
-          }
+          final explicitLeft:Null<Bool> = (fields.exists("leftHanded") || fields.exists("left_handed"))
+            ? readBool(fields, ["leftHanded", "left_handed"], false)
+            : null;
+          final leftHanded = switch PartFeatureSemantics.resolveHelixLeftHanded(explicitLeft,
+            readString(fields, ["handedness", "hand"])) {
+              case Ok(v): v;
+              case Err(reason): return Err('FeatureGraph $helixOwner: $reason');
+            };
+          final segsPerTurn = switch PartFeatureSemantics.resolveHelixSegmentsPerTurn(readOptionalScalar(fields,
+            ["segmentsPerTurn", "segments_per_turn", "helixSegments", "helix_segments"])) {
+              case Ok(v): v;
+              case Err(reason): return Err('FeatureGraph $helixOwner: $reason');
+            };
 
           final generated = try generateHelixPath(helixOrigin.x, helixOrigin.y, helixOrigin.z, helixAxis.x,
-            helixAxis.y, helixAxis.z, radius, endRadius, height, turns, startAngleDeg, leftHanded, segsPerTurn,
-            helixXOpt?.x, helixXOpt?.y, helixXOpt?.z);
+            helixAxis.y, helixAxis.z, dims.radius, dims.endRadius, dims.height, dims.turns, startAngleDeg, leftHanded,
+            segsPerTurn, helixXOpt?.x, helixXOpt?.y, helixXOpt?.z);
           final pathPts = generated.points;
           final xHint = generated.initialXAxis;
 
@@ -578,13 +534,13 @@ class FeatureGraphProgram {
           } else {
             "new";
           };
-          final boolOpcode = switch effectiveBool {
-            case "new", "none", "body": 0;
-            case "union", "fuse", "add": FeatureGraphOpCode.FUSE;
-            case "subtract", "cut": FeatureGraphOpCode.CUT;
-            case "intersect", "common": FeatureGraphOpCode.COMMON;
-            case other:
-              return Err('FeatureGraph $helixOwner unknown boolean mode "$other"');
+          final boolOpcode = switch PartFeatureSemantics.parseSolidOperationMode(effectiveBool, true) {
+            case Ok(NewSolid): 0;
+            case Ok(Combine(Fuse)): FeatureGraphOpCode.FUSE;
+            case Ok(Combine(Cut)): FeatureGraphOpCode.CUT;
+            case Ok(Combine(Common)): FeatureGraphOpCode.COMMON;
+            case Err(_):
+              return Err('FeatureGraph $helixOwner unknown boolean mode "$effectiveBool"');
           };
           var targetIdx = FeatureGraphOpCode.NO_INPUT;
           if (boolOpcode != 0) {
@@ -625,33 +581,20 @@ class FeatureGraphProgram {
           final ribOwner = 'rib "${f.id}"';
           final ribSegs = try resolveCurveSegments(fields, defaultCurveSegs, ribOwner);
           final thickness = try requireLength(fields, ["thickness", "wallThickness", "wall_thickness"], ribOwner);
-          if (!Math.isFinite(thickness) || thickness <= 1e-9) {
-            return Err('FeatureGraph $ribOwner thickness must be finite and positive');
-          }
           final draftDeg = try readOptionalAngleDeg(fields,
             ["draft", "draftDeg", "draft_deg", "taper", "taperDeg", "taper_deg"], 0.0, '$ribOwner draft');
-          if (!Math.isFinite(draftDeg) || Math.abs(draftDeg) >= 85.0) {
-            return Err('FeatureGraph $ribOwner draft angle must be finite and in (-85, 85) degrees (got $draftDeg)');
-          }
-          final sideFlag = try readRibSideFlag(fields, ribOwner);
+          final rawSide = readString(fields, ["side", "alignment", "align"]);
 
           final planeToken = readString(fields, ["plane"]);
           var defaultX:Vec3 = {x: 1.0, y: 0.0, z: 0.0};
           var defaultZ:Vec3 = {x: 0.0, y: 0.0, z: 1.0};
           if (planeToken != null) {
-            switch planeToken.trim().toUpperCase() {
-              case "XY":
-                defaultX = {x: 1.0, y: 0.0, z: 0.0};
-                defaultZ = {x: 0.0, y: 0.0, z: 1.0};
-              case "XZ":
-                defaultX = {x: 1.0, y: 0.0, z: 0.0};
-                defaultZ = {x: 0.0, y: -1.0, z: 0.0};
-              case "YZ":
-                defaultX = {x: 0.0, y: 1.0, z: 0.0};
-                defaultZ = {x: 1.0, y: 0.0, z: 0.0};
-              case other:
-                return Err('FeatureGraph $ribOwner unknown plane "$other" (expected XY, XZ, or YZ)');
-            }
+            final basis = switch PartFeatureSemantics.resolvePlaneBasis(planeToken) {
+              case Ok(b): b;
+              case Err(reason): return Err('FeatureGraph $ribOwner: $reason');
+            };
+            defaultX = {x: basis.xx, y: basis.xy, z: basis.xz};
+            defaultZ = {x: basis.nx, y: basis.ny, z: basis.nz};
           }
           final ribOrigin:Vec3 = if (fields.exists("origin")) {
             try readRawVec3(fields, ["origin"], {x: 0.0, y: 0.0, z: 0.0}, '$ribOwner origin');
@@ -692,6 +635,17 @@ class FeatureGraphProgram {
           final isOpenWeb = !explicitClosed
             && (hasPathField || explicitOpen || (!hasShapeOrProfile && (pointsIsTwoVerts || depthOpt != null)));
 
+          final ribSpec = switch PartFeatureSemantics.resolveRibSpec(isOpenWeb, thickness, depthOpt, draftDeg, rawSide,
+            false, true) {
+              case Ok(s): s;
+              case Err(reason): return Err('FeatureGraph $ribOwner: $reason');
+            };
+          final sideFlag = switch ribSpec.side {
+            case Midplane: FeatureGraphOpCode.RIB_FLAG_NONE;
+            case Positive: FeatureGraphOpCode.RIB_FLAG_SIDE_POSITIVE;
+            case Negative: FeatureGraphOpCode.RIB_FLAG_SIDE_NEGATIVE;
+          };
+
           final boolModeStr = readString(fields, ["boolean", "operation"]);
           final hasTargetField = fields.exists("target") || fields.exists("source") || fields.exists("first");
           final effectiveBool = if (boolModeStr != null && boolModeStr.trim() != "") {
@@ -701,13 +655,13 @@ class FeatureGraphProgram {
           } else {
             "new";
           };
-          final boolOpcode = switch effectiveBool {
-            case "new", "none", "body": 0;
-            case "union", "fuse", "add": FeatureGraphOpCode.FUSE;
-            case "subtract", "cut": FeatureGraphOpCode.CUT;
-            case "intersect", "common": FeatureGraphOpCode.COMMON;
-            case other:
-              return Err('FeatureGraph $ribOwner unknown boolean mode "$other"');
+          final boolOpcode = switch PartFeatureSemantics.parseSolidOperationMode(effectiveBool, true) {
+            case Ok(NewSolid): 0;
+            case Ok(Combine(Fuse)): FeatureGraphOpCode.FUSE;
+            case Ok(Combine(Cut)): FeatureGraphOpCode.CUT;
+            case Ok(Combine(Common)): FeatureGraphOpCode.COMMON;
+            case Err(_):
+              return Err('FeatureGraph $ribOwner unknown boolean mode "$effectiveBool"');
           };
           var targetIdx = FeatureGraphOpCode.NO_INPUT;
           if (boolOpcode != 0) {
@@ -724,12 +678,6 @@ class FeatureGraphProgram {
           var depthVal = 0.0;
 
           if (isOpenWeb) {
-            final depth = depthOpt ?? {
-              return Err('FeatureGraph $ribOwner open-web rib requires nonzero depth');
-            };
-            if (!Math.isFinite(depth) || Math.abs(depth) <= 1e-12) {
-              return Err('FeatureGraph $ribOwner open-web rib depth must be finite and nonzero');
-            }
             final polyVal = fields.get("path") ?? fields.get("points");
             if (polyVal == null) {
               return Err('FeatureGraph $ribOwner open-web rib requires path or points (at least 2 2D points)');
@@ -738,7 +686,7 @@ class FeatureGraphProgram {
             appendProfileLoop(profileXy, profileLoopCounts, profileLoopZ, openPoly, 0.0);
             loopCount = 1;
             ribFlags = ribFlags | FeatureGraphOpCode.RIB_FLAG_OPEN_WEB;
-            depthVal = depth;
+            depthVal = ribSpec.signedDepth;
           } else {
             final outerLoop = try readProfileLoop(fields, false, ribSegs, ribOwner);
             final holeLoops:Array<Array<Pt2>> = [];
@@ -832,13 +780,12 @@ class FeatureGraphProgram {
           final planeToken = readString(fields, ["plane"]);
           var defaultNormal:Vec3 = {x: 1.0, y: 0.0, z: 0.0};
           if (planeToken != null) {
-            defaultNormal = switch planeToken.trim().toUpperCase() {
-              case "XY": {x: 0.0, y: 0.0, z: 1.0};
-              case "XZ": {x: 0.0, y: 1.0, z: 0.0};
-              case "YZ": {x: 1.0, y: 0.0, z: 0.0};
-              case other:
-                return Err('FeatureGraph mirror "${f.id}" unknown plane "$other" (expected XY, XZ, or YZ)');
+            final preset = switch PartFeatureSemantics.parsePlanePreset(planeToken) {
+              case Ok(p): p;
+              case Err(reason): return Err('FeatureGraph mirror "${f.id}": $reason');
             };
+            final basis = PartFeatureSemantics.planePresetBasis(preset);
+            defaultNormal = preset == PlaneXZ ? {x: 0.0, y: 1.0, z: 0.0} : {x: basis.nx, y: basis.ny, z: basis.nz};
           }
           final normal = try readUnitVec3(fields, ["normal", "axis"], defaultNormal, 'mirror "${f.id}" normal');
           final hasOriginVec = fields.exists("origin");
@@ -860,18 +807,13 @@ class FeatureGraphProgram {
             {x: 0.0, y: 0.0, z: 0.0};
           };
           final modeStr = readString(fields, ["mode"]);
-          final keepOriginal = if (fields.exists("keepOriginal") || fields.exists("keep_original")
-            || fields.exists("join") || fields.exists("merge")) {
-              readBool(fields, ["keepOriginal", "keep_original", "join", "merge"], false);
-            } else if (modeStr != null) {
-            switch modeStr.trim().toLowerCase() {
-              case "copy": false;
-              case "both", "fuse", "join": true;
-              case other:
-                return Err('FeatureGraph mirror "${f.id}" unknown mode "$other" (expected copy, both, or fuse)');
-            }
-          } else {
-            false;
+          final explicitKeep:Null<Bool> = (fields.exists("keepOriginal") || fields.exists("keep_original")
+            || fields.exists("join") || fields.exists("merge"))
+            ? readBool(fields, ["keepOriginal", "keep_original", "join", "merge"], false)
+            : null;
+          final keepOriginal = switch PartFeatureSemantics.resolveMirrorKeepOriginal(modeStr, explicitKeep) {
+            case Ok(v): v;
+            case Err(reason): return Err('FeatureGraph mirror "${f.id}": $reason');
           };
           final opFlags = keepOriginal ? FeatureGraphOpCode.FLAG_MIRROR_KEEP_ORIGINAL : 0;
           consumed.set(srcIdx, true);
@@ -895,8 +837,8 @@ class FeatureGraphProgram {
             return Err('FeatureGraph draft "${f.id}" requires angle');
           }
           final angleDeg = try readOptionalAngleDeg(fields, angleKeys, 0.0, 'draft "${f.id}" angle');
-          if (!Math.isFinite(angleDeg) || Math.abs(angleDeg) <= 1e-6 || Math.abs(angleDeg) >= 85.0) {
-            return Err('FeatureGraph draft "${f.id}" angle must be finite, nonzero, and in (-85, 85) degrees (got $angleDeg)');
+          if (PartFeatureSemantics.validateDraftAngleDeg(angleDeg, true) is Err(reason)) {
+            return Err('FeatureGraph draft "${f.id}": $reason');
           }
           final pull = try readUnitVec3(fields, ["pull", "axis", "direction"], {x: 0.0, y: 0.0, z: 1.0},
             'draft "${f.id}" pull');
@@ -969,7 +911,7 @@ class FeatureGraphProgram {
           }
           final draftDeg = try readOptionalAngleDeg(fields,
             ["draft", "draftDeg", "draft_deg", "taper", "taperDeg", "taper_deg"], 0.0, 'extrude "${f.id}" draft');
-          if (!Math.isFinite(draftDeg) || Math.abs(draftDeg) >= 85.0) {
+          if (!PartFeatureSemantics.isValidDraftAngleDeg(draftDeg)) {
             return Err('FeatureGraph extrude "${f.id}" draft angle must be finite and in (-85, 85) degrees (got $draftDeg)');
           }
           final ox = readLength(fields, ["x", "ox", "origin_x"], 0.0);
@@ -1940,14 +1882,8 @@ class FeatureGraphProgram {
       profileLoopOffset, profileLoopCount, tag);
   }
 
-  static function boxAlignStart(size:Float, align:String):Result<Float, String> {
-    return switch align {
-      case "min": Ok(0.0);
-      case "centre": Ok(-size * 0.5);
-      case "max": Ok(-size);
-      default: Err('unknown block alignment: $align');
-    };
-  }
+  static function boxAlignStart(size:Float, align:String):Result<Float, String>
+    return PartFeatureSemantics.resolveAxisAlignStart(size, align);
 
   static function packBoxOp(fields:Map<String, Value>, owner:String, tag:String):Result<FeatureGraphOpData, String> {
     final sx = try requireLength(fields, ["x", "width"], owner);
@@ -1979,15 +1915,13 @@ class FeatureGraphProgram {
   }
 
   static function parseEdgeSelectorToken(raw:String, owner:String):Result<Int, String> {
-    return switch raw.trim().toLowerCase() {
-      case "", "all": Ok(FeatureGraphOpCode.EDGE_SELECT_ALL);
-      case "top": Ok(FeatureGraphOpCode.EDGE_SELECT_TOP);
-      case "bottom": Ok(FeatureGraphOpCode.EDGE_SELECT_BOTTOM);
-      case "vertical": Ok(FeatureGraphOpCode.EDGE_SELECT_VERTICAL);
-      case "top_bottom", "top-bottom", "ends":
-        Ok(FeatureGraphOpCode.EDGE_SELECT_TOP | FeatureGraphOpCode.EDGE_SELECT_BOTTOM);
-      case other:
-        Err('$owner unknown edge selector "$other" (expected all, top, bottom, vertical, or top_bottom)');
+    return switch PartFeatureSemantics.parseEdgeSelectorToken(raw, true) {
+      case Ok(SelectAll): Ok(FeatureGraphOpCode.EDGE_SELECT_ALL);
+      case Ok(SelectTop): Ok(FeatureGraphOpCode.EDGE_SELECT_TOP);
+      case Ok(SelectBottom): Ok(FeatureGraphOpCode.EDGE_SELECT_BOTTOM);
+      case Ok(SelectVertical): Ok(FeatureGraphOpCode.EDGE_SELECT_VERTICAL);
+      case Ok(SelectEnds): Ok(FeatureGraphOpCode.EDGE_SELECT_TOP | FeatureGraphOpCode.EDGE_SELECT_BOTTOM);
+      case Err(reason): Err('$owner: $reason');
     };
   }
 
@@ -2018,18 +1952,16 @@ class FeatureGraphProgram {
   }
 
   static function parseFaceSelectorToken(raw:String, owner:String):Result<Int, String> {
-    return switch raw.trim().toLowerCase() {
-      case "", "none", "closed": Ok(FeatureGraphOpCode.FACE_SELECT_NONE);
-      case "top", "+z": Ok(FeatureGraphOpCode.FACE_SELECT_TOP);
-      case "bottom", "-z": Ok(FeatureGraphOpCode.FACE_SELECT_BOTTOM);
-      case "front", "-y": Ok(FeatureGraphOpCode.FACE_SELECT_FRONT);
-      case "back", "+y": Ok(FeatureGraphOpCode.FACE_SELECT_BACK);
-      case "left", "-x": Ok(FeatureGraphOpCode.FACE_SELECT_LEFT);
-      case "right", "+x": Ok(FeatureGraphOpCode.FACE_SELECT_RIGHT);
-      case "top_bottom", "top-bottom", "ends":
-        Ok(FeatureGraphOpCode.FACE_SELECT_TOP | FeatureGraphOpCode.FACE_SELECT_BOTTOM);
-      case other:
-        Err('$owner unknown face selector "$other" (expected none, top, bottom, front, back, left, right, or top_bottom)');
+    return switch PartFeatureSemantics.parseShellFaceToken(raw, true) {
+      case Ok(Closed): Ok(FeatureGraphOpCode.FACE_SELECT_NONE);
+      case Ok(AxisMax): Ok(FeatureGraphOpCode.FACE_SELECT_TOP);
+      case Ok(AxisMin): Ok(FeatureGraphOpCode.FACE_SELECT_BOTTOM);
+      case Ok(YMin): Ok(FeatureGraphOpCode.FACE_SELECT_FRONT);
+      case Ok(YMax): Ok(FeatureGraphOpCode.FACE_SELECT_BACK);
+      case Ok(XMin): Ok(FeatureGraphOpCode.FACE_SELECT_LEFT);
+      case Ok(XMax): Ok(FeatureGraphOpCode.FACE_SELECT_RIGHT);
+      case Ok(AxisEnds): Ok(FeatureGraphOpCode.FACE_SELECT_TOP | FeatureGraphOpCode.FACE_SELECT_BOTTOM);
+      case Err(reason): Err('$owner: $reason');
     };
   }
 
@@ -2478,18 +2410,6 @@ class FeatureGraphProgram {
     return Ok(pts);
   }
 
-  static function readRibSideFlag(fields:Map<String, Value>, owner:String):Result<Int, String> {
-    final raw = readString(fields, ["side", "alignment", "align"]);
-    if (raw == null || raw.trim() == "") return Ok(FeatureGraphOpCode.RIB_FLAG_NONE);
-    return switch raw.trim().toLowerCase() {
-      case "midplane", "both", "symmetric", "center", "centre": Ok(FeatureGraphOpCode.RIB_FLAG_NONE);
-      case "positive", "left", "+z", "plus": Ok(FeatureGraphOpCode.RIB_FLAG_SIDE_POSITIVE);
-      case "negative", "right", "-z", "minus": Ok(FeatureGraphOpCode.RIB_FLAG_SIDE_NEGATIVE);
-      case other:
-        Err('$owner unknown side "$other" (expected midplane, positive/left, or negative/right)');
-    };
-  }
-
   static function readHelixProfile(fields:Map<String, Value>, defaultSegs:Int, owner:String):Result<{
     outer:Array<Pt2>,
     holes:Array<Array<Pt2>>,
@@ -2896,7 +2816,7 @@ class FeatureGraphProgram {
 
   static function resolveCircularPatternRadial(unitAxis:Vec3, optionalRadial:Vec3):Vec3 {
     final raw = if (dot3(optionalRadial, optionalRadial) <= 1e-24) {
-      Math.abs(unitAxis.x) > 0.999 ? {x: 0.0, y: 1.0, z: 0.0} : {x: 1.0, y: 0.0, z: 0.0};
+      PartFeatureSemantics.defaultPatternRadial(unitAxis.x, unitAxis.y, unitAxis.z);
     } else {
       optionalRadial;
     };

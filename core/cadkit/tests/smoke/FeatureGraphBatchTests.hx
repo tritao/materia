@@ -2322,6 +2322,43 @@ part "Drafted Housing" #dh01 {
 }
 ',
           maxRelErr: 1e-3
+        },
+        {
+          id: "test/hxon-helix-wire-dia-clamped",
+          source: 'part "Wire Diameter Coil" #wd01 {
+  length_unit = "mm"
+  helix "Spring" #h1 {
+    radius = 12mm
+    height = 18mm
+    pitch = 9mm
+    wire_diameter = 3.2mm
+    segments_per_turn = 4
+  }
+}
+',
+          maxRelErr: 1e-2
+        },
+        {
+          id: "test/hxon-rib-gusset-reversed-side",
+          source: 'part "Reversed Gusset" #rg01 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 40mm y = 30mm z = 5mm align = ["min", "centre", "max"] }
+  profile "Tri" #pr1 {
+    plane = "XZ"
+    vertex "v0" { u = 0mm v = 0mm }
+    vertex "v1" { u = 24mm v = 0mm }
+    vertex "v2" { u = 0mm v = 24mm }
+  }
+  rib "Gusset" #r1 {
+    target = #b1
+    profile = #pr1
+    thickness = 5mm
+    side = "left"
+    reversed = true
+  }
+}
+',
+          maxRelErr: 1e-3
         }
       ];
 

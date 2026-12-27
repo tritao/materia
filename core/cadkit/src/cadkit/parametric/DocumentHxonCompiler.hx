@@ -378,10 +378,14 @@ class DocumentHxonCompiler {
           case "block":
             final data = blocks.get(path);
             if (data == null) throw new ParametricError('Missing bound block at $path');
+            final normalizedAlign = [for (a in data.align) switch PartFeatureSemantics.parseAxisAlign(a) {
+              case Ok(parsed): PartFeatureSemantics.axisAlignToken(parsed);
+              case Err(reason): throw new ParametricError(reason);
+            }];
             final feat = cadDoc.add(new BlockFeature(data.x.value / mmPerUnit,
               data.y.value / mmPerUnit,
               data.z.value / mmPerUnit,
-              data.align));
+              normalizedAlign));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
@@ -408,21 +412,29 @@ class DocumentHxonCompiler {
             if (data == null) throw new ParametricError('Missing bound extrude at $path');
             final src = profileInput(data.source, 'extrude "${labelOf(data.header)}" source');
             final amount = data.amount.value / mmPerUnit;
-            final extrusion:{editable:Feature, output:Feature} = switch data.operation {
-              case "new":
+            final opMode = switch PartFeatureSemantics.parseExtrudeOperation(data.operation) {
+              case Ok(v): v;
+              case Err(reason): throw new ParametricError(reason);
+            };
+            final draftRad = switch PartFeatureSemantics.validateDraftAngleRad(data.draft.value, false) {
+              case Ok(v): v;
+              case Err(reason): throw new ParametricError('extrude "${labelOf(data.header)}" $reason');
+            };
+            final extrusion:{editable:Feature, output:Feature} = switch opMode {
+              case ExtrudeNew:
                 final dir = resolveVector(data.direction, 'extrude "${labelOf(data.header)}" direction');
                 final solid = cadDoc.add(ExtrudeFeature.along(src, amount, dir, data.reversed, data.symmetric,
-                  data.draft.value));
+                  draftRad));
                 {
                   editable: solid, output: solid
                 };
-              case "pad", "pocket":
+              case ExtrudePad, ExtrudePocket:
                 final sketch = src as? ConstrainedSketchFeature
                   ?? throw new ParametricError("Choose a sketch on a solid face");
                 final target = sketch.support ?? throw new ParametricError("Pad and pocket require a face sketch");
                 if (node.field("direction") != null || data.reversed || data.symmetric)
                   throw new ParametricError("Pad and pocket use the supporting face normal");
-                if (data.operation == "pad") {
+                if (opMode == ExtrudePad) {
                   final tool = cadDoc.add(ExtrudeFeature.along(src, amount, sketch.workplane().normal));
                   final joined = cadDoc.add(new BooleanFeature(target, tool, BooleanOperation.Fuse));
                   {
@@ -434,7 +446,6 @@ class DocumentHxonCompiler {
                     editable: cut, output: cut
                   };
                 }
-              case other: throw new ParametricError('Unknown extrusion operation "$other"');
             };
             {
               header: data.header, outputFeature: extrusion.output, editableFeature: extrusion.editable,
@@ -490,6 +501,11 @@ class DocumentHxonCompiler {
             final data = fillets.get(path);
             if (data == null) throw new ParametricError('Missing bound fillet at $path');
             final src = compileByRef(data.source, 'fillet "${labelOf(data.header)}" source');
+            final radiusVal = switch PartFeatureSemantics.validateFinishAmount("fillet",
+              data.radius.value / mmPerUnit) {
+                case Ok(v): v;
+                case Err(reason): throw new ParametricError('fillet "${labelOf(data.header)}" $reason');
+              };
             final sel = buildEdgeSelection(data.edge_geometry,
               data.edge_name,
               data.edge_parallel,
@@ -497,7 +513,7 @@ class DocumentHxonCompiler {
               data.edge_axis,
               data.expected_count,
               'fillet "${labelOf(data.header)}"', data.edge);
-            final feat = cadDoc.add(new FilletFeature(src, data.radius.value / mmPerUnit, null, null, sel));
+            final feat = cadDoc.add(new FilletFeature(src, radiusVal, null, null, sel));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
@@ -505,6 +521,11 @@ class DocumentHxonCompiler {
             final data = chamfers.get(path);
             if (data == null) throw new ParametricError('Missing bound chamfer at $path');
             final src = compileByRef(data.source, 'chamfer "${labelOf(data.header)}" source');
+            final distVal = switch PartFeatureSemantics.validateFinishAmount("chamfer",
+              data.distance.value / mmPerUnit) {
+                case Ok(v): v;
+                case Err(reason): throw new ParametricError('chamfer "${labelOf(data.header)}" $reason');
+              };
             final sel = buildEdgeSelection(data.edge_geometry,
               data.edge_name,
               data.edge_parallel,
@@ -512,15 +533,18 @@ class DocumentHxonCompiler {
               data.edge_axis,
               data.expected_count,
               'chamfer "${labelOf(data.header)}"', data.edge);
-            final feat = cadDoc.add(new ChamferFeature(src, data.distance.value / mmPerUnit, null, null, sel));
+            final feat = cadDoc.add(new ChamferFeature(src, distVal, null, null, sel));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
           case "linearPattern":
             final data = lines.get(path) ?? throw new ParametricError('Missing linear pattern at $path');
             final source = solidInput(data.source, path);
-            if (data.count < 2) throw new ParametricError("Choose at least two instances");
-            final feat = cadDoc.add(new LinearPatternFeature(source, data.count, data.spacing.value / mmPerUnit,
+            final countVal = switch PartFeatureSemantics.validatePatternCount(data.count, 2) {
+              case Ok(v): v;
+              case Err(reason): throw new ParametricError(reason);
+            };
+            final feat = cadDoc.add(new LinearPatternFeature(source, countVal, data.spacing.value / mmPerUnit,
               resolveVector(data.direction, "pattern direction")));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
@@ -528,16 +552,29 @@ class DocumentHxonCompiler {
           case "circularPattern":
             final data = circles.get(path) ?? throw new ParametricError('Missing circular pattern at $path');
             final source = solidInput(data.source, path);
-            if (data.count < 2) throw new ParametricError("Choose at least two instances");
-            if (data.span.value == 0 || Math.abs(data.span.value) > 2 * Math.PI)
-              throw new ParametricError("Choose a nonzero span up to 360°");
+            final countVal = switch PartFeatureSemantics.validatePatternCount(data.count, 2) {
+              case Ok(v): v;
+              case Err(reason): throw new ParametricError(reason);
+            };
+            final spanRad = switch PartFeatureSemantics.validateCircularPatternSpanRad(data.span.value) {
+              case Ok(v): v;
+              case Err(reason): throw new ParametricError(reason);
+            };
+            final patRadius = switch PartFeatureSemantics.validateCircularPatternRadius(data.radius.value / mmPerUnit) {
+              case Ok(v): v;
+              case Err(reason): throw new ParametricError(reason);
+            };
             final datum = data.datum_axis == null ? null : datumAxisByRef(data.datum_axis, "pattern datum_axis");
             final axis = datum != null ? datum.direction : resolveVector(data.axis, "pattern axis");
             final origin = datum != null ? datum.origin : new Vector();
-            final radial = data.radial == null ? (Math.abs(axis.x) > 0.999 ? Vector.Y() : Vector.X())
-              : resolveVector(data.radial, "pattern radial direction");
-            final feat = cadDoc.add(new PolarPatternFeature(source, data.count, data.radius.value / mmPerUnit,
-              data.span.value, origin, axis, radial, data.orient, data.start.value));
+            final radial = if (data.radial != null) {
+              resolveVector(data.radial, "pattern radial direction");
+            } else {
+              final d = PartFeatureSemantics.defaultPatternRadial(axis.x, axis.y, axis.z);
+              new Vector(d.x, d.y, d.z);
+            };
+            final feat = cadDoc.add(new PolarPatternFeature(source, countVal, patRadius, spanRad, origin, axis,
+              radial, data.orient, data.start.value));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
@@ -574,50 +611,42 @@ class DocumentHxonCompiler {
             final origin = datum != null ? datum.origin : new Vector(data.origin_x.value / mmPerUnit,
               data.origin_y.value / mmPerUnit, data.origin_z.value / mmPerUnit);
             final xAxis = data.x_axis == null ? null : resolveVector(data.x_axis, 'helix "$label" x_axis');
-            final radius = data.radius.value / mmPerUnit;
-            final endRadius = data.end_radius == null ? radius : data.end_radius.value / mmPerUnit;
-            final pitch:Null<Float> = data.pitch == null ? null : data.pitch.value / mmPerUnit;
-            final height:Null<Float> = data.height == null ? null : data.height.value / mmPerUnit;
-            final profFeat:Null<Feature> = if (data.profile != null) {
-              if (data.wire_radius != null || data.wire_diameter != null)
-                throw new ParametricError('helix "$label" cannot specify both profile and wire_radius/wire_diameter');
-              profileInput(data.profile, 'helix "$label" profile');
-            } else {
-              null;
+            final endRadiusOpt:Null<Float> = data.end_radius == null ? null : data.end_radius.value / mmPerUnit;
+            final pitchOpt:Null<Float> = data.pitch == null ? null : data.pitch.value / mmPerUnit;
+            final heightOpt:Null<Float> = data.height == null ? null : data.height.value / mmPerUnit;
+            final wireRadOpt:Null<Float> = data.wire_radius == null ? null : data.wire_radius.value / mmPerUnit;
+            final wireDiaOpt:Null<Float> = data.wire_diameter == null ? null : data.wire_diameter.value / mmPerUnit;
+            final spec = switch PartFeatureSemantics.resolveHelixSpec(data.radius.value / mmPerUnit, endRadiusOpt,
+              pitchOpt, heightOpt, data.turns, data.profile != null, wireRadOpt, wireDiaOpt,
+              data.start_angle.value * (180.0 / Math.PI), data.left_handed, null, data.segments_per_turn,
+              data.operation, data.target != null, false) {
+                case Ok(v): v;
+                case Err(reason): throw new ParametricError('helix "$label": $reason');
+              };
+            final profFeat:Null<Feature> = switch spec.section {
+              case ProfileSection:
+                final profKey = data.profile ?? throw new ParametricError('helix "$label" missing profile');
+                profileInput(profKey, 'helix "$label" profile');
+              case WireSection(_):
+                null;
             };
-            final wireRad:Null<Float> = if (profFeat != null) {
-              null;
-            } else if (data.wire_radius != null && data.wire_diameter != null) {
-              throw new ParametricError('helix "$label" cannot specify both wire_radius and wire_diameter');
-            } else if (data.wire_radius != null) {
-              data.wire_radius.value / mmPerUnit;
-            } else if (data.wire_diameter != null) {
-              (data.wire_diameter.value / mmPerUnit) * 0.5;
-            } else {
-              throw new ParametricError('helix "$label" requires profile, wire_radius, or wire_diameter');
+            final wireRad:Null<Float> = switch spec.section {
+              case ProfileSection: null;
+              case WireSection(r): r;
             };
-            final helixTool = cadDoc.add(new HelixFeature(radius, endRadius, pitch, height, data.turns, wireRad,
-              profFeat, origin, axis, xAxis, data.start_angle.value * (180.0 / Math.PI), data.left_handed,
-              data.segments_per_turn));
-            final outFeat:Feature = switch data.operation {
-              case "new":
-                if (data.target != null)
-                  throw new ParametricError('helix "$label" target requires operation "fuse", "cut", or "common"');
+            final helixTool = cadDoc.add(new HelixFeature(spec.dims.radius, spec.dims.endRadius, spec.dims.pitch,
+              spec.dims.height, spec.dims.turns, wireRad, profFeat, origin, axis, xAxis, spec.startAngleDeg,
+              spec.leftHanded, spec.segmentsPerTurn));
+            final outFeat:Feature = switch spec.operation {
+              case NewSolid:
                 helixTool;
-              case "fuse", "cut", "common":
+              case Combine(boolOp):
                 final targetKey = data.target
                   ?? throw new ParametricError('helix "$label" operation "${data.operation}" requires target');
                 final targetFeat = solidInput(targetKey, 'helix "$label" target');
                 helixTool.label = label + ".tool";
                 if (bodyName != null) helixTool.group = bodyName;
-                final op = switch data.operation {
-                  case "fuse": BooleanOperation.Fuse;
-                  case "cut": BooleanOperation.Cut;
-                  default: BooleanOperation.Common;
-                };
-                cadDoc.add(new BooleanFeature(targetFeat, helixTool, op));
-              case other:
-                throw new ParametricError('helix "$label" unknown operation "$other"');
+                cadDoc.add(new BooleanFeature(targetFeat, helixTool, toBooleanOperation(boolOp)));
             };
             {
               header: data.header, outputFeature: outFeat, editableFeature: helixTool, isActive: data.active,
@@ -626,8 +655,10 @@ class DocumentHxonCompiler {
           case "rib":
             final data = ribs.get(path) ?? throw new ParametricError('Missing rib at $path');
             final label = labelOf(data.header);
-            if (data.path != null && data.profile != null)
-              throw new ParametricError('rib "$label" cannot specify both path and profile');
+            if (PartFeatureSemantics.validateRibSectionRefs(data.path != null, data.profile != null,
+              data.source != null) is Err(reason)) {
+              throw new ParametricError('rib "$label": $reason');
+            }
             final section:Feature = if (data.path != null) {
               final p = profileInput(data.path, 'rib "$label" path', true);
               if (!(p is ConstrainedSketchFeature && p.openPath))
@@ -635,15 +666,12 @@ class DocumentHxonCompiler {
               p;
             } else if (data.profile != null) {
               profileInput(data.profile, 'rib "$label" profile', false);
-            } else if (data.source != null) {
-              profileInput(data.source, 'rib "$label" source', true);
             } else {
-              throw new ParametricError('rib "$label" requires path, profile, or source');
+              final srcKey = data.source ?? throw new ParametricError('rib "$label" requires path, profile, or source');
+              profileInput(srcKey, 'rib "$label" source', true);
             };
             final isOpenWeb = section is ConstrainedSketchFeature && section.openPath;
             final depth:Null<Float> = data.depth == null ? null : data.depth.value / mmPerUnit;
-            if (isOpenWeb && depth == null)
-              throw new ParametricError('rib "$label" open-path web requires depth');
             final ribTool = cadDoc.add(new RibFeature(section, isOpenWeb, data.thickness.value / mmPerUnit, depth,
               data.draft.value * (180.0 / Math.PI), data.side, data.reversed));
             final outFeat:Feature = if (data.target != null) {
@@ -671,19 +699,26 @@ class DocumentHxonCompiler {
             } else {
               new SelectionRecipe("face", "plane", shellAxis, "max", shellAxis, 1);
             };
-            final signedThick = PartFeatureSemantics.signedShellThickness(rawThick, data.outward, hasOpenFaces);
-            final feat = cadDoc.add(new ShellFeature(source, signedThick, selection));
+            final shellThick = switch PartFeatureSemantics.resolveShellThickness(rawThick, data.outward, hasOpenFaces) {
+              case Ok(v): v;
+              case Err(reason): throw new ParametricError('shell "${labelOf(data.header)}": $reason');
+            };
+            final feat = cadDoc.add(new ShellFeature(source, shellThick.signedThickness, selection));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
           case "draft":
             final data = drafts.get(path) ?? throw new ParametricError('Missing draft at $path');
             final source = solidInput(data.source, path);
+            final angleRad = switch PartFeatureSemantics.validateDraftAngleRad(data.angle.value, true) {
+              case Ok(v): v;
+              case Err(reason): throw new ParametricError('draft "${labelOf(data.header)}": $reason');
+            };
             final selection = HxonFaceSupport.recipe(resolveVector(data.face_axis, "wall normal"), data.face_name,
               "all",
               false);
             final feat = cadDoc.add(new DraftFeature(source, selection, resolveVector(data.pull, "pull direction"),
-              data.offset.value / mmPerUnit, data.angle.value));
+              data.offset.value / mmPerUnit, angleRad));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
@@ -693,7 +728,11 @@ class DocumentHxonCompiler {
             final datum = data.datum_plane == null ? null : datumPlaneByRef(data.datum_plane, "mirror datum_plane");
             final normal = datum != null ? datum.normal : resolveVector(data.normal, "mirror normal");
             final origin = datum != null ? datum.origin : normal.scale(data.offset.value / mmPerUnit);
-            final feat = cadDoc.add(new MirrorFeature(source, origin, normal, data.mode));
+            final modeToken = switch PartFeatureSemantics.parseMirrorMode(data.mode) {
+              case Ok(m): PartFeatureSemantics.mirrorModeToken(m);
+              case Err(reason): throw new ParametricError('mirror "${labelOf(data.header)}": $reason');
+            };
+            final feat = cadDoc.add(new MirrorFeature(source, origin, normal, modeToken));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
@@ -702,11 +741,9 @@ class DocumentHxonCompiler {
             if (data == null) throw new ParametricError('Missing bound boolean at $path');
             final first = compileByRef(data.first, 'boolean "${labelOf(data.header)}" first');
             final second = compileByRef(data.second, 'boolean "${labelOf(data.header)}" second');
-            final op = switch data.operation {
-              case "fuse": BooleanOperation.Fuse;
-              case "cut": BooleanOperation.Cut;
-              case "common": BooleanOperation.Common;
-              case other: throw new ParametricError('boolean "${labelOf(data.header)}" unknown operation "$other"');
+            final op = switch PartFeatureSemantics.parseBooleanOp(data.operation, false) {
+              case Ok(parsed): toBooleanOperation(parsed);
+              case Err(reason): throw new ParametricError('boolean "${labelOf(data.header)}": $reason');
             };
             final feat = cadDoc.add(new BooleanFeature(first, second, op));
             {
@@ -908,6 +945,11 @@ class DocumentHxonCompiler {
       return HxonEdgeSelector.recipe(name, geometry ?? "any");
     }
     if (geometry == null && parallel == null && position == null && axis == null && expectedCount == null) return null;
+    if (position != null) {
+      if (PartFeatureSemantics.parseEdgePosition(position) is Err(reason)) {
+        throw new ParametricError('$owner: $reason');
+      }
+    }
     final par = parallel == null ? null : resolveVector(parallel, '$owner edge_parallel');
     final ax = axis == null ? null : resolveVector(axis, '$owner edge_axis');
     return new SelectionRecipe("edge",
@@ -918,15 +960,19 @@ class DocumentHxonCompiler {
       expectedCount ?? 1);
   }
 
+  static function toBooleanOperation(op:cadkit.ir.PartFeatureSemantics.PartBooleanOp):BooleanOperation return switch op {
+    case Fuse: BooleanOperation.Fuse;
+    case Cut: BooleanOperation.Cut;
+    case Common: BooleanOperation.Common;
+  };
+
   static function resolvePlane(name:String, x:Float, y:Float, z:Float):Plane {
-    final base = switch name {
-      case "XY": Plane.XY();
-      case "XZ": Plane.XZ();
-      case "YZ": Plane.YZ();
-      case other: throw new ParametricError('Unsupported plane "$other" (expected XY, XZ, or YZ)');
+    final basis = switch PartFeatureSemantics.resolvePlaneBasis(name) {
+      case Ok(b): b;
+      case Err(reason): throw new ParametricError(reason);
     };
-    if (x == 0.0 && y == 0.0 && z == 0.0) return base;
-    return new Plane(new Vector(x, y, z), base.xDirection, base.normal);
+    return new Plane(new Vector(x, y, z), new Vector(basis.xx, basis.xy, basis.xz),
+      new Vector(basis.nx, basis.ny, basis.nz));
   }
 
   static function offsetPlane(base:Plane, x:Float, y:Float, z:Float):Plane

@@ -451,13 +451,27 @@ class FeatureGraphLowerer {
             failed = true;
             return null;
           }
-          final x0 = alignStart(sx, align[0]);
-          final y0 = alignStart(sy, align[1]);
-          final z0 = alignStart(sz, align[2]);
-          if (x0 == null || y0 == null || z0 == null) {
-            failed = true;
-            return null;
-          }
+          final a0 = switch PartFeatureSemantics.parseAxisAlign(align[0]) {
+            case Ok(v): v;
+            case Err(_):
+              failed = true;
+              return null;
+          };
+          final a1 = switch PartFeatureSemantics.parseAxisAlign(align[1]) {
+            case Ok(v): v;
+            case Err(_):
+              failed = true;
+              return null;
+          };
+          final a2 = switch PartFeatureSemantics.parseAxisAlign(align[2]) {
+            case Ok(v): v;
+            case Err(_):
+              failed = true;
+              return null;
+          };
+          final x0 = PartFeatureSemantics.axisAlignStart(sx, a0);
+          final y0 = PartFeatureSemantics.axisAlignStart(sy, a1);
+          final z0 = PartFeatureSemantics.axisAlignStart(sz, a2);
           final ox = resolveNum(eval, '$prefix.x0', resolveNum(eval, '$prefix.ox', 0.0));
           final oy = resolveNum(eval, '$prefix.y0', resolveNum(eval, '$prefix.oy', 0.0));
           final oz = resolveNum(eval, '$prefix.z0', resolveNum(eval, '$prefix.oz', 0.0));
@@ -469,7 +483,11 @@ class FeatureGraphLowerer {
             "x" => Number(sx, "length"),
             "y" => Number(sy, "length"),
             "z" => Number(sz, "length"),
-            "align" => List([Text(align[0]), Text(align[1]), Text(align[2])])
+            "align" => List([
+              Text(PartFeatureSemantics.axisAlignToken(a0)),
+              Text(PartFeatureSemantics.axisAlignToken(a1)),
+              Text(PartFeatureSemantics.axisAlignToken(a2))
+            ])
           ];
           if (ox != 0.0) boxFields.set("ox", Number(ox, "length"));
           if (oy != 0.0) boxFields.set("oy", Number(oy, "length"));
@@ -539,13 +557,15 @@ class FeatureGraphLowerer {
             failed = true;
             return null;
           }
-          final operation = resolveText(eval, '$prefix.operation', "new");
-          final isPad = operation == "pad";
-          final isPocket = operation == "pocket";
-          if (operation != "new" && !isPad && !isPocket) {
-            failed = true;
-            return null;
-          }
+          final opMode = switch PartFeatureSemantics.parseExtrudeOperation(resolveText(eval, '$prefix.operation',
+            "new")) {
+              case Ok(v): v;
+              case Err(_):
+                failed = true;
+                return null;
+            };
+          final isPad = opMode == ExtrudePad;
+          final isPocket = opMode == ExtrudePocket;
           final supportRef = (isPad || isPocket) && srcKey != null ? profileSupportLookup.get(srcKey) : null;
           final supportSolidId = supportRef == null ? null : resolveRef(supportRef);
           if ((isPad || isPocket) && supportSolidId == null) {
@@ -569,7 +589,7 @@ class FeatureGraphLowerer {
           final reversed = resolveBool(eval, '$prefix.reversed', false);
           final symmetric = resolveBool(eval, '$prefix.symmetric', false);
           final draftDeg = resolveAngleDeg(eval, '$prefix.draft', 0.0);
-          if (!Math.isFinite(draftDeg) || Math.abs(draftDeg) >= 85.0) {
+          if (!PartFeatureSemantics.isValidDraftAngleDeg(draftDeg)) {
             failed = true;
             return null;
           }
@@ -973,13 +993,16 @@ class FeatureGraphLowerer {
           boxMetaById.set(featId, nextMeta);
 
         case "linearPattern":
-          final rawCount = resolveOptNum(eval, '$prefix.count');
+          final countVal = switch PartFeatureSemantics.validatePatternCount(resolveOptNum(eval, '$prefix.count'), 2) {
+            case Ok(v): v;
+            case Err(_):
+              failed = true;
+              return null;
+          };
           final spacing = resolveOptNum(eval, '$prefix.spacing');
           final dir = resolveUnitVec3(eval, '$prefix.direction', {x: 1.0, y: 0.0, z: 0.0});
           final centered = resolveBool(eval, '$prefix.centered', true);
-          if (rawCount == null || spacing == null || dir == null || !Math.isFinite(rawCount)
-            || Math.floor(rawCount) != rawCount || rawCount < 2.0
-            || rawCount > FeatureGraphOpCode.MAX_PATTERN_INSTANCES || !Math.isFinite(spacing)) {
+          if (spacing == null || dir == null || !Math.isFinite(spacing)) {
             failed = true;
             return null;
           }
@@ -991,16 +1014,33 @@ class FeatureGraphLowerer {
           final step = scale3(dir, spacing);
           loweredFeatures.push(new BlueprintFeature(featId, "linear_pattern", [
             "source" => Text(sourceId),
-            "count" => Number(rawCount, ""),
+            "count" => Number(countVal, ""),
             "step" => List([Number(step.x, "length"), Number(step.y, "length"), Number(step.z, "length")]),
             "centered" => Boolean(centered)
           ]));
           consumed.set(sourceId, true);
 
         case "circularPattern":
-          final rawCount = resolveOptNum(eval, '$prefix.count');
-          final radius = resolveOptNum(eval, '$prefix.radius');
-          var spanDeg = resolveAngleDeg(eval, '$prefix.span', 360.0);
+          final countVal = switch PartFeatureSemantics.validatePatternCount(resolveOptNum(eval, '$prefix.count'), 2) {
+            case Ok(v): v;
+            case Err(_):
+              failed = true;
+              return null;
+          };
+          final radius = switch PartFeatureSemantics.validateCircularPatternRadius(resolveOptNum(eval,
+            '$prefix.radius')) {
+              case Ok(v): v;
+              case Err(_):
+                failed = true;
+                return null;
+            };
+          var spanDeg = switch PartFeatureSemantics.validateCircularPatternSpanDeg(resolveAngleDeg(eval,
+            '$prefix.span', 360.0)) {
+              case Ok(v): v;
+              case Err(_):
+                failed = true;
+                return null;
+            };
           var startDeg = resolveAngleDeg(eval, '$prefix.start', 0.0);
           final daRef = fieldRefId(node, "datum_axis");
           final da = daRef != null ? resolveDatumAxisRef(daRef) : null;
@@ -1010,17 +1050,13 @@ class FeatureGraphLowerer {
           }
           var axis = da != null ? da.direction : resolveUnitVec3(eval, '$prefix.axis', {x: 0.0, y: 0.0, z: 1.0});
           final patOrigin:Vec3 = da != null ? da.origin : {x: 0.0, y: 0.0, z: 0.0};
-          if (rawCount == null || radius == null || axis == null || !Math.isFinite(rawCount)
-            || Math.floor(rawCount) != rawCount || rawCount < 2.0
-            || rawCount > FeatureGraphOpCode.MAX_PATTERN_INSTANCES || !Math.isFinite(radius) || radius < 0.0
-            || !Math.isFinite(spanDeg) || !Math.isFinite(startDeg) || Math.abs(spanDeg) <= 1e-6
-            || Math.abs(spanDeg) > 360.0 + 1e-6) {
+          if (axis == null || !Math.isFinite(startDeg)) {
             failed = true;
             return null;
           }
           final rawRadial = eval.hasBinding('$prefix.radial')
             ? resolveUnitVec3(eval, '$prefix.radial', {x: 1.0, y: 0.0, z: 0.0})
-            : (Math.abs(axis.x) > 0.999 ? {x: 0.0, y: 1.0, z: 0.0} : {x: 1.0, y: 0.0, z: 0.0});
+            : PartFeatureSemantics.defaultPatternRadial(axis.x, axis.y, axis.z);
           if (rawRadial == null) {
             failed = true;
             return null;
@@ -1037,7 +1073,6 @@ class FeatureGraphLowerer {
             spanDeg = -spanDeg;
             startDeg = -startDeg;
           }
-          if (spanDeg > 360.0) spanDeg = 360.0;
           final orient = resolveBool(eval, '$prefix.orient', true);
           final sourceId = resolveRef(fieldRefId(node, "source"));
           if (sourceId == null) {
@@ -1046,7 +1081,7 @@ class FeatureGraphLowerer {
           }
           loweredFeatures.push(new BlueprintFeature(featId, "circular_pattern", [
             "source" => Text(sourceId),
-            "count" => Number(rawCount, ""),
+            "count" => Number(countVal, ""),
             "angle" => Number(spanDeg, ""),
             "startAngle" => Number(startDeg, ""),
             "radius" => Number(radius, "length"),
@@ -1244,28 +1279,47 @@ class FeatureGraphLowerer {
 
         case "helix":
           final radius = resolveOptNum(eval, '$prefix.radius');
-          if (radius == null || !Math.isFinite(radius) || radius <= 1e-6) {
-            failed = true;
-            return null;
-          }
-          final endRadius = eval.hasBinding('$prefix.end_radius')
+          final endRadiusOpt = eval.hasBinding('$prefix.end_radius')
             ? resolveOptNum(eval, '$prefix.end_radius')
-            : radius;
-          if (endRadius == null || !Math.isFinite(endRadius) || endRadius <= 1e-6) {
-            failed = true;
-            return null;
-          }
+            : null;
           final pitchOpt = eval.hasBinding('$prefix.pitch') ? resolveOptNum(eval, '$prefix.pitch') : null;
           final heightOpt = eval.hasBinding('$prefix.height') ? resolveOptNum(eval, '$prefix.height') : null;
           final turnsOpt = eval.hasBinding('$prefix.turns') ? resolveOptNum(eval, '$prefix.turns') : null;
-          var givenCount = 0;
-          if (pitchOpt != null) givenCount++;
-          if (heightOpt != null) givenCount++;
-          if (turnsOpt != null) givenCount++;
-          if (givenCount < 2) {
+          final wireRadOpt = eval.hasBinding('$prefix.wire_radius')
+            ? resolveOptNum(eval, '$prefix.wire_radius')
+            : null;
+          final wireDiaOpt = eval.hasBinding('$prefix.wire_diameter')
+            ? resolveOptNum(eval, '$prefix.wire_diameter')
+            : null;
+          final segsOpt = eval.hasBinding('$prefix.segments_per_turn')
+            ? resolveOptNum(eval, '$prefix.segments_per_turn')
+            : null;
+          if ((eval.hasBinding('$prefix.end_radius') && endRadiusOpt == null)
+            || (eval.hasBinding('$prefix.pitch') && pitchOpt == null)
+            || (eval.hasBinding('$prefix.height') && heightOpt == null)
+            || (eval.hasBinding('$prefix.turns') && turnsOpt == null)
+            || (node.field("wire_radius") != null && wireRadOpt == null)
+            || (node.field("wire_diameter") != null && wireDiaOpt == null)
+            || (eval.hasBinding('$prefix.segments_per_turn') && segsOpt == null)) {
             failed = true;
             return null;
           }
+          final hasLeftHanded = node.field("left_handed") != null || node.field("leftHanded") != null;
+          final explicitLeftHanded:Null<Bool> = hasLeftHanded
+            ? resolveBool(eval, node.field("left_handed") != null ? '$prefix.left_handed' : '$prefix.leftHanded', false)
+            : null;
+          final handedness:Null<String> = node.field("handedness") != null
+            ? resolveText(eval, '$prefix.handedness', "")
+            : null;
+          final spec = switch PartFeatureSemantics.resolveHelixSpec(radius, endRadiusOpt, pitchOpt, heightOpt, turnsOpt,
+            node.field("profile") != null, wireRadOpt, wireDiaOpt, resolveAngleDeg(eval, '$prefix.start_angle', 0.0),
+            explicitLeftHanded, handedness, segsOpt, resolveText(eval, '$prefix.operation', "new"),
+            node.field("target") != null, false) {
+              case Ok(v): v;
+              case Err(_):
+                failed = true;
+                return null;
+            };
 
           final daRef = fieldRefId(node, "datum_axis");
           final da = daRef != null ? resolveDatumAxisRef(daRef) : null;
@@ -1286,26 +1340,18 @@ class FeatureGraphLowerer {
             return null;
           }
 
-          final startAngleDeg = resolveAngleDeg(eval, '$prefix.start_angle', 0.0);
-          final leftHanded = resolveBool(eval, '$prefix.left_handed', false);
-          final segsPerTurn = resolveNum(eval, '$prefix.segments_per_turn', 24.0);
-          if (!Math.isFinite(startAngleDeg) || !Math.isFinite(segsPerTurn) || segsPerTurn <= 0.0) {
-            failed = true;
-            return null;
-          }
-
           final helixFields:Map<String, Value> = [
-            "radius" => Number(radius, "length"),
-            "endRadius" => Number(endRadius, "length"),
+            "radius" => Number(spec.dims.radius, "length"),
+            "endRadius" => Number(spec.dims.endRadius, "length"),
+            "pitch" => Number(spec.dims.pitch, "length"),
+            "height" => Number(spec.dims.height, "length"),
+            "turns" => Number(spec.dims.turns, ""),
             "origin" => List([Number(ox, "length"), Number(oy, "length"), Number(oz, "length")]),
             "axis" => List([Number(axis.x, ""), Number(axis.y, ""), Number(axis.z, "")]),
-            "startAngle" => Number(startAngleDeg, ""),
-            "leftHanded" => Boolean(leftHanded),
-            "segmentsPerTurn" => Number(segsPerTurn, "")
+            "startAngle" => Number(spec.startAngleDeg, ""),
+            "leftHanded" => Boolean(spec.leftHanded),
+            "segmentsPerTurn" => Number(spec.segmentsPerTurn, "")
           ];
-          if (pitchOpt != null) helixFields.set("pitch", Number(pitchOpt, "length"));
-          if (heightOpt != null) helixFields.set("height", Number(heightOpt, "length"));
-          if (turnsOpt != null) helixFields.set("turns", Number(turnsOpt, ""));
           if (node.field("x_axis") != null) {
             final xAx = resolveUnitVec3(eval, '$prefix.x_axis', {x: 1.0, y: 0.0, z: 0.0});
             if (xAx == null) {
@@ -1315,75 +1361,40 @@ class FeatureGraphLowerer {
             helixFields.set("xAxis", List([Number(xAx.x, ""), Number(xAx.y, ""), Number(xAx.z, "")]));
           }
 
-          final profKey = fieldRefId(node, "profile");
-          if (node.field("profile") != null) {
-            if (node.field("wire_radius") != null || node.field("wire_diameter") != null) {
-              failed = true;
-              return null;
-            }
-            final prof = profKey != null ? profileLookup.get(profKey) : null;
-            if (prof == null) {
-              failed = true;
-              return null;
-            }
-            final outerPts = resolveProfileOuterPoints(prof);
-            if (outerPts.length < 3) {
-              failed = true;
-              return null;
-            }
-            helixFields.set("points", encodePoint2DList(outerPts));
-            if (prof.holes.length > 0) {
-              helixFields.set("holes", List([for (h in prof.holes) encodePoint2DList(h)]));
-            }
-          } else {
-            if (node.field("wire_radius") != null && node.field("wire_diameter") != null) {
-              failed = true;
-              return null;
-            }
-            final wrOpt = eval.hasBinding('$prefix.wire_radius')
-              ? resolveOptNum(eval, '$prefix.wire_radius')
-              : (eval.hasBinding('$prefix.wire_diameter')
-              ? scaleOpt(resolveOptNum(eval, '$prefix.wire_diameter'), 0.5)
-              : null);
-            if (wrOpt == null || !Math.isFinite(wrOpt) || wrOpt <= 1e-6) {
-              failed = true;
-              return null;
-            }
-            helixFields.set("wireRadius", Number(wrOpt, "length"));
+          switch spec.section {
+            case ProfileSection:
+              final profKey = fieldRefId(node, "profile");
+              final prof = profKey != null ? profileLookup.get(profKey) : null;
+              if (prof == null) {
+                failed = true;
+                return null;
+              }
+              final outerPts = resolveProfileOuterPoints(prof);
+              if (outerPts.length < 3) {
+                failed = true;
+                return null;
+              }
+              helixFields.set("points", encodePoint2DList(outerPts));
+              if (prof.holes.length > 0) {
+                helixFields.set("holes", List([for (h in prof.holes) encodePoint2DList(h)]));
+              }
+            case WireSection(wr):
+              helixFields.set("wireRadius", Number(wr, "length"));
           }
 
-          final opMode = resolveText(eval, '$prefix.operation', "new").trim().toLowerCase();
-          if (opMode == "new") {
-            if (node.field("target") != null) {
-              failed = true;
-              return null;
-            }
-          } else {
+          if (spec.operation is Combine(boolOp)) {
             final targetId = resolveRef(fieldRefId(node, "target"));
             if (targetId == null) {
               failed = true;
               return null;
             }
             helixFields.set("target", Text(targetId));
-            helixFields.set("boolean", Text(opMode));
+            helixFields.set("boolean", Text(PartFeatureSemantics.booleanOpToken(boolOp)));
             consumed.set(targetId, true);
           }
           loweredFeatures.push(new BlueprintFeature(featId, "helix", helixFields));
 
         case "rib":
-          final thickness = resolveOptNum(eval, '$prefix.thickness');
-          if (thickness == null || !Math.isFinite(thickness) || thickness <= 1e-9) {
-            failed = true;
-            return null;
-          }
-          final draftDeg = resolveAngleDeg(eval, '$prefix.draft', 0.0);
-          if (!Math.isFinite(draftDeg) || Math.abs(draftDeg) >= 85.0) {
-            failed = true;
-            return null;
-          }
-          final side = resolveText(eval, '$prefix.side', "midplane");
-          final reversed = resolveBool(eval, '$prefix.reversed', false);
-
           var targetId:Null<String> = null;
           if (node.field("target") != null) {
             targetId = resolveRef(fieldRefId(node, "target"));
@@ -1396,7 +1407,8 @@ class FeatureGraphLowerer {
           final pathKey = fieldRefId(node, "path");
           final profKey = fieldRefId(node, "profile");
           final srcKey = fieldRefId(node, "source");
-          if (pathKey != null && profKey != null) {
+          if (PartFeatureSemantics.validateRibSectionRefs(node.field("path") != null, node.field("profile") != null,
+            node.field("source") != null).isErr()) {
             failed = true;
             return null;
           }
@@ -1421,26 +1433,30 @@ class FeatureGraphLowerer {
             return null;
           }
 
+          final rawDepth = eval.hasBinding('$prefix.depth') ? resolveOptNum(eval, '$prefix.depth') : null;
+          final ribSpec = switch PartFeatureSemantics.resolveRibSpec(openPath != null,
+            resolveOptNum(eval, '$prefix.thickness'), rawDepth, resolveAngleDeg(eval, '$prefix.draft', 0.0),
+            resolveText(eval, '$prefix.side', "midplane"), resolveBool(eval, '$prefix.reversed', false), false) {
+              case Ok(v): v;
+              case Err(_):
+                failed = true;
+                return null;
+            };
+
           final ribFields:Map<String, Value> = [
-            "thickness" => Number(thickness, "length"),
-            "side" => Text(side)
+            "thickness" => Number(ribSpec.thickness, "length"),
+            "side" => Text(PartFeatureSemantics.ribSideToken(ribSpec.side))
           ];
-          if (Math.abs(draftDeg) > 1e-12) ribFields.set("draft", Number(draftDeg, ""));
+          if (Math.abs(ribSpec.draftDeg) > 1e-12) ribFields.set("draft", Number(ribSpec.draftDeg, ""));
           if (targetId != null) {
             ribFields.set("target", Text(targetId));
             consumed.set(targetId, true);
           }
 
           if (openPath != null) {
-            final rawDepth = resolveOptNum(eval, '$prefix.depth');
-            if (rawDepth == null || !Math.isFinite(rawDepth) || Math.abs(rawDepth) <= 1e-12) {
-              failed = true;
-              return null;
-            }
-            final signedDepth = reversed ? -rawDepth : rawDepth;
             final pl = openPath.plane;
             ribFields.set("path", encodePoint2DList(openPath.points2d));
-            ribFields.set("depth", Number(signedDepth, "length"));
+            ribFields.set("depth", Number(ribSpec.signedDepth, "length"));
             ribFields.set("origin", List([
               Number(pl.ox, "length"),
               Number(pl.oy, "length"),
@@ -1480,9 +1496,7 @@ class FeatureGraphLowerer {
             }
           }
           final sourceId = resolveRef(fieldRefId(node, "source"));
-          final rawThickness = resolveOptNum(eval, '$prefix.thickness');
-          if (sourceId == null || rawThickness == null || !Math.isFinite(rawThickness)
-            || Math.abs(rawThickness) <= 1e-9) {
+          if (sourceId == null) {
             failed = true;
             return null;
           }
@@ -1490,11 +1504,17 @@ class FeatureGraphLowerer {
             || node.field("faces") != null || node.field("selector") != null;
           final explicitOutward:Null<Bool> = node.field("outward") != null
             ? resolveBool(eval, '$prefix.outward', false) : null;
-          final outward = PartFeatureSemantics.isShellOutward(rawThickness, explicitOutward, hasOpenFacesField);
+          final shellThick = switch PartFeatureSemantics.resolveShellThickness(resolveOptNum(eval, '$prefix.thickness'),
+            explicitOutward, hasOpenFacesField) {
+              case Ok(v): v;
+              case Err(_):
+                failed = true;
+                return null;
+            };
           final shellFields:Map<String, Value> = [
             "source" => Text(sourceId),
-            "thickness" => Number(Math.abs(rawThickness), "length"),
-            "outward" => Boolean(outward)
+            "thickness" => Number(shellThick.thickness, "length"),
+            "outward" => Boolean(shellThick.outward)
           ];
           final openKey = node.field("open_faces") != null
             ? '$prefix.open_faces'
@@ -1584,7 +1604,14 @@ class FeatureGraphLowerer {
           }
           final origin:Vec3 = dp != null ? {x: dp.ox, y: dp.oy, z: dp.oz} : scale3(normal, offsetVal);
           final mode = resolveText(eval, '$prefix.mode', "both");
-          final keepOriginal = switch PartFeatureSemantics.mirrorKeepOriginal(mode) {
+          final explicitKeep:Null<Bool> = if (node.field("keep_original") != null) {
+            resolveBool(eval, '$prefix.keep_original', false);
+          } else if (node.field("keepOriginal") != null) {
+            resolveBool(eval, '$prefix.keepOriginal', false);
+          } else {
+            null;
+          };
+          final keepOriginal = switch PartFeatureSemantics.resolveMirrorKeepOriginal(mode, explicitKeep) {
             case Ok(v): v;
             case Err(_):
               failed = true;
@@ -1610,10 +1637,15 @@ class FeatureGraphLowerer {
             return null;
           }
           final sourceId = resolveRef(fieldRefId(node, "source"));
-          final angleDeg = resolveAngleDeg(eval, '$prefix.angle', 0.0);
+          final angleDeg = switch PartFeatureSemantics.validateDraftAngleDeg(resolveAngleDeg(eval, '$prefix.angle',
+            0.0), true) {
+              case Ok(v): v;
+              case Err(_):
+                failed = true;
+                return null;
+            };
           final pull = resolveUnitVec3(eval, '$prefix.pull', {x: 0.0, y: 0.0, z: 1.0});
-          if (sourceId == null || pull == null || !PartFeatureSemantics.isValidDraftAngleDeg(angleDeg)
-            || Math.abs(angleDeg) <= 1e-6) {
+          if (sourceId == null || pull == null) {
             failed = true;
             return null;
           }
@@ -1675,8 +1707,14 @@ class FeatureGraphLowerer {
             }
           }
           final sourceId = resolveRef(fieldRefId(node, "source"));
-          final amount = resolveOptNum(eval, isFillet ? '$prefix.radius' : '$prefix.distance');
-          if (sourceId == null || amount == null || !Math.isFinite(amount) || !(amount > 0.0)) {
+          final amount = switch PartFeatureSemantics.validateFinishAmount(node.kind,
+            resolveOptNum(eval, isFillet ? '$prefix.radius' : '$prefix.distance')) {
+              case Ok(v): v;
+              case Err(_):
+                failed = true;
+                return null;
+            };
+          if (sourceId == null) {
             failed = true;
             return null;
           }
@@ -1744,17 +1782,19 @@ class FeatureGraphLowerer {
             selectorTokens.push("vertical");
           }
 
-          // Validate every selector token is supported.
-          for (tok in selectorTokens) {
-            if (!PartFeatureSemantics.isValidEdgeSelectorToken(tok)) {
+          // Validate and normalize every selector token via shared PartFeatureSemantics.
+          final normalizedSelectors = switch PartFeatureSemantics.normalizeEdgeSelectorTokens(selectorTokens, false) {
+            case Ok(kinds): kinds;
+            case Err(_):
               failed = true;
               return null;
-            }
-          }
-          if (selectorTokens.length == 1) {
-            finishFields.set("edges", Text(selectorTokens[0]));
-          } else if (selectorTokens.length > 1) {
-            finishFields.set("edges", List([for (tok in selectorTokens) Text(tok)]));
+          };
+          if (normalizedSelectors.length == 1) {
+            finishFields.set("edges", Text(PartFeatureSemantics.edgeSelectorToken(normalizedSelectors[0])));
+          } else if (normalizedSelectors.length > 1) {
+            finishFields.set("edges", List([
+              for (kind in normalizedSelectors) Text(PartFeatureSemantics.edgeSelectorToken(kind))
+            ]));
           }
 
           // 3. Optional feature tag lineage filter (`feature` / `feature_tag`)
@@ -1780,18 +1820,19 @@ class FeatureGraphLowerer {
           consumed.set(sourceId, true);
 
         case "boolean":
-          final opKind = resolveText(eval, '$prefix.operation', "");
-          if (opKind != "fuse" && opKind != "cut" && opKind != "common") {
-            failed = true;
-            return null;
-          }
+          final boolOp = switch PartFeatureSemantics.parseBooleanOp(resolveText(eval, '$prefix.operation', ""), false) {
+            case Ok(v): v;
+            case Err(_):
+              failed = true;
+              return null;
+          };
           final firstId = resolveRef(fieldRefId(node, "first"));
           final secondId = resolveRef(fieldRefId(node, "second"));
           if (firstId == null || secondId == null) {
             failed = true;
             return null;
           }
-          loweredFeatures.push(new BlueprintFeature(featId, opKind, [
+          loweredFeatures.push(new BlueprintFeature(featId, PartFeatureSemantics.booleanOpToken(boolOp), [
             "first" => Text(firstId),
             "second" => Text(secondId)
           ]));
@@ -1888,11 +1929,9 @@ class FeatureGraphLowerer {
 
   static function resolveSketchPlane(name:String, x:Float, y:Float, z:Float):Null<LoweredPlane3D> {
     if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) return null;
-    return switch name {
-      case "XY": LoweredPlane3D.planeXY(x, y, z);
-      case "XZ": LoweredPlane3D.planeXZ(x, y, z);
-      case "YZ": LoweredPlane3D.planeYZ(x, y, z);
-      default: null;
+    return switch PartFeatureSemantics.resolvePlaneBasis(name) {
+      case Ok(b): new LoweredPlane3D(x, y, z, b.xx, b.xy, b.xz, b.yx, b.yy, b.yz, b.nx, b.ny, b.nz);
+      case Err(_): null;
     };
   }
 
@@ -2495,15 +2534,6 @@ class FeatureGraphLowerer {
       return {x: nums[0] / len, y: nums[1] / len, z: nums[2] / len};
     }
     return null;
-  }
-
-  static function alignStart(size:Float, align:String):Null<Float> {
-    return switch align {
-      case "min": 0.0;
-      case "centre": -size * 0.5;
-      case "max": -size;
-      default: null;
-    };
   }
 
   static function cloneBoxMeta(meta:BoxTrackMeta):BoxTrackMeta {

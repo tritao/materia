@@ -2,6 +2,7 @@ package cadkit.parametric.features;
 
 import cadkit.ir.FeatureGraphLowerer.LoweredPoint2D;
 import cadkit.ir.FeatureGraphProgram;
+import cadkit.ir.PartFeatureSemantics;
 import cadkit.modeling.Plane;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.EvaluationContext;
@@ -31,21 +32,17 @@ class RibFeature extends Feature {
   public function new(section:Feature, openWeb:Bool, thickness:Float, depth:Null<Float>,
       draftDeg:Float = 0.0, side:String = "midplane", reversed:Bool = false) {
     super();
-    if (!Math.isFinite(thickness) || thickness <= 1e-9) {
-      throw new ParametricError("rib thickness must be positive");
-    }
-    if (!Math.isFinite(draftDeg) || Math.abs(draftDeg) >= 85.0) {
-      throw new ParametricError("rib draft angle must be in (-85, 85) degrees");
-    }
-    if (openWeb && (depth == null || !Math.isFinite(depth) || Math.abs(depth) <= 1e-12)) {
-      throw new ParametricError("open-path rib requires nonzero depth");
-    }
+    final spec = switch PartFeatureSemantics.resolveRibSpec(openWeb, thickness, depth, draftDeg, side, reversed,
+      false) {
+        case Ok(s): s;
+        case Err(reason): throw new ParametricError(reason);
+      };
     this.section = section;
-    this.openWeb = openWeb;
-    this.thickness = thickness;
-    this.depth = depth;
-    this.draftDeg = draftDeg;
-    this.side = side;
+    this.openWeb = spec.openWeb;
+    this.thickness = spec.thickness;
+    this.depth = spec.openWeb ? spec.signedDepth : null;
+    this.draftDeg = spec.draftDeg;
+    this.side = PartFeatureSemantics.ribSideToken(spec.side);
     this.reversed = reversed;
   }
 
@@ -69,8 +66,7 @@ class RibFeature extends Feature {
         ?? throw new ParametricError("open-path rib requires an open constrained sketch");
       final extracted = extractOpenPath2D(sketchFeat, context);
       plane = extracted.plane;
-      final rawDepth = depth ?? throw new ParametricError("open-path rib requires depth");
-      final signedDepth = reversed ? -rawDepth : rawDepth;
+      final signedDepth = depth ?? throw new ParametricError("open-path rib requires depth");
       fields.set("path", encodePoint2DList(extracted.points));
       fields.set("depth", Number(signedDepth, "length"));
     } else {

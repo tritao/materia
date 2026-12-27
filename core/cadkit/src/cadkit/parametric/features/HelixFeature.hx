@@ -1,6 +1,7 @@
 package cadkit.parametric.features;
 
 import cadkit.ir.FeatureGraphProgram;
+import cadkit.ir.PartFeatureSemantics;
 import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.EvaluationContext;
@@ -36,30 +37,35 @@ class HelixFeature extends Feature {
       wireRadius:Null<Float>, profile:Null<Feature>, origin:Vector, axis:Vector, xAxis:Null<Vector>,
       startAngleDeg:Float = 0.0, leftHanded:Bool = false, segmentsPerTurn:Int = 24) {
     super();
-    if (!Math.isFinite(radius) || radius <= 1e-6) throw new ParametricError("helix radius must be positive");
-    if (!Math.isFinite(endRadius) || endRadius <= 1e-6) throw new ParametricError("helix end_radius must be positive");
-    var givenCount = 0;
-    if (pitch != null) givenCount++;
-    if (height != null) givenCount++;
-    if (turns != null) givenCount++;
-    if (givenCount < 2) throw new ParametricError("helix requires at least two of pitch, height, and turns");
-    if (profile == null && (wireRadius == null || !Math.isFinite(wireRadius) || wireRadius <= 1e-6)) {
-      throw new ParametricError("helix requires a profile or positive wire_radius/wire_diameter");
-    }
-    if (segmentsPerTurn <= 0) throw new ParametricError("helix segments_per_turn must be positive");
+    final dims = switch PartFeatureSemantics.resolveHelixDims(radius, endRadius, pitch, height, turns) {
+      case Ok(d): d;
+      case Err(reason): throw new ParametricError(reason);
+    };
+    final section = switch PartFeatureSemantics.resolveHelixCrossSection(profile != null, wireRadius, null) {
+      case Ok(s): s;
+      case Err(reason): throw new ParametricError(reason);
+    };
+    final segs = switch PartFeatureSemantics.resolveHelixSegmentsPerTurn(segmentsPerTurn) {
+      case Ok(s): s;
+      case Err(reason): throw new ParametricError(reason);
+    };
+    if (!Math.isFinite(startAngleDeg)) throw new ParametricError("helix start_angle must be finite");
     this.profile = profile;
-    this.radius = radius;
-    this.endRadius = endRadius;
-    this.pitch = pitch;
-    this.height = height;
-    this.turns = turns;
-    this.wireRadius = wireRadius;
+    this.radius = dims.radius;
+    this.endRadius = dims.endRadius;
+    this.pitch = dims.pitch;
+    this.height = dims.height;
+    this.turns = dims.turns;
+    this.wireRadius = switch section {
+      case ProfileSection: null;
+      case WireSection(r): r;
+    };
     this.origin = origin;
     this.axis = axis.normalized();
     this.xAxis = xAxis?.normalized();
     this.startAngleDeg = startAngleDeg;
     this.leftHanded = leftHanded;
-    this.segmentsPerTurn = segmentsPerTurn;
+    this.segmentsPerTurn = segs;
   }
 
   override public function serializationType():String return "helix";
