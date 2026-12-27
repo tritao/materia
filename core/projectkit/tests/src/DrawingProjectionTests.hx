@@ -513,8 +513,6 @@ class DrawingProjectionTests {
         final multiPageHeader = multiPagePdf.length >= 7 ? multiPagePdf.sub(0, 7).toString() : "";
         check(multiPagePdf.length > pdfBytes.length && multiPageHeader == "%PDF-1.",
           'SheetPdf.render combines multiple mechanical sheets into a valid multi-page PDF');
-      case Err(reason) if (reason.startsWith("PDF export needs uv on PATH:")):
-      // Pure-Haxe CI environments do not install the optional host `uv` PDF renderer.
       case Err(reason):
         check(false, 'multi-view mechanical PDF via SheetPdf.render failed: $reason');
     }

@@ -6,12 +6,12 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)
-haxeon_bin="${HAXEON_BIN:-$repo/haxeon/scripts/haxeon}"
+haxeon_bin="${HAXEON_BIN:-${HAXEON:-$repo/haxeon/scripts/haxeon}}"
 dist_dir="$here/dist"
 wasm_out="$dist_dir/aec-web.wasm"
 
 if [[ ! -x "$haxeon_bin" ]]; then
-  echo "haxeon CLI not found at $haxeon_bin (set HAXEON_BIN or build the haxeon submodule)" >&2
+  echo "haxeon CLI not found at $haxeon_bin (set HAXEON_BIN or HAXEON, or build the haxeon submodule)" >&2
   exit 1
 fi
 

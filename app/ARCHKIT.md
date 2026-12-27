@@ -369,7 +369,7 @@ Open [Riverside](../aec/archkit/examples/house.hxon), choose **Sheet** from the 
 * Drag a viewport in paper millimetres. Matching edges and centres snap within six screen pixels. Hold Alt to bypass snapping or toggle **Snap**. Release commits one history step. Escape cancels a drag. Middle drag, scroll and **Fit** navigate without changing printed scale.
 * To add a saved schedule, choose **Schedule / …** under **Place a view** and click **Place schedule**. Drag it like a drawing. The table uses fixed paper units and follows the saved schedule, including its column order. **Remove schedule** clears only the placement. Remove all placements before deleting the schedule itself. See A102 in `aec/archkit/examples/materials.hxon`.
 
-* **Sheet PDF** exports the current sheet. **Set PDF** exports all sheets in document order. Choose a filename ending in `.pdf`. The desktop uses [uv](https://docs.astral.sh/uv/) on PATH and may download ReportLab and svglib on first use. Resolve layout warnings before exporting. A failed export keeps the previous file intact.
+* **Sheet PDF** exports the current sheet. **Set PDF** exports all sheets in document order. Choose a filename ending in `.pdf`. `drawingkit.SheetPdf` writes vector PDF/A-2b directly in pure Haxe with no external runtime dependencies. Resolve layout warnings before exporting. A failed export keeps the previous file intact.
 
 Use project Save to persist [sheet definitions](../aec/archkit/LANGUAGE.md#scaled-sheets) in HXON. The title block, room tags, areas and overall widths follow the document. [Command-line export](../core/drawingkit/README.md#export-the-riverside-example) supports SVG and PDF.
 

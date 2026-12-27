@@ -103,7 +103,7 @@ It also comes with [workshop panels](HOUSING-M3-PANELS.md#the-three-bedroom-hous
 
 ## Make the package
 
-Run from the Materia root. PDF export needs `uv`.
+Run from the Materia root. `drawingkit.SheetPdf` writes the PDF/A-2b drawing set directly in pure Haxe with no external runtime dependencies.
 
 ```sh
 house="$PWD/aec/framingkit/examples/housing-t2.hxon"

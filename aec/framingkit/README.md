@@ -861,7 +861,9 @@ captures. Export the authored machining example as
 ## Fabrication issue
 
 Run the ArchKit exporter with `--fabrication` to issue all the steel walls
-in one HXON building. Use Haxeon and uv, as with DrawingKit's PDF export.
+in one HXON building. Use Haxeon and `uv` to assemble the ZIP archive
+(`drawingkit.SheetPdf` writes the PDF/A-2b drawings directly in pure Haxe with
+no external runtime dependencies).
 
 ```sh
 haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication \

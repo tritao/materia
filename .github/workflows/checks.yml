@@ -1039,6 +1039,31 @@ jobs:
       - name: Run Node V8 Wasm-GC configurator smoke check
         run: node machines/web/check.mjs --wasm-gc-only machines/web/build/configurator.wasm
 
+  aec-web:
+    name: DrawingKit & AEC web studio (Host + Wasm32 + Wasm-GC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-haxeon
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run core/drawingkit tests (Host)
+        run: haxeon/scripts/haxeon test --project core/drawingkit/tests/haxeon.toml
+      - name: Run core/drawingkit tests (Wasm32)
+        run: haxeon/scripts/haxeon test --project core/drawingkit/tests/haxeon.toml --target wasm32
+      - name: Run core/drawingkit tests (Wasm-GC)
+        run: haxeon/scripts/haxeon test --project core/drawingkit/tests/haxeon.toml --target wasm-gc
+      - name: Run aec/web tests (Host)
+        run: haxeon/scripts/haxeon test --project aec/web/tests/haxeon.toml
+      # Release mode strips unreachable `archkit.SurveyImport` reactive hooks that fail IR verification on Wasm development builds.
+      - name: Run aec/web tests (Wasm32)
+        run: haxeon/scripts/haxeon test --project aec/web/tests/haxeon.toml --target wasm32 --build-mode release
+      - name: Build AEC web studio (Wasm-GC release)
+        run: HAXEON="$PWD/haxeon/scripts/haxeon" bash aec/web/build.sh
+      - name: Run Node V8 Wasm-GC AEC web studio smoke check
+        run: node aec/web/check.mjs
+
   simkit-assembly-mujoco:
     name: SimKit assembly bridge & 20-machine MuJoCo fleet
     runs-on: ubuntu-latest

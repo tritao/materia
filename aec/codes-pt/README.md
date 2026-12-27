@@ -24,7 +24,7 @@ Structure, energy, acoustics and fire safety are not checked. Their engineers do
 
 ## Permit folder
 
-Run from the Materia root. It needs `uv`, and the target folder must not exist yet.
+Run from the Materia root. It needs `uv` for the draft `.docx` files (`drawingkit.SheetPdf` writes the PDF/A-2b drawings directly in pure Haxe with no external runtime dependencies), and the target folder must not exist yet.
 
 ```sh
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --submission-pt "$PWD/house.hxon" "$PWD/pedido" details.txt
