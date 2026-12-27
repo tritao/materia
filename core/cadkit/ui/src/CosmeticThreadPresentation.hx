@@ -1,20 +1,15 @@
-package app.editor.cad;
+package cadkit.ui;
 
 import NativeKitScene;
-import app.editor.viewport.ScenePresentation;
-import app.editor.viewport.SceneVisibility;
+import cadkit.scene.CadGeometryData;
+import cadkit.scene.CadGeometryData.CadDetailGeometry;
 import cadkit.scene.CosmeticDetailMesh;
 import cadkit.scene.CosmeticDetailTexture;
 import cadkit.scene.CosmeticThreadMesh;
 import cadkit.scene.CosmeticThreadTexture;
 import cadkit.scene.LiveDisplayMesh;
-import machinekit.ui.LiveControls;
-
-import app.ui.EditorScene;
-import app.ui.EditorScene.SceneBridge;
-import cadkit.scene.CadGeometryData;
-import cadkit.scene.CadGeometryData.CadDetailGeometry;
 import cadkit.threads.DetailTexture;
+import materia.project.Appearance;
 import materia.project.CanonicalJson;
 import materia.project.LiveDisplay;
 import materia.project.SurfaceDetailRenderData.SurfaceDetailKinds;
@@ -27,10 +22,36 @@ import nativekit.scene.MaterialData;
 import nativekit.scene.NodeId;
 import nativekit.scene.Sampler;
 import nativekit.scene.SamplerData;
+import nativekit.scene.Scene;
 import nativekit.scene.SceneView;
 import nativekit.scene.Texture;
 import nativekit.scene.TextureData;
 import nativekit.scene.Transform;
+
+/** Scene item snapshot describing an object that carries cosmetic threads or surface details. */
+typedef CosmeticThreadItem = {
+  final id:String;
+  final red:Float;
+  final green:Float;
+  final blue:Float;
+  final appearance:Null<Appearance>;
+  final kind:String;
+  final geometry:CadGeometryData;
+  final parentNode:NodeId;
+}
+
+/** Minimal scene host contract required by `CosmeticThreadPresentation`. */
+interface CosmeticThreadHost {
+  public function scene():Scene;
+  public function contentRevision():Int;
+  public function items():Array<CosmeticThreadItem>;
+  public function materialFor(item:CosmeticThreadItem):MaterialData;
+  public function isVisible(id:String):Bool;
+  public function mapNode(node:NodeId, id:String):Void;
+  public function unmapNode(node:NodeId):Void;
+  public function publishContent():Void;
+  public function publishRuntimeNodes(nodes:Array<NodeId>):Void;
+}
 
 private class ThreadTextures {
   public var references:Int = 0;
@@ -38,12 +59,14 @@ private class ThreadTextures {
   public function new(public final color:Texture, public final normal:Texture, public final colorImage:SceneImage,
       public final normalImage:SceneImage) {}
 }
+
 /** One face's overlay mesh, shared by every object that shows the same base mesh. */
 private class SharedOverlay {
   public var references:Int = 0;
 
   public function new(public final geometry:Geometry) {}
 }
+
 /** A display's picture: its source, and the image the source rewrites. */
 private typedef LiveDisplay = {
   var source:LiveDisplaySource;
@@ -52,6 +75,7 @@ private typedef LiveDisplay = {
   /** Names the display and its driver in a message. */
   var label:String;
 }
+
 private typedef ThreadNode = {
   var node:NodeId;
   var geometry:Geometry;
@@ -63,6 +87,7 @@ private typedef ThreadNode = {
   var faceIndex:Int;
   var live:Null<LiveDisplay>;
 }
+
 private typedef ThreadGroup = {
   var source:GeometryData;
   var parent:String;
@@ -87,9 +112,9 @@ class CosmeticThreadPresentation {
 
   public function new() {}
 
-  public function dispose(owner:EditorScene):Void {
+  public function dispose(host:CosmeticThreadHost):Void {
     final ids = [for (id in groups.keys()) id];
-    for (id in ids) remove(owner, id);
+    for (id in ids) remove(host, id);
     // Only an overlay whose node could not be created is still here.
     for (shared in overlays) {
       for (overlay in shared) overlay.geometry.dispose();
@@ -102,25 +127,17 @@ class CosmeticThreadPresentation {
   }
 
   /** Native owners are rebuilt only when the base geometry or appearance changes. */
-  public function ensure(owner:EditorScene):Void {
-    if (ensuredContentRevision == owner.contentRevision) return;
+  public function ensure(host:CosmeticThreadHost):Void {
+    if (ensuredContentRevision == host.contentRevision()) return;
     final seen:Map<String, Bool> = [];
     var changed = false;
-    for (item in owner.items()) {
-      var source:Null<GeometryData> = null;
-      if (EditorScene.isCadKind(item.kind)) {
-        final session = owner.cadSessions.get(item.id);
-        if (session != null) source = session.geometry();
-      } else if (item.kind == "cad-preview"
-        && item.meshSnapshot != null) {
-        source = owner.previewGeometry(item.meshSnapshot);
-      }
-      final cad = source as? CadGeometryData;
-      if (cad == null) continue;
+    final targetScene = host.scene();
+    for (item in host.items()) {
+      final cad = item.geometry;
       if (cad.threads.length == 0 && cad.details.length == 0) continue;
       seen.set(item.id, true);
-      final parent = owner.runtimeFor(item.id).node;
-      final parentKey = SceneBridge.nodeKey(parent);
+      final parent = item.parentNode;
+      final parentKey = std.Int64.toStr(parent.stableValue());
       final appearance = CanonicalJson.write({
         red: item.red,
         green: item.green,
@@ -128,27 +145,25 @@ class CosmeticThreadPresentation {
         appearance: item.appearance
       });
       final old = groups.get(item.id);
-      if (old != null && old.source == source && old.parent == parentKey && old.appearance == appearance) continue;
-      if (old != null) remove(owner, item.id);
+      if (old != null && old.source == cad && old.parent == parentKey && old.appearance == appearance) continue;
+      if (old != null) remove(host, item.id);
       final nodes:Array<ThreadNode> = [];
       try {
         for (index => thread in cad.threads) {
           final overlayKey = 'thread:$index';
-          final geometry = acquireOverlay(owner, cad, overlayKey, () -> CosmeticThreadMesh.build(cad, thread));
+          final geometry = acquireOverlay(host, cad, overlayKey, () -> CosmeticThreadMesh.build(cad, thread));
           if (geometry == null) continue;
           final key =
             '${thread.source.spec.profile}|${thread.source.spec.majorDiameter}|${thread.source.spec.pitch}|${thread.source.spec.starts}';
           final spec = thread.source.spec;
-          final pair = acquire(owner,
+          final pair = acquire(host,
             key,
             () -> CosmeticThreadTexture.image(spec, false),
             () -> CosmeticThreadTexture.image(spec, true));
-          final material = owner.scene.createMaterial();
-          owner.scene.setMaterialData(material,
-            ScenePresentation.materialFor(item.red,
-            item.green, item.blue, item.appearance, item.kind).setBaseColorTexture(pair.color,
-            sampler).setNormalTexture(pair.normal));
-          final transaction = owner.scene.beginTransaction();
+          final material = targetScene.createMaterial();
+          targetScene.setMaterialData(material,
+            host.materialFor(item).setBaseColorTexture(pair.color, sampler).setNormalTexture(pair.normal));
+          final transaction = targetScene.beginTransaction();
           defer transaction.dispose();
           final node = transaction.createNode();
           transaction.setName(node, "Thread " + thread.source.faceName);
@@ -158,7 +173,7 @@ class CosmeticThreadPresentation {
           transaction.setGeometry(node, geometry);
           transaction.setMaterial(node, material);
           transaction.commit();
-          owner.bridge.mapNode(node, item.id);
+          host.mapNode(node, item.id);
           nodes.push({
             node: node,
             geometry: geometry,
@@ -172,24 +187,22 @@ class CosmeticThreadPresentation {
         // Knurling and scales: the same overlay, with texture coordinates made from the face's own axis.
         for (index => detail in cad.details) {
           if (detail.source.kind == SurfaceDetailKinds.DISPLAY) {
-            final display = displayNode(owner, item.id, item.kind, parent, detail);
+            final display = displayNode(host, item.id, parent, detail);
             if (display != null) nodes.push(display);
             continue;
           }
           final overlayKey = 'detail:$index';
-          final geometry = acquireOverlay(owner, cad, overlayKey, () -> CosmeticDetailMesh.build(cad, detail));
+          final geometry = acquireOverlay(host, cad, overlayKey, () -> CosmeticDetailMesh.build(cad, detail));
           if (geometry == null) continue;
           final key = CosmeticDetailTexture.key(detail);
-          final pair = acquire(owner,
+          final pair = acquire(host,
             key,
             () -> CosmeticDetailTexture.image(detail, false),
             () -> CosmeticDetailTexture.image(detail, true));
-          final material = owner.scene.createMaterial();
-          owner.scene.setMaterialData(material,
-            ScenePresentation.materialFor(item.red,
-            item.green, item.blue, item.appearance, item.kind).setBaseColorTexture(pair.color,
-            sampler).setNormalTexture(pair.normal));
-          final transaction = owner.scene.beginTransaction();
+          final material = targetScene.createMaterial();
+          targetScene.setMaterialData(material,
+            host.materialFor(item).setBaseColorTexture(pair.color, sampler).setNormalTexture(pair.normal));
+          final transaction = targetScene.beginTransaction();
           defer transaction.dispose();
           final node = transaction.createNode();
           transaction.setName(node, "Detail " + detail.source.faceName);
@@ -199,7 +212,7 @@ class CosmeticThreadPresentation {
           transaction.setGeometry(node, geometry);
           transaction.setMaterial(node, material);
           transaction.commit();
-          owner.bridge.mapNode(node, item.id);
+          host.mapNode(node, item.id);
           nodes.push({
             node: node,
             geometry: geometry,
@@ -214,17 +227,17 @@ class CosmeticThreadPresentation {
         changed = true;
       } catch (error:Exception) {
         groups.set(item.id, {source: cad, parent: parentKey, appearance: appearance, nodes: nodes});
-        remove(owner, item.id);
+        remove(host, item.id);
         throw 'Cosmetic threads on ${item.id}: $error';
       }
     }
     final obsolete = [for (id in groups.keys()) if (!seen.exists(id)) id];
     for (id in obsolete) {
-      remove(owner, id);
+      remove(host, id);
       changed = true;
     }
-    if (changed) owner.publish(null, false);
-    ensuredContentRevision = owner.contentRevision;
+    if (changed) host.publishContent();
+    ensuredContentRevision = host.contentRevision();
   }
 
   /**
@@ -232,8 +245,7 @@ class CosmeticThreadPresentation {
    * picture is also its base-colour texture (the base colour is black, so it adds nothing), which is what a hover or selection
    * highlight keeps drawing.
    */
-  function displayNode(owner:EditorScene,
-      id:String, _kind:String, parent:NodeId, detail:CadDetailGeometry):Null<ThreadNode> {
+  function displayNode(host:CosmeticThreadHost, id:String, parent:NodeId, detail:CadDetailGeometry):Null<ThreadNode> {
     final bindings:Map<String, String> = [];
     for (binding in detail.source.bindings) bindings.set(binding.signal, binding.joint);
     final driver = detail.source.source;
@@ -250,16 +262,17 @@ class CosmeticThreadPresentation {
         'no driver "$driver" for the live display "$face" on $id in this editor; it stays blank');
       return null;
     }
-    ensureSampler(owner);
-    final image = owner.scene.createImage();
-    owner.scene.setImageData(image, black(source));
-    final texture = owner.scene.createTexture();
-    owner.scene.setTextureData(texture, TextureData(image));
-    final geometry = owner.scene.createGeometry();
-    owner.scene.setGeometryData(geometry, LiveDisplayMesh.build(detail));
-    final material = owner.scene.createMaterial();
-    owner.scene.setMaterialData(material, displayMaterial(texture));
-    final transaction = owner.scene.beginTransaction();
+    ensureSampler(host);
+    final targetScene = host.scene();
+    final image = targetScene.createImage();
+    targetScene.setImageData(image, black(source));
+    final texture = targetScene.createTexture();
+    targetScene.setTextureData(texture, TextureData(image));
+    final geometry = targetScene.createGeometry();
+    targetScene.setGeometryData(geometry, LiveDisplayMesh.build(detail));
+    final material = targetScene.createMaterial();
+    targetScene.setMaterialData(material, displayMaterial(texture));
+    final transaction = targetScene.beginTransaction();
     defer transaction.dispose();
     final node = transaction.createNode();
     transaction.setName(node, "Display " + detail.source.faceName);
@@ -269,7 +282,7 @@ class CosmeticThreadPresentation {
     transaction.setGeometry(node, geometry);
     transaction.setMaterial(node, material);
     transaction.commit();
-    owner.bridge.mapNode(node, id);
+    host.mapNode(node, id);
     return {
       node: node,
       geometry: geometry,
@@ -340,8 +353,9 @@ class CosmeticThreadPresentation {
    * Lets every display's source draw its next picture; true when any picture changed. A display whose source throws keeps
    * its last picture, and the others go on.
    */
-  public function advance(owner:EditorScene, nowMs:Int, controls:LiveControls):Bool {
+  public function advance(host:CosmeticThreadHost, nowMs:Int, controls:LiveInputs):Bool {
     var changed = false;
+    final targetScene = host.scene();
     for (group in groups) {
       for (entry in group.nodes) {
         final live = entry.live;
@@ -359,8 +373,8 @@ class CosmeticThreadPresentation {
         if (next == null) continue;
         // The picture is the image's new content. Publishing the node is how the editor tells the renderer a scene resource changed: it
         // refreshes the presentation snapshot the viewport draws from and marks the scene visually changed.
-        owner.scene.setImageData(live.image, next);
-        owner.publishRuntimeNodes([entry.node]);
+        targetScene.setImageData(live.image, next);
+        host.publishRuntimeNodes([entry.node]);
         changed = true;
       }
     }
@@ -383,29 +397,29 @@ class CosmeticThreadPresentation {
   }
 
   /** Called after an atomic edit has retired this object's nodes. */
-  public function release(owner:EditorScene, id:String):Void {
+  public function release(host:CosmeticThreadHost, id:String):Void {
     ensuredContentRevision = -1;
-    remove(owner, id);
+    remove(host, id);
   }
 
-  public function show(owner:EditorScene, view:SceneView, visible:Bool):Void {
+  public function show(host:CosmeticThreadHost, view:SceneView, visible:Bool):Void {
     for (id => group in groups) {
-      final item = owner.object(id);
-      for (entry in group.nodes) {
-        view.setVisibility(entry.node, visible && item != null && SceneVisibility.shown(item.visible, item.hiddenBy));
-      }
+      final shown = visible && host.isVisible(id);
+      for (entry in group.nodes) view.setVisibility(entry.node, shown);
     }
   }
 
   /** The shared geometry of one overlay of `source`, built for its first user; null when the overlay has no triangles. */
-  function acquireOverlay(owner:EditorScene, source:GeometryData, key:String, build:() -> GeometryData):Null<Geometry> {
+  function acquireOverlay(host:CosmeticThreadHost, source:GeometryData, key:String,
+      build:() -> GeometryData):Null<Geometry> {
     var shared = overlays.get(source);
     var overlay = shared?.get(key);
     if (overlay == null) {
       final data = build();
       if (data.triangleCount() == 0) return null;
-      final geometry = owner.scene.createGeometry();
-      try owner.scene.setGeometryData(geometry, data) catch (error:Exception) {
+      final targetScene = host.scene();
+      final geometry = targetScene.createGeometry();
+      try targetScene.setGeometryData(geometry, data) catch (error:Exception) {
         geometry.dispose();
         throw error;
       }
@@ -433,26 +447,28 @@ class CosmeticThreadPresentation {
   }
 
   /** Creates the repeating sampler every overlay's textures share, for the first one that needs it. */
-  function ensureSampler(owner:EditorScene):Void {
+  function ensureSampler(host:CosmeticThreadHost):Void {
     if (sampler != null) return;
-    final created = owner.scene.createSampler();
-    owner.scene.setSamplerData(created, SamplerData().setWrap(NksceneSamplerWrap.Repeat,
+    final targetScene = host.scene();
+    final created = targetScene.createSampler();
+    targetScene.setSamplerData(created, SamplerData().setWrap(NksceneSamplerWrap.Repeat,
       NksceneSamplerWrap.Repeat).setFilters(NksceneSamplerFilter.Linear, NksceneSamplerFilter.Linear));
     sampler = created;
   }
 
-  function acquire(owner:EditorScene, key:String, color:() -> ImageData, normal:() -> ImageData):ThreadTextures {
+  function acquire(host:CosmeticThreadHost, key:String, color:() -> ImageData, normal:() -> ImageData):ThreadTextures {
     var pair = textures.get(key);
     if (pair == null) {
-      ensureSampler(owner);
-      final colorImage = owner.scene.createImage();
-      final normalImage = owner.scene.createImage();
-      owner.scene.setImageData(colorImage, color());
-      owner.scene.setImageData(normalImage, normal());
-      final colorTexture = owner.scene.createTexture();
-      final normalTexture = owner.scene.createTexture();
-      owner.scene.setTextureData(colorTexture, TextureData(colorImage));
-      owner.scene.setTextureData(normalTexture, TextureData(normalImage));
+      ensureSampler(host);
+      final targetScene = host.scene();
+      final colorImage = targetScene.createImage();
+      final normalImage = targetScene.createImage();
+      targetScene.setImageData(colorImage, color());
+      targetScene.setImageData(normalImage, normal());
+      final colorTexture = targetScene.createTexture();
+      final normalTexture = targetScene.createTexture();
+      targetScene.setTextureData(colorTexture, TextureData(colorImage));
+      targetScene.setTextureData(normalTexture, TextureData(normalImage));
       pair = ThreadTextures(colorTexture, normalTexture, colorImage, normalImage);
       textures.set(key, pair);
     }
@@ -460,15 +476,16 @@ class CosmeticThreadPresentation {
     return pair;
   }
 
-  function remove(owner:EditorScene, id:String):Void {
+  function remove(host:CosmeticThreadHost, id:String):Void {
     final group = groups.get(id);
     if (group == null) return;
-    final snapshot = owner.scene.snapshot();
-    final transaction = owner.scene.beginTransaction();
+    final targetScene = host.scene();
+    final snapshot = targetScene.snapshot();
+    final transaction = targetScene.beginTransaction();
     defer transaction.dispose();
     for (entry in group.nodes) {
       if (snapshot.findNode(entry.node) != null) transaction.destroyNode(entry.node);
-      owner.bridge.unmapNode(entry.node);
+      host.unmapNode(entry.node);
     }
     snapshot.dispose();
     transaction.commit();

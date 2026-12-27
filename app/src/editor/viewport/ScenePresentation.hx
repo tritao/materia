@@ -1,21 +1,28 @@
 package app.editor.viewport;
 
 import CadKit;
-import app.editor.cad.CosmeticThreadPresentation;
-import app.editor.cad.SourceFacePresentation;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.ui.EditorScene.SceneBridge;
 import cadkit.Shape;
+import cadkit.scene.CadGeometryData;
+import cadkit.ui.CosmeticThreadPresentation;
+import cadkit.ui.CosmeticThreadPresentation.CosmeticThreadHost;
+import cadkit.ui.CosmeticThreadPresentation.CosmeticThreadItem;
+import cadkit.ui.SourceFacePresentation;
+import cadkit.ui.SourceFacePresentation.SourceFaceHost;
+import cadkit.ui.SourceFacePresentation.SourceFaceTarget;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
+import materia.project.LiveDisplay.LiveInputs;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
 import nativekit.scene.GeometryData;
 import nativekit.scene.Material;
 import nativekit.scene.MaterialData;
 import nativekit.scene.NodeId;
+import nativekit.scene.Scene;
 import nativekit.scene.SceneSnapshot;
 import nativekit.scene.SceneView;
 import nativekit.scene.SelectionSet;
@@ -197,8 +204,22 @@ class ScenePresentation {
 
   /** See `EditorScene.prepareFrame`. */
   public function prepareFrame(owner:EditorScene, cosmeticThreads:Bool):Void {
-    if (cosmeticThreads) threads.ensure(owner);
-    sourceFaces.prepare(owner);
+    if (cosmeticThreads) threads.ensure(EditorCosmeticThreadHost(owner));
+    sourceFaces.prepare(EditorSourceFaceHost(owner, threads));
+  }
+
+  public function ensureCadDetails(owner:EditorScene):Void
+    threads.ensure(EditorCosmeticThreadHost(owner));
+
+  public function advanceLiveDisplays(owner:EditorScene, nowMs:Int, controls:LiveInputs):Bool
+    return threads.advance(EditorCosmeticThreadHost(owner), nowMs, controls);
+
+  public function releaseThread(owner:EditorScene, id:String):Void
+    threads.release(EditorCosmeticThreadHost(owner), id);
+
+  public function disposeCadOverlays(owner:EditorScene):Void {
+    sourceFaces.dispose(EditorSourceFaceHost(owner, threads));
+    threads.dispose(EditorCosmeticThreadHost(owner));
   }
 
   public function configureRenderView(owner:EditorScene,
@@ -266,9 +287,10 @@ class ScenePresentation {
         for (node in workerVisual.character.model.primitiveNodes) selection.add(node, selectedMaterial);
       }
     }
-    for (node in sourceFaces.texturedNodes(owner, cosmeticThreads)) selection.add(node, selectionMaterial);
+    final sourceFaceHost = EditorSourceFaceHost(owner, threads);
+    for (node in sourceFaces.texturedNodes(sourceFaceHost, cosmeticThreads)) selection.add(node, selectionMaterial);
     view.applySelection(selection, selectionMaterial);
-    sourceFaces.apply(owner, view, cosmeticThreads);
+    sourceFaces.apply(sourceFaceHost, view, cosmeticThreads);
     final highlightMaterial = hoverMaterial;
     // A hidden object shows no hover: its face overlay is forced visible in this view, so it would float where the object was.
     if (hoveredId != null && !owner.isVisible(hoveredId)) {
@@ -300,7 +322,7 @@ class ScenePresentation {
       else view.applyHoverNodes([owner.runtimeFor(hovered.id).node].concat(owner.runtimeNodesForSource(hovered.id)),
         highlightMaterial);
     }
-    threads.show(owner, view, cosmeticThreads);
+    threads.show(EditorCosmeticThreadHost(owner), view, cosmeticThreads);
     if (poses != null) {
       final poseNodes:Array<NodeId> = [];
       final poseTransforms:Array<Transform> = [];
@@ -390,4 +412,98 @@ class ScenePresentation {
     return result;
   }
 
+}
+
+private class EditorCosmeticThreadHost implements CosmeticThreadHost {
+  public function new(final owner:EditorScene) {}
+
+  public function scene():Scene return owner.scene;
+
+  public function contentRevision():Int return owner.contentRevision;
+
+  public function items():Array<CosmeticThreadItem> {
+    final result:Array<CosmeticThreadItem> = [];
+    for (item in owner.items()) {
+      var source:Null<GeometryData> = null;
+      if (EditorScene.isCadKind(item.kind)) {
+        final session = owner.cadSessions.get(item.id);
+        if (session != null) source = session.geometry();
+      } else if (item.kind == "cad-preview" && item.meshSnapshot != null) {
+        source = owner.previewGeometry(item.meshSnapshot);
+      }
+      final cad = source as? CadGeometryData;
+      if (cad == null || (cad.threads.length == 0 && cad.details.length == 0)) continue;
+      result.push({
+        id: item.id,
+        red: item.red,
+        green: item.green,
+        blue: item.blue,
+        appearance: item.appearance,
+        kind: item.kind,
+        geometry: cad,
+        parentNode: owner.runtimeFor(item.id).node
+      });
+    }
+    return result;
+  }
+
+  public function materialFor(item:CosmeticThreadItem):MaterialData
+    return ScenePresentation.materialFor(item.red, item.green, item.blue, item.appearance, item.kind);
+
+  public function isVisible(id:String):Bool return owner.isVisible(id);
+
+  public function mapNode(node:NodeId, id:String):Void owner.bridge.mapNode(node, id);
+
+  public function unmapNode(node:NodeId):Void owner.bridge.unmapNode(node);
+
+  public function publishContent():Void owner.publish(null, false);
+
+  public function publishRuntimeNodes(nodes:Array<NodeId>):Void owner.publishRuntimeNodes(nodes);
+}
+
+private class EditorSourceFaceHost implements SourceFaceHost {
+  public function new(final owner:EditorScene, final threads:CosmeticThreadPresentation) {}
+
+  public function scene():Scene return owner.scene;
+
+  public function selectionMaterial():Material return owner.selectionMaterial;
+
+  public function targets():Array<SourceFaceTarget> {
+    final selected = owner.sourceSelection;
+    final project = owner.part;
+    final result:Array<SourceFaceTarget> = [];
+    if (project != null) {
+      final focus = project.focusedStep;
+      if (focus != null) result.push({id: project.objectId, label: focus.id, faces: project.highlightedFaces});
+    } else if (selected != null) {
+      for (feature in selected()) {
+        result.push({
+          id: "project:" + feature.occurrence,
+          label: feature.id,
+          faces: feature.whole ? [-1] : feature.faces
+        });
+      }
+    }
+    return result;
+  }
+
+  public function meshSnapshot(id:String):Null<String> return owner.object(id)?.meshSnapshot;
+
+  public function previewMeshSnapshot(id:String):Null<String> {
+    final item = owner.object(id);
+    return item == null || item.kind != "cad-preview" ? null : item.meshSnapshot;
+  }
+
+  public function previewFaceGeometry(snapshot:String, face:Int):Null<GeometryData>
+    return owner.previewGeometry(snapshot).subelementGeometry(face);
+
+  public function runtimeGeometry(id:String):Geometry return owner.runtimeFor(id).geometry;
+
+  public function worldTransform(id:String):Transform return owner.info(id).worldTransform();
+
+  public function isVisible(id:String):Bool return owner.isVisible(id);
+
+  public function cosmeticFaceNode(id:String, face:Int):Null<NodeId> return threads.faceNode(id, face);
+
+  public function publish():Void owner.publish();
 }

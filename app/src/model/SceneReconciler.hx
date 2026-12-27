@@ -296,7 +296,7 @@ class SceneReconciler {
       owner.faceHoverGeometries.remove(id);
       geometry?.dispose();
     }
-    for (id in retiredThreadIds) owner.presentation.threads.release(owner, id);
+    for (id in retiredThreadIds) owner.presentation.releaseThread(owner, id);
     owner.objects = prepared.objects;
     owner.cadSessions = prepared.cadSessions;
     owner.pruneStockSimulations();

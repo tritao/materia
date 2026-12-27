@@ -10,6 +10,7 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.AssemblyPresentation.ExplodeOffset;
+import materia.presentation.AssemblyPresentation.PresentationView;
 import std.collections.ReadonlyMap;
 
 /** Presentation state updates, camera framing, and explode-offset handle editing extracted from `EditorPerspectiveViewport`. */
@@ -69,7 +70,7 @@ class ViewportPresentationDriver {
     if (original == null || draft == null) return;
     final updatedDraft = ViewportPresentation.withDistance(draft, distance);
     vp.offsetDraft = updatedDraft;
-    vp.presentation = ViewportPresentation.withOffset(original, updatedDraft);
+    vp.setPresentationController(ViewportPresentation.withOffset(original, updatedDraft));
     vp.presentationRevision = "";
     vp.presentationResult = null;
     vp.lightingRevision++;
@@ -77,7 +78,7 @@ class ViewportPresentationDriver {
   }
 
   public static function cancelOffsetEdit(vp:EditorPerspectiveViewport):Void {
-    if (vp.offsetOriginal != null) vp.presentation = vp.offsetOriginal;
+    if (vp.offsetOriginal != null) vp.setPresentationController(vp.offsetOriginal);
     vp.offsetOriginal = null;
     vp.offsetDraft = null;
     vp.offsetSaved = null;
@@ -145,7 +146,7 @@ class ViewportPresentationDriver {
     if (next != null && current != null && definition != null && current.matchesDefinition(definition)) {
       next.retainCursor(current);
     }
-    vp.presentation = next;
+    vp.setPresentationController(next);
     vp.presentationCenters = centers;
     vp.presentationScale = scale;
     vp.presentationRevision = "";
@@ -229,8 +230,7 @@ class ViewportPresentationDriver {
     vp.presentationPoses = nextPoses;
     vp.presentationPoseById = nextPoseById;
     vp.presentationResult = result;
-    vp.simulationTransforms.clear();
-    vp.simulationTransformCount = 0;
+    vp.cameraController.clearTransformCache();
     vp.presentationInputKey = key;
     vp.presentationInputController = controller;
     vp.presentationInputCursor = cursor;
@@ -280,5 +280,83 @@ class ViewportPresentationDriver {
     }
     vp.presentationTarget = point;
     vp.presentationCameraView = frame.view;
+  }
+
+  public static function selectProcedure(vp:EditorPerspectiveViewport, id:Null<String>):Void {
+    final controller = vp.presentation;
+    if (controller == null || vp.simulationActive) return;
+    controller.selectProcedure(id);
+    if (id != null) vp.presentationControlsExpanded = true;
+    procedureChanged(vp);
+  }
+
+  public static function nextStep(vp:EditorPerspectiveViewport):Void {
+    final controller = vp.presentation;
+    if (controller == null || vp.simulationActive) return;
+    controller.next();
+    procedureChanged(vp);
+  }
+
+  public static function previousStep(vp:EditorPerspectiveViewport):Void {
+    final controller = vp.presentation;
+    if (controller == null || vp.simulationActive) return;
+    controller.previous();
+    procedureChanged(vp);
+  }
+
+  public static function restartProcedure(vp:EditorPerspectiveViewport):Void {
+    final controller = vp.presentation;
+    if (controller == null || vp.simulationActive) return;
+    controller.restart();
+    procedureChanged(vp);
+  }
+
+  static function procedureChanged(vp:EditorPerspectiveViewport):Void {
+    vp.clearHover();
+    vp.host.requestFrame();
+  }
+
+  public static function advance(vp:EditorPerspectiveViewport, seconds:Float):Bool {
+    final controller = vp.presentation;
+    if (controller == null || vp.simulationActive) return false;
+    final changed = controller.advance(seconds);
+    if (changed) {
+      vp.clearHover();
+      vp.host.requestFrame();
+    }
+    return changed;
+  }
+
+  public static function setExplode(vp:EditorPerspectiveViewport, value:Float):Void {
+    final controller = vp.presentation;
+    if (controller == null || vp.simulationActive) return;
+    controller.setExplode(value);
+    vp.clearHover();
+    vp.host.requestFrame();
+  }
+
+  public static function setZoom(vp:EditorPerspectiveViewport, zoom:Float):Void {
+    final next = Math.max(0.2, Math.min(8, zoom));
+    if (next != vp.inspectionZoom) {
+      vp.inspectionZoom = next;
+      vp.lightingRevision++;
+      vp.host.requestFrame();
+    }
+  }
+
+  public static function captureView(vp:EditorPerspectiveViewport, id:String, label:String):PresentationView {
+    vp.preparePresentationFrame();
+    final controller = vp.presentation;
+    final frame = vp.presentationResult;
+    if (controller == null || frame == null) throw "No assembly presentation to save";
+    return ViewportPresentation.captureView(id, label, {
+      controller: controller,
+      frame: frame,
+      scene: vp.scene,
+      camera: vp.camera,
+      poses: vp.presentationPoseById,
+      scale: vp.presentationScale,
+      aspect: vp.aspect()
+    });
   }
 }

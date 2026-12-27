@@ -1185,7 +1185,7 @@ class EditorScene implements CadPartSceneSurface implements ExtrusionSceneSurfac
 
   /** Creating thread and detail nodes publishes a new snapshot. Do this before
       the first tracked viewport paint for generated CAD scenes. */
-  public function prepareCadDetails():Void presentation.threads.ensure(this);
+  public function prepareCadDetails():Void presentation.ensureCadDetails(this);
 
   var liveDisplayClock:Float = -1;
 
@@ -1195,7 +1195,7 @@ class EditorScene implements CadPartSceneSurface implements ExtrusionSceneSurfac
   public function advanceLiveDisplays(controls:machinekit.ui.LiveControls):Bool {
     final now = std.time.Clock.unixTime();
     if (liveDisplayClock < 0) liveDisplayClock = now;
-    return presentation.threads.advance(this, ((now - liveDisplayClock) * 1000).toInt(), controls);
+    return presentation.advanceLiveDisplays(this, ((now - liveDisplayClock) * 1000).toInt(), controls);
   }
 
   /** Problems with the live displays (a missing driver, one that throws) since they were last taken; each is told once. */
@@ -1762,8 +1762,7 @@ class EditorScene implements CadPartSceneSurface implements ExtrusionSceneSurfac
     cadDisplayGeometry.clear();
     histories.clear();
     insertionPreview.dispose(this);
-    presentation.sourceFaces.dispose(this);
-    presentation.threads.dispose(this);
+    presentation.disposeCadOverlays(this);
     for (visual in workerVisuals) visual.dispose(scene, false);
     workerVisuals.clear();
     for (session in stockSimulations) session.dispose();
