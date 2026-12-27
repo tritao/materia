@@ -1,9 +1,9 @@
 package app.editor;
 
-import app.CadDocumentSession;
-import app.CadExtrusionModel;
-import app.EditorScene;
-import app.SceneObjectData;
+import app.cad.CadDocumentSession;
+import app.cad.CadExtrusionModel;
+import app.project.SceneObjectData;
+import app.ui.EditorScene;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;

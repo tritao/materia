@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.EditorSceneTree;
+import app.ui.EditorSceneTree;
 import haxeon.ui.*;
 import haxeon.ui.core.*;
 import haxeon.ui.widgets.Keyed;

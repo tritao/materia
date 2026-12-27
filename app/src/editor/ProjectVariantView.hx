@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.ProjectVariantController;
+import app.project.ProjectVariantController;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;

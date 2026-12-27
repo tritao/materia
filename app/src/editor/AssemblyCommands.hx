@@ -1,8 +1,8 @@
 package app.editor;
 
-import app.BlueprintAssemblyExporter;
-import app.BlueprintAssemblyExporter.BlueprintExportKind;
-import app.MatePickTool;
+import app.blueprint.BlueprintAssemblyExporter;
+import app.blueprint.BlueprintAssemblyExporter.BlueprintExportKind;
+import app.blueprint.MatePickTool;
 import app.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;

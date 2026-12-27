@@ -1,6 +1,6 @@
 package tests;
 
-import app.WorkspaceSaveWorker;
+import app.project.WorkspaceSaveWorker;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.docking.DockWorkspaceSnapshot;
 import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspacePersistence;

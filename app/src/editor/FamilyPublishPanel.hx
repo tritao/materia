@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.FamilyDraft;
+import app.cad.FamilyDraft;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

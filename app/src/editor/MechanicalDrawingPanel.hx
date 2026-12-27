@@ -1,7 +1,7 @@
 package app.editor;
 
 import app.Main.ReferenceEditorApp;
-import app.SheetSettings.BackgroundExport;
+import app.bim.SheetSettings.BackgroundExport;
 import app.drawing.PaperSheetCanvas;
 import app.editor.MechanicalDrawingSession.DrawingTool;
 import drawingkit.SheetPdf;

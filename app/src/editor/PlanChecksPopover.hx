@@ -1,6 +1,7 @@
 package app.editor;
 
-import app.ArchitectureSession.BuildingWarning;
+import app.bim.ArchitectureSession;
+import app.bim.BuildingChecks.BuildingWarning;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

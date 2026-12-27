@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.ApplicationSimulation;
+import app.simulation.ApplicationSimulation;
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -40,11 +40,11 @@ class EnclosureGuardPanel {
     return new Tooltip(anchor, new Text(text), placement: TooltipPlacement.Below);
 
   /** Design previews edit the document pose; they never create a simulation or grant cut permission. */
-  public static function preview(session:app.ProjectDocumentSession,
+  public static function preview(session:app.project.ProjectDocumentSession,
       editable:Bool, set:(String, Float) -> Void):Null<View> {
     var motion = session.machineMotion, config = motion?.enclosureGuard;
     if (config == null) return null;
-    var axes = app.MachineControlModel.axes(session).filter(a -> a.id == config.doorJoint);
+    var axes = app.simulation.MachineControlModel.axes(session).filter(a -> a.id == config.doorJoint);
     if (axes.length != 1) return null;
     var strokeMm = Metres.of(config.stroke).toMillimetres().value;
     var axis = axes[0], closed = Math.abs(axis.value) < 0.5, opened = Math.abs(axis.value - strokeMm) < 0.5;

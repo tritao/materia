@@ -1,11 +1,15 @@
 package app.editor;
 
-import app.BlueprintAssemblySession;
-import app.BlueprintScene;
-import app.BlueprintViewportHandles;
+import app.blueprint.BlueprintAssemblySession;
+import app.blueprint.BlueprintScene;
+import app.blueprint.BlueprintViewportHandles;
 import app.editor.ProjectBrowserPanel.ProjectBrowserSection;
 import app.editor.SceneHierarchyProvider.SceneHierarchyGroup;
 import app.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
+import app.project.ProjectDocumentSession;
+import app.project.SceneFileDialogs;
+import app.ui.EditorPerspectiveViewport;
+import app.ui.EditorScene;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;

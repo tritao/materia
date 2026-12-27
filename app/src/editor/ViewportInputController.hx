@@ -1,14 +1,14 @@
 package app.editor;
 
-import app.BlueprintViewportHandles;
-import app.EditorPerspectiveViewport;
-import app.EditorPerspectiveViewport.PerspectivePointer;
-import app.FrameAssemblyDrag;
-import app.MatePickTool;
-import app.PerspectiveSceneDrag;
-import app.ViewportParameters.InlineNumericEdit;
-import app.ViewportParameters.PrecisionDrag;
-import app.ViewportParameters.ViewportDraft;
+import app.blueprint.BlueprintViewportHandles;
+import app.blueprint.FrameAssemblyDrag;
+import app.blueprint.MatePickTool;
+import app.ui.EditorPerspectiveViewport;
+import app.ui.EditorPerspectiveViewport.PerspectivePointer;
+import app.ui.PerspectiveSceneDrag;
+import app.ui.ViewportParameters.InlineNumericEdit;
+import app.ui.ViewportParameters.PrecisionDrag;
+import app.ui.ViewportParameters.ViewportDraft;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;

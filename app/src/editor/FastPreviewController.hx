@@ -1,8 +1,8 @@
 package app.editor;
 
-import app.CadSceneGeometry;
-import app.EditorScene.EditorSceneObject;
-import app.SceneObjectData;
+import app.cad.CadSceneGeometry;
+import app.project.SceneObjectData;
+import app.ui.EditorScene.EditorSceneObject;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
 import nativekit.scene.GeometryData;
 import std.async.Future;

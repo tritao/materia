@@ -45,7 +45,7 @@ class DesignHostTests {
     check(editor.workspace.isOpen("floor-plan"), "Missing plan panel");
     editor.workspace.activate("hxon-source");
     editor.submit(frame);
-    final index = new app.HxonCodeIndex("// café\n" + source);
+    final index = new app.cad.HxonCodeIndex("// café\n" + source);
     final root = index.definition("1") ?? throw new Exception("Missing indexed building");
     check(root.header.start == 8, "Navigation lost Unicode offsets");
     final before = editing.accepted;
@@ -87,7 +87,7 @@ class DesignHostTests {
     final source = 'defaults wall { height = 3m }\n'
       + 'wall "North" #north-wall { assembly = #ext-153 color = "#41484D" }\n'
       + 'layer #ext-153 { }\n' + 'space { bounds = [#north-wall, #East_2] }';
-    final index = new app.HxonCodeIndex(source);
+    final index = new app.cad.HxonCodeIndex(source);
     function token(text:String, ?after:String) {
       final start = after == null || after == "" ? source.startIndex() : (source.find(after) ?? source.startIndex());
       final found = source.find(text, start);
@@ -109,7 +109,7 @@ class DesignHostTests {
   }
 
   /** What the Code panel says about valid, restored and wrong text, and how the keyboard and the error lead on. */
-  static function codePanel(editor:ReferenceEditorApp, editing:app.ArchitectureSession, frame:LayoutFrame):Void {
+  static function codePanel(editor:ReferenceEditorApp, editing:app.bim.ArchitectureSession, frame:LayoutFrame):Void {
     final accepted = editing.accepted;
     function settle():haxeon.ui.core.RenderNode {
       std.time.Clock.sleep(0.45);

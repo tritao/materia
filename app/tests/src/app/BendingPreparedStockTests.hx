@@ -1,5 +1,14 @@
 package app;
 
+import app.blueprint.GeneratedAssemblyScene;
+import app.project.MateriaProjectRunner;
+import app.project.PreparedSceneCaches;
+import app.project.ProjectArtifactLoader;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
+import app.simulation.SheetStockPresentation;
+import app.simulation.SheetStockSessionProvider;
+import app.simulation.SimulationBuildJob;
 import std.fs.Files;
 import std.process.Environment;
 import std.time.Clock;

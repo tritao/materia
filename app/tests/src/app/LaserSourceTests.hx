@@ -1,5 +1,10 @@
 package app;
 
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
+import app.simulation.LaserProfileSessionProvider;
+import app.simulation.SimulatedLaserProfiles;
 import cadkit.parametric.DocumentCodec;
 import haxeon.gpu.Renderer;
 import haxeon.gpu.SurfaceOptions;
@@ -63,8 +68,8 @@ private class RecordedLaserProfiler extends SceneLaserProfiler {
 @:access(processkit.session.MissionPlayer)
 @:access(processkit.TrackedWeldingRunner)
 @:access(processkit.perception.LaserSeamTracker)
-@:access(app.SimulatedLaserProfiles)
-@:access(app.ApplicationSimulation)
+@:access(app.simulation.SimulatedLaserProfiles)
+@:access(app.simulation.ApplicationSimulation)
 @:access(sensorkit.render.SceneLaserSource)
 class LaserSourceTests {
   /** Preserve the actual rejected capture, rather than replaying synthetic

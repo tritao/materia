@@ -1,7 +1,7 @@
 package tests;
 
-import app.EditorSessionManager;
 import app.Main.ReferenceEditorApp;
+import app.ui.EditorSessionManager;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiEvent.UiEventKind;

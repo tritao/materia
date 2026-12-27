@@ -7,9 +7,9 @@ import machinekit.assembly.PosedParts;
 
 /** Compare actual CAD/BOM outputs with fixed export metadata, without normalizing output bytes. */
 class PresentationExportInvariantTests {
-  public static function run(session:app.ProjectDocumentSession,
+  public static function run(session:app.project.ProjectDocumentSession,
       assembly:machinekit.assembly.MachineAssembly,
-      viewport:app.EditorPerspectiveViewport,
+      viewport:app.ui.EditorPerspectiveViewport,
       directory:String):Void {
     var controller = viewport.presentation;
     if (controller == null) throw "Missing export-test presentation";

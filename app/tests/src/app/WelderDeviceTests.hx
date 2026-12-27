@@ -1,6 +1,9 @@
 package app;
 
-import app.GeneratedAssemblyScene;
+import app.blueprint.GeneratedAssemblyScene;
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
 import haxeon.platform.app.Runtime;
 import haxeon.platform.event.PlatformEvent;
 import haxeon.platform.interop.TransportInterop;

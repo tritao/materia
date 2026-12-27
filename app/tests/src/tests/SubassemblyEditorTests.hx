@@ -1,10 +1,10 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.ProjectDocumentSession;
-import app.RecipeScene;
-import app.SubassemblyEdit;
+import app.blueprint.RecipeScene;
+import app.blueprint.SubassemblyEdit;
 import app.editor.AssemblyLinkInspector;
+import app.project.ProjectDocumentSession;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiEvent.UiEventKind;
@@ -249,7 +249,7 @@ class SubassemblyEditorTests {
     check(machinekit.authoring.PlacementFreedom.describe(initial, "f9/1") == null, "Pattern copy owns placement");
 
     // Retarget just the top constraint, retaining the ID, gap and all unrelated source.
-    final viewport = new app.EditorPerspectiveViewport("scene-perspective", session.scene, host);
+    final viewport = new app.ui.EditorPerspectiveViewport("scene-perspective", session.scene, host);
     editor.perspectiveViewport = viewport;
     editor.workspace.activate("perspective");
     editor.invalidateView();
@@ -269,7 +269,7 @@ class SubassemblyEditorTests {
       check(!editor.commands.execute("assembly.mate-" + command) && viewport.activeMatePick() == null,
         "Started a generated mate command on a recipe");
     }
-    final wrong = new app.MatePickTool(session, materia.assembly.AssemblyDefinition.AssemblyMateKind.Planar);
+    final wrong = new app.blueprint.MatePickTool(session, materia.assembly.AssemblyDefinition.AssemblyMateKind.Planar);
     wrong.pick("recipe:c1", 0);
     check(wrong.message.contains("concentric") && !session.document.canUndo,
       "A direct planar pick bypassed the recipe boundary");
@@ -362,7 +362,7 @@ class SubassemblyEditorTests {
   }
 
   /** Insert and remove top-level linked parts beside a pattern, a nested assembly and a suppressed part. */
-  @:access(app.EditorPerspectiveViewport)
+  @:access(app.ui.EditorPerspectiveViewport)
   @:access(app.Main.ReferenceEditorApp) static function insertAndRemove(lug:String, host:UiHostContext):Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
@@ -396,7 +396,7 @@ class SubassemblyEditorTests {
     final frame = new LayoutFrame(1320, 1400);
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
-    final viewport = new app.EditorPerspectiveViewport("scene-perspective", session.scene, host);
+    final viewport = new app.ui.EditorPerspectiveViewport("scene-perspective", session.scene, host);
     new app.editor.RecipeDomain().attachViewportHandles(session, viewport, session.scene);
     editor.perspectiveViewport = viewport;
     editor.workspace.activate("perspective");
@@ -494,11 +494,11 @@ class SubassemblyEditorTests {
     click("Cancel placement");
     insert("b2");
     final draft = session.activeInsertion() ?? throw new Exception("No draft");
-    final camera = new app.PerspectiveCamera();
+    final camera = new app.ui.PerspectiveCamera();
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);
-    final handles = new app.RecipeHandles(session, project, _ -> {});
+    final handles = new app.blueprint.RecipeHandles(session, project, _ -> {});
     defer handles.dispose();
     final grip = camera.project(90 * camera.pixelSizeAt(camera.distance, 600), 0, 0, 800, 600)
       ?? throw new Exception("No grip");
@@ -744,7 +744,7 @@ class SubassemblyEditorTests {
     check(session.tryOpenDesign(manifest), "Mixed project failed to open");
     final project = session.mechanical ?? throw new Exception("Missing project");
     session.scene.select("recipe:c1");
-    function draft():app.PatternDraft return app.PatternDraft.create(session,
+    function draft():app.cad.PatternDraft return app.cad.PatternDraft.create(session,
       machinekit.authoring.OccurrencePattern.LINEAR, "c1", "");
     final old = draft();
     session.patternDraft = old;

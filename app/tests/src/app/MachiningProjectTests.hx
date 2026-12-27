@@ -1,13 +1,16 @@
 package app;
 
 import RobotKitRuntime;
-import app.ApplicationSimulation;
 import app.Main.ReferenceEditorApp;
-import app.MateriaProjectRunner;
-import app.ProjectDocumentSession;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.checkJawOccurrencePoses;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
+import app.blueprint.GeneratedAssemblyScene;
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.project.ProjectSceneId;
+import app.simulation.ApplicationSimulation;
+import app.simulation.CncSessionProvider;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
 import haxeon.platform.app.Runtime;
@@ -48,7 +51,7 @@ import toolpathkit.motion.MachiningStock;
 @:access(motionkit.robot.ManipulatorMotion)
 @:access(motionkit.robot.PlanExecutor)
 @:access(processkit.WeldingPlanRunner)
-@:access(app.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation)
 @:access(robotkit.control.CellSignalBus)
 @:access(app.Main.ReferenceEditorApp)
 @:access(processkit.session.CellSignals)
@@ -194,7 +197,7 @@ class MachiningProjectTests {
       return nodes.length == 0 ? editor.scene.info("project:machine/blank").bounds()
         : Present.of(editor.scene.renderSnapshot().findNode(nodes[0])).bounds();
     }
-    app.HobbingScenarioControl.select(editor.simulation, editor.session, loading ? "loading" : "cutting");
+    app.simulation.HobbingScenarioControl.select(editor.simulation, editor.session, loading ? "loading" : "cutting");
     final original = cupBounds();
     editor.commands.execute("sim.play");
     var deadline = std.time.Clock.unixTime() + 60;

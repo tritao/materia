@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.EditorScene;
+import app.ui.EditorScene;
 import cadkit.Mesh;
 import machinekit.extrusion.ExtrusionAccessory;
 import machinekit.extrusion.ExtrusionLibrary;

@@ -1,8 +1,8 @@
 package app.editor;
 
-import app.EditorScene;
-import app.PartInsertion;
-import app.RecipeScene;
+import app.blueprint.PartInsertion;
+import app.blueprint.RecipeScene;
+import app.ui.EditorScene;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import nativekit.scene.Geometry;
 import nativekit.scene.Material;

@@ -2,8 +2,12 @@ package app;
 
 import FoamCutter;
 import FoamCutterHeating;
-import app.WireCuttingStock.WireStockPose;
-import app.WireGuideObserver.WireGuideSample;
+import app.simulation.StockSource;
+import app.simulation.WireCutConfiguration;
+import app.simulation.WireCutJob;
+import app.simulation.WireCuttingStock;
+import app.simulation.WireCuttingStock.WireStockPose;
+import app.simulation.WireGuideObserver.WireGuideSample;
 import materia.project.SceneWireCutting;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import processkit.foam.WireFoamThermalModel;

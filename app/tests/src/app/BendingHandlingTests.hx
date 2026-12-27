@@ -1,6 +1,10 @@
 package app;
 
 import RobotKitRuntime;
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
+import app.simulation.SheetStockSessionProvider;
 import processkit.session.MissionSessionProvider;
 import processkit.session.SimulatedToolsSessionProvider;
 import robotkit.world.RobotWorld;

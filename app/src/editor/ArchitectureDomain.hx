@@ -1,7 +1,15 @@
 package app.editor;
 
+import app.bim.ArchKitPanel;
+import app.bim.ArchitectureHandles;
+import app.bim.ArchitectureSession;
 import app.editor.ProjectBrowserPanel.ProjectBrowserItem;
 import app.editor.ProjectBrowserPanel.ProjectBrowserSection;
+import app.project.ProjectDocumentSession;
+import app.project.SceneFileDialogs;
+import app.ui.EditorPerspectiveViewport;
+import app.ui.EditorScene;
+import app.ui.EditorWorkspaceLayout;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;

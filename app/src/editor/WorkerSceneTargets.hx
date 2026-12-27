@@ -1,7 +1,7 @@
 package app.editor;
 
-import app.EditorScene;
-import app.SceneObjectData;
+import app.project.SceneObjectData;
+import app.ui.EditorScene;
 import humankit.HumanTargetBox;
 import humankit.job.HumanJobTargets;
 

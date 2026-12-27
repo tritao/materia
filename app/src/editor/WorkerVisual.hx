@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.RepositoryFiles;
+import app.project.RepositoryFiles;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.rig.HumanoidRig;
 import humankit.HumanCharacter;

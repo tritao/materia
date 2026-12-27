@@ -1,7 +1,7 @@
 package app.editor;
 
 import app.Main.ReferenceEditorApp;
-import app.PartSolidDraft;
+import app.cad.PartSolidDraft;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -72,7 +72,7 @@ class HierarchyPanel {
 
   /** An icon-only scene action, explained on hover and keyboard focus with the key that runs it now. */
   static function iconAction(app:ReferenceEditorApp, commandId:String, icon:IconName, explanation:String):View {
-    return new Tooltip(app.sceneAction(commandId, "", icon, [app.EditorStyles.ToolbarButton]),
+    return new Tooltip(app.sceneAction(commandId, "", icon, [app.ui.EditorStyles.ToolbarButton]),
       new Text(explanation + app.shortcutHint(commandId)), placement: TooltipPlacement.Below);
   }
 
@@ -147,7 +147,7 @@ class HierarchyPanel {
     return tree;
   }
 
-  static function appendEdgeSelection(app:ReferenceEditorApp, part:app.HxonPartProject, enabled:Bool,
+  static function appendEdgeSelection(app:ReferenceEditorApp, part:app.cad.HxonPartProject, enabled:Bool,
       rows:Array<Keyed>):Void {
     if (part.editingFeature || part.rolledBack || app.scene.selectedId != part.objectId
       || app.scene.selectedCadEdgeIndex < 0 || !part.hasSolid) {
@@ -164,7 +164,7 @@ class HierarchyPanel {
     ])));
   }
 
-  static function appendReferenceRepairs(app:ReferenceEditorApp, part:app.HxonPartProject, enabled:Bool,
+  static function appendReferenceRepairs(app:ReferenceEditorApp, part:app.cad.HxonPartProject, enabled:Bool,
       rows:Array<Keyed>):Void {
     if (part.recovering) rows.push(new Keyed("recovery", app.sectionHeading("RECOVERY • ORIGINAL PRESERVED")));
     if (part.brokenPicks.length > 0)
@@ -191,7 +191,7 @@ class HierarchyPanel {
     }
   }
 
-  static function appendLoftSections(loft:app.PartLoftSections, enabled:Bool, queue:() -> Void,
+  static function appendLoftSections(loft:app.cad.PartLoftSections, enabled:Bool, queue:() -> Void,
       rows:Array<Keyed>):Void {
     rows.push(keyedText("section-hint",
       loft.editable ? "Pick a used section to swap" : "Sections driven by HXON"));
@@ -245,7 +245,7 @@ class HierarchyPanel {
     }
   }
 
-  static function appendHoleDraft(hole:app.PartHoleDraft, unit:String, enabled:Bool, queue:() -> Void,
+  static function appendHoleDraft(hole:app.cad.PartHoleDraft, unit:String, enabled:Bool, queue:() -> Void,
       field:(String, String, Bool, String -> Void) -> View, rows:Array<Keyed>):Void {
     final selectStyle = stretchWidthStyle();
     rows.push(new Keyed("style", new Select<String>([
@@ -275,7 +275,8 @@ class HierarchyPanel {
     }
   }
 
-  static function appendFeatureDraft(app:ReferenceEditorApp, part:app.HxonPartProject, state:app.PartFeatureDraft,
+  static function appendFeatureDraft(app:ReferenceEditorApp, part:app.cad.HxonPartProject,
+      state:app.cad.PartFeatureDraft,
       focus:Null<cadkit.parametric.DocumentHxon.HxonTimelineStep>, enabled:Bool, rows:Array<Keyed>):Void {
     final trialDoc = part.current.partDocument;
     final unit = trialDoc == null ? "mm" : trialDoc.part.length_unit;
@@ -358,7 +359,7 @@ class HierarchyPanel {
     ], ReferenceEditorApp.actionRowStyle())));
   }
 
-  static function appendFocusStep(app:ReferenceEditorApp, part:app.HxonPartProject,
+  static function appendFocusStep(app:ReferenceEditorApp, part:app.cad.HxonPartProject,
       step:cadkit.parametric.DocumentHxon.HxonTimelineStep, enabled:Bool, rows:Array<Keyed>):Void {
     final revision = part.revision;
     final index = part.timeline.indexOf(step);
@@ -414,7 +415,7 @@ class HierarchyPanel {
     ], ReferenceEditorApp.actionRowStyle())));
   }
 
-  static function appendSketchSection(app:ReferenceEditorApp, part:app.HxonPartProject, enabled:Bool,
+  static function appendSketchSection(app:ReferenceEditorApp, part:app.cad.HxonPartProject, enabled:Bool,
       rows:Array<Keyed>):Void {
     final selectedSketch = part.activeSketch;
     if (part.rolledBack) {
@@ -448,7 +449,7 @@ class HierarchyPanel {
     }
   }
 
-  static function appendPartActions(app:ReferenceEditorApp, part:app.HxonPartProject, enabled:Bool,
+  static function appendPartActions(app:ReferenceEditorApp, part:app.cad.HxonPartProject, enabled:Bool,
       rows:Array<Keyed>):Void {
     function extrusion(operation:String, label:String):Keyed {
       final blocked = part.extrusionBlock(operation);
@@ -568,7 +569,7 @@ class HierarchyPanel {
     }
   }
 
-  static function buildPartPanel(app:ReferenceEditorApp, context:BuildContext, part:app.HxonPartProject,
+  static function buildPartPanel(app:ReferenceEditorApp, context:BuildContext, part:app.cad.HxonPartProject,
       tree:TreeView, treeStyle:LayoutStyle):View {
     final rows = [new Keyed("tools-heading", app.sectionHeading("PART TOOLS"))];
     final enabled = !app.documents.blocked() && !app.simulation.isActive();
@@ -609,7 +610,7 @@ class HierarchyPanel {
     final addButton = new Button("Add", addStyle, () -> {
       app.hierarchyAddVisible = true;
       app.invalidateView();
-    }, null, ButtonVariant.Secondary, null, [app.EditorStyles.ToolbarButton], IconName.Plus, IconName.ChevronDown,
+    }, null, ButtonVariant.Secondary, null, [app.ui.EditorStyles.ToolbarButton], IconName.Plus, IconName.ChevronDown,
       null, null, null, null, null, null, event -> {
       var bounds = app.menuTriggerBounds(event);
       app.hierarchyAddX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, bounds.x));

@@ -1,8 +1,8 @@
 package tests;
 
-import app.AppSettings;
 import app.Main.ReferenceEditorApp;
 import app.Present;
+import app.ui.AppSettings;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;

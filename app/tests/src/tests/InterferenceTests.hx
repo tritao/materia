@@ -1,8 +1,8 @@
 package tests;
 
-import app.ProjectDocumentSession;
-import app.RecipeScene;
+import app.blueprint.RecipeScene;
 import app.editor.InterferenceResults;
+import app.project.ProjectDocumentSession;
 import cadkit.Shape;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;

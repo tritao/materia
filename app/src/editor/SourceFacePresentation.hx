@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.EditorScene;
+import app.ui.EditorScene;
 import nativekit.scene.Geometry;
 import nativekit.scene.NodeId;
 import nativekit.scene.SceneView;

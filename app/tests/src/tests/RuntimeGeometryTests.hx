@@ -3,14 +3,14 @@ package tests;
 import NativeKitScene;
 import app.Present;
 
-import app.EditorScene;
+import app.ui.EditorScene;
 import nativekit.scene.GeometryData;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
 import std.bytes.Bytes;
 
 /** Runtime geometry shown in parts, such as stock a simulated machine is cutting, and how it ends. */
-@:access(app.EditorScene)
+@:access(app.ui.EditorScene)
 @:access(toolpathkit.motion.StockMeshes)
 class RuntimeGeometryTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
@@ -58,7 +58,7 @@ class RuntimeGeometryTests {
     -1).id;
 
   static function posedChunksFollowOwner():Void {
-    var scene = new EditorScene([new app.SceneObjectData {
+    var scene = new EditorScene([new app.project.SceneObjectData {
       id = "stock",
       label = "Stock",
       type = "rectangle",
@@ -80,7 +80,7 @@ class RuntimeGeometryTests {
     var changed:Map<Int, GeometryData> = [0 => poseTriangle(0.3)];
     scene.setRuntimeGeometryParts("stock", 2, changed);
     var half = Math.PI / 4;
-    var pose:app.ApplicationSimulation.SimulationPoseVisual = {
+    var pose:app.simulation.ApplicationSimulation.SimulationPoseVisual = {
       id: "stock",
       position: [1, 2, 0],
       rotation: [0, 0, Math.sin(half), Math.cos(half)]
@@ -174,7 +174,7 @@ class RuntimeGeometryTests {
       scene.setRuntimeGeometryParts(id, 2, [1 => triangle(0.03)]);
       check(scene.runtimePartNodes(id).join(",") == parts.join(","), "an update replaces a part's geometry in place");
 
-      var cached:app.EditorScene.RuntimeGeometryParts = Present.of(scene.runtimeParts.get(id));
+      var cached:app.ui.EditorScene.RuntimeGeometryParts = Present.of(scene.runtimeParts.get(id));
       var retained = cached.geometries.get(0);
       var transform = Transform.identity().translated(0.15, 0, 0.04);
       var beforeTransform = scene.visualRevision;

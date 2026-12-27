@@ -1,13 +1,13 @@
 package tests;
 
-import app.GeneratedAssemblyScene;
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.ProjectSourceLoader;
-import app.ProjectVariants;
-import app.SceneCodec;
+import app.blueprint.GeneratedAssemblyScene;
 import app.editor.ExampleCatalog;
 import app.editor.MissionPanel;
+import app.project.ProjectSourceLoader;
+import app.project.ProjectVariants;
+import app.project.SceneCodec;
 import cadkit.parametric.DocumentCodec;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
@@ -36,7 +36,8 @@ import materia.project.CanonicalJson;
   }
 
   static function run():Void {
-    var manifest = app.RepositoryFiles.resolve("manufacturing/machinekit/examples/robot-welder/materia.project.hxon");
+    var manifest =
+      app.project.RepositoryFiles.resolve("manufacturing/machinekit/examples/robot-welder/materia.project.hxon");
     var manifestText = std.fs.Files.readText(manifest).unwrap();
     var root = ProjectVariants.parse(manifestText);
     var jobs = root.variants;

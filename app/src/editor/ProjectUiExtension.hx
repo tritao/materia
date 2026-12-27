@@ -3,12 +3,12 @@ package app.editor;
 import haxeon.ui.Path;
 
 #if !wasm
-import app.HaxeonLaunchPlan;
+import app.project.HaxeonLaunchPlan;
 import materia.project.JsonText;
 import std.process.Environment;
 #end
 import app.Main.ReferenceEditorApp;
-import app.ProjectSourceLoader;
+import app.project.ProjectSourceLoader;
 import cadkit.parametric.DocumentCodec;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
@@ -49,7 +49,7 @@ class ProjectUiExtension implements std.Disposable {
       case Ok(path): path;
       case Err(error): throw 'Project $projectPath: $error';
     };
-    final declaration = app.ProjectVariants.parse(readText(absolute)).uiExtension;
+    final declaration = app.project.ProjectVariants.parse(readText(absolute)).uiExtension;
     if (declaration == null) return null;
     if (declaration.kind != "haxeon-command"
       || declaration.protocol != "materia.project-ui.v1") {

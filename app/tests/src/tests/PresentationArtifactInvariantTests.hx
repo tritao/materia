@@ -5,11 +5,11 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.project.CanonicalJson;
 
 /** Run the same transport and engineering invariants on any producer artifact. */
-@:access(tests.PresentationRuntimeTests) @:access(app.SceneCollision) class PresentationArtifactInvariantTests {
+@:access(tests.PresentationRuntimeTests) @:access(app.project.SceneCollision) class PresentationArtifactInvariantTests {
   /** Checks the artifact at `path` on the caller's event runtime. */
   public static function run(path:String, events:haxeon.platform.event.EventPump):Void {
-    var session = new app.ProjectDocumentSession(false);
-    session.openGeneratedProject(new app.ProjectArtifactLoader().load(std.fs.Files.read(path).unwrap()), path);
+    var session = new app.project.ProjectDocumentSession(false);
+    session.openGeneratedProject(new app.project.ProjectArtifactLoader().load(std.fs.Files.read(path).unwrap()), path);
     var definition = session.projectAssemblyDefinition,
       state = session.projectAssemblyState,
       record = session.presentation;
@@ -18,7 +18,7 @@ import materia.project.CanonicalJson;
       throw "Artifact requires an engineering assembly and presentation";
     }
     var host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
-    var viewport = new app.EditorPerspectiveViewport("artifact-invariants", session.scene, host);
+    var viewport = new app.ui.EditorPerspectiveViewport("artifact-invariants", session.scene, host);
     viewport.setPresentation(record, definition, session.presentationCenters(), session.assemblyUnitMetres());
     viewport.solvePresentationJoints = session.presentationJointPoses;
     viewport.presentationGeometryFingerprint = session.presentationGeometryFingerprint;
@@ -40,7 +40,7 @@ import materia.project.CanonicalJson;
       + "|" + AssemblyDefinitionCodec.encodeState(Present.of(definition),
       Present.of(state)) + "|" + CanonicalJson.write(session.scene.records()) + "|"
       + CanonicalJson.write(session.assemblyMates.solve(Present.of(definition),
-      Present.of(state)).result) + "|" + app.SceneCollision.keyOf(session.scene,
+      Present.of(state)).result) + "|" + app.project.SceneCollision.keyOf(session.scene,
       session);
     var before = engineering(), fresh = frame(), checks = 0;
     function check(ok:Bool, message:String):Void {

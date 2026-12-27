@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.ProjectDocumentSession;
+import app.project.ProjectDocumentSession;
 import machinekit.document.MachineKitRecipes;
 import machinekit.extrusion.ExtrusionSchedule;
 
@@ -18,7 +18,7 @@ class ExtrusionProjectSchedule {
       if (model == null) {
         if (item.kind == "cad-step") {
           var imported = scene.cadSession(item.id).model;
-          if ((imported is app.CadImportedModel)) {
+          if ((imported is app.cad.CadImportedModel)) {
             var product = imported.supplierProduct();
             if (product != null) {
               schedule.addSupplierProduct(product);

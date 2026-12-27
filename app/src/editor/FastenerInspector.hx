@@ -1,5 +1,7 @@
 package app.editor;
 
+import app.blueprint.RecipeProject;
+import app.project.ProjectDocumentSession;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;

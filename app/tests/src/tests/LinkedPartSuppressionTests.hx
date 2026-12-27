@@ -11,16 +11,16 @@ class LinkedPartSuppressionTests {
 
   /** Keep a replacement across suppression and restore, without changing either part document. */
   static function options():Void {
-    final session = new app.ProjectDocumentSession();
+    final session = new app.project.ProjectDocumentSession();
     defer session.dispose();
-    session.openLinked(app.DesignProject.inspect(TestPaths.of("lug-options.project.hxon"))
+    session.openLinked(app.project.DesignProject.inspect(TestPaths.of("lug-options.project.hxon"))
       ?? throw new Exception("Missing options project"));
     final project = session.mechanical ?? throw new Exception("Missing options assembly");
     final initial = project.current.source;
     check(session.scene.items().length == 2 && project.current.assembly?.partQuantity("b1") == 1,
       "Optional part counted at open");
     final volume = project.current.volume("c2");
-    check(app.SubassemblyEdit.retarget(session, project, initial, "c2", "b1").unwrap()
+    check(app.blueprint.SubassemblyEdit.retarget(session, project, initial, "c2", "b1").unwrap()
       && project.current.volume("c2") > volume && project.current.assembly?.partQuantity("b1") == 2,
       "Replacement did not change the drilled lug");
     for (state in [true, false]) {
@@ -80,9 +80,9 @@ class LinkedPartSuppressionTests {
     checkPair(false);
     session.save();
 
-    final reopened = new app.ProjectDocumentSession();
+    final reopened = new app.project.ProjectDocumentSession();
     defer reopened.dispose();
-    reopened.openLinked(app.DesignProject.inspect(manifest) ?? throw new Exception("Missing project"));
+    reopened.openLinked(app.project.DesignProject.inspect(manifest) ?? throw new Exception("Missing project"));
     check(reopened.scene.items().length == 1 && (reopened.mechanical
       ?? throw new Exception("Missing reopened project")).current.source.document.source == suppressed,
       "Saved suppression lost on reopen");

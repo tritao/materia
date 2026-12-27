@@ -2,6 +2,9 @@ package app;
 
 import FoamCutter;
 import FoamCutterHeating;
+import app.project.ProjectArtifactLoader;
+import app.project.ProjectDocumentSession;
+import app.simulation.WireCutConfiguration;
 import cadkit.modeling.AssemblyState;
 import cnckit.CncCompiler;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;

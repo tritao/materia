@@ -1,8 +1,8 @@
 package app.editor;
 
-import app.EditorWorkspaceLayout;
 import app.Main.ReferenceEditorApp;
 import app.drawing.DrawingSurface;
+import app.ui.EditorWorkspaceLayout;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -40,7 +40,6 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import materia.project.AtomicWrite;
-import materialkit.MaterialLibrary;
 import materia.sheet.SheetCutPlan;
 import materia.sheet.SheetInventory;
 import materia.sheet.SheetPartRequirement;
@@ -49,6 +48,7 @@ import materia.sheet.SheetPlanValidation;
 import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectCodec;
 import materia.sheet.SheetProjectRecord;
+import materialkit.MaterialLibrary;
 import std.Observable;
 
 /** Where an action's button is, and so where its result shows. */

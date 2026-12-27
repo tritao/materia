@@ -1,10 +1,10 @@
 package app.editor;
 
-import app.ApplicationSimulation.SimulationPoseVisual;
-import app.EditorScene;
-import app.EditorScene.EditorSceneObject;
-import app.PerspectiveCamera;
-import app.PresentationCopies;
+import app.project.PresentationCopies;
+import app.simulation.ApplicationSimulation.SimulationPoseVisual;
+import app.ui.EditorScene;
+import app.ui.EditorScene.EditorSceneObject;
+import app.ui.PerspectiveCamera;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
@@ -38,20 +38,21 @@ class ViewportPresentationFocus {
 class ViewportPresentation {
   /** Whether a scene object id belongs to a generated project or ADR-006 blueprint assembly. */
   public static function isAssemblyObject(id:String):Bool
-    return app.ProjectSceneId.isProject(id) || id.startsWith(app.BlueprintScene.OBJECT_PREFIX);
+    return app.project.ProjectSceneId.isProject(id) || id.startsWith(app.blueprint.BlueprintScene.OBJECT_PREFIX);
 
   /** The assembly occurrence a scene object shows. */
   public static function occurrenceId(id:String):String {
-    if (app.ProjectSceneId.isProject(id)) return id.removePrefix(app.ProjectSceneId.PREFIX);
-    if (id.startsWith(app.BlueprintScene.OBJECT_PREFIX)) return id.removePrefix(app.BlueprintScene.OBJECT_PREFIX);
+    if (app.project.ProjectSceneId.isProject(id)) return id.removePrefix(app.project.ProjectSceneId.PREFIX);
+    if (id.startsWith(app.blueprint.BlueprintScene.OBJECT_PREFIX))
+      return id.removePrefix(app.blueprint.BlueprintScene.OBJECT_PREFIX);
     return id;
   }
 
   /** The scene object showing an occurrence: a project or blueprint part, or a plain object of that name. */
   public static function occurrenceItem(scene:EditorScene, id:String):Null<EditorSceneObject> {
-    var item = scene.object(app.ProjectSceneId.of(id));
+    var item = scene.object(app.project.ProjectSceneId.of(id));
     if (item != null) return item;
-    item = scene.object(app.BlueprintScene.objectId(id));
+    item = scene.object(app.blueprint.BlueprintScene.objectId(id));
     return item ?? scene.object(id);
   }
 

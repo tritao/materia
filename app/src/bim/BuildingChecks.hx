@@ -1,8 +1,5 @@
 package app.bim;
 
-import app.ArchitectureInspector;
-import app.ArchitectureSession;
-import app.FramingInspector;
 import app.plugins.LgsWorkbench;
 import app.workbench.ArchitectureWorkbenchAdapter;
 import bimkit.core.Building;

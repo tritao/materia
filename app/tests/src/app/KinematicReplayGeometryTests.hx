@@ -1,5 +1,6 @@
 package app;
 
+import app.simulation.KinematicStockPose;
 import collisionkit.CollisionGeometry;
 import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;

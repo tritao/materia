@@ -1,18 +1,18 @@
 package app.model;
 
 import CadKit;
-import app.CadDocumentSession;
-import app.CadGeometryData;
-import app.CadSketchEditSession;
-import app.EditorScene;
-import app.EditorScene.EditorSceneObject;
-import app.SceneObjectData;
-import app.SketchDraftCodec;
-import app.SketchDraftCodec.SketchDraftRecord;
-import app.StockSimulationSession;
+import app.cad.CadDocumentSession;
+import app.cad.CadGeometryData;
+import app.cad.CadSketchEditSession;
+import app.cad.SketchDraftCodec;
+import app.cad.SketchDraftCodec.SketchDraftRecord;
 import app.editor.ObjectKindRegistry;
 import app.editor.SelectionReference;
 import app.editor.SelectionReference.PickedFace;
+import app.project.SceneObjectData;
+import app.simulation.StockSimulationSession;
+import app.ui.EditorScene;
+import app.ui.EditorScene.EditorSceneObject;
 import cadkit.Shape;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;

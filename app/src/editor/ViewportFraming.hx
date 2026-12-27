@@ -1,7 +1,7 @@
 package app.editor;
 
-import app.EditorScene.EditorSceneObject;
-import app.PerspectiveCamera;
+import app.ui.EditorScene.EditorSceneObject;
+import app.ui.PerspectiveCamera;
 import cadkit.sketch.edit.SketchSpace;
 import nativekit.scene.Transform;
 import spatialkit.Transform3;

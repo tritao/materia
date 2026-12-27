@@ -1,13 +1,13 @@
 package tests;
 
-import app.ApplicationSimulation;
-import app.CncSessionProvider;
-import app.MissionController;
 import app.Present;
-import app.ProjectDocumentSession;
-import app.ProjectSourceLoader;
-import app.RepositoryFiles;
 import app.editor.MissionPanel;
+import app.project.ProjectDocumentSession;
+import app.project.ProjectSourceLoader;
+import app.project.RepositoryFiles;
+import app.simulation.ApplicationSimulation;
+import app.simulation.CncSessionProvider;
+import app.simulation.MissionController;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import robotkit.world.RobotWorld;
 

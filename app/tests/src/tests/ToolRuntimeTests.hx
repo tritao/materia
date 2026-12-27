@@ -1,9 +1,9 @@
 package tests;
 
-import app.ApplicationSimulation;
-import app.AssemblyRobotBuilder;
-import app.GeneratedAssemblyScene;
-import app.ProjectDocumentSession;
+import app.blueprint.GeneratedAssemblyScene;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
+import app.simulation.AssemblyRobotBuilder;
 import cadbridge.AssemblyToolPartition;
 import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
@@ -18,7 +18,7 @@ import robotkit.world.RobotWorld;
 import std.Int64;
 
 /** Physical runtime ownership before the mission exchange state machine is enabled. */
-@:access(app.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation)
 @:access(processkit.session.MissionPlayer)
 class ToolRuntimeTests {
   static function check(ok:Bool, message:String):Void {
@@ -123,7 +123,7 @@ class ToolRuntimeTests {
     var centers = new Map<String, Array<Float>>();
     for (id in ids) centers.set(id, [0.0, 0.0, 0.0]);
     var generated = new GeneratedAssemblyScene {
-      objects = [for (id in ids) new app.SceneObjectData {
+      objects = [for (id in ids) new app.project.SceneObjectData {
         id = "project:" + id,
         label = id,
         type = "rectangle",

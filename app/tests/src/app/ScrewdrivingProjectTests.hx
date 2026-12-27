@@ -1,10 +1,10 @@
 package app;
 
-import app.ApplicationSimulation;
-import app.MateriaProjectRunner;
-import app.ProjectDocumentSession;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -21,7 +21,7 @@ import std.Int64;
 @:access(motionkit.robot.ManipulatorMotion)
 @:access(motionkit.robot.PlanExecutor)
 @:access(processkit.WeldingPlanRunner)
-@:access(app.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation)
 @:access(robotkit.control.CellSignalBus)
 @:access(app.Main.ReferenceEditorApp)
 @:access(processkit.session.CellSignals)
@@ -714,7 +714,8 @@ class ScrewdrivingProjectTests {
   /** The held screw's lead-in point against the live hole entry, as the screwdriver's engagement test sees it. */
   static function screwEntryError(driver:processkit.screwdriving.simulation.SimulatedScrewdriver,
       pose:Null<spatialkit.Transform3>):String {
-    final setup:Null<processkit.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverSetup> = @:privateAccess driver.selected;
+    final setup:Null<processkit.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverSetup> =
+      @:privateAccess driver.selected;
     if (setup == null || pose == null) return "none";
     final state = setup.work();
     final reference = spatialkit.Transform3.from(new spatialkit.Vec3(state.head.x, state.head.y, state.head.z),

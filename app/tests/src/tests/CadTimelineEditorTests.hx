@@ -1,7 +1,7 @@
 package tests;
 
-import app.EditorScene;
-import app.SceneCodec;
+import app.project.SceneCodec;
+import app.ui.EditorScene;
 import cadkit.parametric.DocumentCodec;
 
 /** A recorded pendant plate opens as an editable CAD part whose history rows can be rolled back and forward. */
@@ -24,7 +24,7 @@ class CadTimelineEditorTests {
     var recorded = machinekit.pendant.PendantCaseDocument.plate(machinekit.pendant.ReferencePendant.pendantCase());
     var graph = DocumentCodec.encode(recorded.document);
     recorded.document.close();
-    var scene = new EditorScene([new app.SceneObjectData {
+    var scene = new EditorScene([new app.project.SceneObjectData {
       id = "plate",
       label = "Face plate",
       type = "cad-part",

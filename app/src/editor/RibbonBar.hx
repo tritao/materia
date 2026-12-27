@@ -114,7 +114,8 @@ class RibbonBar {
       items.push(new Keyed("tab-" + id, new Button(tab.label, tabBtnStyle, () -> {
         model.selectTab(id);
         invalidate();
-      }, null, ButtonVariant.Navigation, selected, [app.EditorStyles.ToolbarButton], null, null, null, null, null, null,
+      }, null, ButtonVariant.Navigation, selected, [app.ui.EditorStyles.ToolbarButton], null, null, null, null, null,
+        null,
         null, selected ? "Click to collapse ribbon" : "Show " + tab.label + " tools")));
     }
     var rowStyle = new LayoutStyle {
@@ -135,7 +136,7 @@ class RibbonBar {
     return new Button("", style, () -> {
       model.toggleCollapsed();
       invalidate();
-    }, null, ButtonVariant.Navigation, null, [app.EditorStyles.ToolbarButton],
+    }, null, ButtonVariant.Navigation, null, [app.ui.EditorStyles.ToolbarButton],
       collapsed ? IconName.ChevronDown : IconName.ChevronUp, null, null, null, null, null, haxeon.ui.Length.px(12.0),
       collapsed ? "Expand ribbon" : "Collapse ribbon");
   }
@@ -173,7 +174,8 @@ class RibbonBar {
         toolItems.push(new Keyed(item.id, new Button(item.label, toolBtnStyle, () -> {
           action();
           invalidate();
-        }, null, ButtonVariant.Navigation, item.active, [app.EditorStyles.ToolbarButton], item.icon, null, null, null,
+        }, null, ButtonVariant.Navigation, item.active, [app.ui.EditorStyles.ToolbarButton], item.icon, null, null,
+          null,
           null, null, haxeon.ui.Length.px(14.0), item.hint)));
       }
     }

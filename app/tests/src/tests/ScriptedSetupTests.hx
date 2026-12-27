@@ -3,15 +3,15 @@ package tests;
 import app.Present;
 import haxeon.ui.ResolvedLayoutItem;
 
-import app.ApplicationSimulation;
 import app.Main.ReferenceEditorApp;
-import app.ProjectDocumentSession;
-import app.SceneCodec;
-import app.ScriptOwnership;
-import app.ScriptedSetup;
-import app.SetupScript;
-import app.SetupScriptRegistry;
 import app.examples.TwoRobotSetupScript;
+import app.project.ProjectDocumentSession;
+import app.project.SceneCodec;
+import app.project.ScriptOwnership;
+import app.project.ScriptedSetup;
+import app.project.SetupScript;
+import app.project.SetupScriptRegistry;
+import app.simulation.ApplicationSimulation;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -158,7 +158,7 @@ class ScriptedSetupTests {
     var legacy = '{"format":"materia.scene","version":2,"objects":[],"sensors":null,"script":{'
       + '"reference":"${TwoRobotSetupScript.REFERENCE}","version":1,"overridesEnabled":true,'
       + '"overrides":[{"targetId":"$sensorTarget","property":"updateRate","value":44.0}]}}';
-    var migrated:app.ScriptOwnershipRecord = Present.of(SceneCodec.decodeScript(legacy));
+    var migrated:app.project.ScriptOwnershipRecord = Present.of(SceneCodec.decodeScript(legacy));
     check(migrated.overrideVersion == ScriptOwnership.OVERRIDE_VERSION && migrated.overrides[0].kind == "number",
       "legacy numeric overrides migrate to the versioned typed contract");
 

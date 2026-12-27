@@ -1,7 +1,7 @@
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.ProjectSourceLoader;
 import app.editor.ExampleCatalog;
+import app.project.ProjectSourceLoader;
 import std.text.StringBuilder;
 
 /** Optional prepared-asset integration check, using the actual project loader and simulator. */
@@ -15,7 +15,7 @@ class ReferenceArmsApplicationTests {
     if (!condition) throw message;
   }
   static function checkBrakedReference():Void {
-    var root = app.RepositoryFiles.resolve("manufacturing/machinekit/examples/reference-arms");
+    var root = app.project.RepositoryFiles.resolve("manufacturing/machinekit/examples/reference-arms");
     var path = root + "/build/arm-design/zeroerr-braked.mtrg";
     var loaded = ProjectSourceLoader.load(path);
     check(loaded.robotMotions == null || loaded.robotMotions.length == 0, "Inspection must have no motion program");
@@ -55,7 +55,7 @@ class ReferenceArmsApplicationTests {
   }
 
   static function checkSlowReference():Void {
-    var root = app.RepositoryFiles.resolve("manufacturing/machinekit/examples/reference-arms"),
+    var root = app.project.RepositoryFiles.resolve("manufacturing/machinekit/examples/reference-arms"),
       path = root + "/build/arm-design/zeroerr-slow.mtrg";
     var loaded = ProjectSourceLoader.load(path);
     var editor = new ReferenceEditorApp(null,
@@ -158,7 +158,7 @@ class ReferenceArmsApplicationTests {
       checkBrakedReference();
       return;
     }
-    var root = app.RepositoryFiles.resolve("manufacturing/machinekit/examples/reference-arms");
+    var root = app.project.RepositoryFiles.resolve("manufacturing/machinekit/examples/reference-arms");
     var entry = ExampleCatalog.find("reference-arms");
     check(entry != null, "Reference library must appear in the application catalogue");
     check(ExampleCatalog.find("arm-comparison") != null, "Comparison must appear in the application catalogue");

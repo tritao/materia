@@ -1,7 +1,5 @@
 package app.bim;
 
-import app.ArchKitPanel;
-import app.ArchitectureSession;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;

@@ -1,13 +1,13 @@
 package tests;
 
-import app.EditorScene;
-import app.PerspectiveCamera;
-import app.PerspectiveSceneDrag;
 import app.Present;
-import app.ProjectDocumentSession;
-import app.SceneCodec;
-import app.SceneDocumentController;
-import app.SceneFileDialogs;
+import app.project.ProjectDocumentSession;
+import app.project.SceneCodec;
+import app.project.SceneDocumentController;
+import app.project.SceneFileDialogs;
+import app.ui.EditorScene;
+import app.ui.PerspectiveCamera;
+import app.ui.PerspectiveSceneDrag;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyValue;

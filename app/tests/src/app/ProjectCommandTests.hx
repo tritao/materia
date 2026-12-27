@@ -1,5 +1,6 @@
 package app;
 
+import app.project.MateriaProjectRunner;
 /** Actual helper failure must preserve stderr when both pipe streams exceed the report limit. */
 class ProjectCommandTests {
   public static function child():Int {

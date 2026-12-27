@@ -1,8 +1,8 @@
 package tests;
 
-import app.EditorScene;
-import app.SceneCodec;
 import app.editor.SheetMetalAuthoring;
+import app.project.SceneCodec;
+import app.ui.EditorScene;
 import cadkit.sheetmetal.BendDimensions;
 import cadkit.sheetmetal.SheetMaterial;
 import materialkit.MaterialDef;

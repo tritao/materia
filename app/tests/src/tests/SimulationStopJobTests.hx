@@ -1,10 +1,10 @@
 package tests;
 
-import app.ApplicationSimulation;
-import app.ExampleLoadJob;
 import app.Main.ReferenceEditorApp;
-import app.SimulationStopJob;
 import app.editor.ExampleCatalog;
+import app.project.ExampleLoadJob;
+import app.simulation.ApplicationSimulation;
+import app.simulation.SimulationStopJob;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;

@@ -1,8 +1,8 @@
 package tests;
 
-import app.EditorScene;
-import app.EditorSceneTree;
-import app.EditorPerspectiveViewport;
+import app.ui.EditorScene;
+import app.ui.EditorSceneTree;
+import app.ui.EditorPerspectiveViewport;
 import haxeon.ui.*;
 import haxeon.ui.core.*;
 import haxeon.ui.host.UiHostContext;
@@ -10,7 +10,7 @@ import haxeon.platform.event.EventPump;
 import haxeon.ui.widgets.collections.TreeView;
 import haxeon.ui.widgets.collections.TreeView.TreeController;
 
-@:access(tests.SceneVisibilityTests) @:access(app.EditorPerspectiveViewport) class ViewportSelectionTests {
+@:access(tests.SceneVisibilityTests) @:access(app.ui.EditorPerspectiveViewport) class ViewportSelectionTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;

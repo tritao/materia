@@ -1,11 +1,11 @@
 package tests;
 
-import app.AppSettings;
-import app.EditorPerspectiveViewport;
-import app.EditorScene;
 import app.Main.ReferenceEditorApp;
-import app.SceneCollision;
-import app.SceneCollision.SceneCollisionPair;
+import app.project.SceneCollision;
+import app.project.SceneCollision.SceneCollisionPair;
+import app.ui.AppSettings;
+import app.ui.EditorPerspectiveViewport;
+import app.ui.EditorScene;
 import collisionkit.native.NativeCollisionWorld;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.host.UiHostContext;
@@ -14,10 +14,10 @@ import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
 
 /** The editor's collision world over plain scene objects (COLLISION.md CL8a) and how it is shown (CL8b). */
-@:access(app.EditorScene) @:access(app.editor.ScenePresentation) @:access(app.Main.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class SceneCollisionTests {
+@:access(app.ui.EditorScene) @:access(app.editor.ScenePresentation) @:access(app.Main.ReferenceEditorApp) @:access(app.ui.EditorPerspectiveViewport) class SceneCollisionTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
-  static function box(id:String, x:Float):app.SceneObjectData return new app.SceneObjectData {
+  static function box(id:String, x:Float):app.project.SceneObjectData return new app.project.SceneObjectData {
     id,
     label = id,
     type = "rectangle",

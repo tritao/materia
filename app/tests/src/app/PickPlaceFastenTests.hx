@@ -1,6 +1,9 @@
 package app;
 
 import app.ProjectSourceSuite.ProjectSourceCase;
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
 import cnckit.controller.RobotCellAlarm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

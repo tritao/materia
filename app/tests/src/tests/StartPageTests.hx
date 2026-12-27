@@ -293,7 +293,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 }
 
 /** Deterministic pending operation: no compiler or child process is started. */
-private class PendingExampleLoadJob extends app.ExampleLoadJob {
+private class PendingExampleLoadJob extends app.project.ExampleLoadJob {
   public var finished = false;
   public function new() {
     super({

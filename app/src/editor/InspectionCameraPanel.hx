@@ -2,8 +2,8 @@ package app.editor;
 
 import std.Observable;
 
-import app.EditorPerspectiveViewport;
 import app.Main.ReferenceEditorApp;
+import app.ui.EditorPerspectiveViewport;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -42,7 +42,7 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
   var zoom = 1.0;
   var simulationRevision = -1;
   var simulationActive = false;
-  var shownPreview:Null<app.ProjectKinematicPreview> = null;
+  var shownPreview:Null<app.simulation.ProjectKinematicPreview> = null;
   @:unobservable var zoomInId:Null<NodeId> = null;
   @:unobservable var zoomOutId:Null<NodeId> = null;
   public function new() {}

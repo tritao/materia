@@ -1,6 +1,6 @@
-import app.ApplicationSimulation;
-import app.MateriaProjectRunner;
-import app.ProjectDocumentSession;
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
 import robotkit.world.RobotWorld;
 
 /** Belt display caching must follow motion and reset without invalidating unrelated belts. */

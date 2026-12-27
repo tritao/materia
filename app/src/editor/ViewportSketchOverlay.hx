@@ -1,9 +1,9 @@
 package app.editor;
 
-import app.EditorScene;
-import app.PerspectiveCamera;
-import app.PerspectiveCamera.PerspectiveScreenPoint;
 import app.drawing.DrawingSurface;
+import app.ui.EditorScene;
+import app.ui.PerspectiveCamera;
+import app.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SolvedSketch;
 import cadkit.sketch.edit.SketchPreview;

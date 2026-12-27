@@ -2,6 +2,11 @@ package app;
 
 import RobotArm.ArmBlock;
 import RobotArm.ArmTable;
+import app.blueprint.GeneratedAssemblyScene;
+import app.project.PreparedSceneCaches;
+import app.project.ProjectArtifactLoader;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.gantry.Gantry;
 import machinekit.gantry.GantryParts.GantryBoredBracket;

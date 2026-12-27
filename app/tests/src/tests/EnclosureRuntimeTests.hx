@@ -3,9 +3,9 @@ package tests;
 import app.Present;
 import haxeon.ui.core.UiEvent.UiEventPhase;
 
-import app.ApplicationSimulation;
-import app.ProjectArtifactLoader;
-import app.ProjectDocumentSession;
+import app.project.ProjectArtifactLoader;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.project.SceneArtifact;
 import robotkit.world.RobotWorld;
@@ -228,9 +228,9 @@ class EnclosureRuntimeTests {
     check(!guard.status().allowCut && guard.status().locked,
       "Native E-stop removes cutting permission and keeps the door locked");
     var fonts = haxeon.ui.FontCollection.create();
-    fonts.add(app.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
+    fonts.add(app.project.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     var editor = new app.Main.ReferenceEditorApp(fonts,
-      app.RepositoryFiles.resolve("build/enclosure-ui.json"),
+      app.project.RepositoryFiles.resolve("build/enclosure-ui.json"),
       null,
       null,
       null,
@@ -247,14 +247,14 @@ class EnclosureRuntimeTests {
     var installedPresentation = editor.session.presentation;
     check(installedPresentation != null && installedPresentation.views.length == 6,
       "Project installation retains presentation views");
-    editor.switchMode(app.EditorMode.Design);
+    editor.switchMode(app.ui.EditorMode.Design);
     editor.resetWorkspace();
     editor.openInspectionCamera();
     check(!editor.workspace.isOpen("inspection-camera"), "Inspection camera cannot open in Design mode");
     editor.requestInspectionCamera();
     check(!editor.workspace.isOpen("inspection-camera"), "Launch camera request waits for Simulate mode");
-    @:privateAccess editor.modeSnapshots.remove(app.EditorMode.Simulate.id);
-    editor.switchMode(app.EditorMode.Simulate);
+    @:privateAccess editor.modeSnapshots.remove(app.ui.EditorMode.Simulate.id);
+    editor.switchMode(app.ui.EditorMode.Simulate);
     check(editor.workspace.isOpen("inspection-camera") && editor.workspace.isOpen("perspective"),
       "Entering Simulate honours a deferred inspection request");
     check(belowPanel(editor.workspace.root, "sensors", "inspection-camera") && belowPanel(editor.workspace.root,
@@ -265,16 +265,16 @@ class EnclosureRuntimeTests {
     editor.workspace.close("inspection-camera");
     check(editor.workspace.restoreJson(layout) && editor.workspace.isOpen("inspection-camera"),
       "Inspection pane placement survives workspace roundtrip");
-    editor.switchMode(app.EditorMode.Design);
+    editor.switchMode(app.ui.EditorMode.Design);
     check(!editor.workspace.isOpen("inspection-camera"), "Returning to Design hides the inspection pane");
-    editor.switchMode(app.EditorMode.Simulate);
+    editor.switchMode(app.ui.EditorMode.Simulate);
     check(editor.workspace.isOpen("inspection-camera") && belowPanel(editor.workspace.root,
       "sensors",
       "inspection-camera"),
       "Returning to Simulate restores the inspection dock");
-    editor.switchMode(app.EditorMode.Design);
+    editor.switchMode(app.ui.EditorMode.Design);
     var cameraHost = haxeon.ui.host.UiHostContext.detached(fonts, events);
-    var closeup = new app.EditorPerspectiveViewport("inspection-test", editor.session.scene, cameraHost);
+    var closeup = new app.ui.EditorPerspectiveViewport("inspection-test", editor.session.scene, cameraHost);
     var editorPresentation = editor.session.presentation;
     if (editorPresentation == null) throw "Missing editor presentation";
     var preset = editorPresentation.views[1];
@@ -414,7 +414,7 @@ class EnclosureRuntimeTests {
       return [for (id in nodes.keys()) id].length;
     }
     var externalCount = nodeCount(externalIds), enclosureCount = nodeCount(enclosureParts);
-    var mainCamera = new app.EditorPerspectiveViewport("main-presentation-test", editor.session.scene, cameraHost);
+    var mainCamera = new app.ui.EditorPerspectiveViewport("main-presentation-test", editor.session.scene, cameraHost);
     mainCamera.setPresentation(editor.session.presentation,
       editor.session.projectAssemblyDefinition,
       editor.session.presentationCenters(),
@@ -455,7 +455,7 @@ class EnclosureRuntimeTests {
       editor.ui.pointerDown(b.x + b.width / 2, b.y + b.height / 2, 0);
       editor.ui.pointerUp(b.x + b.width / 2, b.y + b.height / 2, 0);
     }
-    function position(id:String):Float return app.MachineControlModel.axes(editor.session).filter(a -> a.id
+    function position(id:String):Float return app.simulation.MachineControlModel.axes(editor.session).filter(a -> a.id
       == id)[0].value;
     click("Open door");
     check(Math.abs(position("enclosure/door/slide") - fitted.shell.layout.stroke) < 1e-6,
@@ -512,7 +512,7 @@ class EnclosureRuntimeTests {
       shapes.push(new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(i,
         new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(points))));
     }
-    var surface = app.SimulationContactSurfaces.robotPart();
+    var surface = app.simulation.SimulationContactSurfaces.robotPart();
     var pairs = [new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair(0, 2, surface)];
     var packed = robotkit.simulation.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);
     check(packed.hulls.length == 1 && packed.hulls[0] == 1 && packed.shapes.length == 3,

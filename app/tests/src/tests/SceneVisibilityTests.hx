@@ -1,13 +1,13 @@
 package tests;
 
-import app.EditorScene;
-import app.EditorSceneTree;
 import app.Present;
-import app.ProjectDocumentSession;
-import app.SceneCodec;
-import app.SceneObjectData;
 import app.editor.HierarchyTreeView;
 import app.editor.SceneVisibility;
+import app.project.ProjectDocumentSession;
+import app.project.SceneCodec;
+import app.project.SceneObjectData;
+import app.ui.EditorScene;
+import app.ui.EditorSceneTree;
 import cadkit.modeling.AssemblyModel;
 import haxeon.ui.core.NodeId;
 import haxeon.ui.core.UiEvent;
@@ -31,7 +31,7 @@ import materia.assembly.AssemblyFrames;
     list.dispose();
     return count;
   }
-  static function item(scene:EditorScene, id:String):app.EditorScene.EditorSceneObject {
+  static function item(scene:EditorScene, id:String):app.ui.EditorScene.EditorSceneObject {
     var result = scene.object(id);
     if (result == null) throw "Missing visibility test object";
     return result;
@@ -657,7 +657,7 @@ import materia.assembly.AssemblyFrames;
       std.fs.Files.delete(folder).unwrap();
     }
     defer cleanup();
-    session.openGeneratedProject(app.ProjectSourceLoader.load(artifact), artifact);
+    session.openGeneratedProject(app.project.ProjectSourceLoader.load(artifact), artifact);
     var tree = new EditorSceneTree(session.scene, session.projectAssemblyDefinition);
     tree.toggleVisibility("project:cover");
     tree.toggleVisibility(tree.assemblyKey());

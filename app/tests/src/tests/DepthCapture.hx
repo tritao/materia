@@ -42,7 +42,7 @@ import std.bytes.Bytes;
  *   xvfb-run -a haxeon/scripts/haxeon run --project app/tests/performance/haxeon.toml -- \
  *     --depth-capture --state=view.json --out=DIR [--max-focus-step-px=F] [--max-step-px=F] [--max-crowded-lines=F] [editor launch args]
  */
-@:access(app.Main) @:access(app.Main.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class DepthCapture {
+@:access(app.Main) @:access(app.Main.ReferenceEditorApp) @:access(app.ui.EditorPerspectiveViewport) class DepthCapture {
   static inline final TIMEOUT_SECONDS = 900.0;
   /** The largest share of the windows with lines (see lineInk) that lines may crowd. */
   static inline final MAX_CROWDED_LINES = 0.02;
@@ -247,7 +247,7 @@ import std.bytes.Bytes;
   }
 
   /** The view-projection the capture rendered with, at its own size, column-major. */
-  static function captureViewProjection(viewport:app.EditorPerspectiveViewport, depth:ViewportDepth):Array<Float> {
+  static function captureViewProjection(viewport:app.ui.EditorPerspectiveViewport, depth:ViewportDepth):Array<Float> {
     final shownWidth = viewport.viewportWidth, shownHeight = viewport.viewportHeight;
     viewport.updateViewportSize(depth.width, depth.height);
     viewport.fitCameraClipRange();
@@ -265,7 +265,7 @@ import std.bytes.Bytes;
    * Reports the stroke pixels and those that one, two or more, and four or more edges pass through, and writes
    * density.png (white one edge, yellow two or three, red four or more).
    */
-  static function strokeDensity(editor:app.Main.ReferenceEditorApp, viewport:app.EditorPerspectiveViewport,
+  static function strokeDensity(editor:app.Main.ReferenceEditorApp, viewport:app.ui.EditorPerspectiveViewport,
       depth:ViewportDepth):{
         image:Bytes,
         pixels:Int,
@@ -280,7 +280,8 @@ import std.bytes.Bytes;
     final counts = [for (_ in 0...width * height) 0], last = [for (_ in 0...width * height) -1];
     var edge = 0, scene = editor.scene;
     for (item in scene.items()) {
-      final runtime:Null<app.EditorScene.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id) catch (_:Exception)
+      final runtime:Null<app.ui.EditorScene.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id)
+        catch (_:Exception)
         null;
       if (runtime == null) continue;
       final entry = scene.cadDisplayGeometry.get(std.Int64.toStr(runtime.geometry.id().get_value()));
@@ -349,7 +350,7 @@ import std.bytes.Bytes;
   }
 
   /** Projects every CAD stroke with the capture's camera and reports those near pixel (px, py). */
-  static function probeStrokes(editor:app.Main.ReferenceEditorApp, viewport:app.EditorPerspectiveViewport,
+  static function probeStrokes(editor:app.Main.ReferenceEditorApp, viewport:app.ui.EditorPerspectiveViewport,
       depth:ViewportDepth, px:Int, py:Int):Void {
     final width = depth.width, height = depth.height;
     final m = captureViewProjection(viewport, depth);
@@ -361,7 +362,8 @@ import std.bytes.Bytes;
     var scanned = 0, withRuntime = 0, withCad = 0, strokes = 0, nearest = Math.POSITIVE_INFINITY, nearestId = "";
     for (item in scene.items()) {
       scanned++;
-      final runtime:Null<app.EditorScene.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id) catch (_:Exception)
+      final runtime:Null<app.ui.EditorScene.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id)
+        catch (_:Exception)
         null;
       if (runtime == null) continue;
       withRuntime++;

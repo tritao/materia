@@ -1,8 +1,8 @@
 package tests;
 
-import app.EditorPerspectiveViewport;
-import app.EditorScene;
 import app.Present;
+import app.ui.EditorPerspectiveViewport;
+import app.ui.EditorScene;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutFrame;
@@ -19,7 +19,7 @@ import nativekit.ffi.NativeKitTypes.ScrollSource;
 import nativekit.scene.SceneView;
 
 /** Exercise real layout/event coordinates independently of the capped GPU render target. */
-@:access(app.EditorPerspectiveViewport) @:access(tests.SceneEditingTests) class ViewportCoordinatesTests {
+@:access(app.ui.EditorPerspectiveViewport) @:access(tests.SceneEditingTests) class ViewportCoordinatesTests {
   static var assertions = 0;
   static function check(ok:Bool, message:String):Void {
     assertions++;
@@ -40,7 +40,7 @@ import nativekit.scene.SceneView;
     return style;
   }
   static function sectionInspection(events:EventPump):Void {
-    var scene = new EditorScene([new app.SceneObjectData {
+    var scene = new EditorScene([new app.project.SceneObjectData {
       id = "part",
       label = "Part",
       type = "rectangle",
@@ -177,7 +177,7 @@ import nativekit.scene.SceneView;
 
   /** The checks on a runtime the caller started, so another entry can run them inside its own. */
   public static function run(events:EventPump):Void {
-    var scene = new EditorScene([new app.SceneObjectData {
+    var scene = new EditorScene([new app.project.SceneObjectData {
       id = "target",
       label = "Target",
       type = "rectangle",
@@ -328,7 +328,7 @@ import nativekit.scene.SceneView;
         check(viewport.advanceCamera(), "the view is turning before the reset");
         viewport.resetView();
         check(!viewport.cameraAnimating() && !viewport.advanceCamera(), "reset ends a turn under way");
-        near(viewport.camera.yaw, new app.PerspectiveCamera().yaw, "reset during a turn reaches the reset view");
+        near(viewport.camera.yaw, new app.ui.PerspectiveCamera().yaw, "reset during a turn reaches the reset view");
         check(viewport.orbitPivot == null, "reset clears the surface pivot");
         touchpadNavigation(ui, viewport, scene, bounds.x, bounds.y, width, height);
 

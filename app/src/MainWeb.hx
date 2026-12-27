@@ -1,6 +1,11 @@
 package app;
 
 import app.editor.ExampleCatalog;
+import app.project.BrowserExamples;
+import app.project.BrowserFiles;
+import app.project.BrowserFiles.OpenedFile;
+import app.project.PreparedSceneCaches;
+import app.project.SceneFileDialogs;
 
 import app.Main.ReferenceEditorApp;
 import haxeon.ui.FontCollection.FontFamily;
@@ -103,12 +108,12 @@ class MainWeb {
     final app = editor;
     if (app == null || app.documents.blocked()) return 1;
     try {
-      final files:Array<BrowserFiles.OpenedFile> = [];
+      final files:Array<OpenedFile> = [];
       for (index in 0...MateriaWebFiles.materia_opened_count()) {
         final path = MateriaWebFiles.materia_opened_path(index);
         final content = MateriaWebFiles.materia_opened_content(index);
         if (path.status != 0 || content.status != 0) return 2;
-        files.push(new BrowserFiles.OpenedFile(path.data.toString(), content.data));
+        files.push(new OpenedFile(path.data.toString(), content.data));
       }
       if (files.length == 0) return 2;
       // A cancelled prompt leaves the stored files as they were, and saving there first cannot overwrite the new ones.

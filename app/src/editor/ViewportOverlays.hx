@@ -1,13 +1,13 @@
 package app.editor;
 
-import app.EditorScene;
-import app.EditorScene.EditorSceneObject;
-import app.FrameAssemblyDrag;
-import app.PerspectiveCamera;
-import app.SceneCollision.SceneCollisionPair;
-import app.ViewportAnnotations;
-import app.ViewportRobotAnnotations;
-import app.ViewportRobotAnnotations.ViewportRobotAnnotation;
+import app.blueprint.FrameAssemblyDrag;
+import app.project.SceneCollision.SceneCollisionPair;
+import app.simulation.ViewportRobotAnnotations;
+import app.simulation.ViewportRobotAnnotations.ViewportRobotAnnotation;
+import app.ui.EditorScene;
+import app.ui.EditorScene.EditorSceneObject;
+import app.ui.PerspectiveCamera;
+import app.ui.ViewportAnnotations;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.FlatPattern;
 import haxeon.ui.Canvas;

@@ -12,7 +12,7 @@ import std.fs.TempDir;
 class LinkedCatalogTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
 
-  static function poses(project:app.RecipeProject, ids:Array<String>):Array<Float> {
+  static function poses(project:app.blueprint.RecipeProject, ids:Array<String>):Array<Float> {
     final values:Array<Float> = [];
     for (id in ids) {
       final plane = project.current.placementPose(id).location.plane;
@@ -25,7 +25,8 @@ class LinkedCatalogTests {
     return values;
   }
 
-  static function samePoses(project:app.RecipeProject, ids:Array<String>, expected:Array<Float>, when:String):Void {
+  static function samePoses(project:app.blueprint.RecipeProject, ids:Array<String>, expected:Array<Float>,
+      when:String):Void {
     final actual = poses(project, ids);
     for (i in 0...expected.length)
       check(Math.abs(actual[i] - expected[i]) < 1e-5, '$when: pose changed: $actual instead of $expected');
@@ -66,21 +67,22 @@ class LinkedCatalogTests {
     empty("Opened");
 
     // Pick the right lug's bore through the viewport, as a user would.
-    final camera = new app.PerspectiveCamera();
+    final camera = new app.ui.PerspectiveCamera();
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);
     session.scene.select("recipe:c1");
     final point = camera.project(0.05, 0.008, 0.008, 800, 600) ?? throw new Exception("Missing bore projection");
-    final bore = app.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", point.x, point.y, true)
+    final bore = app.blueprint.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", point.x, point.y, true)
       ?? throw new Exception("Missing cylinder");
 
-    final insertion = app.PartInsertion.begin(session, project, app.SubassemblyEdit.parts(session)[0]).unwrap();
+    final insertion = app.blueprint.PartInsertion.begin(session, project,
+      app.blueprint.SubassemblyEdit.parts(session)[0]).unwrap();
     session.insertion = insertion;
     final fixed = project.current.cylinder("recipe:c2", bore.face);
     final moving = insertion.cylinders.find(entry -> entry.pick.name == fixed.name)
       ?? throw new Exception("Draft did not expose the named bore");
-    final tool = app.MatePickTool.forInsertion(session, insertion, moving.pick);
+    final tool = app.blueprint.MatePickTool.forInsertion(session, insertion, moving.pick);
     tool.pick("recipe:c2", bore.face);
     check(tool.finished, "Mate failed: " + tool.message);
     insertion.place(2, 20);

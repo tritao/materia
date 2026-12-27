@@ -1,7 +1,7 @@
 package app.plugins;
 
-import app.EditorScene;
-import app.PerspectiveCamera;
+import app.ui.EditorScene;
+import app.ui.PerspectiveCamera;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import haxeon.ui.Canvas;

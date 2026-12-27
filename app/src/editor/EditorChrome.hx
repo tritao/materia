@@ -1,9 +1,9 @@
 package app.editor;
 
-import app.EditorMode;
-import app.EditorStyles;
-import app.EditorToolbarLayout.EditorToolbarDensity;
 import app.Main.ReferenceEditorApp;
+import app.ui.EditorMode;
+import app.ui.EditorStyles;
+import app.ui.EditorToolbarLayout.EditorToolbarDensity;
 import haxeon.ui.Color;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;

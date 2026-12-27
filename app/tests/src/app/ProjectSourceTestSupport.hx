@@ -1,8 +1,9 @@
 package app;
 
-import app.ApplicationSimulation;
-import app.MissionCellAdapters.CellCollisionSnapshotCapture;
-import app.ProjectDocumentSession;
+import app.project.ProjectDocumentSession;
+import app.project.ProjectSceneId;
+import app.simulation.ApplicationSimulation;
+import app.simulation.MissionCellAdapters.CellCollisionSnapshotCapture;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyDefinition;
@@ -18,7 +19,7 @@ import robotkit.runtime.RobotRuntimeCompiler;
 @:access(motionkit.robot.ManipulatorMotion)
 @:access(motionkit.robot.PlanExecutor)
 @:access(processkit.WeldingPlanRunner)
-@:access(app.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation)
 @:access(robotkit.control.CellSignalBus)
 @:access(app.Main.ReferenceEditorApp)
 @:access(processkit.session.CellSignals)

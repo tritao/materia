@@ -1,7 +1,7 @@
 package tests;
 
-import app.AppPreferences;
-import app.AppSettings;
+import app.ui.AppPreferences;
+import app.ui.AppSettings;
 import haxeon.ui.properties.PropertyValue;
 
 /** The saved per-user settings: defaults, persistence and rejection of unusable values. */

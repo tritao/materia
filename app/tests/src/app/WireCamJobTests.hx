@@ -2,6 +2,11 @@ package app;
 
 import FoamCutter;
 import FoamCutterJobs;
+import app.project.ProjectArtifactLoader;
+import app.project.ProjectDocumentSession;
+import app.project.ProjectVariants;
+import app.simulation.WireCutConfiguration;
+import app.simulation.WireCutEnvironment;
 import cnckit.CncCompiler;
 import spatialkit.Vec3;
 import std.fs.Files;

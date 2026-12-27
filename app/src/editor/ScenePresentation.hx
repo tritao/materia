@@ -1,10 +1,10 @@
 package app.editor;
 
 import CadKit;
-import app.ApplicationSimulation.SimulationPoseVisual;
-import app.EditorScene;
-import app.EditorScene.EditorSceneObject;
-import app.EditorScene.SceneBridge;
+import app.simulation.ApplicationSimulation.SimulationPoseVisual;
+import app.ui.EditorScene;
+import app.ui.EditorScene.EditorSceneObject;
+import app.ui.EditorScene.SceneBridge;
 import cadkit.Shape;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
@@ -196,7 +196,7 @@ class ScenePresentation {
       ?poses:Array<SimulationPoseVisual>,
       ?hoveredId:String,
       hoveredFaceIndex:Int = -1,
-      ?collisions:Array<app.SceneCollision.SceneCollisionPair>,
+      ?collisions:Array<app.project.SceneCollision.SceneCollisionPair>,
       cosmeticThreads:Bool = true):SceneView {
     view.setViewProjection(viewProjection);
     view.clearDiagnosticTints();

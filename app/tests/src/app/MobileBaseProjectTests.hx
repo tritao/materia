@@ -1,11 +1,12 @@
 package app;
 
-import app.ApplicationSimulation;
-import app.MateriaProjectRunner;
-import app.ProjectDocumentSession;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.checkLimitsFromDrives;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
+import app.simulation.MissionOverlayView;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyDefinition;
 import materia.project.SceneArtifact;
@@ -17,7 +18,7 @@ import robotkit.world.RobotWorld;
 @:access(motionkit.robot.ManipulatorMotion)
 @:access(motionkit.robot.PlanExecutor)
 @:access(processkit.WeldingPlanRunner)
-@:access(app.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation)
 @:access(robotkit.control.CellSignalBus)
 @:access(app.Main.ReferenceEditorApp)
 @:access(processkit.session.CellSignals)

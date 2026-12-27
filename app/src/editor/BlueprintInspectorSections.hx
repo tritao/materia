@@ -1,11 +1,11 @@
 package app.editor;
 
-import app.BlueprintAssemblyExporter;
-import app.BlueprintAssemblyExporter.BlueprintExportKind;
-import app.BlueprintAssemblySession;
-import app.BlueprintAssemblySession.KinematicJointState;
-import app.BlueprintQuantityInput;
-import app.BlueprintQuantityInput.DisplayUnitSystem;
+import app.blueprint.BlueprintAssemblyExporter;
+import app.blueprint.BlueprintAssemblyExporter.BlueprintExportKind;
+import app.blueprint.BlueprintAssemblySession;
+import app.blueprint.BlueprintAssemblySession.KinematicJointState;
+import app.blueprint.BlueprintQuantityInput;
+import app.blueprint.BlueprintQuantityInput.DisplayUnitSystem;
 import haxeon.ui.Color;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;

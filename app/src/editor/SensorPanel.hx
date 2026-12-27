@@ -1,11 +1,11 @@
 package app.editor;
 
-import app.ApplicationPresentationSnapshot;
-import app.ApplicationSimulation;
-import app.LaserProfileSessionProvider;
 import app.Main.ReferenceEditorApp;
-import app.ScriptOwnership;
-import app.SensorConfiguration;
+import app.project.ScriptOwnership;
+import app.simulation.ApplicationPresentationSnapshot;
+import app.simulation.ApplicationSimulation;
+import app.simulation.LaserProfileSessionProvider;
+import app.simulation.SensorConfiguration;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -437,7 +437,7 @@ class SensorPanel {
   }
 
   /** The robots a simulation builds from the project's own machine, one for each of its controllers. */
-  static function assemblyRobotIds(session:app.ProjectDocumentSession,
+  static function assemblyRobotIds(session:app.project.ProjectDocumentSession,
       assembly:materia.assembly.AssemblyDefinition):Array<String> {
     final controllers = session.controllers;
     return controllers.length <= 1 ? [AssemblyRobot.idFor(assembly, null)] : [

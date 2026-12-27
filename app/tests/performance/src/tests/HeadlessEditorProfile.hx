@@ -1,10 +1,10 @@
 package tests;
 
-import app.EditorScene;
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.ProjectDocumentSession;
-import app.SceneObjectData;
+import app.project.ProjectDocumentSession;
+import app.project.SceneObjectData;
+import app.ui.EditorScene;
 import cadkit.parametric.DocumentCodec;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -63,11 +63,11 @@ private typedef InputProbe = {
 }
 
 /** Replays real editor input through UiContext without a window or X server. */
-@:access(app.EditorScene)
-@:access(app.ProjectDocumentSession)
+@:access(app.ui.EditorScene)
+@:access(app.project.ProjectDocumentSession)
 @:access(app.Main.ReferenceEditorApp)
 @:access(app.editor.InspectionCameraPanel)
-@:access(app.EditorPerspectiveViewport) class HeadlessEditorProfile {
+@:access(app.ui.EditorPerspectiveViewport) class HeadlessEditorProfile {
 
   // Measurement-only: exact second occurrence, stopped before timeline serialization.
   static var actionCensusFilter = std.process.Environment.variable("MATERIA_ACTION_CENSUS");
@@ -518,7 +518,7 @@ private typedef InputProbe = {
       };
       cameraEditor.session.projectAssemblyDefinition = definition;
       cameraEditor.session.presentation = projectkit.presentation.Presentations.assembled(definition);
-      cameraEditor.switchMode(app.EditorMode.Simulate);
+      cameraEditor.switchMode(app.ui.EditorMode.Simulate);
       cameraEditor.openInspectionCamera();
       cameraEditor.updatePresentation(0.0);
       cameraEditor.ui.submit(cameraEditor.view(), frame);
@@ -560,7 +560,7 @@ private typedef InputProbe = {
         }
         var imageBefore = root.find(imageId);
         if (imageBefore == null) throw "Inspection camera image is missing";
-        viewport.setCollisions([new app.SceneCollision.SceneCollisionPair("box", "tower", -0.01 - cycle * 0.001,
+        viewport.setCollisions([new app.project.SceneCollision.SceneCollisionPair("box", "tower", -0.01 - cycle * 0.001,
           [0, 0, 0], [0, 0, 0], true)]);
         submit(cameraEditor, frame, frames, "camera-live-paint", cycle);
         root = cameraEditor.ui.root;
@@ -595,7 +595,7 @@ private typedef InputProbe = {
         if (mounted == null) throw "Remounted inspection image is missing";
         if (cameraEditor.ui.verifyRetentionEvery == 0 && mounted != beforeHiddenImage)
           throw "Unchanged inspection image was rebuilt instead of remounted";
-        viewport.setCollisions([new app.SceneCollision.SceneCollisionPair("box", "tower", -0.03 - cycle * 0.001,
+        viewport.setCollisions([new app.project.SceneCollision.SceneCollisionPair("box", "tower", -0.03 - cycle * 0.001,
           [0, 0, 0], [0, 0, 0], true)]);
         submit(cameraEditor, frame, frames, "camera-remounted-paint", cycle);
         paintRoot = cameraEditor.ui.root;
@@ -604,7 +604,7 @@ private typedef InputProbe = {
           throw "Remounted inspection image was replaced on live paint";
         }
         showPanel(cameraEditor, frame, frames, "sensors");
-        viewport.setCollisions([new app.SceneCollision.SceneCollisionPair("box", "tower", -0.02 - cycle * 0.001,
+        viewport.setCollisions([new app.project.SceneCollision.SceneCollisionPair("box", "tower", -0.02 - cycle * 0.001,
           [0, 0, 0], [0, 0, 0], true)]);
         cameraEditor.workspace.activate("inspection-camera");
         cameraEditor.invalidateView();
@@ -1114,7 +1114,7 @@ private typedef InputProbe = {
     var emptyViewSamples:Array<Float> = [];
     var viewBuildSamples:Array<Float> = [];
     var viewPickSamples:Array<Float> = [];
-    var movingPoses:Array<app.ApplicationSimulation.SimulationPoseVisual> = [];
+    var movingPoses:Array<app.simulation.ApplicationSimulation.SimulationPoseVisual> = [];
     for (index in 1...501) {
       var id = "stress-" + index;
       var item = candidate.object(id);

@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.PerspectiveCamera;
+import app.ui.PerspectiveCamera;
 import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;
 

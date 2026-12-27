@@ -93,7 +93,7 @@ class SceneTreeHoverTests {
       var jointId = item.id == "project:Xbridge" ? "X" : "machine/X";
       var snapshot = kinematicskit.KinematicSnapshot.of(state.kinematicSeed());
       var axis = snapshot.jointWorldAxis(model.jointIndex(jointId));
-      var committedDrag:Null<app.SceneAssemblyDrag> = null;
+      var committedDrag:Null<app.project.SceneAssemblyDrag> = null;
       var attempts:Array<String> = [];
       for (direction in [-1, 1]) {
         if (committedDrag != null) continue;

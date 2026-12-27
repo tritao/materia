@@ -2,7 +2,7 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.WorkforceSessionProvider;
+import app.simulation.WorkforceSessionProvider;
 
 /**
  * The worker gallery: every case the worker is built for, one lane each, run to the end in the application's shared

@@ -1,8 +1,8 @@
 package app.editor;
 
-import app.RepositoryFiles;
 import app.editor.ExampleBrowser.ExampleFamily;
 import app.editor.ExampleCatalog.ExampleEntry;
+import app.project.RepositoryFiles;
 import haxeon.ui.Canvas;
 import haxeon.ui.Canvas.LineCap;
 import haxeon.ui.Canvas.LineJoin;

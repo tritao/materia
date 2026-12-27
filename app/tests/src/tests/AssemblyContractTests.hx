@@ -1,8 +1,8 @@
 package tests;
 
-import app.HxonDocumentSession;
-import app.ProjectDocumentSession;
-import app.RecipeProject;
+import app.blueprint.RecipeProject;
+import app.cad.HxonDocumentSession;
+import app.project.ProjectDocumentSession;
 import machinekit.authoring.RecipeDocument;
 import machinekit.authoring.RecipeStructureCopy;
 import materia.hxon.AssemblyContract;

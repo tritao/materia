@@ -4,10 +4,10 @@ import BenchMill;
 import BenchMillFrame;
 import FlexsplineHobber;
 import MillFramePreview;
-import app.EditorScene;
-import app.EditorSceneTree;
-import app.SceneCodec;
-import app.SceneObjectData;
+import app.project.SceneCodec;
+import app.project.SceneObjectData;
+import app.ui.EditorScene;
+import app.ui.EditorSceneTree;
 import machinekit.assembly.MachineAssembly;
 
 /** Real generated membership through the editor, without tessellating machine geometry. */

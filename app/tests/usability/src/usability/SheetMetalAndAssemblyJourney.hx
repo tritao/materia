@@ -1,6 +1,6 @@
 package usability;
 
-import app.EditorPerspectiveViewport;
+import app.ui.EditorPerspectiveViewport;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.host.UiHostContext;
@@ -12,8 +12,8 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.AssemblyPresentation.PresentationView;
-import projectkit.presentation.Presentations;
 import materia.project.SceneArtifact;
+import projectkit.presentation.Presentations;
 
 /**
  * A folded sheet-metal part from its sketch to its flat pattern, and an assembly from its views to its service
@@ -21,7 +21,7 @@ import materia.project.SceneArtifact;
  * is audited in a desktop window and in two narrow ones, and the main ones again in the dark theme.
  */
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ReferenceEditorApp)
-@:access(app.EditorPerspectiveViewport)
+@:access(app.ui.EditorPerspectiveViewport)
 class SheetMetalAndAssemblyJourney {
   /** The first size is the one each step leaves the window at. */
   static final WINDOWS = [[1600.0, 1000.0], [1024.0, 720.0], [900.0, 720.0]];

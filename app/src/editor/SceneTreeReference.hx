@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.EditorSceneTree;
+import app.ui.EditorSceneTree;
 import haxeon.ui.widgets.overlays.Menu.MenuItem;
 
 /** Snapshot of an occurrence or group, independent of later selection, filtering and renaming. */

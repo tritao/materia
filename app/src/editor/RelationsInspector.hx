@@ -1,8 +1,8 @@
 package app.editor;
 
-import app.ProjectDocumentSession;
-import app.RecipeProject;
-import app.RecipeScene;
+import app.blueprint.RecipeProject;
+import app.blueprint.RecipeScene;
+import app.project.ProjectDocumentSession;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.widgets.Keyed;

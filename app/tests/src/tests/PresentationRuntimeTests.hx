@@ -1,9 +1,9 @@
 package tests;
 
-import app.EditorPerspectiveViewport;
 import app.Present;
-import app.ProjectArtifactLoader;
-import app.ProjectDocumentSession;
+import app.project.ProjectArtifactLoader;
+import app.project.ProjectDocumentSession;
+import app.ui.EditorPerspectiveViewport;
 import haxeon.ui.core.Dependencies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -16,7 +16,7 @@ import std.json.Json;
 import std.reactive.ReactiveRuntime;
 import std.wire.JsonWire;
 
-@:access(app.EditorPerspectiveViewport) class PresentationRuntimeTests {
+@:access(app.ui.EditorPerspectiveViewport) class PresentationRuntimeTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;
@@ -122,7 +122,8 @@ import std.wire.JsonWire;
       ]
     }];
     artifact.presentation = record;
-    var dir = app.RepositoryFiles.resolve("build/presentation-" + std.random.Random.fromEntropy().int(100000000));
+    var dir =
+      app.project.RepositoryFiles.resolve("build/presentation-" + std.random.Random.fromEntropy().int(100000000));
     std.fs.Files.createDirectory(dir).unwrap();
     var source = std.fs.Files.canonical(dir).unwrap().toString() + "/assembly.mtrg";
     std.fs.Files.write(source, SceneArtifact.encode(artifact)).unwrap();
@@ -178,9 +179,9 @@ import std.wire.JsonWire;
     var originalState = AssemblyDefinitionCodec.encodeState(definition, state);
     var originalMates = CanonicalJson.write(session.assemblyMates.solve(definition, state).result);
     var originalScene = CanonicalJson.write(session.scene.records());
-    var collision = new app.SceneCollision(() -> new collisionkit.native.NativeCollisionWorld());
+    var collision = new app.project.SceneCollision(() -> new collisionkit.native.NativeCollisionWorld());
     var originalPairs = collision.query(session.scene, session, 0.01);
-    var originalCollisionKey = @:privateAccess app.SceneCollision.keyOf(session.scene, session);
+    var originalCollisionKey = @:privateAccess app.project.SceneCollision.keyOf(session.scene, session);
     var originalArtifact = SceneArtifact.encode(artifact);
     var originalBom = CanonicalJson.write(assembly.billOfMaterials().lines());
     var controller = viewport.presentation;
@@ -315,7 +316,7 @@ import std.wire.JsonWire;
     check(CanonicalJson.write(session.scene.records()) == originalScene
       && SceneArtifact.encode(artifact).compare(originalArtifact) == 0,
       "View changes preserve engineering scene records, collision inputs and source artifact");
-    check((@:privateAccess app.SceneCollision.keyOf(session.scene, session)) == originalCollisionKey
+    check((@:privateAccess app.project.SceneCollision.keyOf(session.scene, session)) == originalCollisionKey
       && collision.query(session.scene,
       session,
       0.01) == originalPairs,
@@ -345,7 +346,7 @@ import std.wire.JsonWire;
     check(rejected(() -> session.savePresentationProcedure(bad)), "Authored procedures cannot claim checked evidence");
     var saved = dir + "/saved.materia";
     session.save(saved);
-    var savedProject = app.SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
+    var savedProject = app.project.SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
     if (savedProject == null || savedProject.presentation == null) throw "Missing saved authored entries";
     var edits = PresentationEdits.decode(savedProject.presentation);
     check(edits.views.length == 1 && (switch (edits.views[0].source) {
@@ -370,7 +371,7 @@ import std.wire.JsonWire;
     check(reopenedController.cursor.view == "assembled" && reopenedController.cursor.procedure == null,
       "Reopen resets the session cursor");
     session.save(saved);
-    var second = app.SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
+    var second = app.project.SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
     if (second == null || second.presentation == null) throw "Missing resaved entries";
     check(second.presentation == first, "Authored entries re-encode byte-identically");
     check(std.fs.Files.readText(saved).unwrap() == firstDocument,
@@ -442,7 +443,7 @@ import std.wire.JsonWire;
     fonts.addDefaultFonts();
     var ui = new haxeon.ui.core.UiContext(null, fonts);
     var viewport = new EditorPerspectiveViewport("offset-selection", session.scene, host);
-    var tree = new app.EditorSceneTree(session.scene, definition);
+    var tree = new app.ui.EditorSceneTree(session.scene, definition);
     viewport.selectionTree = tree;
     viewport.setPresentation(session.presentation, definition, session.presentationCenters(),
       session.assemblyUnitMetres());
@@ -501,7 +502,7 @@ import std.wire.JsonWire;
   }
 
   static function noPresentationPicking(host:haxeon.ui.host.UiHostContext):Void {
-    var scene = new app.EditorScene([new app.SceneObjectData {
+    var scene = new app.ui.EditorScene([new app.project.SceneObjectData {
       id = "plain",
       label = "Plain",
       type = "rectangle",

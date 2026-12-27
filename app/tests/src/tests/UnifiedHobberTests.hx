@@ -1,9 +1,9 @@
 package tests;
 
-import app.ApplicationSimulation;
 import app.Present;
-import app.ProjectArtifactLoader;
-import app.ProjectDocumentSession;
+import app.project.ProjectArtifactLoader;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
 import materia.project.SceneArtifact;
 import robotkit.world.RobotWorld;
 
@@ -151,11 +151,11 @@ class UnifiedHobberTests {
     check(stages.exists("securing") && stages.exists("cutting"),
       "Automatic cut closes the initial open door before cutting");
     if (!cuttingOnly) {
-      app.HobbingScenarioControl.select(simulation, project, "idle");
+      app.simulation.HobbingScenarioControl.select(simulation, project, "idle");
       for (_ in 0...3000) simulation.step();
       check(!player.cutStarted && player.stock.stream.passes == 0, "Idle never executes the cutting program");
       check(!guard.status().canStart, "Idle disables manual cutting");
-      app.HobbingScenarioControl.select(simulation, project, "loading");
+      app.simulation.HobbingScenarioControl.select(simulation, project, "loading");
       stages.clear();
       complete("Load, cut and unload");
       for (stage in ["parking", "loading", "cutting", "unloading"]) {
@@ -165,7 +165,7 @@ class UnifiedHobberTests {
       check(player.headRetracted && player.cutCompleted && guard.status().open,
         "Full cycle retracts and opens before unloading");
       check(player.sleeveMeshUploads == 1, "Both scenarios share one cached sleeve mesh");
-      app.HobbingScenarioControl.select(simulation, project, "cutting");
+      app.simulation.HobbingScenarioControl.select(simulation, project, "cutting");
       guard.setBoundaryClear(false);
       for (_ in 0...2000) simulation.step();
       check(guard.status().fault && !player.cutStarted, "Scenario cannot bypass a guard boundary fault");
@@ -174,7 +174,7 @@ class UnifiedHobberTests {
 
   /** Inventory the actual editor hierarchy and view choices without invoking PNG/layout capture. */
   static function writeTree(project:ProjectDocumentSession, directory:String):Void {
-    var tree = new app.EditorSceneTree(project.scene, project.projectAssemblyDefinition);
+    var tree = new app.ui.EditorSceneTree(project.scene, project.projectAssemblyDefinition);
     var rows:Array<{key:String, parent:String, label:String, group:Bool}> = [];
     var groups:Array<{key:String, label:String, path:String, count:Int, shown:Int}> = [];
     function visit(key:String, parent:String):Void {

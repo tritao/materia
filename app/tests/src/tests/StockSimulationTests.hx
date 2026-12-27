@@ -1,8 +1,8 @@
 package tests;
 
-import app.EditorScene;
-import app.SceneCodec;
-import app.StockSimulationSession;
+import app.project.SceneCodec;
+import app.simulation.StockSimulationSession;
+import app.ui.EditorScene;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
 

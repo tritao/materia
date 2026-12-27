@@ -1,6 +1,6 @@
 package app.bim;
 
-import app.FloorPlanRenderer.PlanPresentation;
+import app.bim.FloorPlanRenderer.PlanPresentation;
 import app.drawing.DrawingSurface;
 import archkit.FloorMeasure.FloorSpan;
 import archkit.PlanDrawing;

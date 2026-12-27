@@ -2,8 +2,8 @@ package app.model;
 
 import std.Observable;
 
-import app.EditorScene;
 import app.editor.SelectionReference.PickedFace;
+import app.ui.EditorScene;
 import cadkit.Shape;
 import cadkit.parametric.TopologyFingerprint;
 

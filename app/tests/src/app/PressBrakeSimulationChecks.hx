@@ -2,6 +2,10 @@ package app;
 
 import PressBrake;
 import RobotKitRuntime;
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.project.SceneObjectData;
+import app.simulation.ApplicationSimulation;
 import cadkit.modeling.AssemblyState;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.process.ProcessBendRule;
@@ -14,9 +18,9 @@ import machinekit.process.pressbrake.PressCarrier;
 import machinekit.process.pressbrake.SimulatedSheet;
 import processkit.pressbrake.PressBrakeAlarm;
 import processkit.pressbrake.PressBrakeChannels;
+import processkit.pressbrake.PressBrakeDevice;
 import processkit.pressbrake.PressBrakePhase;
 import processkit.pressbrake.PressBrakeRobotRequest;
-import processkit.pressbrake.PressBrakeDevice;
 import robotkit.core.RobotSnapshot;
 import robotkit.runtime.RobotRuntimeCylinderDriveBlueprint;
 import robotkit.simulation.Simulation;
@@ -27,7 +31,7 @@ import std.time.Clock;
 
 @:access(machinekit.process.pressbrake.PressBrakeControllerPlayer)
 @:access(machinekit.process.pressbrake.AssemblyPressBrakeMachine)
-@:access(app.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation)
 class PressBrakeSimulationChecks {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;

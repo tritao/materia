@@ -10,7 +10,7 @@ import tests.HeadlessEditorProfile.Target;
 
 /** A grounded box and a digital wire between two controllers exercise real mission execution without CAD or motion planning. */
 @:access(app.Main.ReferenceEditorApp)
-@:access(app.ProjectDocumentSession)
+@:access(app.project.ProjectDocumentSession)
 @:access(app.editor.MissionPanel)
 @:access(tests.HeadlessEditorProfile) class MissionRetention {
   static function work(?controller:String, fail:Bool = false):SceneArtifactMission {
@@ -25,7 +25,7 @@ import tests.HeadlessEditorProfile.Target;
     model.add("base");
     model.ground("base");
     var centers:Map<String, Array<Float>> = ["base" => [0, 0, 0]];
-    var data:Array<app.SceneObjectData> = [new app.SceneObjectData {
+    var data:Array<app.project.SceneObjectData> = [new app.project.SceneObjectData {
       id = "project:base", label = "Mission fixture", type = "rectangle", x = 0.0, y = 0.0, z = 0.0,
       width = 0.01, height = 0.01, depth = 0.01, collisionEnabled = false, dynamicBody = false,
       mass = 0.001, red = 0.5, green = 0.5, blue = 0.5, visible = true

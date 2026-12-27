@@ -2,6 +2,9 @@ package app;
 
 import BendingRobotGeometry;
 import BendingVacuumTool;
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
 import cadkit.modeling.AssemblyState;
 import kinematicskit.SolverWorkspace;
 import machinekit.robotics.CobotArm;

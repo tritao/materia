@@ -1,9 +1,9 @@
 package app.model;
 
 import CadKit;
-import app.CadDocumentSession;
-import app.EditorScene;
-import app.EditorScene.CadReferenceIssue;
+import app.cad.CadDocumentSession;
+import app.ui.EditorScene;
+import app.ui.EditorScene.CadReferenceIssue;
 import cadkit.Shape;
 import cadkit.parametric.Feature;
 import cadkit.parametric.ReferenceState;

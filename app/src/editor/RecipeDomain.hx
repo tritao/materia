@@ -1,8 +1,15 @@
 package app.editor;
 
+import app.blueprint.RecipeHandles;
+import app.blueprint.RecipeProject;
+import app.blueprint.RecipeScene;
 import app.editor.ProjectBrowserPanel.ProjectBrowserSection;
 import app.editor.SceneHierarchyProvider.SceneHierarchyGroup;
 import app.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
+import app.project.ProjectDocumentSession;
+import app.project.SceneFileDialogs;
+import app.ui.EditorPerspectiveViewport;
+import app.ui.EditorScene;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;

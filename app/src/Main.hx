@@ -1,7 +1,48 @@
 package app;
 
-import app.EditorToolbarLayout.EditorToolbarDensity;
-import app.ProjectLoadJob.ExampleLoadJob;
+import app.project.SceneCollision.SceneCollisionPair;
+import app.project.DesignProject.DesignSelection;
+import app.project.DesignProject.ProjectStart;
+import app.ui.AppPreferences;
+import app.ui.AppSettings;
+import app.simulation.ApplicationPresentationSnapshot;
+import app.simulation.ApplicationSimulation;
+import app.bim.ArchKitPanel;
+import app.project.DesignProject;
+import app.ui.EditorAppearance;
+import app.ui.EditorLauncher;
+import app.ui.EditorMode;
+import app.ui.EditorPerspectiveViewport;
+import app.ui.EditorScene;
+import app.ui.EditorSceneTree;
+import app.ui.EditorSessionManager;
+import app.ui.EditorStyles;
+import app.ui.EditorToolbarLayout;
+import app.ui.EditorWorkspaceLayout;
+import app.cad.HxonCodePanel;
+import app.cad.HxonFileWatcher;
+import app.simulation.LaserProfileSessionProvider;
+import app.simulation.MachineControlModel;
+import app.simulation.MissionController;
+import app.simulation.PrinterLink;
+import app.simulation.PrinterMirror;
+import app.project.ProjectDocumentSession;
+import app.simulation.ProjectKinematicPreview;
+import app.project.ProjectLoadControl;
+import app.project.ProjectManifestSnapshot;
+import app.project.ProjectSourceLoader;
+import app.project.ProjectVariantController;
+import app.project.SceneCollision;
+import app.project.SceneDocumentController;
+import app.project.SceneFileDialogs;
+import app.simulation.SensorConfiguration;
+import app.simulation.SimulationBuildJob;
+import app.simulation.SimulationStopJob;
+import app.ui.ViewportAnnotations;
+import app.simulation.ViewportRobotAnnotations;
+import app.project.WorkspaceSaveWorker;
+import app.ui.EditorToolbarLayout.EditorToolbarDensity;
+import app.project.ProjectLoadJob.ExampleLoadJob;
 import app.editor.CharacterPreview;
 import app.editor.EditorChrome;
 import app.editor.EditorMenus;
@@ -152,8 +193,8 @@ class EditorSession {
 
 /** Shared/app integration object passed to a platform frame loop. */
 @:allow(app.CoreProjectSourceTests)
-@:allow(app.EditorLauncher)
-@:allow(app.EditorSessionManager)
+@:allow(app.ui.EditorLauncher)
+@:allow(app.ui.EditorSessionManager)
 @:allow(app.MachineTendingProjectTests)
 @:allow(app.MachiningProjectTests)
 @:allow(app.editor.EditorChrome)
@@ -205,7 +246,7 @@ class EditorSession {
 @:allow(app.PrinterPreviewAcceptanceTests)
 class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements WorkbenchHost implements Observable implements std.Disposable {
   @:processWide("always empty: the answer without collisions, which its readers only list")
-  static final NoCollisionPairs:Array<SceneCollision.SceneCollisionPair> = [];
+  static final NoCollisionPairs:Array<SceneCollisionPair> = [];
   public static inline final WORKSPACE_KEY:String = "reference-editor";
   /** When the status selection text was last clicked to copy it, `std.time.Clock.unixTime()`. */
   var statusCopiedAt:Float = -100.0;
@@ -345,7 +386,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function requestProjectTemplate(kind:projectkit.authoring.ProjectModel.DocumentKind, name:String):Void
     EditorSessionManager.requestProjectTemplate(this, kind, name);
 
-  function createProject(destination:std.fs.Path, start:DesignProject.ProjectStart):Void
+  function createProject(destination:std.fs.Path, start:ProjectStart):Void
     EditorSessionManager.createProject(this, destination, start);
 
   function refreshDependentAssemblies(saved:String):Void EditorSessionManager.refreshDependentAssemblies(this, saved);
@@ -353,7 +394,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** Undo and redo can return an assembly to its saved state, where a postponed refresh can go ahead. */
   function retryPendingRefresh():Void EditorSessionManager.retryPendingRefresh(this);
 
-  function openProjectRoot(selection:DesignProject.DesignSelection):Void
+  function openProjectRoot(selection:DesignSelection):Void
     EditorSessionManager.openProjectRoot(this, selection);
 
   final projectLinkEditor = new app.editor.ProjectLinkEditor();
@@ -362,7 +403,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       change:projectkit.authoring.ProjectEdit):Void EditorSessionManager.editProject(this, project, link, change);
 
   function openProjectLink(project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink,
-      ?root:DesignProject.DesignSelection):Void EditorSessionManager.openProjectLink(this, project, link, root);
+      ?root:DesignSelection):Void EditorSessionManager.openProjectLink(this, project, link, root);
 
   function cycleTab(delta:Int):Void EditorSessionManager.cycleTab(this, delta);
 
@@ -566,8 +607,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:unobservable var sensorInspectorSensor:Null<robotkit.model.Sensor> = null;
   @:unobservable var sensorInspectorModel:Null<robotkit.model.RobotModel> = null;
   var printerRevision:Int = 0;
-  @:unobservable var reportedPrinterConfirmation:Null<app.PrinterLink.PrinterConfirmation> = null;
-  @:unobservable var reportedPrinterPhase:app.PrinterLink.PrinterPhase = app.PrinterLink.PrinterPhase.Disconnected;
+  @:unobservable var reportedPrinterConfirmation:Null<app.simulation.PrinterLink.PrinterConfirmation> = null;
+  @:unobservable var reportedPrinterPhase:app.simulation.PrinterLink.PrinterPhase =
+    app.simulation.PrinterLink.PrinterPhase.Disconnected;
   @:unobservable var reportedLaserFailure:Null<String> = null;
   var projectUiExtension:Null<ProjectUiExtension> = null;
   var projectUiReference:Null<String> = null;
@@ -582,7 +624,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:unobservable var syncedPerspectiveFrame:Null<ApplicationPresentationSnapshot> = null;
   @:unobservable var syncedPerspectiveActive:Bool = false;
   @:unobservable var annotationPreviewKey:String = "";
-  @:unobservable var annotationPreview:Array<app.ViewportRobotAnnotations.ViewportRobotAnnotation> = [];
+  @:unobservable var annotationPreview:Array<app.simulation.ViewportRobotAnnotations.ViewportRobotAnnotation> = [];
   var refinementFrameSubmitted:Bool = false;
   final semanticRecordPath:Null<String>;
   var lastRecordedSelection:String = "";
@@ -1242,7 +1284,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** Stops a project build that is running for the Start page. */
   @:allow(app.editor.StartPanel) function cancelExampleLoad():Void EditorSessionManager.cancelExampleLoad(this);
 
-  @:allow(app.editor.StartPanel) function projectLoadingStatus():Null<app.ProjectLoadingStatus>
+  @:allow(app.editor.StartPanel) function projectLoadingStatus():Null<app.project.ProjectLoadingStatus>
     return EditorSessionManager.projectLoadingStatus(this);
 
   function projectLoadingFailure():Null<String> return startFailure ?? projectVariants.snapshot().error;
@@ -1524,7 +1566,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
    * the setting is off. While a simulation runs, bodies follow its presentation (CL8c) and resting
    * contact is tolerated. The world answers once per scene revision or presented frame.
    */
-  function editingCollisions():Array<SceneCollision.SceneCollisionPair> {
+  function editingCollisions():Array<SceneCollisionPair> {
     final bp = session.blueprintAssembly;
     final integrityPairs = (bp != null && bp.integrityOverlay.enabled && bp.integrityOverlay.active)
       ? bp.integrityOverlay.toCollisionPairs() : NoCollisionPairs;
@@ -1537,7 +1579,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       collision = new SceneCollision(() -> new collisionkit.native.NativeCollisionWorld());
       sceneCollision = collision;
     }
-    var pairs:Array<SceneCollision.SceneCollisionPair>;
+    var pairs:Array<SceneCollisionPair>;
     var frame = simulation.isActive() || kinematicPreview != null ? activeFramePresentation : null;
     try pairs = frame == null ? collision.query(scene, session,
       collisionNearMillimetres / 1000.0) : collision.query(scene,
@@ -1907,7 +1949,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** `REFERENCE_EDITOR_WORKSPACE`, else the user's configuration directory; settings and recent files are kept beside it. */
   static function defaultWorkspacePath():String {
     #if wasm
-    // The page keeps the workspace with the editor's other files (app.BrowserFiles); it has no environment or home.
+    // The page keeps the workspace with the editor's other files (app.project.BrowserFiles); it has no environment or home.
     return "build/reference-editor-workspace.json";
     #else
     var configured = std.process.Environment.variable("REFERENCE_EDITOR_WORKSPACE");

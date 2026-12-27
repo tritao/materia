@@ -1,9 +1,9 @@
 package app.editor;
 
-import app.ApplicationSimulation;
-import app.CncSessionProvider;
-import app.ProgramErrorMessage;
-import app.ProjectDocumentSession;
+import app.project.ProgramErrorMessage;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
+import app.simulation.CncSessionProvider;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -40,10 +40,10 @@ import toolpathkit.motion.ToolpathPlayer;
 
 /** The link to the real printer and the commands that steer it, which the panel's buttons run. */
 class PrinterControls {
-  public final link:app.PrinterLink;
+  public final link:app.simulation.PrinterLink;
   public final commands:CommandRegistry;
 
-  public function new(link:app.PrinterLink, commands:CommandRegistry) {
+  public function new(link:app.simulation.PrinterLink, commands:CommandRegistry) {
     this.link = link;
     this.commands = commands;
   }
@@ -182,7 +182,7 @@ class CncPanel implements Observable {
   public function build(simulation:ApplicationSimulation,
       tokens:ThemeTokens,
       ?printer:String,
-      ?printerLink:app.PrinterLink,
+      ?printerLink:app.simulation.PrinterLink,
       ?onPrinterChanged:() -> Void):View {
     return new CncPanelView(this, simulation, tokens, printer, printerLink, onPrinterChanged);
   }
@@ -190,7 +190,7 @@ class CncPanel implements Observable {
   internal function describe(simulation:ApplicationSimulation,
       tokens:ThemeTokens,
       printer:Null<String>,
-      printerLink:Null<app.PrinterLink>,
+      printerLink:Null<app.simulation.PrinterLink>,
       onPrinterChanged:Null<() -> Void>):View {
     var style = fill();
     style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
@@ -216,7 +216,7 @@ class CncPanel implements Observable {
       }
       else {
         items.push(new Keyed("status", printSkipped
-          ? new Text(app.PrintSessionProvider.SKIPPED, null, tokens.danger,
+          ? new Text(app.simulation.PrintSessionProvider.SKIPPED, null, tokens.danger,
           TextStyleOverride.paragraph(TextWrap.WordCharacter)) : new Text("Ready · Play to start")));
         items.push(new Keyed("gcode", new TrackedScope("preview-list", programList, fill())));
       }
@@ -327,7 +327,7 @@ class CncPanel implements Observable {
   /** The state of the real printer and the orders it takes now; a disabled one says why on hover. */
   function printerBlock(printer:Null<String>,
       printerError:Null<String>,
-      printerLink:Null<app.PrinterLink>,
+      printerLink:Null<app.simulation.PrinterLink>,
       onPrinterChanged:Null<() -> Void>,
       tokens:ThemeTokens):View {
     var rows = [
@@ -653,13 +653,13 @@ private class CncPanelView implements View {
   final simulation:ApplicationSimulation;
   final tokens:ThemeTokens;
   final printer:Null<String>;
-  final printerLink:Null<app.PrinterLink>;
+  final printerLink:Null<app.simulation.PrinterLink>;
   final onPrinterChanged:Null<() -> Void>;
   public function new(panel:CncPanel,
       simulation:ApplicationSimulation,
       tokens:ThemeTokens,
       printer:Null<String>,
-      printerLink:Null<app.PrinterLink>,
+      printerLink:Null<app.simulation.PrinterLink>,
       onPrinterChanged:Null<() -> Void>) {
     this.panel = panel;
     this.simulation = simulation;

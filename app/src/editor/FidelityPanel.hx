@@ -1,7 +1,7 @@
 package app.editor;
 
-import app.KinematicPreview;
 import app.Main.ReferenceEditorApp;
+import app.simulation.KinematicPreview;
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

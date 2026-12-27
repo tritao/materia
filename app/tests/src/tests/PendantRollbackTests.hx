@@ -2,13 +2,13 @@ package tests;
 
 import NativeKitScene;
 
-import app.EditorSceneTree;
+import app.ui.EditorSceneTree;
 import materia.project.SceneArtifact;
 import materia.project.SceneSourceMap;
 import nativekit.scene.GeometryData;
 
 /** A generated pendant part rolls back through its recorded steps, in the frame of its static geometry. */
-@:access(app.EditorScene) class PendantRollbackTests {
+@:access(app.ui.EditorScene) class PendantRollbackTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;
@@ -35,10 +35,10 @@ import nativekit.scene.GeometryData;
   }
   public static function run():Void {
     var bytes = SceneArtifact.encode(machinekit.pendant.PendantScene.build());
-    var generated = new app.ProjectArtifactLoader().load(bytes);
+    var generated = new app.project.ProjectArtifactLoader().load(bytes);
     var centre = generated.localCentersByDefinition.get("case/plate");
     if (centre == null) throw "The plate has no local centre";
-    var session = new app.ProjectDocumentSession(false);
+    var session = new app.project.ProjectDocumentSession(false);
     session.openGeneratedProject(generated, "/tmp/pendant-rollback.mtrg");
     var scene = session.scene, tree = new EditorSceneTree(scene, session.projectAssemblyDefinition);
     var map = scene.sourceMap;

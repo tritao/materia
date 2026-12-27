@@ -1,11 +1,11 @@
 package tests;
 
-import app.EditorSceneTree;
+import app.ui.EditorSceneTree;
 import materia.assembly.AssemblyFrames as F;
 import materia.project.SceneArtifact;
 
 /** Source selection is display-only and remains separate from occurrence ownership. */
-@:access(app.EditorScene) class MoldSourceLinkTests {
+@:access(app.ui.EditorScene) class MoldSourceLinkTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;
@@ -40,8 +40,8 @@ import materia.project.SceneArtifact;
       },
       navigation: [{occurrence: "casting", label: "Back to Machine", variant: "machine", target: "frame/casting"}]
     };
-    var bytes = SceneArtifact.encode(artifact), session = new app.ProjectDocumentSession(false);
-    session.openGeneratedProject(new app.ProjectArtifactLoader().load(bytes), "/tmp/mold-source-links.mtrg");
+    var bytes = SceneArtifact.encode(artifact), session = new app.project.ProjectDocumentSession(false);
+    session.openGeneratedProject(new app.project.ProjectArtifactLoader().load(bytes), "/tmp/mold-source-links.mtrg");
     var scene = session.scene, tree = new EditorSceneTree(scene, session.projectAssemblyDefinition);
     var before = materia.project.CanonicalJson.write(scene.records()), history = scene.document.history.undoCount;
     {

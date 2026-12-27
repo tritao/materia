@@ -1,5 +1,6 @@
 package app;
 
+import app.simulation.ApplicationSimulation;
 import processkit.session.MissionPlayer;
 import robotkit.simulation.SimulationStepObserver;
 import spatialkit.Transform3;
@@ -14,7 +15,7 @@ import std.Int64;
  * pickup itself is not counted.
  */
 @:access(processkit.session.MissionPlayer)
-@:access(app.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation)
 class GripperCarryEvidence implements SimulationStepObserver {
   public static inline final SLIP_LIMIT_METRES:Float = 0.0005;
   public final channel:String;

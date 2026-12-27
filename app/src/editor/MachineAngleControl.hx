@@ -134,7 +134,7 @@ class MachineAngleControl implements Stateful<AngleControlState> {
     node.focusable = enabled;
     node.enabled = enabled;
     final wrapped = minimum == null && maximum == null;
-    final displayed = wrapped ? app.MachineControlModel.wrapDegrees(control.value) : control.value;
+    final displayed = wrapped ? app.simulation.MachineControlModel.wrapDegrees(control.value) : control.value;
     node.semantics = new Semantics(AccessibilityRole.Slider, label:, value: '$displayed' + " degrees",
       states: enabled ? AccessibilityState.empty() : AccessibilityState.Disabled,
       actions: AccessibilityAction.Increment | AccessibilityAction.Decrement | AccessibilityAction.SetValue,
@@ -257,8 +257,9 @@ class MachineAngleControl implements Stateful<AngleControlState> {
     node.on(UiEventKind.AccessibilitySetValue, event -> {
       if (event.text != null) {
         try {
-          final next = app.MachineControlModel.parsePosition(event.text);
-          emit(wrapped ? control.value + deltaAngle(control.value, app.MachineControlModel.wrapDegrees(next)) : next);
+          final next = app.simulation.MachineControlModel.parsePosition(event.text);
+          emit(wrapped
+            ? control.value + deltaAngle(control.value, app.simulation.MachineControlModel.wrapDegrees(next)) : next);
         } catch (_:Exception) {
           // Text that is not a position leaves the axis where it is.
         }

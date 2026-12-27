@@ -1,7 +1,7 @@
-import app.EditorScene;
-import app.EditorSceneTree;
-import app.SceneObjectData;
 import app.editor.SceneTreeReference;
+import app.project.SceneObjectData;
+import app.ui.EditorScene;
+import app.ui.EditorSceneTree;
 import cadkit.modeling.AssemblyModel;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;

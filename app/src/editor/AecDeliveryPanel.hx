@@ -1,7 +1,7 @@
 package app.editor;
 
-import app.AecDeliveryState;
-import app.ArchitectureSession;
+import app.bim.AecDeliveryState;
+import app.bim.ArchitectureSession;
 import archkit.ServiceReview.ServiceClash;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;

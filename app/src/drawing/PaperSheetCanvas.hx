@@ -1,6 +1,5 @@
 package app.drawing;
 
-import app.drawing.DrawingCamera;
 import drawingkit.Sheet;
 import drawingkit.Sheet.Viewport;
 import haxeon.ui.Color;

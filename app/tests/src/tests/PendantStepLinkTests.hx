@@ -1,10 +1,10 @@
 package tests;
 
-import app.EditorSceneTree;
+import app.ui.EditorSceneTree;
 import materia.project.SceneArtifact;
 
 /** Every recorded pendant step is a row in the real tree, and selecting it lights exactly the faces it created. */
-@:access(app.EditorScene) class PendantStepLinkTests {
+@:access(app.ui.EditorScene) class PendantStepLinkTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;
@@ -16,8 +16,8 @@ import materia.project.SceneArtifact;
   }
   public static function run():Void {
     var bytes = SceneArtifact.encode(machinekit.pendant.PendantScene.build());
-    var session = new app.ProjectDocumentSession(false);
-    session.openGeneratedProject(new app.ProjectArtifactLoader().load(bytes), "/tmp/pendant-steps.mtrg");
+    var session = new app.project.ProjectDocumentSession(false);
+    session.openGeneratedProject(new app.project.ProjectArtifactLoader().load(bytes), "/tmp/pendant-steps.mtrg");
     var scene = session.scene, tree = new EditorSceneTree(scene, session.projectAssemblyDefinition);
     var map = scene.sourceMap;
     if (map == null) throw "The pendant scene has no source map";

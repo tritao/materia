@@ -9,7 +9,7 @@ import haxeon.ui.host.UiHostContext;
  * Orbiting repaints the 3D view and leaves the rest of the window as it is. A window built again for every camera move
  * looks the same, only slower, so this asks the frame. It takes the real editor: what its root is decides the answer.
  */
-@:access(app.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport)
+@:access(app.ReferenceEditorApp) @:access(app.ui.EditorPerspectiveViewport)
 class OrbitFrameTests {
   static inline final STEPS:Int = 12;
 

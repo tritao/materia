@@ -1,14 +1,14 @@
 package tests;
 
-import app.ArchitectureSession;
-import app.FramingInspector;
-import app.HousingCostState;
 import app.Main.ReferenceEditorApp;
-import app.QuantityPanel;
-import app.RepositoryFiles;
-import app.SheetInspector;
-import app.SheetSettings.BackgroundExport;
+import app.bim.ArchitectureSession;
+import app.bim.FramingInspector;
+import app.bim.HousingCostState;
+import app.bim.QuantityPanel;
+import app.bim.SheetInspector;
+import app.bim.SheetSettings.BackgroundExport;
 import app.model.SceneCadFeatures;
+import app.project.RepositoryFiles;
 import archkit.OpeningSchedule;
 import archkit.Plan;
 import archkit.QuantityExport;
@@ -17,15 +17,15 @@ import archkit.SheetExport;
 import bimkit.core.QuantitySchedule;
 import bimkit.geometry.LiveModel;
 import cabinetrykit.BaseCabinets;
+import deliverykit.HousingCost;
+import deliverykit.HousingCost.HousingPrices;
+import deliverykit.HousingMeasures;
 import drawingkit.dxf.Drawing2D;
 import drawingkit.dxf.DrawingEntity;
 import drawingkit.dxf.DrawingLayer;
 import drawingkit.dxf.Dxf;
-import drawingkit.dxf.Svg;
 import drawingkit.dxf.Segment;
-import deliverykit.HousingCost;
-import deliverykit.HousingCost.HousingPrices;
-import deliverykit.HousingMeasures;
+import drawingkit.dxf.Svg;
 import framingkit.SteelFraming;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.FontCollection;
@@ -39,7 +39,7 @@ import std.time.Instant;
  * The exports that run on a worker thread: each goes through the real event queue, and its file has what the same export
  * gives on this thread. The system's file chooser needs a window, so the tests start where it has answered.
  */
-@:access(app.SheetInspector) @:access(app.FramingInspector) @:access(app.QuantityPanel) @:access(app.HousingCostState)
+@:access(app.bim.SheetInspector) @:access(app.bim.FramingInspector) @:access(app.bim.QuantityPanel) @:access(app.bim.HousingCostState)
 class AsyncExportTests {
   static inline final LIMIT_SECONDS = 300.0;
 

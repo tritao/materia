@@ -1,6 +1,10 @@
 package app;
 
 import app.Main.ReferenceEditorApp;
+import app.project.MateriaProjectRunner;
+import app.simulation.ApplicationPresentationSnapshot;
+import app.simulation.ApplicationSimulation;
+import app.simulation.ProjectKinematicPreview;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;

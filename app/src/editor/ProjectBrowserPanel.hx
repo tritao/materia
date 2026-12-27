@@ -1,6 +1,7 @@
 package app.editor;
 
 import app.editor.DocumentTabBar.DocumentTab;
+import app.project.DesignProject;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -159,7 +160,7 @@ class ProjectBrowserPanel {
     final badgeView:Null<View> = badge == null ? null : new Text(badge, null, tokens.textSecondary,
       TextStyleOverride.text(haxeon.ui.Length.px(11.0)));
     final button = new Button(item.label, style, item.onSelect, blocked == null, ButtonVariant.Navigation, item.active,
-      [app.EditorStyles.ToolbarButton], item.icon, trailingView: badgeView, ellipsizeLabel: true,
+      [app.ui.EditorStyles.ToolbarButton], item.icon, trailingView: badgeView, ellipsizeLabel: true,
       iconSize: haxeon.ui.Length.px(14.0),
       accessibilityLabel: badge == null ? null : item.label + " (" + badge.toLowerCase() + ")");
     final hint = blocked ?? item.hint;

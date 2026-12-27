@@ -1,8 +1,8 @@
 package app.editor;
 
-import app.GeneratedAssemblyScene;
-import app.ProjectArtifactLoader;
-import app.ProjectDocumentSession;
+import app.blueprint.GeneratedAssemblyScene;
+import app.project.ProjectArtifactLoader;
+import app.project.ProjectDocumentSession;
 import cadkit.parametric.DocumentCodec;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
@@ -124,7 +124,7 @@ class ExtrusionFrameEditing {
       };
     }
     var recordBefore = saved.record, authored = saved.authored, materials = session.customMaterials;
-    var recordAfter:app.ProjectSceneRecord = {version: recordBefore.version,
+    var recordAfter:app.project.ProjectSceneRecord = {version: recordBefore.version,
       reference: recordBefore.reference,
       variantId: recordBefore.variantId,
       overrides: [for (edit in recordBefore.overrides) if ((switch edit.property {
@@ -137,7 +137,7 @@ class ExtrusionFrameEditing {
         assemblyDependentJoints: recordBefore.assemblyDependentJoints,
         assemblyMates: recordBefore.assemblyMates};
     function apply(value:GeneratedAssemblyScene, recipe:cadkit.parametric.Document,
-        record:app.ProjectSceneRecord):Void {
+        record:app.project.ProjectSceneRecord):Void {
       var definition = value.assemblyDefinition;
       if (definition == null || value.assemblyState == null) throw "Frame assembly state is missing";
       var overlaid = ProjectDocumentSession.overlayDefinition(definition, session.assemblyMates,
@@ -150,10 +150,11 @@ class ExtrusionFrameEditing {
       var state = new cadkit.modeling.AssemblyState(effective, stateRecord);
       value.assemblyDefinition = overlaid.definition;
       var evaluated:GeneratedAssemblyScene;
-      try evaluated = app.MateriaProjectRunner.evaluateAssemblyState(value, state.record()) catch (failure:Exception) {
-        value.assemblyDefinition = definition;
-        throw failure;
-      }
+      try evaluated = app.project.MateriaProjectRunner.evaluateAssemblyState(value,
+        state.record()) catch (failure:Exception) {
+          value.assemblyDefinition = definition;
+          throw failure;
+        }
       value.assemblyDefinition = definition;
       var diagnostics:Array<String> = [];
       var data = ProjectDocumentSession.materializeProject(evaluated.objects, record, authored, diagnostics, materials);

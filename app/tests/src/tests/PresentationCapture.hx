@@ -3,7 +3,7 @@ package tests;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 /** Capture a named presentation through the real editor without saving its session cursor. */
-@:access(app.Main) @:access(app.Main.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class PresentationCapture {
+@:access(app.Main) @:access(app.Main.ReferenceEditorApp) @:access(app.ui.EditorPerspectiveViewport) class PresentationCapture {
   static function mean(values:Array<Float>):Float {
     var sum = 0.0;
     for (value in values) sum += value;

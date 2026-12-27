@@ -5,16 +5,16 @@ import app.Present;
 
 import haxeon.ui.widgets.text.Text;
 
-import app.ApplicationSimulation;
-import app.EditorPerspectiveViewport;
-import app.EditorScene;
-import app.EditorSceneTree;
 import app.Main.ReferenceEditorApp;
-import app.PerspectiveCamera;
-import app.PerspectiveSceneDrag;
-import app.ProjectDocumentSession;
-import app.SceneCodec;
-import app.SensorConfiguration;
+import app.project.ProjectDocumentSession;
+import app.project.SceneCodec;
+import app.simulation.ApplicationSimulation;
+import app.simulation.SensorConfiguration;
+import app.ui.EditorPerspectiveViewport;
+import app.ui.EditorScene;
+import app.ui.EditorSceneTree;
+import app.ui.PerspectiveCamera;
+import app.ui.PerspectiveSceneDrag;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
@@ -53,7 +53,7 @@ import robotkit.world.RobotWorld;
 import std.bytes.Bytes;
 import tests.UiQuery.PaintMark;
 
-@:access(app.EditorScene) @:access(app.EditorPerspectiveViewport) @:access(app.ApplicationSimulation) @:access(app.Main.ReferenceEditorApp) @:access(haxeon.ui
+@:access(app.ui.EditorScene) @:access(app.ui.EditorPerspectiveViewport) @:access(app.simulation.ApplicationSimulation) @:access(app.Main.ReferenceEditorApp) @:access(haxeon.ui
   .core.RenderNode) class SceneEditingTests {
   static function property(properties:Array<PropertyDescriptor>, key:String):PropertyDescriptor {
     for (candidate in properties) {
@@ -176,7 +176,7 @@ import tests.UiQuery.PaintMark;
       "generated artifact retains surface finish");
   }
   static function componentFinishReset():Void {
-    final source = new app.SceneObjectData {
+    final source = new app.project.SceneObjectData {
       id = "project:bearing",
       label = "Bearing",
       type = "rectangle",
@@ -379,9 +379,9 @@ import tests.UiQuery.PaintMark;
       800,
       600) == null,
       "perspective line clipping rejects segments behind the camera");
-    final boxes:Array<app.SceneObjectData> = [];
+    final boxes:Array<app.project.SceneObjectData> = [];
     for (entry in [{id: "near", distance: 4.0}, {id: "far", distance: 6.0}]) {
-      boxes.push(new app.SceneObjectData {
+      boxes.push(new app.project.SceneObjectData {
         id = entry.id,
         label = entry.id,
         type = "rectangle",
@@ -436,7 +436,7 @@ import tests.UiQuery.PaintMark;
   }
 
   static function assemblyOccurrenceDragging():Void {
-    final scene = new EditorScene([new app.SceneObjectData {
+    final scene = new EditorScene([new app.project.SceneObjectData {
       id = "project:motor",
       label = "Motor",
       type = "rectangle",
@@ -485,13 +485,13 @@ import tests.UiQuery.PaintMark;
   static function cadPlateMesh():Void {
     final scene = new EditorScene();
     check(scene.createMountingPlate(), "CAD mounting plate creation succeeds");
-    final plate:app.EditorScene.EditorSceneObject = Present.of(scene.object(scene.selectedId));
+    final plate:app.ui.EditorScene.EditorSceneObject = Present.of(scene.object(scene.selectedId));
     check(plate != null && plate.kind == "cad-plate", "CAD plate retains its stable document kind");
     near(plate.width, 0.08, "CadKit millimetres convert to scene metres");
     check(scene.pick(0.0, 0.0) == "scene", "mesh picking passes through the CAD hole");
     check(scene.pick(0.03, 0.0) == plate.id, "mesh picking selects CAD material around the hole");
     final restored = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-    final restoredPlate:app.EditorScene.EditorSceneObject = Present.of(restored.object(plate.id));
+    final restoredPlate:app.ui.EditorScene.EditorSceneObject = Present.of(restored.object(plate.id));
     check(restoredPlate != null && restoredPlate.kind == "cad-plate", "CAD object kind survives scene encoding");
     check(restored.pick(0.0, 0.0) == "scene" && restored.pick(0.03, 0.0) == plate.id,
       "reopened CAD geometry retains its through-hole mesh");
@@ -1561,7 +1561,7 @@ import tests.UiQuery.PaintMark;
       -1) && nearValue(rotatedBounds[5],
       7),
       "clip bounds preserve rotated and scaled box extents");
-    final box:app.EditorScene.EditorSceneObject = Present.of(scene.object("box"));
+    final box:app.ui.EditorScene.EditorSceneObject = Present.of(scene.object("box"));
     if (box == null) throw "missing box fixture";
     viewport.setSimulationState(true, [{id: "box", position: [1.0, 2.0, 3.0], rotation: [0.0, 0.0, 0.0, 1.0]}],
       1);
@@ -1674,7 +1674,7 @@ import tests.UiQuery.PaintMark;
     geometry.setBounds(-0.1, -0.1, 0.0, 0.1, 0.1, 0.0);
     final generated = new Map<String, GeometryData>();
     generated.set("preview-mesh", geometry);
-    final data:Array<app.SceneObjectData> = [new app.SceneObjectData {
+    final data:Array<app.project.SceneObjectData> = [new app.project.SceneObjectData {
       id = "preview",
       label = "Preview",
       type = "cad-preview",

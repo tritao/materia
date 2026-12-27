@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.ui.AppSettings;
 import app.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;

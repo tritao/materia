@@ -6,9 +6,12 @@ import app.HxonDocumentSessionTests.near;
 import app.HxonDocumentSessionTests.pickTool;
 import app.HxonDocumentSessionTests.publishSketch;
 import app.HxonDocumentSessionTests.sketchClick;
+import app.cad.HxonPartProject;
+import app.cad.PartSketch;
+import app.project.ProjectDocumentSession;
 import std.fs.Files;
 
-/** Sketch drafting, constraint, pattern, and profile editing tests for `app.HxonDocumentSession`. */
+/** Sketch drafting, constraint, pattern, and profile editing tests for `app.cad.HxonDocumentSession`. */
 class HxonSketchSessionTests {
   public static function patternsAndSplit(root:String):Void {
     final session = new ProjectDocumentSession(false);

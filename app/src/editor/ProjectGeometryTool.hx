@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.PerspectiveCamera.PerspectiveScreenPoint;
+import app.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import cadkit.modeling.Vector;
 import cadkit.sketch.edit.SketchActionResult;
 import cadkit.sketch.edit.SketchEditor;

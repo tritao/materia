@@ -1,13 +1,19 @@
 package app;
 
-import app.HxonDocumentSession.HxonDocumentKind;
+import app.cad.HxonDocumentSession;
+import app.cad.HxonDocumentSession.HxonDocumentKind;
+import app.cad.HxonPartProject;
+import app.project.DesignProject;
+import app.project.DocumentSet;
+import app.project.ProjectDocumentSession;
+import app.project.SceneDocumentController;
 import materia.assembly.AssemblyDefinitionCodec;
 import std.expression.Units;
 import std.fs.Files;
 import std.fs.Path;
 import std.fs.TempDir;
 
-/** Regression suite for `app.HxonDocumentSession` across `.part.hxon` and `.assembly.hxon`. */
+/** Regression suite for `app.cad.HxonDocumentSession` across `.part.hxon` and `.assembly.hxon`. */
 class HxonDocumentSessionTests {
   public static function check(condition:Bool, message:String):Void {
     if (!condition) throw new Exception("HxonDocumentSessionTests failed: " + message);

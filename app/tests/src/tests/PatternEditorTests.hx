@@ -1,11 +1,11 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.PatternDraft;
-import app.PatternGhosts;
-import app.ProjectDocumentSession;
-import app.RecipeProject;
-import app.RecipeProject.RecipeProjection;
+import app.blueprint.RecipeProject;
+import app.blueprint.RecipeProject.RecipeProjection;
+import app.cad.PatternDraft;
+import app.cad.PatternGhosts;
+import app.project.ProjectDocumentSession;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiEvent.UiEventKind;

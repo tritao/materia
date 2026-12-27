@@ -1,8 +1,8 @@
 package tests;
 
-import app.ArchitectureSession;
 import app.Main.ReferenceEditorApp;
-import app.MaterialPanel;
+import app.bim.ArchitectureSession;
+import app.bim.MaterialPanel;
 import app.editor.ArchitectureDomain;
 import app.editor.ProjectBrowserPanel.ProjectBrowserItem;
 import haxeon.ui.FontCollection;
@@ -13,7 +13,7 @@ import materia.sheet.SheetInventory;
 import std.fs.Files;
 
 /** The cutting plan panel and the drawing sheet form, driven through the editor's own retained Inspector. */
-@:access(app.ProjectDocumentSession) @:access(app.MaterialPanel) class SheetPanelsTests {
+@:access(app.project.ProjectDocumentSession) @:access(app.bim.MaterialPanel) class SheetPanelsTests {
   static final PLAN = "station-default-sheet-1";
 
   // Tall enough to show the whole Inspector without scrolling.

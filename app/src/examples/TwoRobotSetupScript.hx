@@ -1,9 +1,10 @@
 package app.examples;
 
-import app.ApplicationSimulation;
-import app.ScriptedSetup;
-import app.SensorConfiguration;
-import app.SetupScript;
+import app.project.SceneObjectData;
+import app.project.ScriptedSetup;
+import app.project.SetupScript;
+import app.simulation.ApplicationSimulation;
+import app.simulation.SensorConfiguration;
 import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointType;

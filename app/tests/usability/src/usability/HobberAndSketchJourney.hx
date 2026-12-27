@@ -1,6 +1,6 @@
 package usability;
 
-import app.EditorPerspectiveViewport;
+import app.ui.EditorPerspectiveViewport;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
@@ -18,7 +18,7 @@ import materia.project.SceneArtifact;
  * narrow ones, and the main ones again in the dark theme.
  */
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ReferenceEditorApp)
-@:access(app.EditorPerspectiveViewport)
+@:access(app.ui.EditorPerspectiveViewport)
 class HobberAndSketchJourney {
   /** The first size is the one each step leaves the window at. */
   static final WINDOWS = [[1600.0, 1000.0], [1024.0, 720.0], [900.0, 720.0]];

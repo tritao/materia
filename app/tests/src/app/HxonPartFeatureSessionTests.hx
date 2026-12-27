@@ -6,10 +6,15 @@ import app.HxonDocumentSessionTests.near;
 import app.HxonDocumentSessionTests.pickTool;
 import app.HxonDocumentSessionTests.publishSketch;
 import app.HxonDocumentSessionTests.sketchClick;
+import app.cad.HxonDocumentSession;
+import app.cad.HxonPartProject;
+import app.cad.PartHoleDraft;
+import app.cad.PartSolidDraft;
+import app.project.ProjectDocumentSession;
 import std.expression.Units;
 import std.fs.Files;
 
-/** Parametric part feature, timeline, reference repair, and projection tests for `app.HxonDocumentSession`. */
+/** Parametric part feature, timeline, reference repair, and projection tests for `app.cad.HxonDocumentSession`. */
 class HxonPartFeatureSessionTests {
   public static function pickProjectedEdge(root:String):Void {
     final session = new ProjectDocumentSession(false);
@@ -25,7 +30,7 @@ class HxonPartFeatureSessionTests {
       pickTool(part, "project-edge");
       final tool = scene.sketchProjectionTool() ?? throw new Exception("Missing projection tool");
       tool.pick(x, y,
-        v -> new app.PerspectiveCamera.PerspectiveScreenPoint((v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
+        v -> new app.ui.PerspectiveCamera.PerspectiveScreenPoint((v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
       sketchClick(part, x / 10, y / 10, 0.1);
     }
     pick(-800, 0);
@@ -61,7 +66,7 @@ class HxonPartFeatureSessionTests {
     part.cancelSketch();
   }
 
-  @:access(app.EditorScene)
+  @:access(app.ui.EditorScene)
   public static function timelineFaces(root:String):Void {
     final session = new ProjectDocumentSession(false);
     defer session.dispose();
@@ -210,7 +215,7 @@ class HxonPartFeatureSessionTests {
     trace("HXON hole creation and editing passed");
   }
 
-  @:access(app.EditorScene)
+  @:access(app.ui.EditorScene)
   public static function edgeSets():Void {
     final path =
       std.process.Environment.temporaryDirectory().join("sets-" + std.time.Clock.unixTime() + ".part.hxon").toString();
@@ -354,7 +359,7 @@ class HxonPartFeatureSessionTests {
     near(volume(reopened), 48000 + 8000 * Math.tan(4 * Math.PI / 180), "expanded blank");
   }
 
-  @:access(app.EditorScene)
+  @:access(app.ui.EditorScene)
   public static function profileOperations(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("profiles-" + std.time.Clock.unixTime()
       + ".part.hxon").toString();
@@ -423,8 +428,8 @@ class HxonPartFeatureSessionTests {
     near(volume(reopened), 56 * Math.PI, "named path rebuild");
   }
 
-  @:access(app.EditorScene)
-  @:access(app.HxonPartProject)
+  @:access(app.ui.EditorScene)
+  @:access(app.cad.HxonPartProject)
   public static function recoverElbow(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("recover-elbow-" + std.time.Clock.unixTime()
       + ".part.hxon").toString();
@@ -1232,7 +1237,7 @@ class HxonPartFeatureSessionTests {
       pickTool(part, action);
       final tool = scene.sketchProjectionTool() ?? throw new Exception("Missing projection tool");
       tool.pick(x, 0,
-        v -> new app.PerspectiveCamera.PerspectiveScreenPoint((v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
+        v -> new app.ui.PerspectiveCamera.PerspectiveScreenPoint((v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
       sketchClick(part, x / 10, 0, 0.1);
     }
     pick(30, "project-face");

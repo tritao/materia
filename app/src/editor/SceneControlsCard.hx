@@ -226,7 +226,7 @@ class SceneControlsCard {
   }
 
   /** Label of the selected variant, or null; an empty match must not be indexed in this runtime. */
-  public static function variantLabel(variants:Array<app.ProjectVariants.ProjectVariant>,
+  public static function variantLabel(variants:Array<app.project.ProjectVariants.ProjectVariant>,
       selected:Null<String>):Null<String> {
     for (variant in variants) {
       if (variant.id == selected) return variant.label;

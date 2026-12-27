@@ -1,8 +1,8 @@
 package app.editor;
 
-import app.CncSessionProvider;
-import app.MissionController;
-import app.MissionController.MissionViewState;
+import app.simulation.CncSessionProvider;
+import app.simulation.MissionController;
+import app.simulation.MissionController.MissionViewState;
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

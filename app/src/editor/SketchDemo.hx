@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.EditorScene;
+import app.ui.EditorScene;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;

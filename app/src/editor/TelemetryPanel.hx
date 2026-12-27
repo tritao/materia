@@ -1,8 +1,8 @@
 package app.editor;
 
-import app.ApplicationPresentationSnapshot;
-import app.ApplicationSimulation;
-import app.WorkforceSessionProvider;
+import app.simulation.ApplicationPresentationSnapshot;
+import app.simulation.ApplicationSimulation;
+import app.simulation.WorkforceSessionProvider;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;

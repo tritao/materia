@@ -1,10 +1,10 @@
 package tests;
 
-import app.EditorScene;
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.SceneCodec;
 import app.editor.ExtrusionBrowser;
+import app.project.SceneCodec;
+import app.ui.EditorScene;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import machinekit.catalog.SupplierLibraries;
@@ -75,9 +75,9 @@ import std.fs.Files;
       "Hardware BOM uses the actual supplier identity");
     var snapshot = model.encode();
     reject(() -> {
-      app.CadExtrusionModel.open(snapshot.replace('S5IBR2020', 'S5IBR2021'));
+      app.cad.CadExtrusionModel.open(snapshot.replace('S5IBR2020', 'S5IBR2021'));
     });
-    var changed = new app.CadExtrusionModel(cadkit.parametric.DocumentCodec.decode(snapshot));
+    var changed = new app.cad.CadExtrusionModel(cadkit.parametric.DocumentCodec.decode(snapshot));
     changed.document.add(new cadkit.parametric.features.BlockFeature(1, 1, 1));
     reject(() -> changed.component());
     changed.close();
@@ -224,7 +224,7 @@ import std.fs.Files;
     check(!editor.scene.extrusionPlacement.isMounted(child), "UI mount uses one shared undo entry");
     editor.commands.execute("editor.redo");
     editor.session.save(TestPaths.of("build/supplier-hardware-test/mounted.materia"));
-    var restored = new app.ProjectDocumentSession(false);
+    var restored = new app.project.ProjectDocumentSession(false);
     restored.open(TestPaths.of("build/supplier-hardware-test/mounted.materia"));
     check(restored.scene.items().length == 2 && restored.scene.extrusionPlacement.isMounted(child),
       "Full saved-document API reopens source geometry and mate");

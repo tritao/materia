@@ -1,14 +1,14 @@
 package tests;
 
-import app.MachineControlModel;
 import app.Present;
-import app.ProjectDocumentSession;
-import app.SceneObjectData;
+import app.project.ProjectDocumentSession;
+import app.project.SceneObjectData;
+import app.simulation.MachineControlModel;
 import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
-@:access(app.Main.ReferenceEditorApp) @:access(app.ProjectDocumentSession) @:access(app.EditorScene) @:access(app.editor.MachineControlPanel) class MachineControlTests {
+@:access(app.Main.ReferenceEditorApp) @:access(app.project.ProjectDocumentSession) @:access(app.ui.EditorScene) @:access(app.editor.MachineControlPanel) class MachineControlTests {
   static function panelView(panel:app.editor.MachineControlPanel,
       editor:app.Main.ReferenceEditorApp):haxeon.ui.core.View {
     panel.update(editor);
@@ -120,7 +120,7 @@ import materia.assembly.AssemblyFrames;
   static function sliderRouting():Void {
     final fonts = haxeon.ui.FontCollection.create();
     final ui = new haxeon.ui.core.UiContext(null, fonts), session = fixture("mm");
-    var edit:Null<app.ProjectJointEdit> = null;
+    var edit:Null<app.project.ProjectJointEdit> = null;
     final frame = new haxeon.ui.LayoutFrame(256, 100);
     function slider():app.editor.MachineControlSlider {
       final value = MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value;
@@ -182,7 +182,7 @@ import materia.assembly.AssemblyFrames;
       "multiple machines retain their scope labels");
     final session = fixture("mm"), fonts = haxeon.ui.FontCollection.create();
     final ui = new haxeon.ui.core.UiContext(null, fonts), frame = new haxeon.ui.LayoutFrame(256, 100);
-    var edit:Null<app.ProjectJointEdit> = null;
+    var edit:Null<app.project.ProjectJointEdit> = null;
     final id = "spindle/rotor-turn";
     function value():Float return MachineControlModel.axes(session).filter(a -> a.id == id)[0].value;
     function control(dial:Bool, enabled:Bool = true, ?minimum:Float, ?maximum:Float):app.editor.MachineAngleControl {
@@ -345,7 +345,8 @@ import materia.assembly.AssemblyFrames;
   }
   static function orientationEntry():Void {
     final session = fixture("mm"), id = "spindle/rotor-turn";
-    function axis():app.MachineControlModel.MachineControlAxis return MachineControlModel.axes(session).filter(a -> a.id
+    function axis():app.simulation.MachineControlModel.MachineControlAxis return MachineControlModel.axes(session)
+      .filter(a -> a.id
       == id)[0];
     defer session.dispose();
     near(MachineControlModel.wrapDegrees(450), 90, "450 degrees displays as 90");
@@ -483,7 +484,7 @@ import materia.assembly.AssemblyFrames;
     check(editor.activeTabIndex == 1 && !editor.simulation.isActive(), "a direct switch stays immediate");
   }
   static function responsiveness(path:String):Void {
-    final generated = app.ProjectSourceLoader.load(path), fonts = haxeon.ui.FontCollection.create();
+    final generated = app.project.ProjectSourceLoader.load(path), fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
     final editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
     final session = editor.session,
@@ -557,7 +558,7 @@ import materia.assembly.AssemblyFrames;
     }
     return null;
   }
-  static function nativePose(scene:app.EditorScene, id:String):Array<Float> {
+  static function nativePose(scene:app.ui.EditorScene, id:String):Array<Float> {
     final node = scene.snapshot.findNode(scene.runtimeFor("project:" + id).node);
     if (node == null) throw "Missing native node: " + id;
     final transform = node.worldTransform();
@@ -576,10 +577,10 @@ import materia.assembly.AssemblyFrames;
       frame = new haxeon.ui.LayoutFrame(360,
         2000);
     try {
-      session.openGeneratedProject(app.ProjectSourceLoader.load(path), path);
+      session.openGeneratedProject(app.project.ProjectSourceLoader.load(path), path);
       editor.documentChanged();
       final host = haxeon.ui.host.UiHostContext.detached(fonts, events);
-      final viewport = new app.EditorPerspectiveViewport("spindle-section-audit", session.scene, host);
+      final viewport = new app.ui.EditorPerspectiveViewport("spindle-section-audit", session.scene, host);
       editor.perspectiveViewport = viewport;
       final housing = nativePose(session.scene, "spindle/spindle");
       for (test in [
@@ -722,7 +723,7 @@ import materia.assembly.AssemblyFrames;
     MachineControlModel.set(session, "x", 25, true);
     check(!session.isDirty(), "travel does not trigger close prompt");
     var closed = false;
-    final controller = new app.SceneDocumentController(session, (_, _, _) -> {
+    final controller = new app.project.SceneDocumentController(session, (_, _, _) -> {
       throw "Unexpected path dialog";
     }, () -> {});
     controller.requestClose(() -> closed = true);

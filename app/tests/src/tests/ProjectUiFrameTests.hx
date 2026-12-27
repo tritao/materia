@@ -5,7 +5,7 @@ import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 
 /** Project extension state is prepared by the owner, before tracked Inspector builds. */
-@:access(app.Main.ReferenceEditorApp) @:access(app.ProjectDocumentSession)
+@:access(app.Main.ReferenceEditorApp) @:access(app.project.ProjectDocumentSession)
 class ProjectUiFrameTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 

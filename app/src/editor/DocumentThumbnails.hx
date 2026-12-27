@@ -1,7 +1,7 @@
 package app.editor;
 
-import app.EditorPerspectiveViewport;
-import app.ViewportBackground;
+import app.ui.EditorPerspectiveViewport;
+import app.ui.ViewportBackground;
 import haxeon.ui.Color;
 import haxeon.ui.Image;
 import haxeon.ui.Image.ImageFilter;

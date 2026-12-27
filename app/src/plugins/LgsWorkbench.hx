@@ -1,15 +1,15 @@
 package app.plugins;
 
-import app.ArchitectureGeometry;
-import app.ArchitectureInspector;
-import app.ArchitectureSession;
-import app.ArchitectureWorkbench;
-import app.EditorScene;
-import app.FramingInspector;
-import app.SceneFileDialogs;
-import app.SceneObjectData;
+import app.bim.ArchitectureGeometry;
+import app.bim.ArchitectureInspector;
+import app.bim.ArchitectureSession;
+import app.bim.ArchitectureWorkbench;
+import app.bim.FramingInspector;
 import app.editor.HxonSchemaInspector;
 import app.editor.RibbonBar.RibbonTab;
+import app.project.SceneFileDialogs;
+import app.project.SceneObjectData;
+import app.ui.EditorScene;
 import bimkit.core.Wall;
 import framingkit.SteelFraming;
 import framingkit.SteelPreset;
@@ -250,7 +250,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
   public function id():String return "lgs";
   public function title():String return "LGS";
   public function active():Bool return enabled;
-  public function handles(state:ArchitectureSession, scene:EditorScene):Null<app.ViewportParameters>
+  public function handles(state:ArchitectureSession, scene:EditorScene):Null<app.ui.ViewportParameters>
     return new StudHandles(state, scene, this);
 
   static function wall(state:ArchitectureSession, scene:EditorScene):Null<Wall> {
@@ -668,7 +668,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
             menu("deck-axis", "Joist span direction", choices(["auto", "x", "y"]), joistAxis, 83, s -> joistAxis = s),
             label("pitch-label", "Pitch mm"),
             menu("deck-spacing", "Joist spacing in mm", choices(["300", "400", "450", "600"]), '${joistSpacing}', 85,
-              s -> joistSpacing = app.DraftInput.integer(s).unwrapOr(300))
+              s -> joistSpacing = app.ui.DraftInput.integer(s).unwrapOr(300))
           ]);
           rows.push([btn("replace-floors", replaceFloors ? "Replace plain slabs and joists" : "Keep existing floors",
             () -> replaceFloors = !replaceFloors)]);
@@ -685,7 +685,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
             menu("roof-spacing", "Roof joist spacing in mm", choices(["300", "400", "450", "600"]),
               '${cassetteSpacing}',
               85,
-              s -> cassetteSpacing = app.DraftInput.integer(s).unwrapOr(600))
+              s -> cassetteSpacing = app.ui.DraftInput.integer(s).unwrapOr(600))
           ]);
         }
         rows.push([btn("auto-base", autoBase ? "Auto anchors on" : "Auto anchors off", () -> autoBase = !autoBase)]);
@@ -784,7 +784,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
         final options = [new SelectOption<String>("summary", title, "")];
         for (i in 0...items.length) options.push(new SelectOption<String>("base-" + i, items[i].text, '${i}'));
         rows.push([menu("base-fixings", "Proposed base fixings and support reviews", options, "", 320, s -> {
-          final i = (switch app.DraftInput.integer(s) {
+          final i = (switch app.ui.DraftInput.integer(s) {
             case Ok(n): n;
             case Err(_): null;
           });
@@ -813,7 +813,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
       for (row in spacers) details.push("#" + row.host + " / #" + row.connection + " " + row.detail);
       for (i in 0...details.length) changes.push(new SelectOption<String>("detail-" + i, details[i], '${i}'));
       rows.push([menu("junctions", "Wall junction clashes and automatic fixes", changes, "", 320, s -> {
-        final i = (switch app.DraftInput.integer(s) {
+        final i = (switch app.ui.DraftInput.integer(s) {
           case Ok(n): n;
           case Err(_): null;
         });
@@ -839,7 +839,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
           f.severity + " " + f.code + " #" + f.host + " " + f.detail, '${findings.length}'));
       }
       rows.push([menu("findings", "Building connection audit", findings, "", 320, s -> {
-        final index = (switch app.DraftInput.integer(s) {
+        final index = (switch app.ui.DraftInput.integer(s) {
           case Ok(n): n;
           case Err(_): null;
         });
@@ -871,7 +871,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
       ];
       rows.push([menu("inspection", "Connection overlay", displays, inspection, 125, s -> inspection = s),
         menu("audit-issues", "Go to audit finding", options, "", 190, s -> {
-          final index = (switch app.DraftInput.integer(s) {
+          final index = (switch app.ui.DraftInput.integer(s) {
             case Ok(n): n;
             case Err(_): null;
           });
@@ -901,7 +901,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
             path.push(new SelectOption<String>("step-" + i, (i + 1) + ". " + step.from + " → " + step.to, '${i}'));
           }
           rows.push([menu("route", "Follow foundation route", path, "", 320, s -> {
-            final index = (switch app.DraftInput.integer(s) {
+            final index = (switch app.ui.DraftInput.integer(s) {
               case Ok(n): n;
               case Err(_): null;
             });
@@ -936,7 +936,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
       menu("profile", "Stud profile for new framing", choices([for (p in SteelPreset.studs()) p.profile]), profile, 131,
         s -> profile = s),
       menu("spacing", "Stud spacing for new framing in mm", choices(["300", "400", "450", "600"]), '${spacing}', 82,
-        s -> spacing = app.DraftInput.integer(s).unwrapOr(400)),
+        s -> spacing = app.ui.DraftInput.integer(s).unwrapOr(400)),
       btn("mark", w != null && batch.contains(w.id) ? "Unmark" : "Mark", () -> mark(state, scene)),
       btn("frame", batch.length == 0 ? "Frame wall" : "Frame " + batch.length, () -> frameWalls(state, scene))
     ]);

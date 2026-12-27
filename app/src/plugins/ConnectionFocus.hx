@@ -1,7 +1,7 @@
 package app.plugins;
 
-import app.ArchitectureSession;
-import app.PerspectiveCamera;
+import app.bim.ArchitectureSession;
+import app.ui.PerspectiveCamera;
 import bimkit.core.RoofSurface.RoofVertex;
 import framingkit.ConnectionAudit;
 import framingkit.RimDiagnostic;

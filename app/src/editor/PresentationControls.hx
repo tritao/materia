@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.EditorPerspectiveViewport;
+import app.ui.EditorPerspectiveViewport;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
@@ -132,7 +132,8 @@ class PresentationControls {
       addStep:Null<() -> Void>, editOffset:Null<() -> Void>, rows:Array<Keyed>):Void {
     var selected = viewport.scene.object(viewport.scene.selectedId);
     var partSelected = selected != null
-      && (app.ProjectSceneId.isProject(selected.id) || selected.id.startsWith(app.BlueprintScene.OBJECT_PREFIX));
+      && (app.project.ProjectSceneId.isProject(selected.id)
+      || selected.id.startsWith(app.blueprint.BlueprintScene.OBJECT_PREFIX));
     var needsPart = !enabled ? locked : partSelected ? null : "Select an assembly part first";
     if (editOffset != null) {
       var editing = viewport.presentationOffsetEditing();

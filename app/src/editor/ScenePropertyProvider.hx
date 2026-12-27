@@ -1,7 +1,7 @@
 package app.editor;
 
-import app.EditorScene;
-import app.SceneCodec;
+import app.project.SceneCodec;
+import app.ui.EditorScene;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.FilletFeature;
 import haxeon.ui.properties.PropertyDescriptor;
@@ -70,7 +70,7 @@ class ScenePropertyProvider {
     final genericPart = scene.requiredObject(id).kind == "cad-part";
     if (importedShape) {
       final model = scene.cadSession(id).model;
-      if ((model is app.CadImportedModel)) {
+      if ((model is app.cad.CadImportedModel)) {
         final product = model.supplierProduct();
         if (product != null) {
           final supplierOptions = new PropertyDescriptorOptions {category = "Supplier", readOnly = true};
@@ -81,7 +81,7 @@ class ScenePropertyProvider {
           field("supplier-url", "Product page", product.productUrl);
           field("supplier-cad", "CAD correspondence", scene.requiredObject(id).kind == "cad-step"
             ? "User-selected STEP; not independently verified"
-            : (model is app.CadExtrusionModel) && model.supplierHardware() != null
+            : (model is app.cad.CadExtrusionModel) && model.supplierHardware() != null
             ? "Pinned supplier hardware CAD and nominal mounting frames"
             : "Verified nominal supplier profile section");
         }

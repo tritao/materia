@@ -1,13 +1,13 @@
 package tests;
 
-import app.CadExtrusionModel;
-import app.EditorScene;
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.SceneCodec;
+import app.cad.CadExtrusionModel;
 import app.editor.ExtrusionBrowser;
 import app.editor.ExtrusionLibraryPanel;
 import app.editor.ExtrusionObjectKind;
+import app.project.SceneCodec;
+import app.ui.EditorScene;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -19,8 +19,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.fs.Files;
 
-@:access(app.Main.ReferenceEditorApp) @:access(app.EditorScene) @:access(app.EditorPerspectiveViewport)
-@:access(app.ProjectDocumentSession) @:access(app.editor.ExtrusionBrowser) @:access(app.editor.ExtrusionLibraryPanel)
+@:access(app.Main.ReferenceEditorApp) @:access(app.ui.EditorScene) @:access(app.ui.EditorPerspectiveViewport)
+@:access(app.project.ProjectDocumentSession) @:access(app.editor.ExtrusionBrowser) @:access(app.editor.ExtrusionLibraryPanel)
 class ExtrusionLibraryTests {
   static var checks = 0;
 
@@ -164,9 +164,9 @@ class ExtrusionLibraryTests {
     var bytes = materia.project.SceneArtifact.encode(original.artifact());
     var source = TestPaths.of("build/editable-frame-test/frame.mtrg");
     Files.write(source, bytes).unwrap();
-    var session = new app.ProjectDocumentSession(false);
+    var session = new app.project.ProjectDocumentSession(false);
     try {
-      session.openGeneratedProject(new app.ProjectArtifactLoader().load(bytes), source);
+      session.openGeneratedProject(new app.project.ProjectArtifactLoader().load(bytes), source);
       var settings = session.extrusionFrameSettings();
       check(settings != null && settings.width == 400 && settings.depth == 300,
         "Frame carries whole-design settings");
@@ -216,7 +216,7 @@ class ExtrusionLibraryTests {
       check(session.document.redo(), "Whole-frame resize supports redo");
       var file = TestPaths.of("build/editable-frame-test/resized.materia");
       session.save(file);
-      var restored = new app.ProjectDocumentSession(false);
+      var restored = new app.project.ProjectDocumentSession(false);
       restored.open(file);
       settings = restored.extrusionFrameSettings();
       check(settings != null && settings.width == 500 && settings.height == 350,
@@ -298,7 +298,8 @@ class ExtrusionLibraryTests {
       fonts.dispose();
     }
     var source = TestPaths.of("build/editable-frame-test/frame.mtrg");
-    editor.session.openGeneratedProject(new app.ProjectArtifactLoader().load(Files.read(source).unwrap()), source);
+    editor.session.openGeneratedProject(new app.project.ProjectArtifactLoader().load(Files.read(source).unwrap()),
+      source);
     editor.documentChanged();
     editor.commands.execute("extrusion.browse");
     editor.extrusionBrowser.frameEnabled = true;
@@ -359,7 +360,7 @@ class ExtrusionLibraryTests {
     var step = TestPaths.of("build/motedis-product-test/user-selected.step");
     fixture.shape.exportStep(step);
     fixture.close();
-    var session = new app.ProjectDocumentSession(false);
+    var session = new app.project.ProjectDocumentSession(false);
     defer session.dispose();
     check(session.scene.importStep(step, product.id), "User-selected STEP imports with explicit supplier identity");
     var id = session.scene.selectedId;
@@ -367,7 +368,7 @@ class ExtrusionLibraryTests {
       || p.label == "CAD correspondence") p].length == 2,
       "Inspector exposes supplier identity and unverified STEP correspondence");
     var saved = new EditorScene(SceneCodec.decode(SceneCodec.encode(session.scene)));
-    var model = cast(saved.cadSession(id).model, app.CadImportedModel);
+    var model = cast(saved.cadSession(id).model, app.cad.CadImportedModel);
     var retained = model.supplierProduct();
     check(retained != null && retained.sku == "1076", "STEP and product snapshot survive save/reopen");
     saved.dispose();
@@ -439,7 +440,7 @@ class ExtrusionLibraryTests {
     quoted.add(new QuotedTestComponent('A,"B', 'Quoted "part", two\nlines', "steel"));
     check(quoted.bomCsv().contains('"A,""B","Quoted ""part"", two\nlines",1,"steel"'),
       "CSV quotes commas, quotes and embedded newlines");
-    var session = new app.ProjectDocumentSession(false);
+    var session = new app.project.ProjectDocumentSession(false);
     defer session.dispose();
     session.scene.insertExtrusion("profile:I5-1x1", 123.5);
     var id = session.scene.selectedId;
@@ -529,9 +530,9 @@ class ExtrusionLibraryTests {
     Files.createDirectory(TestPaths.of("build/extrusion-frame-builder-test")).unwrap();
     var path = TestPaths.of("build/extrusion-frame-builder-test/frame.mtrg");
     Files.write(path, bytes).unwrap();
-    var session = new app.ProjectDocumentSession();
+    var session = new app.project.ProjectDocumentSession();
     defer session.dispose();
-    session.openGeneratedProject(new app.ProjectArtifactLoader().load(bytes), path);
+    session.openGeneratedProject(new app.project.ProjectArtifactLoader().load(bytes), path);
     check(session.scene.items().length == 100, "Generated frame opens all parts in the editor");
     var report = new app.editor.ExtrusionProjectSchedule(session);
     check(report.schedule.componentCount == 100 && report.unitemized == 0,
@@ -541,7 +542,7 @@ class ExtrusionLibraryTests {
       "Generated frame retains profile recipes for mounting");
     var saved = TestPaths.of("build/extrusion-frame-builder-test/frame.materia");
     session.save(saved);
-    var reopened = new app.ProjectDocumentSession();
+    var reopened = new app.project.ProjectDocumentSession();
     reopened.open(saved);
     check(reopened.scene.items().length == 100, "Frame project survives Save/Open");
     reopened.dispose();
@@ -771,8 +772,8 @@ class ExtrusionLibraryTests {
     Files.createDirectory(TestPaths.of("build/extrusion-placement-test")).unwrap();
     var source = TestPaths.of("build/extrusion-placement-test/profile.mtrg");
     Files.write(source, bytes).unwrap();
-    var generated = new app.ProjectArtifactLoader().load(bytes);
-    var session = new app.ProjectDocumentSession();
+    var generated = new app.project.ProjectArtifactLoader().load(bytes);
+    var session = new app.project.ProjectDocumentSession();
     defer session.dispose();
     session.openGeneratedProject(generated, source);
     var target = session.scene.extrusionPlacement.target("project:profile");
@@ -791,7 +792,7 @@ class ExtrusionLibraryTests {
     near(child.z, 0.4, "Generated preview centring does not displace the attachment");
     var id = child.id, file = TestPaths.of("build/extrusion-placement-test/attached.materia");
     session.save(file);
-    var reopened = new app.ProjectDocumentSession();
+    var reopened = new app.project.ProjectDocumentSession();
     reopened.open(file);
     var restored = reopened.scene.object(id);
     if (restored == null) throw "Missing restored project accessory";
@@ -915,7 +916,7 @@ class ExtrusionLibraryTests {
     clickButton(editor, frame, "Mount to slot…");
     TestEventRuntime.withEvents(events -> {
       var host = UiHostContext.detached(fonts, events, () -> {});
-      var viewport = new app.EditorPerspectiveViewport("scene-perspective", editor.scene, host);
+      var viewport = new app.ui.EditorPerspectiveViewport("scene-perspective", editor.scene, host);
       editor.perspectiveViewport = viewport;
       editor.workspace.activate("perspective");
       editor.invalidateView();

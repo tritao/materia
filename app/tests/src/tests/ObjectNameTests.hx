@@ -1,11 +1,11 @@
 package tests;
 
-import app.EditorSceneTree;
-import app.ProjectDocumentSession;
-import app.ProjectSceneRecord.ProjectFieldOverride;
+import app.project.ProjectDocumentSession;
+import app.project.ProjectSceneRecord.ProjectFieldOverride;
+import app.ui.EditorSceneTree;
 
 /** Generated names and explicit document overrides have one visible value. */
-@:access(app.ProjectDocumentSession) @:access(app.EditorSceneTree) @:access(app.Main.ReferenceEditorApp) class ObjectNameTests {
+@:access(app.project.ProjectDocumentSession) @:access(app.ui.EditorSceneTree) @:access(app.Main.ReferenceEditorApp) class ObjectNameTests {
   static var assertions = 0;
   static function check(value:Bool, message:String):Void {
     assertions++;
@@ -43,7 +43,7 @@ import app.ProjectSceneRecord.ProjectFieldOverride;
       };
       var bytes = materia.project.SceneArtifact.encode(artifact);
       std.fs.Files.write(fixture, bytes).unwrap();
-      var generated = new app.ProjectArtifactLoader().load(bytes);
+      var generated = new app.project.ProjectArtifactLoader().load(bytes);
       session.openGeneratedProject(generated, fixture);
       editor.documentChanged();
       var source = session.scene.records()[0];
@@ -112,7 +112,7 @@ import app.ProjectSceneRecord.ProjectFieldOverride;
           groupPath: role == "third/bolt" ? "separate" : "hardware"
         }], joints: []
       };
-      var shared = new app.ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(artifact));
+      var shared = new app.project.ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(artifact));
       function roleLabel(role:String):String {
         for (record in shared.objects) {
           if (record.id == "project:" + role) return record.label;
@@ -125,7 +125,7 @@ import app.ProjectSceneRecord.ProjectFieldOverride;
       check(roleLabel("machine/rightHanger1") == "Right hanger 1", "Reused definitions still name the role");
       var sharedState = shared.assemblyState;
       if (sharedState == null) throw "Missing shared assembly state";
-      var moved = app.MateriaProjectRunner.evaluateAssemblyState(shared, sharedState);
+      var moved = app.project.MateriaProjectRunner.evaluateAssemblyState(shared, sharedState);
       check(moved.partNumbers != null && moved.partNumbers.get("project:left/bolt") == "Source steel frame",
         "Assembly reevaluation retains source identity");
       session.openGeneratedProject(shared, fixture);

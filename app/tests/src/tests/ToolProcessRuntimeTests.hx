@@ -1,23 +1,23 @@
 package tests;
 
-import app.ApplicationSimulation;
-import app.GeneratedAssemblyScene;
-import app.ProjectDocumentSession;
+import app.blueprint.GeneratedAssemblyScene;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
 import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.hardware.CylinderDriveSpec.CylinderControlSpec;
 import processkit.screwdriving.ChannelScrewdriverOutputs;
 import processkit.screwdriving.TighteningProgram;
-import processkit.session.SimulatedToolsSessionProvider;
 import processkit.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverWorkState;
+import processkit.session.SimulatedToolsSessionProvider;
 import robotkit.tool.ScrewdriverContract;
 import robotkit.world.RobotWorld;
 import spatialkit.Transform3;
 import std.Int64;
 
 /** Real process adapters on separately mounted CAD runtimes, through normal application startup. */
-@:access(app.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation)
 @:access(robotkit.simulation.Simulation)
 class ToolProcessRuntimeTests {
   static function check(ok:Bool, message:String):Void {
@@ -118,7 +118,7 @@ class ToolProcessRuntimeTests {
     var centers = new Map<String, Array<Float>>();
     for (id in ids) centers.set(id, [0.0, 0.0, 0.0]);
     return new GeneratedAssemblyScene {
-      objects = [for (id in ids) new app.SceneObjectData {
+      objects = [for (id in ids) new app.project.SceneObjectData {
         id = "project:" + id,
         label = id,
         type = "rectangle",

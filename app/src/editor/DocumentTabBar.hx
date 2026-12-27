@@ -1,5 +1,9 @@
 package app.editor;
 
+import app.project.ProjectDocumentSession;
+import app.project.ProjectVariantController;
+import app.project.SceneDocumentController;
+import app.simulation.MissionController;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -80,7 +84,7 @@ class DocumentTabBar {
         childGap = 5.0
       };
       var selectBtn = new Button(title, selectStyle, () -> onSelect(index), null, ButtonVariant.Navigation, active,
-        [app.EditorStyles.DocTabLabel], icon, null, null, null, labelView, null, haxeon.ui.Length.px(13.0), name);
+        [app.ui.EditorStyles.DocTabLabel], icon, null, null, null, labelView, null, haxeon.ui.Length.px(13.0), name);
 
       var tabCells:Array<Keyed> = [new Keyed("select", selectBtn)];
       if (dirty) {
@@ -88,7 +92,7 @@ class DocumentTabBar {
           tokens.accent, 3.0)));
       }
       var closeBtn = new Button("", null, () -> onClose(index), null, ButtonVariant.Navigation, null,
-        [app.EditorStyles.DocTabClose], IconName.Close, null, null, null, null, null, haxeon.ui.Length.px(10.0),
+        [app.ui.EditorStyles.DocTabClose], IconName.Close, null, null, null, null, null, haxeon.ui.Length.px(10.0),
         "Close " + title + " (Ctrl+W)");
       tabCells.push(new Keyed("close", closeBtn));
 
@@ -144,7 +148,7 @@ class DocumentTabBar {
     var addStyle = new LayoutStyle();
     addStyle.padding = new Insets(5.0, 4.0, 5.0, 4.0);
     var addBtn = new Button("", addStyle, onNew, null, ButtonVariant.Navigation, null,
-      [app.EditorStyles.ToolbarButton], IconName.Plus, null, null, null, null, null, haxeon.ui.Length.px(13.0),
+      [app.ui.EditorStyles.ToolbarButton], IconName.Plus, null, null, null, null, null, haxeon.ui.Length.px(13.0),
       newTabHint);
     stripItems.push(new Keyed("add-doc", new Tooltip(addBtn,
       new Text(newTabHint, null, tokens.textPrimary, TextStyleOverride.text(haxeon.ui.Length.px(11.5))),

@@ -1,7 +1,7 @@
 package app.editor;
 
-import app.HobbingScenarioControl;
 import app.Main.ReferenceEditorApp;
+import app.simulation.HobbingScenarioControl;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

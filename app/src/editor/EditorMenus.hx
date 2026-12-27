@@ -1,7 +1,7 @@
 package app.editor;
 
-import app.EditorWorkspaceLayout;
 import app.Main.ReferenceEditorApp;
+import app.ui.EditorWorkspaceLayout;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

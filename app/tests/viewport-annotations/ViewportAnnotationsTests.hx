@@ -1,8 +1,8 @@
-import app.EditorPerspectiveViewport;
-import app.EditorScene;
-import app.SensorConfiguration;
-import app.ViewportAnnotations;
-import app.ViewportRobotAnnotations;
+import app.simulation.SensorConfiguration;
+import app.simulation.ViewportRobotAnnotations;
+import app.ui.EditorPerspectiveViewport;
+import app.ui.EditorScene;
+import app.ui.ViewportAnnotations;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.Canvas;
 import haxeon.ui.DisplayList;
@@ -12,7 +12,7 @@ import robotkit.core.SensorFrame;
 import std.Int64;
 
 /** Exercise actual annotation painting, posed occlusion and authored inspection. */
-@:access(app.EditorPerspectiveViewport)
+@:access(app.ui.EditorPerspectiveViewport)
 class ViewportAnnotationsTests {
   static var assertions = 0;
 
@@ -45,7 +45,7 @@ class ViewportAnnotationsTests {
 
   static function run(events:EventPump):Int {
     var scene = new EditorScene([
-      new app.SceneObjectData {
+      new app.project.SceneObjectData {
         id = "occluder",
         label = "Enclosure",
         type = "rectangle",
@@ -78,7 +78,7 @@ class ViewportAnnotationsTests {
       0.0
     ],
       [0.0, 0.0, 0.0, 1.0]);
-    var robots:Array<app.ApplicationSimulation.SimulationRobotVisual> = [
+    var robots:Array<app.simulation.ApplicationSimulation.SimulationRobotVisual> = [
       {
         id: "robot",
         position: [0.0, 0.0, 0.0],
@@ -152,7 +152,7 @@ class ViewportAnnotationsTests {
       "a visible Sensors tab enables contextual inspection");
     var measured = ViewportRobotAnnotations.measured(robots);
     check(measured[0].sensors[0].reading == frame, "measured annotation keeps the immutable observation");
-    viewport.setCollisions([new app.SceneCollision.SceneCollisionPair("occluder", "other", 0.001,
+    viewport.setCollisions([new app.project.SceneCollision.SceneCollisionPair("occluder", "other", 0.001,
       [0.0, 0.0, 0.0], [0.1, 0.0, 0.0], false)]);
     viewport.setAnnotations(new ViewportAnnotations());
     scene.select("scene");

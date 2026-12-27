@@ -1,9 +1,9 @@
 package app.editor;
 
-import app.BlueprintAssemblyExporter.BlueprintExportKind;
-import app.BlueprintAssemblySession;
-import app.BlueprintQuantityInput;
-import app.BlueprintQuantityInput.DisplayUnitSystem;
+import app.blueprint.BlueprintAssemblyExporter.BlueprintExportKind;
+import app.blueprint.BlueprintAssemblySession;
+import app.blueprint.BlueprintQuantityInput;
+import app.blueprint.BlueprintQuantityInput.DisplayUnitSystem;
 import componentkit.Blueprint.BlueprintFacet;
 import componentkit.ComponentContract.ParameterSource;
 import componentkit.ComponentDescriptor;

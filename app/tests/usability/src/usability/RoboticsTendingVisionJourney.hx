@@ -22,7 +22,7 @@ import materia.project.SceneArtifact;
  * part that never comes, and the step is retried and the mission restarted. Every step is audited at each window size, and the panels' text is measured against its background in
  * both themes.
  */
-@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ProjectDocumentSession)
+@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.project.ProjectDocumentSession)
 class RoboticsTendingVisionJourney {
   static final WINDOWS = [[1600.0, 1000.0], [1024.0, 768.0], [900.0, 720.0]];
   static inline final SENSOR_EXAMPLE = "Open Two robots with sensors";

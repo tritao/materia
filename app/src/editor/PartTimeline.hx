@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.HxonPartProject;
+import app.cad.HxonPartProject;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

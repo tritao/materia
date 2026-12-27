@@ -1,8 +1,8 @@
 package app.model;
 
-import app.EditorScene;
-import app.EditorScene.RuntimeGeometryParts;
-import app.StockSimulationSession;
+import app.simulation.StockSimulationSession;
+import app.ui.EditorScene;
+import app.ui.EditorScene.RuntimeGeometryParts;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
 import nativekit.scene.GeometryData;

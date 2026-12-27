@@ -1,9 +1,6 @@
 package app;
 
 import RobotArm;
-import app.ApplicationSimulation;
-import app.MateriaProjectRunner;
-import app.ProjectDocumentSession;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.checkLimitsFromDrives;
 import app.ProjectSourceTestSupport.handlingRunner;
@@ -12,6 +9,13 @@ import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
 import app.ProjectSourceTestSupport.rotateVector;
 import app.ProjectSourceTestSupport.singleHandlingChannel;
 import app.WelderProjectTests.checkWholeWeldment;
+import app.blueprint.GeneratedAssemblyScene;
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.project.SceneObjectData;
+import app.simulation.ApplicationSimulation;
+import app.simulation.AssemblyRobotBuilder;
+import app.ui.EditorSceneTree;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
 import machinekit.robotics.CobotClass;
@@ -32,7 +36,7 @@ import robotkit.world.RobotWorld;
 @:access(motionkit.robot.ManipulatorMotion)
 @:access(motionkit.robot.PlanExecutor)
 @:access(processkit.WeldingPlanRunner)
-@:access(app.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation)
 @:access(robotkit.control.CellSignalBus)
 @:access(app.Main.ReferenceEditorApp)
 @:access(processkit.session.CellSignals)
@@ -301,7 +305,7 @@ class ManipulatorProjectTests {
             "picker states the assumed acceleration for a servo without a derived cap");
         }
       }
-      function pose(id:String):app.ApplicationSimulation.SimulationPoseVisual {
+      function pose(id:String):app.simulation.ApplicationSimulation.SimulationPoseVisual {
         final found = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id == id) entry];
         if (found.length != 1) throw "picker has no unique pose for " + id;
         return found[0];
@@ -950,7 +954,7 @@ class ManipulatorProjectTests {
     final mission = processkit.session.MissionSessionProvider.player(simulation);
     if (mission == null) throw "the robot arm has no mission";
     simulation.step();
-    function pose(id:String):app.ApplicationSimulation.SimulationPoseVisual {
+    function pose(id:String):app.simulation.ApplicationSimulation.SimulationPoseVisual {
       final found = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id == id) entry];
       check(found.length == 1, 'robot arm publishes a pose for $id');
       return found[0];

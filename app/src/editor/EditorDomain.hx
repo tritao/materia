@@ -1,6 +1,10 @@
 package app.editor;
 
 import app.editor.ProjectBrowserPanel.ProjectBrowserSection;
+import app.project.ProjectDocumentSession;
+import app.project.SceneFileDialogs;
+import app.ui.EditorPerspectiveViewport;
+import app.ui.EditorScene;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 

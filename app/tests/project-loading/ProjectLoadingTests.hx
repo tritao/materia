@@ -1,8 +1,8 @@
-import app.CadPreviewGeometry;
-import app.MateriaProjectRunner;
-import app.PreparedProjectCache;
 import app.Present;
-import app.ProjectLoadControl;
+import app.cad.CadPreviewGeometry;
+import app.project.MateriaProjectRunner;
+import app.project.PreparedProjectCache;
+import app.project.ProjectLoadControl;
 import cadkit.cache.DiskStore;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.project.CanonicalJson;
@@ -133,7 +133,8 @@ class ProjectLoadingTests {
     try {
       std.fs.Files.createDirectory(root + "/fixture").unwrap();
       kernelFixture(root + "/fixture", installation);
-      var plan = app.HaxeonLaunchPlan.build(std.fs.Path.of(root + "/fixture"), "Could not build the kernel fixture");
+      var plan = app.project.HaxeonLaunchPlan.build(std.fs.Path.of(root + "/fixture"),
+        "Could not build the kernel fixture");
       var planned = plan.environment.get("LD_LIBRARY_PATH");
       check(planned != null, "the launch plan names a library path");
       var libraryPath:String = Present.of(planned);
@@ -418,7 +419,7 @@ class ProjectLoadingTests {
         var started = std.time.Clock.unixTime();
         var first = MateriaProjectRunner.loadProject(manifest);
         var cold = std.time.Clock.unixTime() - started;
-        var session = new app.ProjectDocumentSession(false);
+        var session = new app.project.ProjectDocumentSession(false);
         session.openGeneratedProject(first, manifest);
         var installed:cadkit.modeling.AssemblyState = Present.of(@:privateAccess session.assemblyRuntime);
         check(first.assemblyModel != null && installed != null && installed.model == first.assemblyModel,
@@ -533,7 +534,7 @@ class ProjectLoadingTests {
       }
       var artifact = SceneArtifact.decode(artifactBytes);
       var portable = new PreparedProjectCache(artifactHash.toString(),
-        app.PreparedSceneCaches.current()).read(artifact.parts);
+        app.project.PreparedSceneCaches.current()).read(artifact.parts);
       check(portable != null && portable.length == artifact.parts.length, "portable prepared data decodes");
       for (i in 0...artifact.parts.length) {
         var item = Present.of(portable)[i];
@@ -547,8 +548,11 @@ class ProjectLoadingTests {
       }
       var preparedPath = files(preparedDirectory, ".mtrp")[0];
       var memory = new MemoryPreparedStore();
-      var context:app.PreparedSceneCaches.PreparedSceneCacheContext = {store: memory, buildIdentity: "fixture-build-a"};
-      var loader = new app.ProjectArtifactLoader(context);
+      var context:app.project.PreparedSceneCaches.PreparedSceneCacheContext = {
+        store: memory,
+        buildIdentity: "fixture-build-a"
+      };
+      var loader = new app.project.ProjectArtifactLoader(context);
       check(loader.tryLoadCached(artifactBytes) == null && memory.writes == 0,
         "cache-only lookup never computes or publishes missing preparation");
       loader.load(artifactBytes);
@@ -566,8 +570,8 @@ class ProjectLoadingTests {
       check(loader.load(artifactBytes).objects.length == coldScene.objects.length,
         "unavailable cache remains optional");
       var workerStore = new MemoryPreparedStore();
-      var workerLoader = new app.ProjectArtifactLoader({store: workerStore, buildIdentity: "worker-fixture"});
-      var packed = app.PreparedSceneCodec.encode(Present.of(portable));
+      var workerLoader = new app.project.ProjectArtifactLoader({store: workerStore, buildIdentity: "worker-fixture"});
+      var packed = app.project.PreparedSceneCodec.encode(Present.of(portable));
       var workerControl = new ProjectLoadControl();
       var workerScene = workerLoader.load(artifactBytes, workerControl, packed, true);
       check(workerStore.writes == 1 && !hasPhase(workerControl,
@@ -580,11 +584,11 @@ class ProjectLoadingTests {
       check(workerRejected && workerStore.writes == 1, "invalid worker data fails without cache publication");
       var exported = root + "/Standalone.mtrg";
       std.fs.Files.write(exported, artifactBytes).unwrap();
-      check(app.ProjectSourceLoader.executionRequirement(exported).kind == "prebuilt-artifact",
+      check(app.project.ProjectSourceLoader.executionRequirement(exported).kind == "prebuilt-artifact",
         "artifact requires no source execution");
       check(app.editor.ProjectUiExtension.open(exported) == null,
         "binary artifacts are never parsed as project UI manifests");
-      check(app.ProjectSourceLoader.load(exported).objects.length == coldScene.objects.length,
+      check(app.project.ProjectSourceLoader.load(exported).objects.length == coldScene.objects.length,
         "standalone artifact opens without generator");
       check(std.fs.Files.readText(counter).unwrap() == "x", "artifact opens never execute source");
       var standalone = SceneArtifact.decode(artifactBytes);
@@ -597,16 +601,16 @@ class ProjectLoadingTests {
       }
       // Reading this file as text throws "HashLink String cannot contain NUL"; a document open must read bytes.
       check(hasNul, "the .mtrg fixture is binary");
-      var session = new app.ProjectDocumentSession(false);
+      var session = new app.project.ProjectDocumentSession(false);
       session.open(exported);
-      var example = new app.ProjectDocumentSession(false);
+      var example = new app.project.ProjectDocumentSession(false);
       example.openExample(exported);
       check(example.path == null && example.projectReference == exported
         && example.scene.records().length == coldScene.objects.length,
         "a binary example retains its artifact source in an untitled document");
       example.dispose();
       session.save(root + "/Saved.materia");
-      var reopened = new app.ProjectDocumentSession(false);
+      var reopened = new app.project.ProjectDocumentSession(false);
       reopened.open(root + "/Saved.materia");
       check(reopened.projectReference == exported && reopened.scene.records().length == coldScene.objects.length,
         "saved document retains artifact reference and reopens without source");
@@ -722,7 +726,7 @@ class ProjectLoadingTests {
   }
 }
 
-private class MemoryPreparedStore implements app.PreparedSceneStore {
+private class MemoryPreparedStore implements app.project.PreparedSceneStore {
   var entries:Map<String, Bytes> = new Map();
   public var writes:Int = 0;
   public var unavailable:Bool = false;

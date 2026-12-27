@@ -19,7 +19,7 @@ class DocumentPathLabel implements View {
     label = new MiddleEllipsisText(value, true, TextStyleOverride.text(Length.px(12)));
   }
 
-  public static function documentPath(session:app.ProjectDocumentSession):String {
+  public static function documentPath(session:app.project.ProjectDocumentSession):String {
     var path = session.path ?? session.projectReference;
     return (path ?? "Untitled") + (session.isDirty() ? " *" : "");
   }

@@ -1,8 +1,8 @@
 package app.editor;
 
-import app.BlueprintAssemblySession;
-import app.BlueprintScene;
 import app.Main.ReferenceEditorApp;
+import app.blueprint.BlueprintAssemblySession;
+import app.blueprint.BlueprintScene;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

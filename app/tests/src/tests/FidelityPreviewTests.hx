@@ -1,7 +1,7 @@
 package tests;
 
-import app.KinematicPreview;
-import app.ServoGravityFeedforward;
+import app.simulation.KinematicPreview;
+import app.simulation.ServoGravityFeedforward;
 import materia.project.CanonicalJson;
 import motionkit.MotionOptions;
 import motionkit.program.Blend;
@@ -27,7 +27,7 @@ import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationSpace;
 import std.Int64;
 
-@:access(app.ProjectDocumentSession)
+@:access(app.project.ProjectDocumentSession)
 class FidelityPreviewTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
@@ -158,14 +158,14 @@ class FidelityPreviewTests {
       check(samples.join(";") == direct, "material clocks and polynomial samples do not depend on forward scrub stops");
     }
     var world = new robotkit.world.RobotWorld();
-    var simulation = new app.ApplicationSimulation(world, app.ApplicationSimulation.MUJOCO);
+    var simulation = new app.simulation.ApplicationSimulation(world, app.simulation.ApplicationSimulation.MUJOCO);
     check(simulation.fidelityLabel() == "Physical", "default simulation remains physical");
     simulation.setFidelity(SimulationFidelity.Ideal);
     var candidate = simulation.preparationTarget();
     check(candidate.fidelity == SimulationFidelity.Ideal, "background preparation carries selected fidelity");
     candidate.dispose();
-    var configuration = new app.SensorConfiguration();
-    var scene = new app.EditorScene([]);
+    var configuration = new app.simulation.SensorConfiguration();
+    var scene = new app.ui.EditorScene([]);
     check(simulation.rebuild(configuration, scene), "Ideal application build: " + simulation.error);
     var ideal = simulation.activeSession();
     if (ideal == null) throw "Ideal application build installed no session";
@@ -180,7 +180,7 @@ class FidelityPreviewTests {
     simulation.clear();
     configuration.dispose();
     scene.dispose();
-    simulation.setBackend(app.ApplicationSimulation.DETERMINISTIC);
+    simulation.setBackend(app.simulation.ApplicationSimulation.DETERMINISTIC);
     check(simulation.fidelityLabel() == "Test", "diagnostic backend cannot be labelled Ideal");
     simulation.dispose();
     world.close();

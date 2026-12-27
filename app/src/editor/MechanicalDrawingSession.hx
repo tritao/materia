@@ -1,12 +1,12 @@
 package app.editor;
 
-import app.BlueprintAssemblySession;
-import app.EditorScene;
+import app.blueprint.BlueprintAssemblySession;
 import app.drawing.DrawingCamera;
 import app.drawing.PaperSheetCanvas.PaperSnapReticle;
 import app.drawing.SheetToolController;
 import app.drawing.SheetToolController.SheetAnnotationTool;
 import app.editor.FastPreviewController.LatestWinsAsyncWorker;
+import app.ui.EditorScene;
 import cadkit.Mesh;
 import cadkit.commands.CadExportHelpers;
 import cadkit.sheetmetal.SheetHxon;

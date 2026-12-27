@@ -1,9 +1,9 @@
 package app;
 
-import app.ApplicationSimulation;
-import app.MateriaProjectRunner;
-import app.ProjectDocumentSession;
 import app.ProjectSourceTestSupport.check;
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
@@ -19,7 +19,7 @@ import robotkit.world.RobotWorld;
 @:access(motionkit.robot.ManipulatorMotion)
 @:access(motionkit.robot.PlanExecutor)
 @:access(processkit.WeldingPlanRunner)
-@:access(app.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation)
 @:access(robotkit.control.CellSignalBus)
 @:access(app.Main.ReferenceEditorApp)
 @:access(processkit.session.CellSignals)
@@ -323,7 +323,7 @@ class WelderProjectTests {
   /** A welder cell open in the simulation on MuJoCo, from one of the example's manifests. */
   static function openWelder(root:String,
       manifestName:String,
-      ?adjust:(app.GeneratedAssemblyScene) -> Void,
+      ?adjust:(app.blueprint.GeneratedAssemblyScene) -> Void,
       ?backend:Int,
       example:String = "robot-welder"):{
         session:ProjectDocumentSession,

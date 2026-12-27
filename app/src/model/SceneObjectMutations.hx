@@ -1,21 +1,22 @@
 package app.model;
 
-import app.CadDocumentSession;
-import app.CadExtrusionModel;
-import app.CadImportedModel;
-import app.CadModelDimensions;
-import app.CadPlateModel;
-import app.EditorScene;
-import app.EditorScene.EditorSceneObject;
-import app.EditorScene.EditorSceneRuntimeObject;
-import app.PrintedPatternTextures;
-import app.SceneObjectData;
-import app.WorkerObjectData;
+import app.cad.CadDocumentSession;
+import app.cad.CadExtrusionModel;
+import app.cad.CadImportedModel;
+import app.cad.CadModelDimensions;
+import app.cad.CadPlateModel;
 import app.editor.ExtrusionObjectKind;
 import app.editor.HumanWorkerKind;
 import app.editor.ObjectKindRegistry;
 import app.editor.SceneVisibility;
 import app.editor.WorkerVisual;
+import app.project.SceneObjectData;
+import app.project.WorkerObjectData;
+import app.simulation.PrintedPatternTextures;
+import app.simulation.PrintedPatternTextures.PatternTexture;
+import app.ui.EditorScene;
+import app.ui.EditorScene.EditorSceneObject;
+import app.ui.EditorScene.EditorSceneRuntimeObject;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import materia.project.Appearance;
 import nativekit.scene.ChangeSet;
@@ -554,7 +555,7 @@ class SceneObjectMutations {
   public static function refreshGenerated(s:EditorScene,
       data:Array<SceneObjectData>,
       geometry:Map<String, GeometryData>,
-      ?textures:Map<String, PrintedPatternTextures.PatternTexture>,
+      ?textures:Map<String, PatternTexture>,
       selectFirst:Bool = true):Void {
     for (key => value in geometry) s.generatedGeometry.set(key, value);
     if (textures != null) {

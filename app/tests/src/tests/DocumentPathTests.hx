@@ -7,7 +7,7 @@ import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
-@:access(app.Main.ReferenceEditorApp) @:access(app.ProjectDocumentSession) class DocumentPathTests {
+@:access(app.Main.ReferenceEditorApp) @:access(app.project.ProjectDocumentSession) class DocumentPathTests {
   static var checks = 0;
   static function check(value:Bool, message:String):Void {
     checks++;
@@ -134,7 +134,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     node = find(root, value);
     check(shown(node) == value && (node.resolved == null || Present.of(node.resolved).shownText == null),
       "widening restores the complete inline path");
-    var session = new app.ProjectDocumentSession(false);
+    var session = new app.project.ProjectDocumentSession(false);
     check(DocumentPathLabel.documentPath(session) == "Untitled", "new documents retain their untitled label");
     session.dispose();
     toolbarLayout(fonts);

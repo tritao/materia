@@ -5,7 +5,7 @@ import nativekit.scene.PerspectiveCamera;
 import nativekit.scene.SceneRenderer;
 
 /** Off-screen exploded parts must not consume the visible model's depth precision. */
-@:access(app.EditorPerspectiveViewport) class CameraClipRangeTests {
+@:access(app.ui.EditorPerspectiveViewport) class CameraClipRangeTests {
   static var assertions = 0;
   static function precision(height:Float = 600.0, focus:Float = 0.0):DepthPrecision {
     return new DepthPrecision(SceneRenderer.depthBits(), height, () -> focus);
@@ -25,19 +25,19 @@ import nativekit.scene.SceneRenderer;
 
   /** A viewport that keeps its centre pick's view reads the same focus as one configuring it afresh. */
   static function retainedFocusWithEvents(events:haxeon.platform.event.EventPump):Void {
-    var scene = new app.EditorScene([]);
+    var scene = new app.ui.EditorScene([]);
     defer scene.dispose();
     scene.createRectangle();
     var id = scene.selectedId;
     scene.setDimensions(id, 1, 1, 1);
     var host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
-    var viewport = new app.EditorPerspectiveViewport("focus-retained", scene, host);
+    var viewport = new app.ui.EditorPerspectiveViewport("focus-retained", scene, host);
     defer viewport.dispose();
-    var poses:Array<app.ApplicationSimulation.SimulationPoseVisual> = [], active = false, revision = 0;
+    var poses:Array<app.simulation.ApplicationSimulation.SimulationPoseVisual> = [], active = false, revision = 0;
     function focus(label:String):Float {
       viewport.updateClipBounds();
       var read = viewport.centreFocusDepth();
-      var fresh = new app.EditorPerspectiveViewport("focus-fresh", scene, host);
+      var fresh = new app.ui.EditorPerspectiveViewport("focus-fresh", scene, host);
       defer fresh.dispose();
       fresh.updateViewportSize(800, 600);
       fresh.setSimulationState(active, poses, revision);
@@ -78,12 +78,12 @@ import nativekit.scene.SceneRenderer;
   }
 
   static function viewportBoundsWithEvents(events:haxeon.platform.event.EventPump):Void {
-    var scene = new app.EditorScene([]);
+    var scene = new app.ui.EditorScene([]);
     scene.createRectangle();
     var id = scene.selectedId;
     scene.setDimensions(id, 1, 1, 1);
     var host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
-    var viewport = new app.EditorPerspectiveViewport("clip-bounds-test", scene, host);
+    var viewport = new app.ui.EditorPerspectiveViewport("clip-bounds-test", scene, host);
     defer {
       viewport.dispose();
       scene.dispose();
@@ -132,7 +132,7 @@ import nativekit.scene.SceneRenderer;
       .decode(app.editor.ViewportState.ViewportStates.encode(viewport.viewState()));
     check(copied.width == 800 && copied.height == 600 && copied.presentation == null,
       "view state records size, no presentation");
-    var replay = new app.EditorPerspectiveViewport("clip-bounds-replay", scene, host);
+    var replay = new app.ui.EditorPerspectiveViewport("clip-bounds-replay", scene, host);
     {
       defer replay.dispose();
       replay.updateViewportSize(copied.width, copied.height);

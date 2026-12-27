@@ -1,10 +1,10 @@
 package app.workbench;
 
-import app.ArchitectureSession;
-import app.ArchitectureWorkbench;
-import app.ViewportParameters;
+import app.bim.ArchitectureSession;
+import app.bim.ArchitectureWorkbench;
 import app.editor.ObjectKindProvider;
 import app.editor.RibbonBar.RibbonTab;
+import app.ui.ViewportParameters;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.CommandRegistry;

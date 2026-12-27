@@ -1,11 +1,16 @@
 package app;
 
-import app.ApplicationSimulation;
-import app.ApplicationSimulation.SimulationPoseVisual;
-import app.MateriaProjectRunner;
-import app.PrinterLink.PrinterPhase;
-import app.ProjectDocumentSession;
 import app.ProjectSourceTestSupport.check;
+import app.project.MateriaProjectRunner;
+import app.project.PreparedSceneCaches;
+import app.project.ProjectArtifactLoader;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
+import app.simulation.ApplicationSimulation.SimulationPoseVisual;
+import app.simulation.PrintSessionProvider;
+import app.simulation.PrinterLink;
+import app.simulation.PrinterLink.PrinterPhase;
+import app.simulation.PrinterMirror;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
 import haxeon.platform.app.Runtime;
@@ -64,7 +69,7 @@ typedef CubeRun = {
 @:access(motionkit.robot.ManipulatorMotion)
 @:access(motionkit.robot.PlanExecutor)
 @:access(processkit.WeldingPlanRunner)
-@:access(app.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation)
 @:access(robotkit.control.CellSignalBus)
 @:access(app.Main.ReferenceEditorApp)
 @:access(processkit.session.CellSignals)

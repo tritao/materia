@@ -1,7 +1,7 @@
 package tests;
 
-import app.BimInspectorDescriptors;
-import app.ProjectDocumentSession;
+import app.bim.BimInspectorDescriptors;
+import app.project.ProjectDocumentSession;
 import cadkit.parametric.DefinitionInput;
 import cadkit.parametric.DefinitionOutput;
 import cadkit.parametric.Document;
@@ -74,7 +74,7 @@ class BimEditorProjectionTests {
     session.open(path);
     final editing = session.architecture ?? throw new Exception("Missing building");
     final scene = session.scene;
-    function at(id:String):app.SceneObjectData
+    function at(id:String):app.project.SceneObjectData
       return scene.records().find(r -> r.id == id) ?? throw new Exception("Missing 3D object " + id);
     function count():Int
       return scene.records().count(r -> r.id.contains(":derived:segment/") || r.id.startsWith("hxon:p"));
@@ -140,7 +140,7 @@ class BimEditorProjectionTests {
     for (id in ["hxon:p0", "hxon:p5", "hxon:r1:derived:segment/2"]) {
       _ = scene.select(id);
       editing.followSelection(id);
-      check(app.ArchitectureInspector.properties(editing, id).length > 0, "inspect " + id);
+      check(app.bim.ArchitectureInspector.properties(editing, id).length > 0, "inspect " + id);
     }
 
     // Hiding them leaves the building, the plan and the file alone.

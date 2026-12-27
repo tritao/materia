@@ -372,7 +372,7 @@ class MachineAndWorkbenchJourneys {
   function repairDuplicateNames():Void {
     suite.closeEditor();
     var folder = suite.newFolder(), path = folder + "/sensors.materia";
-    var session = new app.ProjectDocumentSession(false);
+    var session = new app.project.ProjectDocumentSession(false);
     _ = session.sensors.add("lidar");
     session.save(path);
     session.dispose();

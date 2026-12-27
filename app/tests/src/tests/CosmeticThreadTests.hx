@@ -1,14 +1,14 @@
 package tests;
 
 import NativeKitScene;
-import app.CadGeometryData;
-import app.CadSceneGeometry;
-import app.EditorPerspectiveViewport;
-import app.EditorScene;
-import app.PerspectiveCamera;
-import app.SceneObjectData;
+import app.cad.CadGeometryData;
+import app.cad.CadSceneGeometry;
 import app.editor.CosmeticThreadMesh;
 import app.editor.CosmeticThreadTexture;
+import app.project.SceneObjectData;
+import app.ui.EditorPerspectiveViewport;
+import app.ui.EditorScene;
+import app.ui.PerspectiveCamera;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.threads.ThreadSpec;
@@ -26,7 +26,7 @@ import std.bytes.Bytes;
 import std.reactive.Effect;
 
 /** Thread intervals use the published mesh, and their runtime children follow the owning object. */
-@:access(app.EditorScene) @:access(app.EditorPerspectiveViewport) @:access(nativekit.scene.GeometryData) class CosmeticThreadTests {
+@:access(app.ui.EditorScene) @:access(app.ui.EditorPerspectiveViewport) @:access(nativekit.scene.GeometryData) class CosmeticThreadTests {
   static var checks = 0;
   static function check(value:Bool, message:String):Void {
     checks++;
@@ -61,7 +61,7 @@ import std.reactive.Effect;
   }
 
   static function mesh():Void {
-    var centimetres = new app.CadGeometryData.CadThreadGeometry(cylinder(20).threads[0].source, [0, 0, 0], 0.01);
+    var centimetres = new app.cad.CadGeometryData.CadThreadGeometry(cylinder(20).threads[0].source, [0, 0, 0], 0.01);
     near(centimetres.pitch, 0.001, "nominal pitch keeps its millimetre unit independently of artifact coordinates");
     var full = cylinder(30), source = full.subelementGeometry(full.threads[0].source.faceIndex);
     if (source == null) throw "Missing source face";
@@ -385,7 +385,7 @@ import std.reactive.Effect;
       null,
       null,
       -1,
-      [new app.SceneCollision.SceneCollisionPair("thread", "environment", -0.001, [0, 0, 0], [0, 0, 0], true)]);
+      [new app.project.SceneCollision.SceneCollisionPair("thread", "environment", -0.001, [0, 0, 0], [0, 0, 0], true)]);
     check(diagnostic.diagnosticTintValues().length == 1 && diagnostic.materialOverrideValues().length == 0,
       "diagnostic tint reaches thread children through the parent and keeps their textures");
     var hidden = scene.configureRenderView(new SceneView(), Transform.identity(), null, null, -1, null, false);

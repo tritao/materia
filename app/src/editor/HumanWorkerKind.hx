@@ -1,10 +1,10 @@
 package app.editor;
 
-import app.CadDocumentSession;
-import app.EditorScene;
-import app.RepositoryFiles;
-import app.SceneObjectData;
-import app.WorkerObjectData;
+import app.cad.CadDocumentSession;
+import app.project.RepositoryFiles;
+import app.project.SceneObjectData;
+import app.project.WorkerObjectData;
+import app.ui.EditorScene;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
 import haxeon.ui.properties.PropertyDescriptor;

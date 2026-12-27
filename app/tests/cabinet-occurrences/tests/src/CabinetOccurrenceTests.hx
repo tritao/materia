@@ -1,5 +1,5 @@
-import app.CabinetRunView;
-import app.CabinetRunView.CabinetPanel;
+import app.bim.CabinetRunView;
+import app.bim.CabinetRunView.CabinetPanel;
 import archkit.Authoring;
 import archkit.Plan;
 import bimkit.core.QuantitySchedule;

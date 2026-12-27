@@ -2,7 +2,7 @@ package app.editor;
 
 import NativeKitScene;
 
-import app.CadGeometryData.CadThreadGeometry;
+import app.cad.CadGeometryData.CadThreadGeometry;
 import cadkit.threads.ThreadSurface;
 import nativekit.scene.GeometryData;
 import std.bytes.Bytes;

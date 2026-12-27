@@ -1,6 +1,9 @@
 package app;
 
 import app.ProjectSourceTestSupport.check;
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
 import cadbridge.AssemblySimulationBridge;
 import robotkit.world.RobotWorld;
 import std.Comparison;

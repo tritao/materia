@@ -2,11 +2,11 @@ package app.editor;
 
 import std.Observable;
 
-import app.EditorPerspectiveViewport;
-import app.MachineControlModel;
-import app.MachineControlModel.MachineControlAxis;
 import app.Main.ReferenceEditorApp;
-import app.ProjectJointEdit;
+import app.project.ProjectJointEdit;
+import app.simulation.MachineControlModel;
+import app.simulation.MachineControlModel.MachineControlAxis;
+import app.ui.EditorPerspectiveViewport;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -191,7 +191,7 @@ class MachineControlPanel implements Observable {
   }
 
   /** How far a joint of the simulated assembly has moved since the simulation was built, in metres or radians. */
-  static function simulatedTravel(simulation:app.ApplicationSimulation, joint:String):Null<Float> {
+  static function simulatedTravel(simulation:app.simulation.ApplicationSimulation, joint:String):Null<Float> {
     for (id in simulation.simulatedRobotIds()) {
       // Robots set up in the scene can have joints of the same name; the machine's axes are the assembly's.
       if (!id.startsWith("assembly:")) continue;

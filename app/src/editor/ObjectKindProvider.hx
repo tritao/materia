@@ -1,8 +1,8 @@
 package app.editor;
 
-import app.CadDocumentSession;
-import app.EditorScene;
-import app.SceneObjectData;
+import app.cad.CadDocumentSession;
+import app.project.SceneObjectData;
+import app.ui.EditorScene;
 import haxeon.ui.properties.PropertyDescriptor;
 
 /** Object-kind behavior consumed by creation, menus, inspection and picking. */

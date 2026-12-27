@@ -1,7 +1,7 @@
 package app.editor;
 
-import app.AppSettings;
 import app.Main.ReferenceEditorApp;
+import app.ui.AppSettings;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiEvent.UiModifier;

@@ -1,9 +1,9 @@
 package tests;
 
-import app.CadPlateModel;
-import app.EditorScene;
-import app.ProjectDocumentSession;
-import app.SceneCodec;
+import app.cad.CadPlateModel;
+import app.project.ProjectDocumentSession;
+import app.project.SceneCodec;
+import app.ui.EditorScene;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 
@@ -93,7 +93,7 @@ class ProjectDocumentTests {
 
   static function testProjectEditCoordinator():Void {
     final document = new EditorDocument("compound-test");
-    final coordinator = new app.ProjectEditCoordinator(document);
+    final coordinator = new app.project.ProjectEditCoordinator(document);
     var value = 0;
     var failFirstUndo = false;
     final steps = [new EditOperation("add one", () -> {

@@ -1,9 +1,9 @@
 package tests;
 
-import app.EditorPerspectiveViewport;
-import app.JointHandles;
 import app.Main.ReferenceEditorApp;
-import app.RecipeProject;
+import app.blueprint.RecipeProject;
+import app.simulation.JointHandles;
+import app.ui.EditorPerspectiveViewport;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.PlacementFrames;
 import haxeon.ui.FontCollection;
@@ -26,8 +26,8 @@ import tests.PrismaticJointTests.load;
 import tests.PrismaticJointTests.rejects;
 
 /** Travel limits, removal and viewport dragging of prismatic and revolute joints. */
-@:access(app.EditorPerspectiveViewport)
-@:access(app.JointHandles) class JointControlTests {
+@:access(app.ui.EditorPerspectiveViewport)
+@:access(app.simulation.JointHandles) class JointControlTests {
   static function jointed(pair:String, lug:String, prismatic:Bool):RecipeDocument {
     final project = new RecipeProject("picks", load(pair, lug));
     defer project.close();

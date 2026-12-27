@@ -2,15 +2,17 @@ package app;
 
 import BenchMill;
 import RobotKitRuntime;
-import app.ApplicationSimulation;
 import app.MachineTendingProjectTests.TendingCheck;
-import app.MateriaProjectRunner;
-import app.ProjectDocumentSession;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.checkJawOccurrencePoses;
 import app.ProjectSourceTestSupport.heldSnapshot;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
 import app.ProjectSourceTestSupport.singleHandlingChannel;
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.project.ProjectSceneId;
+import app.simulation.ApplicationSimulation;
+import app.simulation.CncSessionProvider;
 import cadkit.modeling.AssemblyState;
 import cnckit.controller.RobotCellAlarm;
 import cnckit.controller.RobotInterfaceAlarm;
@@ -36,7 +38,7 @@ import toolpathkit.motion.CncProgramPlayer;
 @:access(motionkit.robot.ManipulatorMotion)
 @:access(motionkit.robot.PlanExecutor)
 @:access(processkit.WeldingPlanRunner)
-@:access(app.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation)
 @:access(robotkit.control.CellSignalBus)
 @:access(processkit.session.CellSignals)
 @:access(robotkit.runtime.RuntimeRobotAdapter)

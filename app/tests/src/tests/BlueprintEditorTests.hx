@@ -1,23 +1,23 @@
 package tests;
 
-import app.ApplicationSimulation;
-import app.BlueprintAssemblyExporter;
-import app.BlueprintAssemblySession;
-import app.BlueprintIntegrityOverlay.ClashSeverity;
-import app.BlueprintIntegrityOverlay.IntegrityIssueKind;
-import app.BlueprintPortSnapTool.PortMarkerRole;
-import app.BlueprintPortSnapTool.PortSnapAlignMode;
-import app.BlueprintQuantityInput;
-import app.BlueprintQuantityInput.DisplayUnitSystem;
-import app.BlueprintScene;
-import app.BlueprintViewportHandles;
-import app.HxonFileWatcher;
-import app.MachineControlModel;
 import app.Main.ReferenceEditorApp;
-import app.PerspectiveCamera;
-import app.ProjectDocumentSession;
+import app.blueprint.BlueprintAssemblyExporter;
+import app.blueprint.BlueprintAssemblySession;
+import app.blueprint.BlueprintIntegrityOverlay.ClashSeverity;
+import app.blueprint.BlueprintIntegrityOverlay.IntegrityIssueKind;
+import app.blueprint.BlueprintPortSnapTool.PortMarkerRole;
+import app.blueprint.BlueprintPortSnapTool.PortSnapAlignMode;
+import app.blueprint.BlueprintQuantityInput;
+import app.blueprint.BlueprintQuantityInput.DisplayUnitSystem;
+import app.blueprint.BlueprintScene;
+import app.blueprint.BlueprintViewportHandles;
+import app.cad.HxonFileWatcher;
 import app.editor.BlueprintInspectorPanel;
 import app.editor.InspectorPanel;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
+import app.simulation.MachineControlModel;
+import app.ui.PerspectiveCamera;
 import archkit.WindowBlueprint;
 import cadkit.Shape;
 import cadkit.parametric.BlueprintCompiler;
@@ -1620,7 +1620,7 @@ assembly "Locked Drive Cell" {
   }
 
   static function waitForWatcherEvent(watcher:HxonFileWatcher, wakeSignal:std.thread.Semaphore,
-      timeoutSeconds:Float = 2.0):app.HxonFileWatcher.PendingHxonChanges {
+      timeoutSeconds:Float = 2.0):app.cad.HxonFileWatcher.PendingHxonChanges {
     final deadline = std.time.Clock.unixTime() + timeoutSeconds;
     while (true) {
       final pending = watcher.takePending();
@@ -2887,9 +2887,9 @@ assembly "Locked Drive Cell" {
       final dimHandles = handles.dimensionHandles(camera, vpW, vpH);
       check(dimHandles.length == 3, 'ExtrusionFrame exposes 3 orthogonal dimension handles (got ${dimHandles.length})');
 
-      var widthHandle:Null<app.BlueprintViewportHandles.DimensionHandle3D> = null;
-      var depthHandle:Null<app.BlueprintViewportHandles.DimensionHandle3D> = null;
-      var heightHandle:Null<app.BlueprintViewportHandles.DimensionHandle3D> = null;
+      var widthHandle:Null<app.blueprint.BlueprintViewportHandles.DimensionHandle3D> = null;
+      var depthHandle:Null<app.blueprint.BlueprintViewportHandles.DimensionHandle3D> = null;
+      var heightHandle:Null<app.blueprint.BlueprintViewportHandles.DimensionHandle3D> = null;
       for (h in dimHandles) {
         if (h.paramName == "width" && h.axisIndex == 0) widthHandle = h;
         else if (h.paramName == "depth" && h.axisIndex == 1) depthHandle = h;

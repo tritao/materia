@@ -1,9 +1,9 @@
 package tests;
 
-import app.HxonCodeHints;
-import app.HxonCodeIndex;
-import app.HxonCodePanel.HxonCodeState;
-import app.RepositoryFiles;
+import app.cad.HxonCodeHints;
+import app.cad.HxonCodeIndex;
+import app.cad.HxonCodePanel.HxonCodeState;
+import app.project.RepositoryFiles;
 import archkit.Plan;
 import archkit.WindowBlueprint.WindowBlueprintParams;
 import deliverykit.SiteDocument;

@@ -1,11 +1,15 @@
 package app.editor;
 
-import app.BlueprintAssemblyExporter.BlueprintExportKind;
-import app.BlueprintScene;
-import app.EditorScene.EditorSceneObject;
 import app.Main.ReferenceEditorApp;
-import app.PartSolidDraft;
-import app.editor.SheetWorkflowPanel;
+import app.bim.ArchKitPanel;
+import app.bim.SheetInspector;
+import app.blueprint.BlueprintAssemblyExporter.BlueprintExportKind;
+import app.blueprint.BlueprintScene;
+import app.blueprint.RecipeInspector;
+import app.blueprint.RecipeProject;
+import app.blueprint.RecipeScene;
+import app.cad.PartSolidDraft;
+import app.ui.EditorScene.EditorSceneObject;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -32,7 +36,8 @@ import materialkit.MaterialLibrary;
 
 /** Selected-object inspector dock panel. */
 class InspectorPanel {
-  static function buildBlueprintSection(app:ReferenceEditorApp, blueprint:app.BlueprintAssemblySession, groupKey:String,
+  static function buildBlueprintSection(app:ReferenceEditorApp, blueprint:app.blueprint.BlueprintAssemblySession,
+      groupKey:String,
       context:BuildContext, _style:LayoutStyle):View {
     final enabled = !app.documents.blocked() && !app.simulation.isActive();
     final targetId = app.session.selectedBlueprintTarget() ?? BlueprintScene.targetId(blueprint, groupKey);
@@ -46,7 +51,7 @@ class InspectorPanel {
     return BlueprintInspectorPanel.buildAssemblyOverview(blueprint, context, enabled, onRetry, onExport);
   }
 
-  static function buildPartSection(app:ReferenceEditorApp, part:app.HxonPartProject, context:BuildContext,
+  static function buildPartSection(app:ReferenceEditorApp, part:app.cad.HxonPartProject, context:BuildContext,
       style:LayoutStyle):View {
     final draft = part.featureDraft;
     if (part.pickingEdges) return new Text("Choose edges on the input solid", style);
@@ -92,7 +97,8 @@ class InspectorPanel {
     return new Column(parts, ReferenceEditorApp.fillStyle());
   }
 
-  static function buildMechanicalSection(app:ReferenceEditorApp, mechanical:app.RecipeProject, groupKey:String,
+  static function buildMechanicalSection(app:ReferenceEditorApp, mechanical:app.blueprint.RecipeProject,
+      groupKey:String,
       group:Null<{label:String, path:String, kind:String, count:Int, shown:Int}>, style:LayoutStyle):View {
     final scene = app.scene;
     final session = app.session;

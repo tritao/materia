@@ -1,9 +1,9 @@
 package tests;
 
-import app.EditorScene;
 import app.Main.ReferenceEditorApp;
-import app.SceneCodec;
-import app.WorkerObjectData;
+import app.project.SceneCodec;
+import app.project.WorkerObjectData;
+import app.ui.EditorScene;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;

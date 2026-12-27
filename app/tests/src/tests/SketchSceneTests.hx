@@ -1,14 +1,14 @@
 package tests;
 
-import app.EditorPerspectiveViewport;
-import app.EditorScene;
-import app.EditorScene.EditorSceneObject;
-import app.PerspectiveCamera;
-import app.PerspectiveCamera.PerspectivePlanePoint;
-import app.PerspectiveCamera.PerspectiveScreenPoint;
 import app.Present;
 import app.editor.SketchViewportInput;
 import app.editor.SketchViewportInput.SketchViewportPoint;
+import app.ui.EditorPerspectiveViewport;
+import app.ui.EditorScene;
+import app.ui.EditorScene.EditorSceneObject;
+import app.ui.PerspectiveCamera;
+import app.ui.PerspectiveCamera.PerspectivePlanePoint;
+import app.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.edit.SketchAnnotation;
 import cadkit.sketch.edit.SketchEditor;
@@ -403,7 +403,7 @@ class SketchSceneTests {
     near(center.x, 1.973, "CAD world x");
     near(center.y, 1.004, "CAD world y");
     check(scene.applySelectedSketchEdit(), "apply placed draft");
-    final loaded = new EditorScene(app.SceneCodec.decode(app.SceneCodec.encode(scene)));
+    final loaded = new EditorScene(app.project.SceneCodec.decode(app.project.SceneCodec.encode(scene)));
     defer loaded.dispose();
     final feature =
       cast(loaded.cadSession(id).document.featureAt(0), cadkit.parametric.features.ConstrainedSketchFeature);

@@ -1,9 +1,9 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.ProjectDocumentSession;
-import app.RecipeProject;
-import app.RecipeProject.RecipeProjection;
+import app.blueprint.RecipeProject;
+import app.blueprint.RecipeProject.RecipeProjection;
+import app.project.ProjectDocumentSession;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.PlacementFrames;
 import machinekit.authoring.AssemblyRelations;

@@ -1,7 +1,8 @@
 package app.editor;
 
 import animkit.scene.SkinnedModel;
-import app.SessionParticipant;
+import app.simulation.SessionParticipant;
+import app.ui.EditorScene;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
 import haxeon.animation.ClipPlayer;

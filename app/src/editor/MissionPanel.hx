@@ -2,9 +2,9 @@ package app.editor;
 
 import std.Observable;
 
-import app.CncSessionProvider;
-import app.MissionController;
-import app.MissionStepPresentation;
+import app.simulation.CncSessionProvider;
+import app.simulation.MissionController;
+import app.simulation.MissionStepPresentation;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

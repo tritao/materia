@@ -1,5 +1,7 @@
 package app;
 
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
 import cnckit.controller.RobotCellAlarm;
 import machinekit.robotics.CobotClass;
 import robotkit.world.RobotWorld;

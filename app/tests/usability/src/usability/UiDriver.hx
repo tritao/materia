@@ -1,7 +1,7 @@
 package usability;
 
-import app.EditorPerspectiveViewport;
 import app.Main.ReferenceEditorApp;
+import app.ui.EditorPerspectiveViewport;
 import haxeon.platform.app.PlatformClock;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.FontCollection;
@@ -24,7 +24,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
  * a journey written with it fails when a control is missing, disabled, hidden or covered. The one thing it reads from
  * the editor to aim is the 3D view's camera, since a sketch is drawn there and has no controls of its own.
  */
-@:access(app.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class UiDriver implements std.Disposable {
+@:access(app.ReferenceEditorApp) @:access(app.ui.EditorPerspectiveViewport) class UiDriver implements std.Disposable {
   static inline final FRAME_SECONDS = 1.0 / 60.0;
   /** Clicks are spaced this far apart, so two of them in a journey are never read as a double click. */
   static inline final CLICK_SPACING = 1.0;
@@ -74,7 +74,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
    */
   public static function openPart(fonts:FontCollection, events:EventPump, directory:String, example:String,
       width:Float, height:Float, ?change:(String) -> String):UiDriver {
-    var source = std.fs.Files.readText(app.RepositoryFiles.resolve(example)).unwrap();
+    var source = std.fs.Files.readText(app.project.RepositoryFiles.resolve(example)).unwrap();
     var folder = std.fs.Files.canonical(directory).unwrap().toString();
     var copy = folder + "/" + std.fs.Path.of(example).name();
     std.fs.Files.writeText(copy, change == null ? source : change(source)).unwrap();

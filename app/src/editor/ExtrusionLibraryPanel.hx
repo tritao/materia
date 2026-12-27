@@ -596,7 +596,7 @@ class ExtrusionLibraryPanel {
     var waiting = app.simulation.isActive() ? HierarchyPanel.SIMULATION_LOCK_HINT : pendingReason(app);
     if (waiting != null) throw waiting;
     var bytes = materia.project.SceneArtifact.encode(plan.artifact());
-    var generated = new app.ProjectArtifactLoader().load(bytes);
+    var generated = new app.project.ProjectArtifactLoader().load(bytes);
     AtomicWrite.bytes(path, bytes);
     if (app.isEmptyUntitledTab()) {
       app.session.openGeneratedProject(generated, path);

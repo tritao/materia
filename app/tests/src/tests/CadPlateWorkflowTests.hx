@@ -1,15 +1,15 @@
 package tests;
 
 import CadKit;
-import app.CadBracketModel;
-import app.CadDocumentSession;
-import app.CadPlateModel;
-import app.CadPlateModel.CadPlateParameters;
-import app.EditorScene;
-import app.PerspectiveCamera;
 import app.Present;
-import app.ProjectDocumentSession;
-import app.SceneCodec;
+import app.cad.CadBracketModel;
+import app.cad.CadDocumentSession;
+import app.cad.CadPlateModel;
+import app.cad.CadPlateModel.CadPlateParameters;
+import app.project.ProjectDocumentSession;
+import app.project.SceneCodec;
+import app.ui.EditorScene;
+import app.ui.PerspectiveCamera;
 import cadkit.Shape;
 import cadkit.parametric.EvaluationCancelled;
 import cadkit.parametric.ParametricError;
@@ -41,7 +41,7 @@ class CadPlateWorkflowTests {
   }
   static function check(value:Bool, message:String):Void if (!value) throw message;
   static function object(scene:EditorScene,
-      id:String):app.EditorScene.EditorSceneObject return Present.of(scene.object(id));
+      id:String):app.ui.EditorScene.EditorSceneObject return Present.of(scene.object(id));
   static function near(actual:Float,
       expected:Float, message:String):Void nearWithin(actual, expected, 0.00001, message);
 
@@ -914,13 +914,13 @@ class CadPlateWorkflowTests {
     var scene = session.scene;
     check(scene.importStep(sourceFile), "import generic STEP body");
     var id = scene.selectedId;
-    var importedObject:app.EditorScene.EditorSceneObject = Present.of(scene.object(id));
+    var importedObject:app.ui.EditorScene.EditorSceneObject = Present.of(scene.object(id));
     check(importedObject.kind == "cad-step", "imported body has a persistent generic CAD kind");
     var cadSession = scene.cadSession(id);
     var imported = cadSession.copyPublishedShape();
     near(imported.volume(), 48000, "generic STEP body has the expected volume");
     imported.close();
-    var collision:app.CadCollisionBounds = Present.of(cadSession.collisionBounds);
+    var collision:app.cad.CadCollisionBounds = Present.of(cadSession.collisionBounds);
     near(collision.halfExtents.x, 0.01, "imported collision width follows the source shape");
     near(collision.halfExtents.y, 0.02, "imported collision depth follows the source shape");
     near(collision.halfExtents.z, 0.03, "imported collision height follows the source shape");
@@ -933,7 +933,7 @@ class CadPlateWorkflowTests {
     session.save(sceneFile);
     session.open(sceneFile);
     scene = session.scene;
-    var reopenedObject:app.EditorScene.EditorSceneObject = Present.of(scene.object(id));
+    var reopenedObject:app.ui.EditorScene.EditorSceneObject = Present.of(scene.object(id));
     check(reopenedObject != null && reopenedObject.kind == "cad-step",
       "scene save and reopen retain a generic imported CAD body");
     scene.select(id);
@@ -989,7 +989,7 @@ class CadPlateWorkflowTests {
       var id = scene.selectedId;
       var plate = object(scene, id);
       var cadSession = scene.cadSession(id);
-      var initialCollision:app.CadCollisionBounds = Present.of(cadSession.collisionBounds);
+      var initialCollision:app.cad.CadCollisionBounds = Present.of(cadSession.collisionBounds);
       near(initialCollision.center.x, 0.0, "plate collision proxy is centered on the visual origin");
       near(initialCollision.halfExtents.x, 0.04, "plate collision proxy uses the CAD body's width");
       near(initialCollision.halfExtents.y, 0.025, "plate collision proxy uses the CAD body's height");
@@ -1011,7 +1011,7 @@ class CadPlateWorkflowTests {
       check(edit(scene, "Hole diameter", 0.01).isApplied(), "edit hole diameter");
       check(edit(scene, "Hole X", 0.02).isApplied(), "edit hole X");
       check(edit(scene, "Hole Y", 0.01).isApplied(), "edit hole Y");
-      var editedCollision:app.CadCollisionBounds = Present.of(cadSession.collisionBounds);
+      var editedCollision:app.cad.CadCollisionBounds = Present.of(cadSession.collisionBounds);
       near(editedCollision.halfExtents.x, 0.05, "published collision proxy follows changed CAD width");
       near(editedCollision.halfExtents.y, 0.03, "published collision proxy follows changed CAD height");
       near(editedCollision.halfExtents.z, 0.004, "published collision proxy follows changed CAD thickness");
@@ -1072,7 +1072,7 @@ class CadPlateWorkflowTests {
       var id = scene.selectedId;
       var camera = new PerspectiveCamera();
       camera.frame(0.02, 0.0, 0.0, 0.08, 0.05, 0.006, 4.0 / 3.0);
-      var point:app.PerspectiveCamera.PerspectiveScreenPoint = Present.of(camera.project(0.02, 0.0, 0.0, 800, 600));
+      var point:app.ui.PerspectiveCamera.PerspectiveScreenPoint = Present.of(camera.project(0.02, 0.0, 0.0, 800, 600));
       check(point != null, "project target point into perspective viewport");
       var ray = camera.screenRay(point.x, point.y, 800, 600);
       check(scene.selectAtRay(ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY, ray.directionZ)
@@ -1148,7 +1148,7 @@ class CadPlateWorkflowTests {
       var solvedProfile = profile.solvedSketch();
       check(solvedProfile != null && solvedProfile.diagnostic.degreesOfFreedom == 0,
         "bracket profile is fully constrained before solid construction");
-      var bracketCollision:app.CadCollisionBounds = Present.of(modelSession.collisionBounds);
+      var bracketCollision:app.cad.CadCollisionBounds = Present.of(modelSession.collisionBounds);
       check(bracketCollision.halfExtents.x > 0 && bracketCollision.halfExtents.y > 0
         && bracketCollision.halfExtents.z > 0,
         "bracket exposes an explicit collision proxy from its published solid bounds");

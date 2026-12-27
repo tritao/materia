@@ -16,7 +16,7 @@ class TestPaths {
     if (fonts != null) return fonts;
     var made = haxeon.ui.FontCollection.create();
     made.add(font());
-    app.HxonCodePanel.loadFont(made);
+    app.cad.HxonCodePanel.loadFont(made);
     sharedFonts = made;
     return made;
   }
@@ -38,7 +38,7 @@ class TestPaths {
   }
 
   public static function repository():String {
-    var root = app.RepositoryFiles.root();
+    var root = app.project.RepositoryFiles.root();
     if (root == null)
       throw "The app tests run inside the repository (no materia.workspace.toml above the test program)";
     return root;

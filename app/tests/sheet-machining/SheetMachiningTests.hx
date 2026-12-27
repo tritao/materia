@@ -1,6 +1,6 @@
 import app.Present;
-import app.ProjectArtifactLoader;
-import app.ProjectScenePreparation;
+import app.project.ProjectArtifactLoader;
+import app.project.ProjectScenePreparation;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;

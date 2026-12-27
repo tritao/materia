@@ -2,6 +2,16 @@ package app;
 
 import FoamCutter;
 import FoamCutterHeating;
+import app.project.ProjectArtifactLoader;
+import app.project.ProjectDocumentSession;
+import app.project.ProjectSessionBuildContext;
+import app.simulation.ApplicationSimulation;
+import app.simulation.CncSessionProvider;
+import app.simulation.WireCutEnvironment;
+import app.simulation.WireCutJob;
+import app.simulation.WireCutProgramPlayer;
+import app.simulation.WireCutSessionProvider;
+import app.simulation.WireGuideObserver;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
 import machinekit.assembly.AssemblyPreview;

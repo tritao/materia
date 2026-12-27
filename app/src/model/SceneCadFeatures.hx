@@ -1,11 +1,12 @@
 package app.model;
 
 import CadKit;
-import app.CadBracketModel;
-import app.CadPlateModel.CadPlateHoleEdit;
-import app.EditorScene;
+import app.cad.CadBracketModel;
+import app.cad.CadPlateModel;
+import app.cad.CadPlateModel.CadPlateHoleEdit;
 import app.editor.ObjectKindRegistry;
 import app.editor.SketchEditController;
+import app.ui.EditorScene;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
@@ -136,7 +137,7 @@ class SceneCadFeatures {
   }
 
   public static function activeSheetFlatOverlay(scene:EditorScene):Null<{
-    item:app.EditorScene.EditorSceneObject,
+    item:app.ui.EditorScene.EditorSceneObject,
     flat:FlatPattern
   }> {
     final part = scene.part;

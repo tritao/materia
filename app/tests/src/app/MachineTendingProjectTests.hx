@@ -4,15 +4,18 @@ import RobotKitRuntime;
 import TendingCell.TendingMissionChecks;
 import TendingReachCertificate;
 import TendingReachLayout;
-import app.ApplicationSimulation;
 import app.Main.ReferenceEditorApp;
-import app.MateriaProjectRunner;
-import app.ProjectDocumentSession;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.checkJawOccurrencePoses;
 import app.ProjectSourceTestSupport.heldSnapshot;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
 import app.ProjectSourceTestSupport.singleHandlingChannel;
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.project.ProjectLoadControl;
+import app.simulation.ApplicationSimulation;
+import app.simulation.CncSessionProvider;
+import app.simulation.SimulatedCameras;
 import cnckit.controller.RobotCellAlarm;
 import cnckit.controller.RobotInterfaceAlarm;
 import cnckit.controller.RobotInterfaceChannels;
@@ -39,7 +42,7 @@ import toolpathkit.motion.CncProgramPlayer;
 @:access(motionkit.robot.ManipulatorMotion)
 @:access(motionkit.robot.PlanExecutor)
 @:access(processkit.WeldingPlanRunner)
-@:access(app.ApplicationSimulation)
+@:access(app.simulation.ApplicationSimulation)
 @:access(robotkit.control.CellSignalBus)
 @:access(app.Main.ReferenceEditorApp)
 @:access(processkit.session.CellSignals)

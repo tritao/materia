@@ -1,7 +1,7 @@
 package app.scripted;
 
-import app.ApplicationSimulation;
-import app.ScriptOwnership;
+import app.simulation.ApplicationSimulation;
+import app.project.ScriptOwnership;
 import app.examples.TwoRobotSetupScript;
 import robotkit.world.RobotWorld;
 import std.Int64;

@@ -1,13 +1,6 @@
 package app.workbench;
 
-import app.ArchitectureWorkbench;
-import app.CncSessionProvider;
-import app.LaserProfileSessionProvider;
-import app.PrintSessionProvider;
-import app.SheetStockSessionProvider;
-import app.StockSimulationSession;
-import app.WireCutSessionProvider;
-import app.WorkforceSessionProvider;
+import app.bim.ArchitectureWorkbench;
 import app.editor.AssemblyCommands;
 import app.editor.CadCommands;
 import app.editor.ExtrusionObjectKind;
@@ -17,6 +10,13 @@ import app.editor.ObjectKindProvider;
 import app.editor.ObjectKindRegistry;
 import app.editor.SimulationCommands;
 import app.editor.SketchCommands;
+import app.simulation.CncSessionProvider;
+import app.simulation.LaserProfileSessionProvider;
+import app.simulation.PrintSessionProvider;
+import app.simulation.SheetStockSessionProvider;
+import app.simulation.StockSimulationSession;
+import app.simulation.WireCutSessionProvider;
+import app.simulation.WorkforceSessionProvider;
 import app.workbench.Workbench.WorkbenchHost;
 import cadkit.sketch.edit.SketchConstrainer;
 import haxeon.ui.core.CommandRegistry;

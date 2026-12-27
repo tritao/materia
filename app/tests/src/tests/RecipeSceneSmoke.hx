@@ -1,7 +1,7 @@
 package tests;
 
-import app.EditorSceneTree;
-import app.ProjectDocumentSession;
+import app.project.ProjectDocumentSession;
+import app.ui.EditorSceneTree;
 
 import app.editor.RecipeDomain;
 

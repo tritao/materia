@@ -1,12 +1,9 @@
 package tests;
 
-import app.BlueprintAssemblySession;
-import app.BlueprintViewportHandles;
-import app.EditorSessionManager;
-import app.EditorWorkspaceLayout;
-import app.HxonPartProject;
-import app.PartHandles;
-import app.PerspectiveCamera;
+import app.blueprint.BlueprintAssemblySession;
+import app.blueprint.BlueprintViewportHandles;
+import app.cad.HxonPartProject;
+import app.cad.PartHandles;
 import app.editor.BlueprintContextBar;
 import app.editor.FastPreviewController;
 import app.editor.FastPreviewController.LatestWinsAsyncWorker;
@@ -24,6 +21,9 @@ import app.editor.ViewportOverlayLayer;
 import app.editor.ViewportOverlayLayer.ViewportOverlayStack;
 import app.editor.ViewportSketchOverlay;
 import app.model.SceneCadFeatures;
+import app.ui.EditorSessionManager;
+import app.ui.EditorWorkspaceLayout;
+import app.ui.PerspectiveCamera;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
@@ -52,7 +52,7 @@ import std.time.Clock;
  *   3. Datum planes & axes in `.part.hxon` (`addDatumPlane`, `addFaceDatumPlane`, `beginDatumPlaneSketch`)
  *   4. Interactive 3D ViewCube (`ViewportOrientationCube`) hit-testing, hover state, and orientation targets
  */
-@:access(app.PartHandles) @:access(app.EditorScene)
+@:access(app.cad.PartHandles) @:access(app.ui.EditorScene)
 class PartCadParityTests {
   static function check(condition:Bool, message:String):Void {
     if (!condition) throw "PartCadParityTests failed: " + message;
@@ -779,7 +779,7 @@ class PartCadParityTests {
 
     // Multi-sheet assembly pack produces 1 assembly sheet + 2 individual component detail sheets = 3 sheets!
     final asmDrawing = new MechanicalDrawingSession();
-    final emptyScene = new app.EditorScene();
+    final emptyScene = new app.ui.EditorScene();
     defer emptyScene.dispose();
     final packSheets = asmDrawing.composePack(emptyScene, bp).unwrap();
     check(packSheets.length == 3,

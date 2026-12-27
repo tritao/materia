@@ -2,6 +2,9 @@ package app;
 
 import RobotArm.ArmBlock;
 import RobotArm.ArmTable;
+import app.blueprint.GeneratedAssemblyScene;
+import app.project.PreparedSceneCaches;
+import app.project.ProjectArtifactLoader;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;

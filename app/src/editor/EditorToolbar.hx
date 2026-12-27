@@ -1,9 +1,9 @@
 package app.editor;
 
-import app.CadEdgeModes;
-import app.EditorMode;
-import app.EditorStyles;
 import app.Main.ReferenceEditorApp;
+import app.cad.CadEdgeModes;
+import app.ui.EditorMode;
+import app.ui.EditorStyles;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

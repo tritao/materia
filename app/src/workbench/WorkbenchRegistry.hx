@@ -1,8 +1,8 @@
 package app.workbench;
 
-import app.ViewportParameters;
 import app.editor.ObjectKindProvider;
 import app.editor.RibbonBar.RibbonTab;
+import app.ui.ViewportParameters;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchDescriptor.WorkbenchDomain;

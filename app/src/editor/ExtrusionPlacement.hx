@@ -1,7 +1,7 @@
 package app.editor;
 
-import app.CadExtrusionModel;
-import app.EditorScene;
+import app.cad.CadExtrusionModel;
+import app.ui.EditorScene;
 import cadkit.modeling.AssemblyModel;
 import machinekit.extrusion.ExtrusionAccessory;
 import machinekit.extrusion.ExtrusionMember;

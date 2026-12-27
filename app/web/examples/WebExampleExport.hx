@@ -1,5 +1,5 @@
-import app.MateriaProjectRunner;
-import app.PreparedProjectCache;
+import app.project.MateriaProjectRunner;
+import app.project.PreparedProjectCache;
 import app.editor.ExampleCatalog;
 import machinekit.catalog.SupplierLibraries;
 import materia.project.AtomicWrite;

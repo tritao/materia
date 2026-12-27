@@ -1,11 +1,14 @@
 package app;
 
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.simulation.ProjectKinematicPreview;
 import materia.project.CanonicalJson;
 import std.Int64;
 
 /** Full-size geometry through the same editor adapter and the unchanged physical
  * cube oracle. Input assumptions have zero elapsed time and are reported. */
-@:access(app.EditorScene)
+@:access(app.ui.EditorScene)
 @:access(toolpathkit.motion.PrintingStock)
 @:access(toolpathkit.motion.StockMeshes)
 class KinematicCubeAcceptanceTests {

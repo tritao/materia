@@ -1,15 +1,15 @@
 package app.editor;
 
-import app.ExampleLoadJob;
-import app.GeneratedAssemblyScene;
-import app.MateriaProjectRunner;
-import app.RepositoryFiles;
+import app.blueprint.GeneratedAssemblyScene;
+import app.project.ExampleLoadJob;
+import app.project.MateriaProjectRunner;
+import app.project.RepositoryFiles;
 #if wasm
-import app.BrowserExamples;
+import app.project.BrowserExamples;
 #end
 import app.Main.ReferenceEditorApp;
-import app.ProjectSourceLoader;
-import app.SetupScriptRegistry;
+import app.project.ProjectSourceLoader;
+import app.project.SetupScriptRegistry;
 import projectkit.authoring.ProjectReader;
 
 enum ExampleKind {
@@ -658,7 +658,7 @@ class ExampleCatalog {
         return;
       case DocumentProject(path):
         final resolved = RepositoryFiles.resolve(path);
-        final selection = app.DesignProject.inspect(resolved);
+        final selection = app.project.DesignProject.inspect(resolved);
         if (selection == null) throw 'Not a design project: $resolved';
         app.session.openLinked(selection);
         app.documentChanged();

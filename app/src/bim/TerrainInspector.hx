@@ -1,10 +1,7 @@
 package app.bim;
 
-import app.ArchitectureGeometry;
-import app.ArchitectureInspector;
-import app.ArchitectureSession;
-import app.DraftInput;
 import app.editor.HxonSchemaInspector;
+import app.ui.DraftInput;
 import archkit.Plan;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;

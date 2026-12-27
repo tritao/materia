@@ -2,7 +2,7 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.WorkforceSessionProvider;
+import app.simulation.WorkforceSessionProvider;
 import humankit.sim.HumanWorkerSignals;
 
 /** Runs the saved worker document in the application's shared SimKit session. */
@@ -36,7 +36,7 @@ class WorkerDemoTests {
     if (worker == null) throw "Saved document did not create a worker";
     if (editor.session.path != null) throw "Demo should open as an untitled copy";
     var saved =
-      std.fs.Files.readText(app.RepositoryFiles.resolve("app/examples/worker-rack-to-table.materia")).unwrap();
+      std.fs.Files.readText(app.project.RepositoryFiles.resolve("app/examples/worker-rack-to-table.materia")).unwrap();
     if (!saved.contains('"human-worker"')
       || saved.contains('"humans"')) {
       throw "Example does not use document workers exclusively";

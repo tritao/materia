@@ -1,10 +1,10 @@
 package app.plugins;
 
-import app.ArchitectureSession;
-import app.EditorScene;
-import app.PerspectiveCamera;
-import app.ViewportParameters;
+import app.bim.ArchitectureSession;
 import app.drawing.DrawingSurface;
+import app.ui.EditorScene;
+import app.ui.PerspectiveCamera;
+import app.ui.ViewportParameters;
 import archkit.Plan;
 import framingkit.authoring.SteelEdit;
 import haxeon.ui.Canvas;
@@ -66,7 +66,7 @@ class StudHandles implements ViewportParameters implements std.Disposable {
     final item = scene.object(id);
     final frame = state.geometry.framing;
     if (item == null || frame == null) return null;
-    final host = app.ArchitectureGeometry.sourceId(id);
+    final host = app.bim.ArchitectureGeometry.sourceId(id);
     final run = frame.walls.find(r -> r.wall.id == host);
     if (run == null) return null;
     final entry = run.schedule.find(e -> id == "hxon:" + host + ":derived:" + e.member.component.id);

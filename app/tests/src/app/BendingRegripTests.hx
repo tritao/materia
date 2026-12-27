@@ -1,6 +1,10 @@
 package app;
 
 import RobotKitRuntime;
+import app.project.MateriaProjectRunner;
+import app.project.ProjectDocumentSession;
+import app.simulation.ApplicationSimulation;
+import app.simulation.SheetStockSessionProvider;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import processkit.session.MissionSessionProvider;

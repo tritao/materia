@@ -1,8 +1,8 @@
 package app.editor;
 
-import app.PartInsertion;
-import app.ProjectDocumentSession;
-import app.RecipeScene;
+import app.blueprint.PartInsertion;
+import app.blueprint.RecipeScene;
+import app.project.ProjectDocumentSession;
 import haxeon.ui.Color;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.TextStyleOverride;

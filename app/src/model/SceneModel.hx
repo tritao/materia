@@ -1,11 +1,11 @@
 package app.model;
 
-import app.EditorScene;
-import app.EditorScene.EditorSceneObject;
-import app.SceneCodec;
-import app.SceneObjectData;
 import app.editor.ObjectKindRegistry;
 import app.editor.SceneVisibility;
+import app.project.SceneCodec;
+import app.project.SceneObjectData;
+import app.ui.EditorScene;
+import app.ui.EditorScene.EditorSceneObject;
 import haxeon.ui.editing.EditHistory.EditOperation;
 
 typedef SceneRecordChange = {
@@ -238,7 +238,7 @@ class SceneModel {
     return false;
   }
 
-  static function sameWorkerData(a:Null<app.WorkerObjectData>, b:Null<app.WorkerObjectData>):Bool {
+  static function sameWorkerData(a:Null<app.project.WorkerObjectData>, b:Null<app.project.WorkerObjectData>):Bool {
     if (a == null || b == null) return a == null && b == null;
     if (a.asset != b.asset || a.job != b.job || a.zones.length != b.zones.length) return false;
     for (index in 0...a.zones.length) {

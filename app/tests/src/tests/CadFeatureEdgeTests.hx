@@ -1,14 +1,14 @@
 package tests;
 
-import app.CadEdgeMode;
-import app.CadGeometryData;
-import app.CadSceneGeometry;
-import app.EditorScene;
+import app.cad.CadEdgeMode;
+import app.cad.CadGeometryData;
+import app.cad.CadSceneGeometry;
+import app.ui.EditorScene;
 import cadkit.modeling.Part;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import std.bytes.Bytes;
 
-@:access(nativekit.scene.GeometryData) @:access(app.EditorScene) class CadFeatureEdgeTests {
+@:access(nativekit.scene.GeometryData) @:access(app.ui.EditorScene) class CadFeatureEdgeTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;
@@ -86,7 +86,7 @@ import std.bytes.Bytes;
       "Display changes leave document and physics revisions unchanged");
     scene.dispose();
     var generated:Map<String, nativekit.scene.GeometryData> = ["profile" => data];
-    var members:Array<app.SceneObjectData> = [for (i in 0...2) new app.SceneObjectData {
+    var members:Array<app.project.SceneObjectData> = [for (i in 0...2) new app.project.SceneObjectData {
       id = 'post$i', label = 'Post $i',
       type = "cad-preview", x = i * 0.1, y = 0.0, z = 0.0, width = 0.04, height = 0.8, depth = 0.04,
       collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.7, green = 0.7, blue = 0.7, visible = true,
@@ -101,10 +101,11 @@ import std.bytes.Bytes;
     loaded.setCadEdgeMode(Feature);
     check(data.strokeSegments.length == features, "Feature restores batch-loaded assembly edges");
     loaded.setCadEdgeMode(Shaded);
-    var later = cast(app.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001), CadGeometryData);
+    var later = cast(app.cad.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001),
+      CadGeometryData);
     generated.set("later", later);
     var first = members[0];
-    var next = new app.SceneObjectData {
+    var next = new app.project.SceneObjectData {
       id = "later",
       label = first.label,
       type = first.type,
@@ -135,7 +136,7 @@ import std.bytes.Bytes;
     loaded.setCadEdgeMode(All);
     check(later.strokeSegments.length == 1, "Later batch geometry participates in subsequent mode changes");
     loaded.setCadEdgeMode(Shaded);
-    var detached = cast(app.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001),
+    var detached = cast(app.cad.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001),
       CadGeometryData);
     loaded.setRuntimeGeometry("post0", detached);
     check(detached.strokeSegments.length == 0, "Runtime CAD replacements inherit Shaded mode");
