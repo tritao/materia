@@ -11,7 +11,7 @@ import tests.HeadlessEditorProfile.Target;
 /** A grounded box and a digital wire between two controllers exercise real mission execution without CAD or motion planning. */
 @:access(app.Main.ReferenceEditorApp)
 @:access(app.project.ProjectDocumentSession)
-@:access(app.editor.MissionPanel)
+@:access(app.editor.machine.MissionPanel)
 @:access(tests.HeadlessEditorProfile) class MissionRetention {
   static function work(?controller:String, fail:Bool = false):SceneArtifactMission {
     var steps:Array<materia.project.SceneArtifact.SceneArtifactMissionStep> =
@@ -111,7 +111,7 @@ import tests.HeadlessEditorProfile.Target;
     // A new caller-provided card updates optional actions even when execution state has not changed.
     var called = 0, tokens = editor.appearance.theme.tokens;
     function card(?action:() -> Void):Void editor.ui
-      .submit(app.editor.MissionStatusView.build(editor.missionController, tokens, action), frame);
+      .submit(app.editor.machine.MissionStatusView.build(editor.missionController, tokens, action), frame);
     card();
     card(() -> called = 1);
     HeadlessEditorProfile.click(editor, Target.button(["Show mission", "Show steps"]));

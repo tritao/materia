@@ -536,7 +536,7 @@ part "Mini Block" #c001 {
       "failure leaves source and mesh intact");
     check(session.document.undo() && !session.isDirty() && part.current.source == source, "undo to opening");
     check(session.document.redo() && part.current.source == edited, "redo to edited");
-    final rows = app.editor.PartInspector.rows(part);
+    final rows = app.editor.cad.PartInspector.rows(part);
     check(rows.length == 3, "driving dimensions and extrusion");
     final amount = rows.find(row -> row.id == "part.b1.amount") ?? throw new Exception("Missing extrusion");
     final commit = amount.commit ?? throw new Exception("Missing inspector commit");

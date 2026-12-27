@@ -5,8 +5,8 @@ import app.bim.ArchitectureInspector;
 import app.bim.ArchitectureSession;
 import app.bim.ArchitectureWorkbench;
 import app.bim.FramingInspector;
-import app.editor.HxonSchemaInspector;
-import app.editor.RibbonBar.RibbonTab;
+import app.editor.blueprint.HxonSchemaInspector;
+import app.editor.chrome.RibbonBar.RibbonTab;
 import app.project.SceneFileDialogs;
 import app.ui.EditorScene;
 import bimkit.core.Wall;
@@ -81,7 +81,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
   public private(set) var batch:Array<String> = [];
   var enabled = false;
   var previousSelection = "";
-  var saved:Array<app.editor.SceneVisibility.VisibilityState> = [];
+  var saved:Array<app.editor.viewport.SceneVisibility.VisibilityState> = [];
   var originalDetail:Null<String>;
   public var automatic = false;
   public var exteriorId = "";
@@ -266,7 +266,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
   public function toggle(state:ArchitectureSession, scene:EditorScene):Void {
     if (!enabled) {
       previousSelection = scene.selectedId;
-      saved = app.editor.SceneVisibility.snapshot(scene);
+      saved = app.editor.viewport.SceneVisibility.snapshot(scene);
       originalDetail = state.detailedFramingWall;
       enabled = true;
       return;
@@ -487,7 +487,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
 
   public function tab(state:ArchitectureSession, scene:EditorScene):RibbonTab {
     function command(key:String, label:String, icon:IconName, hint:String, run:() -> Void,
-        pressed:Bool = false):app.editor.RibbonBar.RibbonItem
+        pressed:Bool = false):app.editor.chrome.RibbonBar.RibbonItem
       return {id: "lgs-" + key, label: label, icon: icon, hint: hint, onClick: run, active: pressed};
     return {
       id: id(),

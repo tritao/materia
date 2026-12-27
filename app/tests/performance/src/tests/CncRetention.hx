@@ -14,7 +14,7 @@ import tests.HeadlessEditorProfile.Target;
 /** Three small Cartesian slides run a finite program without CAD, stock or a project generator. */
 @:access(app.Main.ReferenceEditorApp)
 @:access(app.project.ProjectDocumentSession)
-@:access(app.editor.CncPanel)
+@:access(app.editor.machine.CncPanel)
 @:access(tests.HeadlessEditorProfile) class CncRetention {
   static function install(editor:ReferenceEditorApp):Void {
     var model = new AssemblyModel("m"), ids = ["base", "x", "y", "z"];

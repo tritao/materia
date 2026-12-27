@@ -1,8 +1,8 @@
 package app.scripted;
 
-import app.simulation.ApplicationSimulation;
-import app.project.ScriptOwnership;
 import app.examples.TwoRobotSetupScript;
+import app.project.ScriptOwnership;
+import app.simulation.ApplicationSimulation;
 import robotkit.world.RobotWorld;
 import std.Int64;
 import std.json.Json;

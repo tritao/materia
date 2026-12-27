@@ -1,6 +1,6 @@
 package app.ui;
 
-import app.editor.EditorGrid;
+import app.editor.chrome.EditorGrid;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;

@@ -3,8 +3,8 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import app.Present;
 import app.blueprint.GeneratedAssemblyScene;
-import app.editor.ExampleCatalog;
-import app.editor.MissionPanel;
+import app.editor.chrome.ExampleCatalog;
+import app.editor.machine.MissionPanel;
 import app.project.ProjectSourceLoader;
 import app.project.SceneCodec;
 import haxeon.ui.LayoutFrame;
@@ -49,7 +49,7 @@ import projectkit.scene.ProjectVariants;
       "robot-welder-weave",
       "robot-welder-multipass"
     ]) {
-      var entry:app.editor.ExampleCatalog.ExampleEntry = Present.of(ExampleCatalog.find(id));
+      var entry:app.editor.chrome.ExampleCatalog.ExampleEntry = Present.of(ExampleCatalog.find(id));
       check(entry != null && entry.variantId != null, "Start preset identifies a job");
       var source = switch entry.kind {
         case Project(path):

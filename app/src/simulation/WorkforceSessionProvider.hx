@@ -76,7 +76,7 @@ class WorkforceSessionProvider implements SessionProvider {
           zones: data.zones
         };
       }],
-        new app.editor.WorkerSceneTargets(environmentRecords, scene),
+        new app.editor.machine.WorkerSceneTargets(environmentRecords, scene),
         objectsById,
         build.robotIds,
         build.robotModels,

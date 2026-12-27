@@ -8,8 +8,9 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import projectkit.scene.SceneObjectData;
 
-@:access(app.Main.ReferenceEditorApp) @:access(app.project.ProjectDocumentSession) @:access(app.ui.EditorScene) @:access(app.editor.MachineControlPanel) class MachineControlTests {
-  static function panelView(panel:app.editor.MachineControlPanel,
+@:access(app.Main.ReferenceEditorApp) @:access(app.project.ProjectDocumentSession) @:access(app.ui.EditorScene) @:access(app.editor
+  .machine.MachineControlPanel) class MachineControlTests {
+  static function panelView(panel:app.editor.machine.MachineControlPanel,
       editor:app.Main.ReferenceEditorApp):haxeon.ui.core.View {
     panel.update(editor);
     return panel.build(editor, editor.ui.buildContext);
@@ -122,9 +123,9 @@ import projectkit.scene.SceneObjectData;
     final ui = new haxeon.ui.core.UiContext(null, fonts), session = fixture("mm");
     var edit:Null<app.project.ProjectJointEdit> = null;
     final frame = new haxeon.ui.LayoutFrame(256, 100);
-    function slider():app.editor.MachineControlSlider {
+    function slider():app.editor.machine.MachineControlSlider {
       final value = MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value;
-      return new app.editor.MachineControlSlider("X", value, -100, 100, 0.1, next -> {
+      return new app.editor.machine.MachineControlSlider("X", value, -100, 100, 0.1, next -> {
         final current = edit;
         if (current == null) MachineControlModel.set(session, "x", next, true);
         else current.update(next);
@@ -173,20 +174,21 @@ import projectkit.scene.SceneObjectData;
     return semantics;
   }
   static function angleRouting():Void {
-    near(app.editor.MachineAngleControl.deltaAngle(350, 10), 20, "dial wraps forward across zero");
-    near(app.editor.MachineAngleControl.deltaAngle(10, 350), -20, "dial wraps backward across zero");
-    near(app.editor.MachineAngleControl.deltaAngle(1080, 90), 90, "accumulated turns retain orientation");
-    check(app.editor.MachineControlPanel.rotaryTitle("spindle/rotor-turn") == "Spindle rotation",
+    near(app.editor.machine.MachineAngleControl.deltaAngle(350, 10), 20, "dial wraps forward across zero");
+    near(app.editor.machine.MachineAngleControl.deltaAngle(10, 350), -20, "dial wraps backward across zero");
+    near(app.editor.machine.MachineAngleControl.deltaAngle(1080, 90), 90, "accumulated turns retain orientation");
+    check(app.editor.machine.MachineControlPanel.rotaryTitle("spindle/rotor-turn") == "Spindle rotation",
       "rotor label is readable");
-    check(app.editor.MachineControlPanel.rotaryTitle("mill/spindle/rotor-turn") == "mill · Spindle rotation",
+    check(app.editor.machine.MachineControlPanel.rotaryTitle("mill/spindle/rotor-turn") == "mill · Spindle rotation",
       "multiple machines retain their scope labels");
     final session = fixture("mm"), fonts = haxeon.ui.FontCollection.create();
     final ui = new haxeon.ui.core.UiContext(null, fonts), frame = new haxeon.ui.LayoutFrame(256, 100);
     var edit:Null<app.project.ProjectJointEdit> = null;
     final id = "spindle/rotor-turn";
     function value():Float return MachineControlModel.axes(session).filter(a -> a.id == id)[0].value;
-    function control(dial:Bool, enabled:Bool = true, ?minimum:Float, ?maximum:Float):app.editor.MachineAngleControl {
-      final result = new app.editor.MachineAngleControl("Rotation", value(), dial, next -> {
+    function control(dial:Bool, enabled:Bool = true, ?minimum:Float,
+        ?maximum:Float):app.editor.machine.MachineAngleControl {
+      final result = new app.editor.machine.MachineAngleControl("Rotation", value(), dial, next -> {
         final current = edit;
         final native = MachineControlModel.nativePosition(session, id, next, true);
         if (current == null) MachineControlModel.set(session, id, next, true);
@@ -308,10 +310,10 @@ import projectkit.scene.SceneObjectData;
         _ -> calls++);
       function view():haxeon.ui.core.View return new DecoratedMachineControl(context -> {
         final control:haxeon.ui.core.View = angular
-          ? new app.editor.MachineAngleControl("Angle", value.value, false,
+          ? new app.editor.machine.MachineAngleControl("Angle", value.value, false,
           next -> value.value = next,
           _ -> begins++, _ -> finishes++)
-          : new app.editor.MachineControlSlider("Position", value.value, -100, 100, 1,
+          : new app.editor.machine.MachineControlSlider("Position", value.value, -100, 100, 1,
           next -> value.value = next, _ -> begins++, _ -> finishes++);
         return context.build(control, listener);
       });
@@ -379,7 +381,7 @@ import projectkit.scene.SceneObjectData;
     final editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
     final session = fixture("mm",
       editor.session),
-      panel = new app.editor.MachineControlPanel(),
+      panel = new app.editor.machine.MachineControlPanel(),
       frame = new haxeon.ui.LayoutFrame(360,
         1600);
     defer {
@@ -488,7 +490,7 @@ import projectkit.scene.SceneObjectData;
     fonts.add(TestPaths.font());
     final editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
     final session = editor.session,
-      panel = new app.editor.MachineControlPanel(),
+      panel = new app.editor.machine.MachineControlPanel(),
       frame = new haxeon.ui.LayoutFrame(320,
         1000);
     session.openGeneratedProject(generated, path);
@@ -573,7 +575,7 @@ import projectkit.scene.SceneObjectData;
     fonts.add(TestPaths.font());
     final editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
     final session = editor.session,
-      panel = new app.editor.MachineControlPanel(),
+      panel = new app.editor.machine.MachineControlPanel(),
       frame = new haxeon.ui.LayoutFrame(360,
         2000);
     try {

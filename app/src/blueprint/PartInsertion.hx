@@ -2,7 +2,7 @@ package app.blueprint;
 
 import CadKit;
 import app.blueprint.RecipeProject.RecipeProjection;
-import app.editor.ViewportFraming;
+import app.editor.viewport.ViewportFraming;
 import app.project.ProjectDocumentSession;
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;

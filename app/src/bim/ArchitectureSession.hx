@@ -7,8 +7,8 @@ import app.cad.HxonCodePanel.HxonCodeState;
 import app.cad.HxonSourceLinks;
 import app.cad.HxonSourceLinks.HxonSourceLocation;
 import app.editor.ObjectKindRegistry;
-import app.editor.RoomPresets;
-import app.editor.RoomPresets.RoomPreset;
+import app.editor.bim.RoomPresets;
+import app.editor.bim.RoomPresets.RoomPreset;
 import app.project.ProjectDocumentSession;
 import app.project.SceneFileDialogs;
 import app.ui.DraftInput.SizeInput;
@@ -655,7 +655,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
     if (simpleMode && !SIMPLE_TOOLS.contains(tool)) setTool("Select");
   }
 
-  public final ribbon = new app.editor.RibbonBar.RibbonModel();
+  public final ribbon = new app.editor.chrome.RibbonBar.RibbonModel();
   public var fitScene:Bool = false;
   public final guides = new ConstructionGuides();
   public final wallTools = new WallTools();

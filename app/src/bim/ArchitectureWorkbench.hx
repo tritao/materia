@@ -1,7 +1,7 @@
 package app.bim;
 
 import app.editor.ObjectKindProvider;
-import app.editor.RibbonBar.RibbonTab;
+import app.editor.chrome.RibbonBar.RibbonTab;
 import app.project.SceneFileDialogs;
 import app.ui.EditorScene;
 import app.ui.ViewportParameters;

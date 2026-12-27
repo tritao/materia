@@ -37,7 +37,7 @@ class BrowserExamples {
       var rawFiles = value == null ? null : value.array("files");
       if (id == null || source == null || rawFiles == null) throw "Invalid browser example";
       var entry:BrowserExample = {id: id, source: source, files: []};
-      if (app.editor.ExampleCatalog.find(entry.id) == null
+      if (app.editor.chrome.ExampleCatalog.find(entry.id) == null
         || entries.exists(entry.id)) {
         throw "Unknown or duplicate browser example";
       }

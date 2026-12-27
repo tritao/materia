@@ -1,7 +1,7 @@
 package app.bim;
 
-import app.editor.RoomPresets;
-import app.editor.StyledBox;
+import app.editor.bim.RoomPresets;
+import app.editor.chrome.StyledBox;
 import app.project.ProjectDocumentSession;
 import app.project.SceneFileDialogs;
 import app.ui.DraftInput.SizeInput;
@@ -155,7 +155,7 @@ class PlanToolbars {
   }
 
   public static function planRibbonHeader(state:ArchitectureSession,
-      tabs:Array<app.editor.RibbonBar.RibbonTab>,
+      tabs:Array<app.editor.chrome.RibbonBar.RibbonTab>,
       tokens:ThemeTokens):View {
     final style = new LayoutStyle {
       width = LayoutAxis.grow(),
@@ -166,16 +166,16 @@ class PlanToolbars {
       background = tokens.surface
     };
     return new Row([
-      new Keyed("tabs", app.editor.RibbonBar.tabsView(state.ribbon, tabs, () -> {})),
+      new Keyed("tabs", app.editor.chrome.RibbonBar.tabsView(state.ribbon, tabs, () -> {})),
       new Keyed("simple", toolbarButton(state.simpleMode ? "All tools" : "Simple", null, "Toggle simple BIM toolbar",
         () -> state.toggleSimpleMode())),
-      new Keyed("collapse", app.editor.RibbonBar.collapseButton(state.ribbon, () -> {}))
+      new Keyed("collapse", app.editor.chrome.RibbonBar.collapseButton(state.ribbon, () -> {}))
     ], style);
   }
 
   /** The plan's tools. Simple mode keeps those for a plain house, and moves Remove to the Structure tab. */
-  public static function planRibbon(state:ArchitectureSession):Array<app.editor.RibbonBar.RibbonTab> {
-    function item(id:String, label:String, icon:IconName, hint:String):app.editor.RibbonBar.RibbonItem {
+  public static function planRibbon(state:ArchitectureSession):Array<app.editor.chrome.RibbonBar.RibbonTab> {
+    function item(id:String, label:String, icon:IconName, hint:String):app.editor.chrome.RibbonBar.RibbonItem {
       final reason = missing(state, id);
       return {id: "plan-" + id,
         label: label,
@@ -211,7 +211,7 @@ class PlanToolbars {
     final roof = item("Roof", "Roof", IconName.Building, "Add or edit a roof");
     final stair = item("Stair", "Stair", IconName.Hierarchy, "Place a stair");
     final remove = item("Remove", "Remove", IconName.Trash, "Click elements to delete them, or remove the level");
-    final tabs:Array<app.editor.RibbonBar.RibbonTab> = [
+    final tabs:Array<app.editor.chrome.RibbonBar.RibbonTab> = [
       {
         id: "model",
         label: "Model",

@@ -1041,7 +1041,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   /** The source CAD frame, before generated preview centring, in millimetres. */
-  public function extrusionTarget(sceneId:String):Null<app.editor.ExtrusionPlacement.ExtrusionTarget> {
+  public function extrusionTarget(sceneId:String):Null<app.editor.extrusion.ExtrusionPlacement.ExtrusionTarget> {
     final recipe = recipeDocument, state = assemblyRuntime;
     if (recipe == null || state == null || !sceneId.startsWith("project:")) return null;
     final occurrence = sceneId.removePrefix("project:");
@@ -1397,13 +1397,13 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   public function extrusionFrameSettings():Null<machinekit.extrusion.ExtrusionFrameBuilder>
-    return app.editor.ExtrusionFrameEditing.settings(this);
+    return app.editor.extrusion.ExtrusionFrameEditing.settings(this);
 
   public function extrusionFrameProblems(proposed:machinekit.extrusion.ExtrusionFrameBuilder):Array<String>
-    return app.editor.ExtrusionFrameEditing.problems(this, proposed);
+    return app.editor.extrusion.ExtrusionFrameEditing.problems(this, proposed);
 
   public function resizeExtrusionFrame(proposed:machinekit.extrusion.ExtrusionFrameBuilder):Bool
-    return app.editor.ExtrusionFrameEditing.resize(this, proposed);
+    return app.editor.extrusion.ExtrusionFrameEditing.resize(this, proposed);
 
   /** Edit a generated part and rebuild its geometry within the project history. */
   public function applyRecipeEdit(label:String, change:() -> Void):Bool {

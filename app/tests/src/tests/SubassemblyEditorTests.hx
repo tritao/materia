@@ -3,7 +3,7 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import app.blueprint.RecipeScene;
 import app.blueprint.SubassemblyEdit;
-import app.editor.AssemblyLinkInspector;
+import app.editor.cad.AssemblyLinkInspector;
 import app.project.ProjectDocumentSession;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -171,7 +171,7 @@ class SubassemblyEditorTests {
 
   /** Replace top-level linked parts beside formulas, mates and a pattern. */
   @:access(app.Main.ReferenceEditorApp)
-  @:access(app.editor.ViewportInputController)
+  @:access(app.editor.viewport.ViewportInputController)
   static function replacePart(lug:String, host:UiHostContext):Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
@@ -257,7 +257,7 @@ class SubassemblyEditorTests {
       final shape = project.current.occurrenceInstance(id).shape();
       for (i in 0...shape.faces().count()) {
         if (machinekit.authoring.OuterFaces.at(shape, i, 2)?.sign != sign) continue;
-        app.editor.ViewportInputController.pickMateFace(viewport, RecipeScene.objectId(id), i);
+        app.editor.viewport.ViewportInputController.pickMateFace(viewport, RecipeScene.objectId(id), i);
         return;
       }
       throw new Exception("Missing support plane on " + id);

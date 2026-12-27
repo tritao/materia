@@ -7,7 +7,7 @@ import app.blueprint.BlueprintAssemblySession;
 import app.cad.HxonCodePanel.HxonCodeState;
 import app.cad.HxonDocumentSession;
 import app.cad.HxonSourceLinks;
-import app.editor.AecDeliveryPanel;
+import app.editor.bim.AecDeliveryPanel;
 import app.project.ProjectDocumentSession;
 import codes.pt.Rule.RuleStatus;
 import deliverykit.SiteDocument;

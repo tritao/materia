@@ -66,7 +66,7 @@ private typedef InputProbe = {
 @:access(app.ui.EditorScene)
 @:access(app.project.ProjectDocumentSession)
 @:access(app.Main.ReferenceEditorApp)
-@:access(app.editor.InspectionCameraPanel)
+@:access(app.editor.machine.InspectionCameraPanel)
 @:access(app.ui.EditorPerspectiveViewport) class HeadlessEditorProfile {
 
   // Measurement-only: exact second occurrence, stopped before timeline serialization.
@@ -730,9 +730,9 @@ private typedef InputProbe = {
   /** Telemetry follows the physics and the human workers of a running cell. */
   static function runTelemetryFlow(editor:ReferenceEditorApp, frame:LayoutFrame, cycles:Int,
       frames:Array<String>):Void {
-    var gallery = app.editor.ExampleCatalog.find("worker-gallery");
+    var gallery = app.editor.chrome.ExampleCatalog.find("worker-gallery");
     if (gallery == null) throw "The worker gallery example is missing";
-    app.editor.ExampleCatalog.open(editor, gallery);
+    app.editor.chrome.ExampleCatalog.open(editor, gallery);
     // The example plays in real time; the scenario steps it by hand.
     editor.simulation.stop();
     showPanel(editor, frame, frames, "bim");

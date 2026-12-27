@@ -1,5 +1,7 @@
 package app.editor;
 
+import app.editor.extrusion.ExtrusionObjectKind;
+import app.editor.viewport.ViewportPresentation;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
 import cadkit.parametric.features.ExtrudeFeature;

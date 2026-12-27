@@ -282,7 +282,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
   public function showsUnsaved():Bool {
     var path = documentPath;
     return path != null
-      && visible(app.editor.DocumentTabBar.compactPath(path) + " (unsaved)", AccessibilityRole.Button);
+      && visible(app.editor.chrome.DocumentTabBar.compactPath(path) + " (unsaved)", AccessibilityRole.Button);
   }
 
   /** The HXON source of the open part as last accepted, to compare in checks only. */

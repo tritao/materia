@@ -1,6 +1,6 @@
 package app.bim;
 
-import app.editor.HxonSchemaInspector;
+import app.editor.blueprint.HxonSchemaInspector;
 import app.ui.DraftInput;
 import archkit.Plan;
 import haxeon.ui.properties.PropertyDescriptor;

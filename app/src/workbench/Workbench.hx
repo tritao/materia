@@ -1,10 +1,10 @@
 package app.workbench;
 
 import app.bim.ArchitectureSession;
-import app.editor.ExtrusionBrowser;
-import app.editor.FidelityPanel.GeometryPreviewTransport;
 import app.editor.ObjectKindProvider;
-import app.editor.RibbonBar.RibbonTab;
+import app.editor.chrome.RibbonBar.RibbonTab;
+import app.editor.extrusion.ExtrusionBrowser;
+import app.editor.machine.FidelityPanel.GeometryPreviewTransport;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
 import app.project.SceneFileDialogs;

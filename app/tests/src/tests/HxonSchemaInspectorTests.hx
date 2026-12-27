@@ -1,7 +1,7 @@
 package tests;
 
-import app.editor.HxonSchemaInspector;
-import app.editor.HxonSchemaInspector.HxonSchemaFieldPolicy;
+import app.editor.blueprint.HxonSchemaInspector;
+import app.editor.blueprint.HxonSchemaInspector.HxonSchemaFieldPolicy;
 import archkit.Plan;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditorDocument;

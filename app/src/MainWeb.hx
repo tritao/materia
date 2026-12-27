@@ -1,6 +1,6 @@
 package app;
 
-import app.editor.ExampleCatalog;
+import app.editor.chrome.ExampleCatalog;
 import app.project.BrowserExamples;
 import app.project.BrowserFiles;
 import app.project.BrowserFiles.OpenedFile;

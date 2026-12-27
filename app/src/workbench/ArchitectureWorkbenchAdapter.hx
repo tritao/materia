@@ -3,7 +3,7 @@ package app.workbench;
 import app.bim.ArchitectureSession;
 import app.bim.ArchitectureWorkbench;
 import app.editor.ObjectKindProvider;
-import app.editor.RibbonBar.RibbonTab;
+import app.editor.chrome.RibbonBar.RibbonTab;
 import app.ui.ViewportParameters;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.Workbench.WorkbenchHost;

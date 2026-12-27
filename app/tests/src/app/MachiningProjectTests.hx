@@ -1473,7 +1473,7 @@ class MachiningProjectTests {
     fonts.add(tests.TestPaths.font());
     final theme = Theme.dark();
     final ui = new UiContext(null, fonts, theme);
-    final panel = new app.editor.CncPanel();
+    final panel = new app.editor.machine.CncPanel();
     final frame = new LayoutFrame(480.0, 720.0);
     // As the editor does each frame: the panel samples the simulation, then a build reads what it sampled.
     function submit():RenderNode {

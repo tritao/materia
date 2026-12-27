@@ -1,8 +1,8 @@
 package app.cad;
 
-import app.editor.ProjectGeometryTool;
-import app.editor.ProjectionFaces;
-import app.editor.SketchDraft;
+import app.editor.sketch.ProjectGeometryTool;
+import app.editor.sketch.ProjectionFaces;
+import app.editor.sketch.SketchDraft;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;

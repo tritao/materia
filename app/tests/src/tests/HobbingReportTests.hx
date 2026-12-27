@@ -1,8 +1,8 @@
 package tests;
 
 import std.text.StringBuilder;
-import app.editor.HobbingGearReport;
-import app.editor.HobbingReportData;
+import app.editor.machine.HobbingGearReport;
+import app.editor.machine.HobbingReportData;
 import tests.UiQuery.PaintMark;
 import gearkit.*;
 import haxeon.ui.*;

@@ -2,21 +2,21 @@ package app.ui;
 
 import app.Main.ReferenceEditorApp;
 import app.cad.PartHandles;
-import app.editor.EditorDocumentCommands;
-import app.editor.ExampleCatalog;
-import app.editor.ExampleCatalog.ExampleEntry;
-import app.editor.ExtrusionLibraryPanel;
 import app.editor.HierarchyPanel;
 import app.editor.InspectorPanel;
-import app.editor.MechanicalDrawingPanel;
-import app.editor.ProjectBrowserPanel;
-import app.editor.ProjectVariantView;
-import app.editor.SceneObjectCommands;
-import app.editor.SceneViewCommands;
-import app.editor.SensorPanel;
-import app.editor.SheetWorkflowPanel;
-import app.editor.SketchPanel;
-import app.editor.StartPanel;
+import app.editor.cad.MechanicalDrawingPanel;
+import app.editor.cad.SheetWorkflowPanel;
+import app.editor.chrome.ExampleCatalog;
+import app.editor.chrome.ExampleCatalog.ExampleEntry;
+import app.editor.chrome.ProjectBrowserPanel;
+import app.editor.chrome.ProjectVariantView;
+import app.editor.chrome.StartPanel;
+import app.editor.commands.EditorDocumentCommands;
+import app.editor.commands.SceneObjectCommands;
+import app.editor.commands.SceneViewCommands;
+import app.editor.extrusion.ExtrusionLibraryPanel;
+import app.editor.machine.SensorPanel;
+import app.editor.sketch.SketchPanel;
 import app.project.DesignProject;
 import app.project.DesignProject.DesignSelection;
 import app.project.DesignProject.ProjectStart;
@@ -65,7 +65,7 @@ import std.json.Json;
 /** Multi-tab document/project lifecycle, background jobs, workspace panels, commands, and modes for `ReferenceEditorApp`. */
 class EditorSessionManager {
   public static function makeTab(app:ReferenceEditorApp,
-      tabSession:ProjectDocumentSession):app.editor.DocumentTabBar.DocumentTab {
+      tabSession:ProjectDocumentSession):app.editor.chrome.DocumentTabBar.DocumentTab {
     final number = app.nextTabId++;
     final tabId = "tab-" + number;
     final untitledLabel = "Untitled " + number;

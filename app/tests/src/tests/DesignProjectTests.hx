@@ -1400,7 +1400,7 @@ class DesignProjectTests {
     defer ui.dispose();
     final chosen:Array<String> = [];
     function row(simulating:Bool, label:String):haxeon.ui.core.RenderNode
-      return UiQuery.require(ui.submit(app.editor.ProjectBrowserPanel.documents(project, editor.session.path,
+      return UiQuery.require(ui.submit(app.editor.chrome.ProjectBrowserPanel.documents(project, editor.session.path,
         link -> chosen.push(link.id), link -> new haxeon.ui.widgets.text.Text("Edit " + link.label),
         haxeon.ui.theme.Theme.light().tokens, editor.openTabs, simulating),
         new LayoutFrame(320, 600)), label, AccessibilityRole.Button);

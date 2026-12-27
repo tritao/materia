@@ -7,7 +7,7 @@ import app.bim.ArchitectureWorkbench;
 import app.cad.CadDocumentSession;
 import app.editor.ObjectKindProvider;
 import app.editor.ObjectKindRegistry;
-import app.editor.RibbonBar.RibbonTab;
+import app.editor.chrome.RibbonBar.RibbonTab;
 import app.project.ProjectDocumentSession;
 import app.project.SceneFileDialogs;
 import app.simulation.AppSessionProviders;

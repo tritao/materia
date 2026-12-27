@@ -3,9 +3,9 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import app.Present;
 import app.cad.CadExtrusionModel;
-import app.editor.ExtrusionBrowser;
-import app.editor.ExtrusionLibraryPanel;
-import app.editor.ExtrusionObjectKind;
+import app.editor.extrusion.ExtrusionBrowser;
+import app.editor.extrusion.ExtrusionLibraryPanel;
+import app.editor.extrusion.ExtrusionObjectKind;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
 import haxeon.ui.FontCollection;
@@ -20,7 +20,8 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.fs.Files;
 
 @:access(app.Main.ReferenceEditorApp) @:access(app.ui.EditorScene) @:access(app.ui.EditorPerspectiveViewport)
-@:access(app.project.ProjectDocumentSession) @:access(app.editor.ExtrusionBrowser) @:access(app.editor.ExtrusionLibraryPanel)
+@:access(app.project.ProjectDocumentSession) @:access(app.editor.extrusion.ExtrusionBrowser) @:access(app.editor
+  .extrusion.ExtrusionLibraryPanel)
 class ExtrusionLibraryTests {
   static var checks = 0;
 
@@ -372,7 +373,7 @@ class ExtrusionLibraryTests {
     var retained = model.supplierProduct();
     check(retained != null && retained.sku == "1076", "STEP and product snapshot survive save/reopen");
     saved.dispose();
-    var report = new app.editor.ExtrusionProjectSchedule(session);
+    var report = new app.editor.extrusion.ExtrusionProjectSchedule(session);
     check(report.schedule.componentCount == 1 && report.unitemized == 0,
       "Supplier STEP is itemized in the project BOM");
     check(report.schedule.bomCsv().contains('"Motedis","1076","20x20 I-Typ Nut 5"'),
@@ -446,14 +447,14 @@ class ExtrusionLibraryTests {
     var id = session.scene.selectedId;
     session.scene.insertExtrusion("nut:I5:M4", 100);
     session.scene.createRectangle();
-    var live = new app.editor.ExtrusionProjectSchedule(session);
+    var live = new app.editor.extrusion.ExtrusionProjectSchedule(session);
     check(live.schedule.componentCount == 2 && live.unitemized == 1, "Export reports objects without recipes");
     near(live.schedule.totalLength, 123.5, "Fractional cut length is preserved");
     session.scene.setExtrusionLength(id, 200);
-    near(new app.editor.ExtrusionProjectSchedule(session).schedule.totalLength, 200,
+    near(new app.editor.extrusion.ExtrusionProjectSchedule(session).schedule.totalLength, 200,
       "Export reads current edited recipes");
     session.scene.document.undo();
-    near(new app.editor.ExtrusionProjectSchedule(session).schedule.totalLength, 123.5,
+    near(new app.editor.extrusion.ExtrusionProjectSchedule(session).schedule.totalLength, 123.5,
       "Export follows recipe undo");
   }
 
@@ -534,7 +535,7 @@ class ExtrusionLibraryTests {
     defer session.dispose();
     session.openGeneratedProject(new app.project.ProjectArtifactLoader().load(bytes), path);
     check(session.scene.items().length == 100, "Generated frame opens all parts in the editor");
-    var report = new app.editor.ExtrusionProjectSchedule(session);
+    var report = new app.editor.extrusion.ExtrusionProjectSchedule(session);
     check(report.schedule.componentCount == 100 && report.unitemized == 0,
       "Generated frame BOM includes all recipes once");
     near(report.schedule.totalLength, 3680, "Generated frame cut list matches the source plan");

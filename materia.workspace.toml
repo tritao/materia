@@ -410,6 +410,10 @@ path = "aec/cabinetrykit/tests/haxeon.toml"
 name = "cabinetrykit"
 
 [[projects]]
+path = "core/cadkit/ir/tests/haxeon.toml"
+name = "cadkit-ir"
+
+[[projects]]
 path = "core/componentkit/tests/haxeon.toml"
 name = "componentkit"
 

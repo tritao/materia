@@ -12,7 +12,7 @@ import robotkit.world.RobotWorld;
 
 /** Real assembly, native runtime switches and velocity snapshots; no substituted guard feedback. */
 class EnclosureRuntimeTests {
-  static function panelView(panel:app.editor.MachineControlPanel,
+  static function panelView(panel:app.editor.machine.MachineControlPanel,
       editor:app.Main.ReferenceEditorApp):haxeon.ui.core.View {
     panel.update(editor);
     return panel.build(editor, editor.ui.buildContext);
@@ -238,7 +238,7 @@ class EnclosureRuntimeTests {
       null,
       null,
       true);
-    var panel = app.editor.EnclosureGuardPanel.build(simulation, editor.ui.buildContext);
+    var panel = app.editor.extrusion.EnclosureGuardPanel.build(simulation, editor.ui.buildContext);
     check(panel != null, "Runtime exposes operator guard controls");
     var tree = editor.ui.submit(Present.of(panel), new haxeon.ui.LayoutFrame(900, 600));
     check(has(tree, "Open door") && has(tree, "Close door") && has(tree, "Start cut") && has(tree, "Reset guard"),
@@ -441,7 +441,7 @@ class EnclosureRuntimeTests {
       && beforeHistory == editor.session.document.history.undoCount,
       "Enclosure presentation never changes document visibility or history");
     mainCamera.dispose();
-    var machinePanel = new app.editor.MachineControlPanel(), frame = new haxeon.ui.LayoutFrame(900, 1600);
+    var machinePanel = new app.editor.machine.MachineControlPanel(), frame = new haxeon.ui.LayoutFrame(900, 1600);
     tree = editor.ui.submit(panelView(machinePanel, editor), frame);
     check(has(tree, "ENCLOSURE · DESIGN PREVIEW") && has(tree, "Open door") && has(tree, "Close door"),
       "Door controls exist before Play");
@@ -471,7 +471,7 @@ class EnclosureRuntimeTests {
       "Simulation builds from open design preview");
     var previewGuard = machinekit.process.guard.EnclosureGuardSessionProvider.player(previewSimulation);
     if (previewGuard == null) throw "Missing preview-transition guard";
-    var paused = app.editor.EnclosureGuardPanel.build(previewSimulation, editor.ui.buildContext);
+    var paused = app.editor.extrusion.EnclosureGuardPanel.build(previewSimulation, editor.ui.buildContext);
     if (paused == null) throw "Missing paused controls";
     check(has(editor.ui.submit(paused, frame), "Resume simulation"),
       "Prepared paused simulation offers Resume beside the doors");

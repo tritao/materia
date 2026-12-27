@@ -1,7 +1,7 @@
 package app.model;
 
 import app.editor.ObjectKindRegistry;
-import app.editor.SceneVisibility;
+import app.editor.viewport.SceneVisibility;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
@@ -238,7 +238,8 @@ class SceneModel {
     return false;
   }
 
-  static function sameWorkerData(a:Null<projectkit.scene.WorkerObjectData>, b:Null<projectkit.scene.WorkerObjectData>):Bool {
+  static function sameWorkerData(a:Null<projectkit.scene.WorkerObjectData>,
+      b:Null<projectkit.scene.WorkerObjectData>):Bool {
     if (a == null || b == null) return a == null && b == null;
     if (a.asset != b.asset || a.job != b.job || a.zones.length != b.zones.length) return false;
     for (index in 0...a.zones.length) {

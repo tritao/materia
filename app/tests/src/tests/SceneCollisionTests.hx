@@ -14,7 +14,8 @@ import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
 
 /** The editor's collision world over plain scene objects (COLLISION.md CL8a) and how it is shown (CL8b). */
-@:access(app.ui.EditorScene) @:access(app.editor.ScenePresentation) @:access(app.Main.ReferenceEditorApp) @:access(app.ui.EditorPerspectiveViewport) class SceneCollisionTests {
+@:access(app.ui.EditorScene) @:access(app.editor
+  .viewport.ScenePresentation) @:access(app.Main.ReferenceEditorApp) @:access(app.ui.EditorPerspectiveViewport) class SceneCollisionTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
   static function box(id:String, x:Float):projectkit.scene.SceneObjectData return new projectkit.scene.SceneObjectData {

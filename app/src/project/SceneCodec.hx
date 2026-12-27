@@ -436,7 +436,7 @@ class SceneCodec {
       final kind = stringField(value, "type");
       if (kind != "rectangle" && kind != "cad-plate" && kind != "cad-bracket"
         && kind != "cad-step" && kind != "cad-part" && kind != "cad-preview" && kind != StockSimulationSession.KIND
-        && kind != "human-worker" && kind != app.editor.ExtrusionObjectKind.KIND) {
+        && kind != "human-worker" && kind != app.editor.extrusion.ExtrusionObjectKind.KIND) {
         throw "Unsupported scene object type: " + kind;
       }
       final materialId = stringField(value, "materialId");
@@ -500,11 +500,11 @@ class SceneCodec {
           throw "Worker data belongs only to human-worker objects";
       }
       if ((kind == "cad-plate" || kind == "cad-bracket" || kind == "cad-step" || kind == "cad-part"
-        || kind == app.editor.ExtrusionObjectKind.KIND)
+        || kind == app.editor.extrusion.ExtrusionObjectKind.KIND)
         && cadGraph != null && cadGraph.byteLength() > 10000000) {
         throw "CAD feature graph is too large";
       }
-      if (kind == app.editor.ExtrusionObjectKind.KIND && cadGraph == null)
+      if (kind == app.editor.extrusion.ExtrusionObjectKind.KIND && cadGraph == null)
         throw "Library part requires a recipe graph";
       if (kind == "cad-preview" && (meshSnapshot == null
         || meshSnapshot.byteLength() > 50000000)) {

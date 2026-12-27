@@ -1,7 +1,7 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.editor.ExampleCatalog;
+import app.editor.chrome.ExampleCatalog;
 import app.project.ExampleLoadJob;
 import app.simulation.ApplicationSimulation;
 import app.simulation.SimulationStopJob;

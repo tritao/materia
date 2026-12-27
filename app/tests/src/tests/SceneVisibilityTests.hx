@@ -2,7 +2,7 @@ package tests;
 
 import app.Present;
 import app.editor.HierarchyTreeView;
-import app.editor.SceneVisibility;
+import app.editor.viewport.SceneVisibility;
 import app.project.ProjectDocumentSession;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
@@ -516,7 +516,7 @@ import projectkit.scene.SceneObjectData;
     scene.select("project:other");
     tree.setFilter("other");
     var frame = new haxeon.ui.LayoutFrame(480, 480);
-    function view():haxeon.ui.core.View return app.editor.VisibilityPanel.popup(tree,
+    function view():haxeon.ui.core.View return app.editor.chrome.VisibilityPanel.popup(tree,
       450, 450, 480, 480, true, () -> {
         dismissed = true;
       });

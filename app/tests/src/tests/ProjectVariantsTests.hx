@@ -5,9 +5,9 @@ import app.project.MateriaProjectRunner;
 import app.project.ProjectSourceLoader;
 import projectkit.scene.ProjectVariants;
 import app.project.SceneCodec;
-import app.editor.ArchitectureDomain;
-import app.editor.DocumentTabBar;
-import app.editor.MissionPanel;
+import app.editor.bim.ArchitectureDomain;
+import app.editor.chrome.DocumentTabBar;
+import app.editor.machine.MissionPanel;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.widgets.text.Text;
 import materia.project.CanonicalJson;
@@ -16,7 +16,7 @@ import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 
-@:access(app.Main.ReferenceEditorApp) @:access(app.editor.DocumentTabBar) class ProjectVariantsTests {
+@:access(app.Main.ReferenceEditorApp) @:access(app.editor.chrome.DocumentTabBar) class ProjectVariantsTests {
   static function check(ok:Bool, label:String):Void {
     if (!ok) throw label;
   }
@@ -105,7 +105,8 @@ import std.json.JsonValue;
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(projectkit.scene.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     var dir =
-      projectkit.scene.RepositoryFiles.resolve("build/project-variants-" + std.random.Random.fromEntropy().int(100000000));
+      projectkit.scene.RepositoryFiles.resolve("build/project-variants-"
+      + std.random.Random.fromEntropy().int(100000000));
     std.fs.Files.createDirectory(dir).unwrap();
     var editor = new ReferenceEditorApp(fonts, dir + "/workspace.json", null, null, null, null, null, null, true);
     var small = ProjectSourceLoader.load(source, null, null, "small");
@@ -136,7 +137,7 @@ import std.json.JsonValue;
     check(UiQuery.find(ui, "large: Variant fixture large") != null, "other variants are described before loading");
     editor.projectVariants.comparing = false;
     var stops = 0;
-    ui = editor.ui.submit(new ContextView(_ -> app.editor.ProjectVariantView.build(editor.projectVariants,
+    ui = editor.ui.submit(new ContextView(_ -> app.editor.chrome.ProjectVariantView.build(editor.projectVariants,
       editor.appearance.theme.tokens, true, () -> stops++)), frame);
     UiQuery.click(editor.ui, UiQuery.require(ui, "Stop to switch variants"));
     check(stops == 1, "a locked list offers Stop");

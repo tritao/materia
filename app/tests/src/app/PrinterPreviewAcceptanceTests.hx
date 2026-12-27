@@ -205,7 +205,7 @@ class PrinterPreviewAcceptanceTests {
     }
     check(editor.mirrorPrinter && at() != design, "the model follows the machine");
     var again = new haxeon.ui.core.CommandRegistry();
-    app.editor.MachiningCommands.register(again, editor);
+    app.editor.commands.MachiningCommands.register(again, editor);
     check(again.execute("printer.mirror") && !editor.mirrorPrinter && at() == design,
       "ending the mirror puts the design pose back");
   }

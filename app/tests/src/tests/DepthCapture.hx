@@ -1,7 +1,7 @@
 package tests;
 
-import app.editor.ViewportDepth;
-import app.editor.ViewportState;
+import app.editor.viewport.ViewportDepth;
+import app.editor.viewport.ViewportState;
 import materia.project.CanonicalJson;
 import nativekit.scene.DepthPrecision;
 import std.bytes.Bytes;

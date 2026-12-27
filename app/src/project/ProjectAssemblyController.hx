@@ -407,7 +407,7 @@ class ProjectAssemblyController {
 
   /** The root occurrence a scene id names; parts inside nested assemblies cannot be mated yet. */
   static function mateOccurrence(definition:AssemblyDefinition, sceneId:String):AssemblyComponentOccurrence {
-    var id = app.editor.ViewportPresentation.occurrenceId(sceneId);
+    var id = app.editor.viewport.ViewportPresentation.occurrenceId(sceneId);
     for (occurrence in definition.occurrences) {
       if (occurrence.id == id) {
         if (occurrence.assembly != null) throw 'Mate a part inside "$id", not the sub-assembly itself';
@@ -423,7 +423,7 @@ class ProjectAssemblyController {
     var wholeFrame = session.extrusionFrameSettings();
     var recipe = session.recipeDocument;
     var occurrenceId = session.assemblyOccurrenceId(sceneId);
-    if (wholeFrame != null) result = app.editor.ExtrusionFrameEditing.properties(session);
+    if (wholeFrame != null) result = app.editor.extrusion.ExtrusionFrameEditing.properties(session);
     else if (recipe != null && occurrenceId != null) {
       for (element in recipe.allElements()) {
         var identity = element.property("machinekit.occurrence");

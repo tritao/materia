@@ -4,11 +4,11 @@ import app.cad.CadDocumentSession;
 import app.cad.CadSketchEditSession;
 import app.cad.HxonPartProject;
 import app.editor.ObjectKindRegistry;
-import app.editor.ScenePresentation;
 import app.editor.ScenePropertyProvider;
 import app.editor.SelectionReference.PickedFace;
-import app.editor.SketchEditController;
-import app.editor.WorkerVisual;
+import app.editor.machine.WorkerVisual;
+import app.editor.sketch.SketchEditController;
+import app.editor.viewport.ScenePresentation;
 import app.model.SceneCadFeatures;
 import app.model.SceneModel;
 import app.model.SceneObjectMutations;
@@ -112,7 +112,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** A projected view keeps placements in its source and visibility local to this view. */
   public final viewOnly:Bool;
   internal var pendingChoice:Null<PendingReferenceChoice> = null;
-  public final insertionPreview = new app.editor.InsertionPresentation();
+  public final insertionPreview = new app.editor.cad.InsertionPresentation();
   internal final presentation:ScenePresentation;
   @:allow(tests.SceneAtomicityTests) internal var bridge:SceneBridge {
     get return presentation.bridge;
@@ -212,7 +212,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function objectDetail(id:String):String {
     var number = partNumbers.get(id);
-    return number == null ? id : number + " · " + app.editor.ViewportPresentation.occurrenceId(id);
+    return number == null ? id : number + " · " + app.editor.viewport.ViewportPresentation.occurrenceId(id);
   }
   internal var assemblyPropertyProvider:Null<(String) -> Array<PropertyDescriptor>> = null;
   var assemblyDragProvider:Null<(String, Array<Float>) -> Null<SceneAssemblyDrag>> = null;
@@ -326,7 +326,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Optional hierarchy selection, including members of a selected assembly group. */
   public var sourceMap:Null<materia.project.SceneSourceMap> = null;
   /** Recorded histories of generated parts; rolling one back swaps that part's geometry and step rows. */
-  public final histories:app.editor.PartHistories = new app.editor.PartHistories();
+  public final histories:app.editor.cad.PartHistories = new app.editor.cad.PartHistories();
   public var sourceSelection:Null<() -> Array<materia.project.SceneSourceMap.SceneSourceFeature>> = null;
   public var selectionObjects:Null<() -> Array<String>> = null;
 
@@ -392,7 +392,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     presentation = new ScenePresentation();
     sketchController = new SketchEditController(() -> refreshSelectionRevision());
     cadSessions = new Map();
-    extrusionPlacementValue = new app.editor.ExtrusionPlacement(this);
+    extrusionPlacementValue = new app.editor.extrusion.ExtrusionPlacement(this);
     objects = [];
     try {
       if (data == null) {
@@ -579,18 +579,19 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Builds loaded resources in bulk, then publishes all loaded nodes in one transaction. */
   function addObjects(data:Array<SceneObjectData>):Void SceneObjectMutations.addObjects(this, data);
 
-  var extrusionPlacementValue:Null<app.editor.ExtrusionPlacement> = null;
-  public var extrusionPlacement:app.editor.ExtrusionPlacement {
+  var extrusionPlacementValue:Null<app.editor.extrusion.ExtrusionPlacement> = null;
+  public var extrusionPlacement:app.editor.extrusion.ExtrusionPlacement {
     get {
       var current = extrusionPlacementValue;
       if (current == null) {
-        current = new app.editor.ExtrusionPlacement(this);
+        current = new app.editor.extrusion.ExtrusionPlacement(this);
         extrusionPlacementValue = current;
       }
       return current;
     }
   }
-  public var extrusionTargetProvider:Null<(String) -> Null<app.editor.ExtrusionPlacement.ExtrusionTarget>> = null;
+  public var extrusionTargetProvider:Null<(String) -> Null<app.editor.extrusion.ExtrusionPlacement.ExtrusionTarget>> =
+    null;
 
   public function canCreate():Bool return part == null && objects.length < 10000;
 
@@ -638,7 +639,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function sketchSpace():Null<cadkit.sketch.edit.SketchSpace> return sketchController.space();
 
   /** The draft's curves as display polylines within `deflection` sketch units, with how each is drawn. */
-  public function sketchOverlay(deflection:Float):Array<app.editor.SketchOverlayCurve>
+  public function sketchOverlay(deflection:Float):Array<app.editor.sketch.SketchOverlayCurve>
     return sketchController.overlay(deflection);
 
   /** Starts typing over a dimension's value on the canvas; keys then go to it (see `SketchEditor.beginDimensionEdit`). */
@@ -680,7 +681,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Sets the snapping grid of the active sketch: `metres` is the viewport grid's spacing in the scene. */
   public function sketchSetGrid(enabled:Bool, metres:Float):Void sketchController.setGrid(enabled, metres);
 
-  public function sketchProjectionTool():Null<app.editor.ProjectGeometryTool> return sketchController.projectionTool();
+  public function sketchProjectionTool():Null<app.editor.sketch.ProjectGeometryTool> return sketchController.projectionTool();
   public function sketchToolName():Null<String> return sketchController.toolName();
 
   /** The revision the viewport watches to repaint the sketch overlay. */
@@ -751,7 +752,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function createFaceSketch():Bool return SceneCadFeatures.createFaceSketch(this);
 
   /** A sheet base uses an explicitly chosen stock and development rule. */
-  public final sheetAuthoring = new app.editor.SheetMetalAuthoring();
+  public final sheetAuthoring = new app.editor.cad.SheetMetalAuthoring();
 
   public function createSheetBase(stock:SheetMaterial):Bool return SceneCadFeatures.createSheetBase(this, stock);
 
@@ -1027,7 +1028,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (occurrenceIds != null) {
       for (id in occurrenceIds) {
         if (id == null || id == "") throw "Assembly occurrence IDs must be non-empty";
-        var sceneId = app.editor.ViewportPresentation.isAssemblyObject(id) ? id : ProjectSceneId.of(id);
+        var sceneId = app.editor.viewport.ViewportPresentation.isAssemblyObject(id) ? id : ProjectSceneId.of(id);
         kinematicOccurrences.set(sceneId, true);
       }
     }
@@ -1134,7 +1135,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function hasLiveDisplays():Bool return presentation.threads.hasLiveDisplays();
 
   /** Lets the displays on the scene's models draw their next picture; true when any changed and the view needs a frame. */
-  public function advanceLiveDisplays(controls:app.editor.LiveControls):Bool {
+  public function advanceLiveDisplays(controls:app.editor.machine.LiveControls):Bool {
     var now = std.time.Clock.unixTime();
     if (liveDisplayClock < 0) liveDisplayClock = now;
     return presentation.threads.advance(this, ((now - liveDisplayClock) * 1000).toInt(), controls);
@@ -1464,7 +1465,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function isVisible(id:String):Bool {
     var item = object(id);
-    return item != null && app.editor.SceneVisibility.shown(item.visible, item.hiddenBy);
+    return item != null && app.editor.viewport.SceneVisibility.shown(item.visible, item.hiddenBy);
   }
 
   public function setVisible(id:String, visible:Bool):Void SceneObjectMutations.setVisible(this, id, visible);
@@ -1909,7 +1910,7 @@ class EditorSceneObject implements Observable {
     this.y = y;
     this.z = z;
     this.visible = visible;
-    this.hiddenBy = app.editor.SceneVisibility.masks(hiddenBy);
+    this.hiddenBy = app.editor.viewport.SceneVisibility.masks(hiddenBy);
   }
 }
 

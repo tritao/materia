@@ -1,8 +1,8 @@
 package tests;
 
 import app.Present;
-import app.editor.SketchViewportInput;
-import app.editor.SketchViewportInput.SketchViewportPoint;
+import app.editor.sketch.SketchViewportInput;
+import app.editor.sketch.SketchViewportInput.SketchViewportPoint;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
@@ -288,12 +288,12 @@ class SketchSceneTests {
   /** The controller works without a scene, CAD session or source document. */
   static function independentDraft():Void {
     var refreshes = 0;
-    final controller = new app.editor.SketchEditController(() -> {
+    final controller = new app.editor.sketch.SketchEditController(() -> {
       refreshes++;
     });
     defer controller.close();
     final source = new cadkit.sketch.ConstrainedSketch(cadkit.modeling.Plane.XY(), "cm");
-    final draft = new app.editor.SketchDraft(source);
+    final draft = new app.editor.sketch.SketchDraft(source);
     var placement = new SketchSpace(source.plane, source.units);
     controller.open(draft, () -> placement);
     check(controller.editor() == draft.editor && controller.space() == placement, "attached draft and space");
@@ -315,7 +315,7 @@ class SketchSceneTests {
     controller.close();
     check(!draft.active && controller.editor() == null && controller.space() == null && !controller.undo(),
       "closing releases the draft");
-    final next = new app.editor.SketchDraft(source, true);
+    final next = new app.editor.sketch.SketchDraft(source, true);
     controller.open(next, () -> placement);
     check(controller.overlay(0.01).length == 0 && controller.labelOffset("width")[0] == 0
       && controller.hoverId == null && !controller.redo(), "fresh draft has no previous tool state");
@@ -355,8 +355,8 @@ class SketchSceneTests {
     sketch.addEntity(cadkit.sketch.SketchEntity.line("edge", "a", "b"));
     sketch.addConstraint(SketchConstraint.fixed("origin", "a"));
     sketch.addConstraint(SketchConstraint.distance("five", "a", "b", 5));
-    final draft = new app.editor.SketchDraft(sketch, profilesOnly);
-    final controller = new app.editor.SketchEditController(() -> {});
+    final draft = new app.editor.sketch.SketchDraft(sketch, profilesOnly);
+    final controller = new app.editor.sketch.SketchEditController(() -> {});
     defer controller.close();
     controller.open(draft, () -> new SketchSpace(sketch.plane));
     final editor = draft.editor;

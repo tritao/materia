@@ -128,8 +128,8 @@ import nativekit.scene.SceneRenderer;
       "camera motion refits clipping against the current world bounds");
     // A copied view state replays the same camera and lens in another viewport.
     viewport.setPresentationZoom(1.5);
-    var copied = app.editor.ViewportState.ViewportStates
-      .decode(app.editor.ViewportState.ViewportStates.encode(viewport.viewState()));
+    var copied = app.editor.viewport.ViewportState.ViewportStates
+      .decode(app.editor.viewport.ViewportState.ViewportStates.encode(viewport.viewState()));
     check(copied.width == 800 && copied.height == 600 && copied.presentation == null,
       "view state records size, no presentation");
     var replay = new app.ui.EditorPerspectiveViewport("clip-bounds-replay", scene, host);
@@ -149,7 +149,8 @@ import nativekit.scene.SceneRenderer;
         "replayed view fits the same near plane");
     }
     var rejected = false;
-    try app.editor.ViewportState.ViewportStates.decode('{"format":"other"}') catch (_:Exception) rejected = true;
+    try app.editor.viewport.ViewportState.ViewportStates.decode('{"format":"other"}') catch (_:Exception) rejected =
+      true;
     check(rejected, "other formats are rejected");
   }
 
@@ -163,7 +164,7 @@ import nativekit.scene.SceneRenderer;
       var ndc = d < 0.0 ? 1.0 : ((far + near) * d - 2.0 * far * near) / ((far - near) * d);
       window.setFloat(index * 4, d < 0.0 ? 1.0 : (ndc + 1.0) * 0.5);
     }
-    var image = new app.editor.ViewportDepth(2, 2, window, near, far, 50.0, 2.0, 24);
+    var image = new app.editor.viewport.ViewportDepth(2, 2, window, near, far, 50.0, 2.0, 24);
     check(Math.abs(image.viewDepth(0, 0) - 0.5) < 1e-4 && Math.abs(image.viewDepth(1, 0) - 2.0) < 1e-3,
       "view depth inverts the projection");
     check(!image.covered(0, 1) && image.covered(1, 1), "window depth 1 is background");

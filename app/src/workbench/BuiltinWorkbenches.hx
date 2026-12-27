@@ -1,15 +1,15 @@
 package app.workbench;
 
 import app.bim.ArchitectureWorkbench;
-import app.editor.AssemblyCommands;
-import app.editor.CadCommands;
-import app.editor.ExtrusionObjectKind;
-import app.editor.HumanWorkerKind;
-import app.editor.MachiningCommands;
 import app.editor.ObjectKindProvider;
 import app.editor.ObjectKindRegistry;
-import app.editor.SimulationCommands;
-import app.editor.SketchCommands;
+import app.editor.commands.AssemblyCommands;
+import app.editor.commands.CadCommands;
+import app.editor.commands.MachiningCommands;
+import app.editor.commands.SimulationCommands;
+import app.editor.extrusion.ExtrusionObjectKind;
+import app.editor.machine.HumanWorkerKind;
+import app.editor.sketch.SketchCommands;
 import app.simulation.CncSessionProvider;
 import app.simulation.LaserProfileSessionProvider;
 import app.simulation.PrintSessionProvider;

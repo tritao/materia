@@ -1,7 +1,7 @@
 package app.simulation;
 
 import RobotKitRuntime;
-import app.editor.MachineControlPanel;
+import app.editor.machine.MachineControlPanel;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectSessionBuildContext;
 import app.ui.EditorScene;

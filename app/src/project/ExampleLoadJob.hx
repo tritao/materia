@@ -1,7 +1,7 @@
 package app.project;
 
 import app.blueprint.GeneratedAssemblyScene;
-import app.editor.ExampleCatalog.ExampleEntry;
+import app.editor.chrome.ExampleCatalog.ExampleEntry;
 import app.project.ProjectLoadJob.WakingLoadControl;
 import projectkit.scene.ProjectLoadControl;
 import projectkit.scene.RepositoryFiles;

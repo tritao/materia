@@ -1,7 +1,7 @@
 package tests;
 
 import app.Present;
-import app.editor.DocumentPathLabel;
+import app.editor.chrome.DocumentPathLabel;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiContext;
@@ -81,7 +81,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       check(fits(root, "More editor actions", width), 'More stays inside a $width px window');
       check(fits(root, "New tab (Ctrl+T)", width), 'New tab stays inside a $width px window');
     }
-    editor.startLoading = app.editor.ExampleCatalog.launchEntry(source);
+    editor.startLoading = app.editor.chrome.ExampleCatalog.launchEntry(source);
     editor.startLoadingPhase = "Fingerprinting the project and checking cached build dependencies";
     var statusMessage = editor.statusSelectionLabel();
     check(statusMessage.codePointCount() > 48, "loading fixture exceeds the former character limit");

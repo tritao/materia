@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.editor.ProjectBrowserPanel.ProjectBrowserSection;
+import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserSection;
 import app.project.ProjectDocumentSession;
 import app.project.SceneFileDialogs;
 import app.ui.EditorPerspectiveViewport;

@@ -870,7 +870,7 @@ class ProjectPersistence {
 
   static function sameEditableField(property:String, item:SceneObjectData, source:SceneObjectData):Bool {
     if (property == "rotation") return sameRotation(item.rotation, source.rotation);
-    if (property == "hiddenBy") return app.editor.SceneVisibility.same(item.hiddenBy, source.hiddenBy);
+    if (property == "hiddenBy") return app.editor.viewport.SceneVisibility.same(item.hiddenBy, source.hiddenBy);
     final a = readEditableField(item, property), b = readEditableField(source, property);
     if (a is Float && b is Float) return Math.abs(a - b) < 1e-6;
     return a == b;
@@ -1154,7 +1154,7 @@ class ProjectPersistence {
     },
     materialId = item.materialId,
     visible = item.visible,
-    hiddenBy = app.editor.SceneVisibility.masks(item.hiddenBy),
+    hiddenBy = app.editor.viewport.SceneVisibility.masks(item.hiddenBy),
     rotation = item.rotation?.copy(),
     cadGraph = null,
     meshSnapshot = null,

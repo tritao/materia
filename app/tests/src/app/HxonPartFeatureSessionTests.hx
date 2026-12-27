@@ -751,7 +751,7 @@ class HxonPartFeatureSessionTests {
     reopened.cancelFeature();
     near(volume(reopened), 4500 * Math.PI, "cancel offset");
     check(session.document.undo() && reopened.current.source == half, "one undo restores partial turn");
-    final row = app.editor.PartInspector.rows(reopened).find(r -> r.id == "part.b3.angle")
+    final row = app.editor.cad.PartInspector.rows(reopened).find(r -> r.id == "part.b3.angle")
       ?? throw new Exception("Missing turn angle");
     final commit = row.commit ?? throw new Exception("Missing angle edit");
     final context = new haxeon.ui.core.Command.CommandContext(session.document);
@@ -977,7 +977,7 @@ class HxonPartFeatureSessionTests {
     final volume = doc.result().volume();
     check(part.timeline.map(step -> step.id).join(",") == "a1,b1,a2,b2,b3,f1", "authored timeline order");
     check(part.focusStep(1) && part.overlaySketch == null, "focus solid without sketch overlays");
-    final rows = app.editor.PartInspector.rows(part);
+    final rows = app.editor.cad.PartInspector.rows(part);
     check(rows.length == 1 && rows[0].id == "part.b1.amount", "inspect focused extrusion");
     check(part.showStep(0) && part.rolledBack && part.activeSketch == null, "preview planar sketch");
     check(!part.focusStep(2) && !part.showStep(6) && part.shownIndex == 0,

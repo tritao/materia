@@ -43,17 +43,17 @@ import app.simulation.ViewportRobotAnnotations;
 import app.project.WorkspaceSaveWorker;
 import app.ui.EditorToolbarLayout.EditorToolbarDensity;
 import app.project.ProjectLoadJob.ExampleLoadJob;
-import app.editor.CharacterPreview;
-import app.editor.EditorChrome;
-import app.editor.EditorMenus;
-import app.editor.EditorToolbar;
-import app.editor.ExampleCatalog;
-import app.editor.ExampleCatalog.ExampleEntry;
-import app.editor.FidelityPanel;
-import app.editor.FidelityPanel.GeometryPreviewTransport;
+import app.editor.machine.CharacterPreview;
+import app.editor.chrome.EditorChrome;
+import app.editor.chrome.EditorMenus;
+import app.editor.chrome.EditorToolbar;
+import app.editor.chrome.ExampleCatalog;
+import app.editor.chrome.ExampleCatalog.ExampleEntry;
+import app.editor.machine.FidelityPanel;
+import app.editor.machine.FidelityPanel.GeometryPreviewTransport;
 import app.editor.ProjectUiExtension;
 import app.editor.ReadScope;
-import app.editor.TelemetryPanel;
+import app.editor.machine.TelemetryPanel;
 import app.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchRegistry;
 import cadkit.CadKitError;
@@ -197,25 +197,25 @@ class EditorSession {
 @:allow(app.ui.EditorSessionManager)
 @:allow(app.MachineTendingProjectTests)
 @:allow(app.MachiningProjectTests)
-@:allow(app.editor.EditorChrome)
-@:allow(app.editor.EditorDocumentCommands)
-@:allow(app.editor.EditorMenus)
-@:allow(app.editor.EditorToolbar)
-@:allow(app.editor.ExampleCatalog)
-@:allow(app.editor.ExtrusionLibraryPanel)
+@:allow(app.editor.chrome.EditorChrome)
+@:allow(app.editor.commands.EditorDocumentCommands)
+@:allow(app.editor.chrome.EditorMenus)
+@:allow(app.editor.chrome.EditorToolbar)
+@:allow(app.editor.chrome.ExampleCatalog)
+@:allow(app.editor.extrusion.ExtrusionLibraryPanel)
 @:allow(app.editor.HierarchyPanel)
-@:allow(app.editor.MotedisCatalogPanel)
-@:allow(app.editor.HobberScenePanel)
-@:allow(app.editor.InspectionCameraPanel)
+@:allow(app.editor.extrusion.MotedisCatalogPanel)
+@:allow(app.editor.machine.HobberScenePanel)
+@:allow(app.editor.machine.InspectionCameraPanel)
 @:allow(app.editor.InspectorPanel)
-@:allow(app.editor.MachineControlPanel)
+@:allow(app.editor.machine.MachineControlPanel)
 @:allow(app.editor.ObservableInspectorHeading)
-@:allow(app.editor.SceneObjectCommands)
-@:allow(app.editor.SceneViewCommands)
-@:allow(app.editor.SensorPanel)
-@:allow(app.editor.SheetWorkflowPanel)
-@:allow(app.editor.SketchPanel)
-@:allow(app.editor.StartPanel)
+@:allow(app.editor.commands.SceneObjectCommands)
+@:allow(app.editor.commands.SceneViewCommands)
+@:allow(app.editor.machine.SensorPanel)
+@:allow(app.editor.cad.SheetWorkflowPanel)
+@:allow(app.editor.sketch.SketchPanel)
+@:allow(app.editor.chrome.StartPanel)
 @:allow(tests.DepthCapture)
 @:allow(tests.DesignHostTests)
 @:allow(tests.DesignProjectTests)
@@ -257,7 +257,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public final workspace:DockWorkspaceModel;
   var workspacePanelContents:Array<DockPanelContent> = [];
   public final workspacePath:String;
-  @:allow(app.editor.StartPanel) final thumbnails:app.editor.DocumentThumbnails;
+  @:allow(app.editor.chrome.StartPanel) final thumbnails:app.editor.chrome.DocumentThumbnails;
   public final world:RobotWorld;
   public final simulation:ApplicationSimulation;
   public private(set) var simulationBuild:Null<SimulationBuildJob>;
@@ -343,26 +343,26 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** Every tab, including a staged or restored one, uses this editor host's recipes. */
   function createSession():ProjectDocumentSession return new ProjectDocumentSession(false, recipeRegistry);
 
-  final openTabs:Array<app.editor.DocumentTabBar.DocumentTab> = [];
+  final openTabs:Array<app.editor.chrome.DocumentTabBar.DocumentTab> = [];
   var activeTabIndex:Int = 0;
   var tabRevision:Int = 0;
   @:unobservable var nextTabId:Int = 2;
 
-  function makeTab(tabSession:ProjectDocumentSession):app.editor.DocumentTabBar.DocumentTab
+  function makeTab(tabSession:ProjectDocumentSession):app.editor.chrome.DocumentTabBar.DocumentTab
     return EditorSessionManager.makeTab(this, tabSession);
 
   function isEmptyUntitledTab():Bool return EditorSessionManager.isEmptyUntitledTab(this);
 
   /** New: reuses an empty untitled tab, and otherwise opens another one, so no document is replaced. */
-  @:allow(app.editor.EditorDocumentCommands) function requestNewInTab():Void
+  @:allow(app.editor.commands.EditorDocumentCommands) function requestNewInTab():Void
     EditorSessionManager.requestNewInTab(this);
 
   /** New part: like New, it never replaces a document. */
-  @:allow(app.editor.EditorDocumentCommands) function requestNewPartInTab():Void
+  @:allow(app.editor.commands.EditorDocumentCommands) function requestNewPartInTab():Void
     EditorSessionManager.requestNewPartInTab(this);
 
   /** Runs an action that installs a document, in the tab New would use. */
-  @:allow(app.editor.StartPanel) function requestRunInTab(action:() -> Void):Void
+  @:allow(app.editor.chrome.StartPanel) function requestRunInTab(action:() -> Void):Void
     EditorSessionManager.requestRunInTab(this, action);
 
   /** Brings the document that was just opened in front of the Start page, keeping the panel its domain chose. */
@@ -374,7 +374,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** Pictures the active document for its recent-files card. The document is already saved, so a failure is only logged. */
   function captureThumbnail():Void EditorSessionManager.captureThumbnail(this);
 
-  @:allow(app.editor.EditorDocumentCommands) function requestOpenInTab():Void
+  @:allow(app.editor.commands.EditorDocumentCommands) function requestOpenInTab():Void
     EditorSessionManager.requestOpenInTab(this);
 
   function openPathInNewTab(path:String):Void EditorSessionManager.openPathInNewTab(this, path);
@@ -466,17 +466,18 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
   public final files:Null<SceneFileDialogs>;
   var sceneGeneration:Int = 0;
-  @:allow(tests.BlueprintEditorTests) @:allow(tests.LinkedPartSuppressionTests) @:allow(tests.PatternEditorTests) @:allow(InspectorResizeTests) @:allow(SceneTreeHoverTests) @:allow(app.editor.HierarchyPanel) @:allow(app.editor.SceneObjectCommands) var treeModel:EditorSceneTree;
+  @:allow(tests.BlueprintEditorTests) @:allow(tests.LinkedPartSuppressionTests) @:allow(tests.PatternEditorTests) @:allow(InspectorResizeTests) @:allow(SceneTreeHoverTests) @:allow(app.editor.HierarchyPanel) @:allow(app.editor
+    .commands.SceneObjectCommands) var treeModel:EditorSceneTree;
   final telemetry:TelemetryPanel;
-  final missionPanel = new app.editor.MissionPanel();
+  final missionPanel = new app.editor.machine.MissionPanel();
   public private(set) var missionController:MissionController;
   public private(set) var projectVariants:ProjectVariantController;
-  @:allow(tests.CncRetention) final cncPanel = new app.editor.CncPanel();
-  public final drawingSession = new app.editor.MechanicalDrawingSession();
-  @:allow(tests.MachineControlRetention) @:allow(app.editor.EditorDocumentCommands) final machineControlPanel =
-    new app.editor.MachineControlPanel();
-  @:allow(tests.HeadlessEditorProfile) final inspectionCamera = new app.editor.InspectionCameraPanel();
-  final sceneCard = new app.editor.SceneControlsCard();
+  @:allow(tests.CncRetention) final cncPanel = new app.editor.machine.CncPanel();
+  public final drawingSession = new app.editor.cad.MechanicalDrawingSession();
+  @:allow(tests.MachineControlRetention) @:allow(app.editor.commands.EditorDocumentCommands) final machineControlPanel =
+    new app.editor.machine.MachineControlPanel();
+  @:allow(tests.HeadlessEditorProfile) final inspectionCamera = new app.editor.machine.InspectionCameraPanel();
+  final sceneCard = new app.editor.viewport.SceneControlsCard();
   var inspectionCameraRequested = false;
   static inline final MAX_LOG_LINES:Int = 1000;
   static inline final PRINTER_MIRRORING = "Mirror is on: the model follows the real printer.";
@@ -490,8 +491,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** The last edit or command that failed, shown in the status bar until one succeeds or the selection moves on. */
   internal var lastFailure:Null<String> = null;
   var lastFailureSelection:String = "";
-  @:allow(app.editor.SceneViewCommands) var gridVisible:Bool = true;
-  @:allow(app.editor.SceneViewCommands) var cosmeticThreadsVisible:Bool = true;
+  @:allow(app.editor.commands.SceneViewCommands) var gridVisible:Bool = true;
+  @:allow(app.editor.commands.SceneViewCommands) var cosmeticThreadsVisible:Bool = true;
   var simulationOverlaysVisible:Bool = true;
   /** COLLISION.md CL8b: the scene's collision world, its settings, and the toolbar's summary of what it found. */
   var collisionsVisible:Bool = true;
@@ -499,12 +500,13 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var sceneCollision:Null<SceneCollision> = null;
   public private(set) var collisionSummary:Null<String> = null;
   var gridSnapEnabled:Bool = false;
-  @:allow(app.editor.SceneViewCommands) var gridSpacing:Float = 0.25;
+  @:allow(app.editor.commands.SceneViewCommands) var gridSpacing:Float = 0.25;
   /** The viewport's lighting preset number, from the saved setting. */
-  @:allow(app.editor.InspectionCameraPanel) @:allow(app.editor.SceneViewCommands) var lightingPreset:Int = 0;
+  @:allow(app.editor.machine.InspectionCameraPanel) @:allow(app.editor
+    .commands.SceneViewCommands) var lightingPreset:Int = 0;
   var paletteVisible:Bool = false;
   var toolbarMenuVisible:Bool = false;
-  @:allow(app.editor.HobberScenePanel) @:allow(app.editor.SensorPanel) var viewportWidth:Float =
+  @:allow(app.editor.machine.HobberScenePanel) @:allow(app.editor.machine.SensorPanel) var viewportWidth:Float =
     Main.DEFAULT_WINDOW_WIDTH;
   var viewportHeight:Float = Main.DEFAULT_WINDOW_HEIGHT;
   var toolbarDensity:EditorToolbarDensity = Full;
@@ -520,7 +522,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** Samples per pixel the 3D viewport asks for; one is off. Kept when the viewport is replaced. */
   public private(set) var antialiasing:Int = AppPreferences.DEFAULT_ANTIALIASING;
   // Start page example that is queued to open; it runs a few frames later so "Opening..." is visible first.
-  @:allow(app.editor.StartPanel) var startLoading:Null<ExampleEntry> = null;
+  @:allow(app.editor.chrome.StartPanel) var startLoading:Null<ExampleEntry> = null;
   var projectOpenStartedAt:Float = 0.0;
   var projectFrameControl:Null<ProjectLoadControl> = null;
   var startLoadDelay:Int = 0;
@@ -535,7 +537,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var startLoadingElapsedSeconds:Int = 0;
   var startLoadingCancelling:Bool = false;
   var reportedMissionFailure:Null<String> = null;
-  final startExamples = new app.editor.ExampleBrowser();
+  final startExamples = new app.editor.chrome.ExampleBrowser();
   var lastRecordedPath:Null<String> = null;
   // Each mode keeps the layout it was left in; the mode set itself is never persisted.
   final modeSnapshots:Map<String, DockWorkspaceSnapshot> = new Map();
@@ -544,7 +546,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var contextMenuVisible:Bool = false;
   @:allow(SceneAddMenuDiagnostics) @:allow(app.editor.HierarchyPanel) var hierarchyAddVisible:Bool = false;
   @:allow(app.editor.HierarchyPanel) var hierarchySearch:String = "";
-  public final extrusionBrowser = new app.editor.ExtrusionBrowser();
+  public final extrusionBrowser = new app.editor.extrusion.ExtrusionBrowser();
   var hierarchyMenuVisible:Bool = false;
   var hierarchyMenuX:Float = 0.0;
   var hierarchyMenuY:Float = 0.0;
@@ -566,7 +568,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var componentLab:Null<ComponentLab> = null;
   var characterPreview:Null<CharacterPreview> = null;
   public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
-  @:allow(app.editor.InspectionCameraPanel) final hostContext:Null<UiHostContext>;
+  @:allow(app.editor.machine.InspectionCameraPanel) final hostContext:Null<UiHostContext>;
   @:unobservable final hxonWatcher:HxonFileWatcher;
   /**
    * The editor's root, one description submitted every frame: a component over the editor's observed state, so a frame in
@@ -618,7 +620,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var activeFramePresentation:Null<ApplicationPresentationSnapshot> = null;
   @:unobservable var idleFramePresentation:Null<ApplicationPresentationSnapshot> = null;
 
-  @:allow(app.editor.InspectionCameraPanel) function currentFramePresentation():Null<ApplicationPresentationSnapshot>
+  @:allow(app.editor
+    .machine.InspectionCameraPanel) function currentFramePresentation():Null<ApplicationPresentationSnapshot>
     return simulation.isActive() || kinematicPreview != null ? activeFramePresentation : idleFramePresentation;
   @:unobservable var syncedPerspectiveViewport:Null<EditorPerspectiveViewport> = null;
   @:unobservable var syncedPerspectiveFrame:Null<ApplicationPresentationSnapshot> = null;
@@ -662,7 +665,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     semanticRecordPath = recordPath;
     workspacePath = workspaceFile == null || workspaceFile == "" ? defaultWorkspacePath() : workspaceFile;
     preferences = AppPreferences.besideWorkspace(workspacePath);
-    thumbnails = new app.editor.DocumentThumbnails(workspacePath);
+    thumbnails = new app.editor.chrome.DocumentThumbnails(workspacePath);
     sceneCard.attach(preferences.store);
     appearance = new EditorAppearance(theme ?? savedThemeFor(preferences));
     if (fonts != null) HxonCodePanel.loadFont(fonts);
@@ -867,7 +870,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     workspace.listen(queueWorkspaceSave);
     printerLink.onStatus = followPrinter;
     printerLink.onEvent = printerReported;
-    cncPanel.printerControls = new app.editor.CncPanel.PrinterControls(printerLink, commands);
+    cncPanel.printerControls = new app.editor.machine.CncPanel.PrinterControls(printerLink, commands);
     installCommands();
     shortcutBindings = new ShortcutBindings(commands, preferences.store);
   }
@@ -887,7 +890,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     machineControlPanel.updateLive(this, workspace.isOpen("machine-control"));
     if (workspace.isOpen("mission")) missionPanel.update(missionController);
     if (workspace.isOpen("cnc")) cncPanel.update(simulation, session);
-    app.editor.MechanicalDrawingPanel.update(this);
+    app.editor.cad.MechanicalDrawingPanel.update(this);
     var preview = kinematicPreview;
     if (preview != null) {
       activeFramePresentation = new ApplicationPresentationSnapshot(null,
@@ -1022,7 +1025,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (sketching == sketchScopeActive) return;
     sketchScopeActive = sketching;
     if (sketching) {
-      commands.pushScope(app.editor.SketchCommands.SCOPE);
+      commands.pushScope(app.editor.sketch.SketchCommands.SCOPE);
       // The sketch panel opens beside the inspector while sketching and goes away with it.
       workspace.open("sketch", "inspector");
       // The sketch is drawn in the 3D view, so bring it forward if another tab (the Start page) is showing.
@@ -1035,7 +1038,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       else if (part.activeSketch?.onOutput == true && !part.editingOnlyDimension)
         perspectiveViewport?.enterSketchView();
     } else {
-      commands.popScope(app.editor.SketchCommands.SCOPE);
+      commands.popScope(app.editor.sketch.SketchCommands.SCOPE);
       if (workspace.isOpen("sketch")) workspace.close("sketch");
       perspectiveViewport?.leaveSketchView();
     }
@@ -1218,8 +1221,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
     for (text in scene.takeLiveDisplayNotices()) log(text);
     if (scene.hasLiveDisplays()
-      && scene.advanceLiveDisplays(new app.editor.LiveControls(MachineControlModel.axes(session),
-      simulationStop == null ? app.editor.LiveControls.simulated(simulation) : null))
+      && scene.advanceLiveDisplays(new app.editor.machine.LiveControls(MachineControlModel.axes(session),
+      simulationStop == null ? app.editor.machine.LiveControls.simulated(simulation) : null))
       && hostContext != null) {
       hostContext.requestFrame();
     }
@@ -1279,13 +1282,13 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function openExampleById(id:String):Bool return EditorSessionManager.openExampleById(this, id);
 
   /** Queues a bundled example. It gets its tab once it is ready, so cancelling or failing leaves the tabs as they are. */
-  @:allow(app.editor.StartPanel) function requestExample(entry:ExampleEntry):Void
+  @:allow(app.editor.chrome.StartPanel) function requestExample(entry:ExampleEntry):Void
     EditorSessionManager.requestExample(this, entry);
 
   /** Stops a project build that is running for the Start page. */
-  @:allow(app.editor.StartPanel) function cancelExampleLoad():Void EditorSessionManager.cancelExampleLoad(this);
+  @:allow(app.editor.chrome.StartPanel) function cancelExampleLoad():Void EditorSessionManager.cancelExampleLoad(this);
 
-  @:allow(app.editor.StartPanel) function projectLoadingStatus():Null<projectkit.scene.ProjectLoadingStatus>
+  @:allow(app.editor.chrome.StartPanel) function projectLoadingStatus():Null<projectkit.scene.ProjectLoadingStatus>
     return EditorSessionManager.projectLoadingStatus(this);
 
   function projectLoadingFailure():Null<String> return startFailure ?? projectVariants.snapshot().error;
@@ -1629,7 +1632,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function consolePanel(context:BuildContext):View
     return EditorSessionManager.consolePanel(this, context);
 
-  @:allow(app.editor.ObservableInspectorHeading) @:allow(app.editor.InspectorPanel) @:allow(app.editor.MachineControlPanel) function sectionHeading(label:String,
+  @:allow(app.editor.ObservableInspectorHeading) @:allow(app.editor.InspectorPanel) @:allow(app.editor
+    .machine.MachineControlPanel) function sectionHeading(label:String,
       ?style:LayoutStyle):Text {
     return new Text(label, style, appearance.theme.tokens.textSecondary,
       TextStyleOverride.text(Length.px(11.0), Length.px(0.8)));
@@ -1942,7 +1946,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     invalidateView();
   }
 
-  @:allow(app.editor.SensorPanel) @:allow(app.editor.InspectorPanel) @:allow(app.editor.SheetWorkflowPanel) static function fillStyle():LayoutStyle {
+  @:allow(app.editor.machine.SensorPanel) @:allow(app.editor.InspectorPanel) @:allow(app.editor
+    .cad.SheetWorkflowPanel) static function fillStyle():LayoutStyle {
     var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return style;
   }

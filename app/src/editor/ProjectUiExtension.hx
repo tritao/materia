@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.editor.viewport.ViewportPresentation;
 import haxeon.ui.Path;
 
 #if !wasm

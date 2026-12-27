@@ -589,7 +589,7 @@ class HxonSketchSessionTests {
     near(volume(loaded), initial - (Math.PI / 3 - Math.sin(Math.PI / 3)) * 25 * 6, "edited sweep");
     check(loaded.editDimension("a1", sweep.id, "" + sign * 90, loaded.revision).unwrap(), "restore sweep in degrees");
     near(volume(loaded), initial - (Math.PI / 4 - 0.5) * 25 * 12, "restored sweep");
-    final row = app.editor.PartInspector.rows(loaded).find(r -> r.id == "part." + sweep.id + ".angle")
+    final row = app.editor.cad.PartInspector.rows(loaded).find(r -> r.id == "part." + sweep.id + ".angle")
       ?? throw new Exception("Missing sweep inspector");
     final commit = row.commit ?? throw new Exception("Missing edit");
     final context = new haxeon.ui.core.Command.CommandContext(session.document);

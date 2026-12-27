@@ -5,7 +5,7 @@ import app.blueprint.BlueprintJointGizmo.JointGizmoHandle;
 import app.blueprint.BlueprintPortSnapTool.PortMarker3D;
 import app.drawing.DrawingSurface;
 import app.editor.FastPreviewController;
-import app.editor.ViewportHandleGizmo;
+import app.editor.viewport.ViewportHandleGizmo;
 import app.project.ProjectDocumentSession;
 import app.ui.PerspectiveCamera;
 import app.ui.PerspectiveCamera.PerspectiveScreenPoint;

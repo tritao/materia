@@ -3,8 +3,8 @@ package app.ui;
 import app.Main;
 import app.Main.EditorSession;
 import app.Main.ReferenceEditorApp;
-import app.editor.CharacterPreview;
-import app.editor.ExampleCatalog;
+import app.editor.chrome.ExampleCatalog;
+import app.editor.machine.CharacterPreview;
 import app.project.DesignProject;
 import app.project.PreviewPerformanceTrace;
 import app.project.ProjectDocumentSession;
@@ -346,7 +346,7 @@ class EditorLauncher {
       }
       for (arg in args) {
         if (arg == "--sketch-demo" || arg.startsWith("--sketch-demo=")) {
-          if (!app.editor.SketchDemo.start(editor.scene,
+          if (!app.editor.sketch.SketchDemo.start(editor.scene,
             arg.startsWith("--sketch-demo=") ? arg.removePrefix("--sketch-demo=") : "")) {
             throw "--sketch-demo could not start a sketch";
           }
@@ -386,7 +386,7 @@ class EditorLauncher {
               if (route != null) throw "--character-facility-route cannot be combined with --character-route";
               var stations = option.removePrefix("--character-facility-route=").split(",");
               if (stations.length != 2) throw "--character-facility-route takes FROM,TO station IDs";
-              route = app.editor.FacilityRouteDemo.route(stations[0], stations[1]);
+              route = app.editor.machine.FacilityRouteDemo.route(stations[0], stations[1]);
               facilityRoute = true;
             }
             if (option.startsWith("--character-reach=")) {

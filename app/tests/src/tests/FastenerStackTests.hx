@@ -166,7 +166,7 @@ class FastenerStackTests {
     check(session.document.redo() && session.document.redo() && project.current.source == second, "Redo");
 
     final report = session.checkInterference();
-    check(report.clear(), app.editor.InterferenceResults.summary(report));
+    check(report.clear(), app.editor.cad.InterferenceResults.summary(report));
 
     session.save();
     check(Files.readText(path).unwrap() == text, "Save");

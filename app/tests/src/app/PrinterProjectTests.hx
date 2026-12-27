@@ -1318,10 +1318,10 @@ class PrinterProjectTests {
     check(link.active(), "and the printer can be tried again");
     link.disconnect();
 
-    check(app.editor.MachiningCommands
+    check(app.editor.commands.MachiningCommands
       .heating("M104 S0\nM140 S60\nM109 S210 ; hot\nM190 S65.5\n; M104 S999\nM1040 S500\n")
       == "hotend up to 210 C, bed up to 65.5 C",
-      app.editor.MachiningCommands
+      app.editor.commands.MachiningCommands
       .heating("M104 S0\nM140 S60\nM109 S210 ; hot\nM190 S65.5\n; M104 S999\nM1040 S500\n"));
     fake.stop();
     runtime.dispose();
@@ -1460,7 +1460,7 @@ class PrinterProjectTests {
     fonts.add(tests.TestPaths.font());
     final theme = Theme.dark();
     final ui = new UiContext(null, fonts, theme);
-    final printPanel = new app.editor.CncPanel();
+    final printPanel = new app.editor.machine.CncPanel();
     printPanel.update(simulation);
     final shown = ui.submit(printPanel.build(simulation, theme.tokens), new LayoutFrame(480.0, 720.0));
     final speedControl = tests.UiQuery.find(shown, "Speed override", AccessibilityRole.Slider);

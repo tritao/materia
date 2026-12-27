@@ -16,16 +16,16 @@ import std.Observable;
 import std.collections.ReadonlyMap;
 import std.json.JsonValue;
 
-import app.editor.PresentationController;
-import app.editor.ViewportClipPlane;
-import app.editor.ViewportClipPlane.SectionClipState;
-import app.editor.ViewportFraming;
-import app.editor.ViewportInputController;
-import app.editor.ViewportOrientationCube;
-import app.editor.ViewportOverlayLayer.ViewportOverlayStack;
-import app.editor.ViewportOverlays;
-import app.editor.ViewportPresentation;
-import app.editor.ViewportSketchOverlay;
+import app.editor.viewport.PresentationController;
+import app.editor.viewport.ViewportClipPlane;
+import app.editor.viewport.ViewportClipPlane.SectionClipState;
+import app.editor.viewport.ViewportFraming;
+import app.editor.viewport.ViewportInputController;
+import app.editor.viewport.ViewportOrientationCube;
+import app.editor.viewport.ViewportOverlayLayer.ViewportOverlayStack;
+import app.editor.viewport.ViewportOverlays;
+import app.editor.viewport.ViewportPresentation;
+import app.editor.viewport.ViewportSketchOverlay;
 import app.model.SceneCadFeatures;
 import cadkit.sheetmetal.SheetBaseFeature;
 import materia.assembly.AssemblyDefinition;
@@ -594,12 +594,12 @@ class EditorPerspectiveViewport implements View implements Observable implements
   @:unobservable internal var sketchPointerY:Float = 0.0;
   /** A dimension label being dragged (navigation mode 6): which, where the drag began in sketch units, and the label's offset then. */
   @:unobservable internal var labelDragId:Null<String> = null;
-  @:unobservable internal var labelDragStart:Null<app.editor.SketchViewportInput.SketchViewportPoint> = null;
+  @:unobservable internal var labelDragStart:Null<app.editor.sketch.SketchViewportInput.SketchViewportPoint> = null;
   @:unobservable internal var labelDragOrigin:Array<Float> = [0.0, 0.0];
   var sliceEnabled:Bool = false;
   var sliceRevision:Int = 0;
   internal var gridSnapEnabled:Bool = false;
-  internal var gridStep:Float = app.editor.EditorGrid.STEP;
+  internal var gridStep:Float = app.editor.chrome.EditorGrid.STEP;
   var gridVisible:Bool = true;
   internal var simulationActive:Bool = false;
   /** Samples per pixel the editor asked for, and what the renderer was last given. */
@@ -624,7 +624,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
   @:unobservable var clipBoundsRevision:String = "";
   @:unobservable var focusDepthKey:String = "";
   @:unobservable var focusDepth:Float = 0.0;
-  @:unobservable var pendingViewState:Null<app.editor.ViewportState> = null;
+  @:unobservable var pendingViewState:Null<app.editor.viewport.ViewportState> = null;
   var robotVisuals:Array<SimulationRobotVisual> = [];
   var annotationRobots:Array<app.simulation.ViewportRobotAnnotations.ViewportRobotAnnotation> = [];
   final missionOverlay = new MissionOverlayView();
@@ -1433,7 +1433,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
     if (clipBoundsRevision == revision) return;
     clipBounds.truncate(0);
     for (item in scene.items()) {
-      if (!app.editor.SceneVisibility.shown(item.visible, item.hiddenBy) || presentationHidden(item.id)) continue;
+      if (!app.editor.viewport.SceneVisibility.shown(item.visible, item.hiddenBy) || presentationHidden(item.id))
+        continue;
       if (simulationActive || presentation != null) {
         var index = clipBounds.length;
         if (index == clipBoundsScratch.length) clipBoundsScratch.push([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
@@ -1463,9 +1464,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
   }
 
   /** This viewport's camera, size, lens and presentation cursor; the host adds what is open. */
-  public function viewState():app.editor.ViewportState {
+  public function viewState():app.editor.viewport.ViewportState {
     var controller = presentation;
-    var recorded:Null<app.editor.ViewportState.ViewportPresentationState> = null;
+    var recorded:Null<app.editor.viewport.ViewportState.ViewportPresentationState> = null;
     if (controller != null) {
       var cursor = controller.cursor;
       recorded = {
@@ -1477,7 +1478,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
       };
     }
     return {
-      format: app.editor.ViewportState.ViewportStates.FORMAT,
+      format: app.editor.viewport.ViewportState.ViewportStates.FORMAT,
       target: [camera.targetX, camera.targetY, camera.targetZ],
       yaw: camera.yaw,
       pitch: camera.pitch,
@@ -1493,7 +1494,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
    * Restores a recorded presentation cursor now and the camera once the
    * presentation has framed that view, so its own framing cannot override it.
    */
-  public function applyViewState(state:app.editor.ViewportState):Void {
+  public function applyViewState(state:app.editor.viewport.ViewportState):Void {
     var recorded = state.presentation;
     if (recorded != null) {
       var controller = presentation;
@@ -1530,7 +1531,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
    * Depth of the displayed scene from this camera, rendered at `width` x `height`
    * with that aspect and with the near plane fitted for that size.
    */
-  public function captureDepth(width:Int, height:Int):app.editor.ViewportDepth {
+  public function captureDepth(width:Int, height:Int):app.editor.viewport.ViewportDepth {
     ensureRenderer();
     var target = renderer;
     if (target == null) throw "The viewport has no renderer to capture depth with";
@@ -1540,7 +1541,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     updateViewportSize(width, height);
     var fov = !readOnly ? nativekit.scene.PerspectiveCamera.FOV_Y : Math.max(5,
       Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
-    var result:app.editor.ViewportDepth;
+    var result:app.editor.viewport.ViewportDepth;
     try {
       fitCameraClipRange();
       var view = prepareRenderView(camera.viewProjection(aspect(), -1, -1, readOnly ? fov : 0));
@@ -1549,7 +1550,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
       var objects = std.bytes.Bytes.alloc(width * height * 4), faces = std.bytes.Bytes.alloc(width * height * 4);
       target.captureSurfaceIds(snapshot, view, width, height, objects, faces);
       var focus = centreFocusDepth();
-      result = new app.editor.ViewportDepth(width, height, window, camera.clipNear, camera.clipFar, fov,
+      result = new app.editor.viewport.ViewportDepth(width, height, window, camera.clipNear, camera.clipFar, fov,
         focus > 0.0 ? focus : camera.distance, SceneRenderer.depthBits(), objects, faces);
     } catch (error:Exception) {
       updateViewportSize(shownWidth, shownHeight);

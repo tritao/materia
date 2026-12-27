@@ -1,10 +1,10 @@
+import app.editor.chrome.ExampleCatalog;
 import app.project.MateriaProjectRunner;
-import projectkit.scene.PreparedProjectCache;
-import app.editor.ExampleCatalog;
 import machinekit.catalog.SupplierLibraries;
 import materia.project.AtomicWrite;
 import materia.project.FileAccess;
 import materia.project.JsonText;
+import projectkit.scene.PreparedProjectCache;
 import std.Int64;
 import std.bytes.Bytes;
 import std.crypto.Sha256;

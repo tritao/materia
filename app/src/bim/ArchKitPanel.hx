@@ -1,9 +1,9 @@
 package app.bim;
 
 import app.cad.HxonCodePanel;
-import app.editor.HxonSchemaInspector;
-import app.editor.PlanChecksPopover;
-import app.editor.ViewportOverlayCard;
+import app.editor.bim.PlanChecksPopover;
+import app.editor.blueprint.HxonSchemaInspector;
+import app.editor.viewport.ViewportOverlayCard;
 import app.project.ProjectDocumentSession;
 import app.project.SceneFileDialogs;
 import app.ui.EditorScene;
@@ -509,7 +509,8 @@ class ArchKitPanel {
     rows.push(new Keyed("plan-ribbon-tabs", PlanToolbars.planRibbonHeader(state, planRibbonTabs, tokens)));
     if (!state.ribbon.collapsed) {
       rows.push(new Keyed("plan-ribbon-div", PlanToolbars.dividerH(tokens)));
-      rows.push(new Keyed("plan-ribbon-tools", app.editor.RibbonBar.toolStrip(state.ribbon, planRibbonTabs, tokens,
+      rows.push(new Keyed("plan-ribbon-tools",
+        app.editor.chrome.RibbonBar.toolStrip(state.ribbon, planRibbonTabs, tokens,
         () -> {})));
     }
     rows.push(new Keyed("plan-ribbon-end", PlanToolbars.dividerH(tokens)));
@@ -558,7 +559,7 @@ class ArchKitPanel {
       return new Column([
         new Keyed("toolbar", new Row([viewSwitcher(state)], PlanToolbars.drawingBarStyle(tokens))),
         new Keyed("divider", PlanToolbars.dividerH(tokens)),
-        new Keyed("delivery", new SizedBox(app.editor.AecDeliveryPanel.build(state.delivery, state, tokens,
+        new Keyed("delivery", new SizedBox(app.editor.bim.AecDeliveryPanel.build(state.delivery, state, tokens,
           session.path), LayoutAxis.grow(), LayoutAxis.grow()))
       ], growStyle());
     }

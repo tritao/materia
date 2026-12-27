@@ -2,8 +2,8 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.editor.ExampleBrowser;
-import app.editor.ExampleCatalog;
+import app.editor.chrome.ExampleBrowser;
+import app.editor.chrome.ExampleCatalog;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -294,7 +294,7 @@ private class PendingExampleLoadJob extends app.project.ExampleLoadJob {
       description: [],
       tag: "",
       category: null,
-      kind: app.editor.ExampleCatalog.ExampleKind.WorkerRackToTable
+      kind: app.editor.chrome.ExampleCatalog.ExampleKind.WorkerRackToTable
     });
   }
   override public function isFinished():Bool return finished;

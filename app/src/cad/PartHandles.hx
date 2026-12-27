@@ -1,7 +1,7 @@
 package app.cad;
 
 import app.drawing.DrawingSurface;
-import app.editor.ViewportHandleGizmo;
+import app.editor.viewport.ViewportHandleGizmo;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.ui.PerspectiveCamera;

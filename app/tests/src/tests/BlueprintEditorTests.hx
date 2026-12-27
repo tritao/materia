@@ -12,9 +12,9 @@ import app.blueprint.BlueprintQuantityInput;
 import app.blueprint.BlueprintQuantityInput.DisplayUnitSystem;
 import app.blueprint.BlueprintScene;
 import app.blueprint.BlueprintViewportHandles;
-import app.editor.BlueprintInspectorPanel;
 import app.editor.InspectorPanel;
-import app.editor.MechanicalDrawingPanel;
+import app.editor.blueprint.BlueprintInspectorPanel;
+import app.editor.cad.MechanicalDrawingPanel;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.MachineControlModel;
@@ -1345,11 +1345,11 @@ assembly "Locked Drive Cell" {
     scoped var temp = TempDir.create().unwrap();
     final dir = Files.canonical(temp.path).unwrap().toString();
     for (id in ["machine-robot-welder", "machine-machine-tending"]) {
-      final entry = app.editor.ExampleCatalog.find(id)
+      final entry = app.editor.chrome.ExampleCatalog.find(id)
         ?? throw new Exception('Start Page catalog missing "$id"');
       final editor = new ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join('$id.json').toString());
       defer editor.dispose();
-      app.editor.ExampleCatalog.open(editor, entry);
+      app.editor.chrome.ExampleCatalog.open(editor, entry);
       final bp = editor.session.blueprintAssembly
         ?? throw new Exception('ExampleCatalog.open("$id") did not open live blueprintAssembly');
       final eval = bp.evaluated() ?? throw new Exception('ExampleCatalog.open("$id") missing evaluated assembly');

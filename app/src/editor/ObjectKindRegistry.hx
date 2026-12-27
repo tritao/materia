@@ -2,6 +2,9 @@ package app.editor;
 
 import app.cad.CadDocumentSession;
 import app.cad.CadImportedModel;
+import app.editor.extrusion.ExtrusionObjectKind;
+import app.editor.machine.HumanWorkerKind;
+import app.editor.machine.StockSimulationKind;
 import app.ui.EditorScene;
 import cadkit.scene.CadBracketModel;
 import cadkit.scene.CadPartModel;
