@@ -1,4 +1,4 @@
-import CncRouter.RouterPlate;
+import machinekit.testing.CncRouterFixture.RouterPlate;
 import cadbridge.AssemblyPhysicalPartView;
 import cadkit.parametric.GeometricConnectors;
 import machinekit.assembly.AssemblyPreview;

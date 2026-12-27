@@ -4,6 +4,7 @@ import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import cadbridge.BeltResonanceCalibration;
 import machinekit.assembly.AssemblyPreview;
+import machinekit.testing.CoreXyPrinterFixture;
 import materia.project.SceneArtifact;
 import processkit.testing.ResonanceFixture;
 import robotkit.model.DriveLoads;
@@ -18,7 +19,7 @@ class BeltResonanceTests {
   public static function run():Void {
     check(machinekit.motion.ServoMotor.basisFromToken("measured") == materialkit.ValueBasis.Measured,
       "shared engineering basis retains measured token support");
-    var assembly = new CoreXyPrinter();
+    var assembly = new CoreXyPrinterFixture();
     var scene = AssemblyPreview.scene(assembly, "printer");
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "Printer preview lost its assembly";
@@ -90,14 +91,15 @@ class BeltResonanceTests {
       && savedOverlay.modelHash
       == materia.project.CanonicalJson.digestText(robotkit.model.RobotModelCodec.encode(robot).toString()),
       "saved belt calibration hashes assembly and model through CanonicalJson");
-    var replay = new CoreXyPrinter();
+    var replay = new CoreXyPrinterFixture();
     BeltResonanceCalibration.applySaved(replay, robot, overlay);
     check(replay.describe().machine.transmissions.count(t -> t.calibration != null) == 4,
       "portable overlay updates source-generated printers after reload");
     var wrong = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(robot));
     wrong.links[1].mass = wrong.links[1].mass + 0.1;
     var mismatch = false;
-    try BeltResonanceCalibration.applySaved(new CoreXyPrinter(), wrong, overlay) catch (_:Exception) mismatch = true;
+    try BeltResonanceCalibration.applySaved(new CoreXyPrinterFixture(), wrong,
+      overlay) catch (_:Exception) mismatch = true;
     check(mismatch, "saved measurement refuses a changed physical mass/model");
     proposal.apply();
     var calibratedScene = AssemblyPreview.scene(assembly, "printer");

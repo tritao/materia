@@ -59,8 +59,7 @@ Concepts: [Toolpaths](../concepts/process/toolpaths.md),
 [Transmissions](../concepts/modelling/transmissions.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/cnc-router/materia.project.hxon
-./app/run-built.sh --project=./manufacturing/machinekit/examples/cnc-router/belts/materia.project.hxon
+./app/run-built.sh --project=./machines/cnc-router/materia.project.hxon
 ```
 
 ### Full-sheet CNC router
@@ -143,9 +142,7 @@ Concepts: [Toolpaths](../concepts/process/toolpaths.md),
 [Transmissions](../concepts/modelling/transmissions.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/printer/materia.project.hxon
-./app/run-built.sh --project=./manufacturing/machinekit/examples/printer/cube-short/materia.project.hxon
-./app/run-built.sh --project=./manufacturing/machinekit/examples/printer/cube/materia.project.hxon
+./app/run-built.sh --project=./machines/printer/materia.project.hxon
 ```
 
 ## Robot arms

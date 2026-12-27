@@ -1,3 +1,5 @@
+package machinekit.testing;
+
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
@@ -159,7 +161,7 @@ class EmergencyStopBox extends MachineComponent {
  * takes up the change in length. They are BOM lines (`HotWire`) whose mass rides on the left comb. The combs' front faces
  * (`wirePlaneY`) are the planes the wires pivot in.
  */
-class FoamCutter extends AxisBuilder {
+class FoamCutterFixture extends AxisBuilder {
   /** Travel along the machine and in height, millimetres (assumed from the class's effective cut). */
   public static inline final X_TRAVEL:Float = 2000;
   public static inline final Y_TRAVEL:Float = 1200;

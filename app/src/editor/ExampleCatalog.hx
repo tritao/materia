@@ -33,8 +33,6 @@ enum abstract ExampleCategory(String) to String {
   var Welding = "Welding";
   var Machining = "Machining";
   var GearCutting = "Gear cutting";
-  var Printing3d = "3D printing";
-  var FoamCutting = "Foam cutting";
   var CadAndDesign = "CAD & design";
   var PeopleAndSimulation = "People & simulation";
   var Machines = "Machines";
@@ -60,8 +58,6 @@ class ExampleCatalog {
     ExampleCategory.Welding,
     ExampleCategory.Machining,
     ExampleCategory.GearCutting,
-    ExampleCategory.Printing3d,
-    ExampleCategory.FoamCutting,
     ExampleCategory.CadAndDesign,
     ExampleCategory.PeopleAndSimulation,
     ExampleCategory.Machines,
@@ -190,36 +186,12 @@ class ExampleCatalog {
       kind: Project("manufacturing/machinekit/examples/sheet-router/materia.project.hxon")
     },
     {
-      id: "cnc-router",
-      title: "Desktop CNC router",
-      description: ["A generated three-axis gantry", "router with stock on its bed"],
-      tag: "Editable project",
-      category: ExampleCategory.Machining,
-      kind: Project("manufacturing/machinekit/examples/cnc-router/materia.project.hxon")
-    },
-    {
       id: "press-brake",
       title: "Sheet metal press brake",
       description: ["A hydraulic press brake", "with a simulated empty stroke"],
       tag: "Project · first build ~30 s",
       category: ExampleCategory.Machining,
       kind: Project("manufacturing/machinekit/examples/press-brake/materia.project.hxon")
-    },
-    {
-      id: "printer",
-      title: "CoreXY 3D printer",
-      description: ["A generated CoreXY printer with a", "heated bed and a geared extruder"],
-      tag: "Editable project",
-      category: ExampleCategory.Printing3d,
-      kind: Project("manufacturing/machinekit/examples/printer/materia.project.hxon")
-    },
-    {
-      id: "foam-cutter",
-      title: "Hot-wire foam cutter",
-      description: ["A 4-axis EPS cutter: two side units", "move the ends of heated wires"],
-      tag: "Editable project",
-      category: ExampleCategory.FoamCutting,
-      kind: Project("manufacturing/machinekit/examples/foam-cutter/materia.project.hxon")
     },
     {
       id: "robot-screwdriver",

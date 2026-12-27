@@ -13,7 +13,6 @@ cnckit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-milling = { workspace = true }
 machinekit-bench-mill-example = { workspace = true }
-machinekit-cnc-router-example = { workspace = true }
 manufacturingkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit-autonomy = { workspace = true }

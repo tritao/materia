@@ -9,6 +9,7 @@ import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import machinekit.testing.CoreXyPrinterPreviewFixture;
 import materia.project.CanonicalJson;
 import nativekit.sim.SimulationFidelity;
 
@@ -32,10 +33,7 @@ class PrinterPreviewAcceptanceTests {
   }
 
   public static function run(root:String):Void {
-    var manifest =
-      std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap()
-      .toString();
-    var generated = MateriaProjectRunner.loadProject(manifest);
+    var generated = new ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
     var job = generated.printJob;
     if (job == null) throw "Printer fixture has no print job";
     // A short test program, preserving the generated machine/drive data.
@@ -47,7 +45,7 @@ class PrinterPreviewAcceptanceTests {
     if (!std.fs.Files.metadata(tempDir).isOk()) std.fs.Files.createDirectory(tempDir).unwrap();
     var editor = new ReferenceEditorApp(null, tempDir + "/preview-workspace.json");
     defer editor.dispose();
-    editor.session.openGeneratedProject(generated, manifest);
+    editor.session.openGeneratedProject(generated, null);
     editor.documentChanged();
     editor.previewFidelity = SimulationFidelity.Kinematic;
     check(editor.commands.execute("sim.preview"), "the editor exposes the preview command");
@@ -134,16 +132,13 @@ class PrinterPreviewAcceptanceTests {
    * The CNC panel of a project with a print job, before any printer is connected: the simulated print and the real printer
    * are told apart, orders that make no sense yet are disabled, and a missing address is told in the status bar.
    */
-  public static function checkPrinterPanel(root:String):Void {
-    var manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
+  public static function checkPrinterPanel(_root:String):Void {
     var runtime = Runtime.start();
     var fonts = FontCollection.create();
     fonts.addDefaultFonts();
     var editor = new ReferenceEditorApp(fonts,
       "/tmp/materia-printer-panel-" + std.process.Environment.id() + "/workspace.json");
-    editor.session.openGeneratedProject(MateriaProjectRunner.loadProject(manifest), manifest);
+    editor.session.openGeneratedProject(new ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer()), null);
     editor.documentChanged();
     editor.workspace.setRoot(haxeon.ui.docking.DockNode.Panel("perspective"));
     check(editor.commands.execute("workspace.show.cnc") && editor.workspace.isOpen("cnc"),

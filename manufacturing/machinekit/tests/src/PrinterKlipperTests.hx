@@ -1,6 +1,11 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import machinekit.printing.KlipperConfig;
+import machinekit.testing.CoreXyPrinterExportFixture;
+import machinekit.testing.CoreXyPrinterFixture;
+import machinekit.testing.CoreXyPrinterKlipperFixture;
+import machinekit.testing.CoreXyPrinterPreviewFixture;
+import machinekit.testing.CoreXyPrinterPreviewFixture.CoreXyPrinterJobFixture;
 import materia.project.SceneArtifact;
 import motionkit.robot.MotorSpaceConstraints;
 import robotkit.device.DeviceBinding;
@@ -25,18 +30,18 @@ class PrinterKlipperTests {
 
   public static function run():Void {
     assertions = 0;
-    final printer = new CoreXyPrinter();
+    final printer = new CoreXyPrinterFixture();
     final customFrontEnd = new machinekit.control.ThermistorInput(2200,
       new machinekit.power.DcVoltage(5.0), 2, 30, 20, 4);
     final material = new machinekit.printing.PrintMaterialSpec("Custom feedstock / calibrated setup",
       0.00173, 180, 0.065);
-    final customPrinter = new CoreXyPrinter(customFrontEnd, material);
-    final customJob = CoreXyPrinterPreview.CoreXyPrinterJob.job(customPrinter, "G90\n");
+    final customPrinter = new CoreXyPrinterFixture(customFrontEnd, material);
+    final customJob = CoreXyPrinterJobFixture.job(customPrinter, "G90\n");
     near(customJob.filamentDiameter, 0.00173, "job uses the selected feedstock diameter");
     near(customJob.minExtrusionTemperature, 180, "job uses the material's cold-extrusion threshold");
     near(customJob.meltLag, 0.065, "job uses the material/setup response lag");
     near(customJob.pressureAdvance, 0.065, "default advance follows the selected response lag");
-    final materialJob = CoreXyPrinterPreview.CoreXyPrinterJob.smallTab(customPrinter);
+    final materialJob = CoreXyPrinterJobFixture.smallTab(customPrinter);
     final materialController = new cnckit.CncController(Printer,
       null,
       new cnckit.PrinterSettings(material.filamentDiameter));
@@ -50,16 +55,16 @@ class PrinterKlipperTests {
       near(heater.pullupOhm, 2200, "job reads the model's pull-up");
       near(heater.vRef, 5.0, "job reads the model's ADC reference");
     }
-    check(customJob.heaters[0].slot == CoreXyPrinter.HOTEND_THERMISTOR_CHANNEL
-      && customJob.heaters[1].slot == CoreXyPrinter.BED_THERMISTOR_CHANNEL,
+    check(customJob.heaters[0].slot == CoreXyPrinterFixture.HOTEND_THERMISTOR_CHANNEL
+      && customJob.heaters[1].slot == CoreXyPrinterFixture.BED_THERMISTOR_CHANNEL,
       "job slots match the circuit wiring");
-    final scene = SceneArtifact.decode(CoreXyPrinterPreview.printer());
+    final scene = SceneArtifact.decode(CoreXyPrinterPreviewFixture.printer());
     final job = scene.printing;
     if (job == null || scene.assemblyDefinition == null) throw "the printer example carries no print job";
     final model = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState).model;
-    final planning = DeviceBinding.planningModel(model, CoreXyPrinter.STEP_TICK_HZ);
+    final planning = DeviceBinding.planningModel(model, CoreXyPrinterFixture.STEP_TICK_HZ);
     final limits = [for (id in ["x", "y", "z"]) {
       // The motors' full rate (the plan bounds a move by both motors' rows, `MotorSpaceConstraints`).
       final found = planning.coupledLimits(id, new SteadyLoads(), true);
@@ -98,13 +103,14 @@ class PrinterKlipperTests {
     check(peak <= 1.0 + 1e-9 && peak > 0.999,
       'at the inscribed acceleration the worst direction loads a motor to its limit: ${peak}');
     println('Printer Klipper: max_velocity ${Math.round(cartesian * 1000)} mm/s and max_accel ${Math.round(inscribed * 1000)} mm/s^2 in the worst direction (the axes alone: ${Math.round(Math.min(limits[0].acceleration, limits[1].acceleration) * 1000)})');
-    final klipper = CoreXyPrinterKlipper.printer(printer, job, limits[0], limits[1], limits[2], cartesian, inscribed);
+    final klipper = CoreXyPrinterKlipperFixture.printer(printer, job, limits[0], limits[1], limits[2], cartesian,
+      inscribed);
     check(klipper.maxAccel <= Math.min(limits[0].acceleration,
       limits[1].acceleration) * 1000.0 + 1e-9 && klipper.maxAccel <= inscribed * 1000.0 + 1e-9,
       'max_accel is no more than the weaker axis or the motors in the worst direction: ${klipper.maxAccel}');
     final text = KlipperConfig.render(klipper);
     final config = KlipperConfig.parse(text);
-    final customConfig = KlipperConfig.parse(KlipperConfig.render(CoreXyPrinterKlipper.printer(customPrinter,
+    final customConfig = KlipperConfig.parse(KlipperConfig.render(CoreXyPrinterKlipperFixture.printer(customPrinter,
       customJob,
       limits[0],
       limits[1],
@@ -253,7 +259,7 @@ class PrinterKlipperTests {
 
     // The export directory: the config, the pins and the bracket as Klipper G-code.
     final directory = "build/export";
-    final written = CoreXyPrinterExport.write(directory,
+    final written = CoreXyPrinterExportFixture.write(directory,
       printer,
       job,
       limits[0],
@@ -266,15 +272,15 @@ class PrinterKlipperTests {
       check(std.fs.Files.metadata(path).isOk() && std.fs.Files.readText(path).unwrap().length > 100,
         'the export wrote $path');
     }
-    final gcode = std.fs.Files.readText(directory + "/" + CoreXyPrinterExport.BRACKET).unwrap();
-    final materialBracket = CoreXyPrinterExport.bracketProgram(customJob);
+    final gcode = std.fs.Files.readText(directory + "/" + CoreXyPrinterExportFixture.BRACKET).unwrap();
+    final materialBracket = CoreXyPrinterExportFixture.bracketProgram(customJob);
     final defaultBracket = cnckit.CncCompiler.compileDetailed(gcode, new cnckit.CncController(Printer));
     final customBracket = cnckit.CncCompiler.compileDetailed(materialBracket, materialController);
     check(Math.abs(customBracket.program.depositedVolume() / defaultBracket.program.depositedVolume() - 1) < 0.001,
       "Bracket export uses the job material instead of a default filament");
     check(gcode.contains("M83") && gcode.contains("EXCLUDE_OBJECT_DEFINE") && gcode.contains("M109 S210"),
       "the bracket is Klipper G-code: relative extrusion, excluded objects, a wait for the hotend");
-    check(std.fs.Files.readText(directory + "/" + CoreXyPrinterExport.CONFIG).unwrap() == text,
+    check(std.fs.Files.readText(directory + "/" + CoreXyPrinterExportFixture.CONFIG).unwrap() == text,
       "the written config is the rendered one");
     println('klipper export: ${written.length} files in $directory, bracket ${gcode.split("\n").length} lines');
     println('Printer Klipper tests passed ($assertions assertions)');

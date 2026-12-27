@@ -1,5 +1,6 @@
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.OccurrenceNames;
+import machinekit.testing.CncRouterFixture;
 
 /** Naming coverage independent of strict BOM/procurement and geometry-integrity failures. */
 class OccurrenceNamesAudit {
@@ -30,8 +31,8 @@ class OccurrenceNamesAudit {
     check("rke92-vise", new machinekit.milling.Rke92Vise(), failures);
     check("zpp96-workholding", new machinekit.milling.ZppWorkholding(), failures);
     check("zpp52-workholding", new machinekit.milling.ZppWorkholding(60, 60, false), failures);
-    check("cnc-router-belt", new CncRouter(true), failures);
-    check("cnc-router-folded-z", new CncRouter(false, true), failures);
+    check("cnc-router-belt", new CncRouterFixture(true), failures);
+    check("cnc-router-folded-z", new CncRouterFixture(false, true), failures);
     if (hobber == null) {
       failures.push("Enclosure naming audit has no hobber source");
     }

@@ -1,7 +1,5 @@
 package app;
 
-import FoamCutter;
-import FoamCutterHeating;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectSessionBuildContext;
@@ -15,6 +13,8 @@ import app.simulation.WireGuideObserver;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
 import machinekit.assembly.AssemblyPreview;
+import machinekit.testing.FoamCutterFixture;
+import machinekit.testing.FoamCutterHeatingFixture;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
@@ -39,11 +39,11 @@ class WireCutPlayerTests {
     if (!ok) throw message;
   }
 
-  public static function run(_root:String):Void runInstalled(new FoamCutter(), false);
-  public static function runHot(_root:String):Void runInstalled(new FoamCutter(), false, true);
-  public static function runMulti(_root:String):Void runInstalled(new FoamCutter([0, 5, 10, 15, 20, 25]), true);
+  public static function run(_root:String):Void runInstalled(new FoamCutterFixture(), false);
+  public static function runHot(_root:String):Void runInstalled(new FoamCutterFixture(), false, true);
+  public static function runMulti(_root:String):Void runInstalled(new FoamCutterFixture([0, 5, 10, 15, 20, 25]), true);
 
-  static function runInstalled(cutter:FoamCutter, skew:Bool, hot:Bool = false):Void {
+  static function runInstalled(cutter:FoamCutterFixture, skew:Bool, hot:Bool = false):Void {
     var data = AssemblyPreview.scene(cutter, "wire-player");
     var definition = data.assemblyDefinition;
     if (definition == null) throw "Cutter has no assembly";
@@ -55,7 +55,7 @@ class WireCutPlayerTests {
         motors.set(row.id, cast(row.component, machinekit.motion.NemaStepper));
     }
     cadbridge.StepperJerkAssumptions.apply(definition, previewModel, motors, ["x", "y", "u", "v"],
-      FoamCutter.SUPPLY_VOLTS, 0.1, physical.metresPerUnit,
+      FoamCutterFixture.SUPPLY_VOLTS, 0.1, physical.metresPerUnit,
       "foam-cutter commissioning; configuration-invariant tower inertia");
     if (skew) {
       // Authored physical placement, including its rack/screw/chain followers.
@@ -74,7 +74,7 @@ class WireCutPlayerTests {
     definition.occurrences.push({
       id: "foam",
       definition: "foam-geometry",
-      initialPose: AssemblyFrames.translation(200, 0, FoamCutter.TABLE_TOP)
+      initialPose: AssemblyFrames.translation(200, 0, FoamCutterFixture.TABLE_TOP)
     });
     // The stopped board counts can precede mechanical guide settling. This
     // program explicitly waits outside foam before its settled-pose check.
@@ -82,20 +82,20 @@ class WireCutPlayerTests {
     if (hot) {
       // Choose the output from the declared electrical/heat-loss balance at
       // nominal working temperature, independently of the kerf/removal result.
-      var forecast = FoamCutterHeating.plant(cutter), wire = forecast.wires[0];
+      var forecast = FoamCutterHeatingFixture.plant(cutter), wire = forecast.wires[0];
       var contact = 0.2 + HotWireMaterial.eps().maxKerf;
       var conductance = wire.loss * (1 - contact / (cutter.wires[0].length / 1000)) + 0.2 * contact;
-      var volts = Math.sqrt(wire.ohms(FoamCutter.WORKING_CELSIUS) * conductance
-        * (FoamCutter.WORKING_CELSIUS - forecast.ambient));
+      var volts = Math.sqrt(wire.ohms(FoamCutterFixture.WORKING_CELSIUS) * conductance
+        * (FoamCutterFixture.WORKING_CELSIUS - forecast.ambient));
       check(volts < forecast.maxVolts,
         "the declared transformer can heat the loaded wire to its nominal working temperature");
       hotS = 1000 * volts / forecast.maxVolts;
-      preheat = forecast.coldPreheatSeconds(volts / forecast.maxVolts, FoamCutter.WORKING_CELSIUS);
+      preheat = forecast.coldPreheatSeconds(volts / forecast.maxVolts, FoamCutterFixture.WORKING_CELSIUS);
     }
     var program = hot
       ? 'G21 G90 G54\nM3 S$hotS\nG4 P$preheat\nG1 X1100 Y350 Z1100 A350 F6000\nG1 X1100 Y50 Z1100 A50 F6000\nG1 X1400 Y50 Z1400 A50 F300\nG1 X1400 Y350 Z1400 A350 F6000\nG4 P1\nM5\nM2\n'
       : "G21 G90 G54\nM3 S100\nG4 P1\nG1 X900 Y350 Z900 A350 F6000\nG4 P1\nM5\nM2\n";
-    data.wireCutting = FoamCutterHeating.sceneJob(cutter, program, ["foam"], 0.5,
+    data.wireCutting = FoamCutterHeatingFixture.sceneJob(cutter, program, ["foam"], 0.5,
       new WireFoamThermalModel(0.2, 160, true));
     var targetShape = hot ? Part.box(100, 200, 50) : Part.box(80, 180, 80);
     data.parts.push(AssemblyPreview.part("wire-target", "Target", targetShape, "eps", 0.01));
@@ -116,14 +116,14 @@ class WireCutPlayerTests {
       "wire stock and reference geometry survive artifact preparation");
     check(document.scene.object("project:wire-target") == null, "the reference target is not a physical occurrence");
     var envelope = new WireCutEnvironment(job, document);
-    check(Math.abs(envelope.stock.bottom - FoamCutter.TABLE_TOP / 1000) < 1e-9,
+    check(Math.abs(envelope.stock.bottom - FoamCutterFixture.TABLE_TOP / 1000) < 1e-9,
       "the foam mesh rests on the table top");
     var tables = [for (fixture in envelope.stock.fixtures) if (fixture.name.startsWith("table:")) fixture];
     check(tables.length > 0, "wire preflight retains the real table fixtures");
     var top = Math.NEGATIVE_INFINITY;
     for (table in tables) top = Math.max(top, table.maxZ);
-    check(Math.abs(top - FoamCutter.TABLE_TOP / 1000) < 1e-9,
-      'Table preflight top $top differs from CAD ${FoamCutter.TABLE_TOP / 1000}');
+    check(Math.abs(top - FoamCutterFixture.TABLE_TOP / 1000) < 1e-9,
+      'Table preflight top $top differs from CAD ${FoamCutterFixture.TABLE_TOP / 1000}');
     if (!skew && !hot) WireCuttingStockTests.run(job);
     var world = new RobotWorld(), simulation = new ApplicationSimulation(world);
     simulation.setBackend(ApplicationSimulation.MUJOCO);

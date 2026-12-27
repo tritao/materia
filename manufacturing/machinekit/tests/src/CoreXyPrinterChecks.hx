@@ -1,257 +1,13 @@
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
-import camkit.additive.Slicer;
-import camkit.additive.SlicerSettings;
-import camkit.additive.TestParts;
-import cnckit.CncController;
-import cnckit.printer.PrinterFlavour;
-import cnckit.printer.PrinterWriter;
-import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;
 import machinekit.motion.LinearRail;
 import machinekit.motion.NemaStepper;
-import machinekit.printing.Thermistor.ThermistorSpec;
+import machinekit.testing.CoreXyPrinterFixture;
+import machinekit.testing.CoreXyPrinterPreviewFixture;
 import machinekit.transmission.TimingBelt;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
-import std.bytes.Bytes;
-
-/** Materia project entrypoint for the CoreXY printer. */
-class CoreXyPrinterPreview {
-  public static inline final ASSEMBLY_ID:String = "corexy-printer";
-
-  /** The printer printing the slicer's calibration cube (20 mm with a 6 mm hole through it) at its default infill: the slow dimensional check. */
-  public static function cube():Bytes {
-    var printer = new CoreXyPrinter();
-    var scene = AssemblyPreview.scene(printer, ASSEMBLY_ID);
-    return withPrinting(scene, CoreXyPrinterJob.calibrationCube(printer, 20.0, 0.15), printer);
-  }
-
-  /** The same block 4 mm tall and solid (20 layers): the regular dimensional check, a few minutes of printing. */
-  public static function cubeShort():Bytes {
-    var printer = new CoreXyPrinter();
-    var scene = AssemblyPreview.scene(printer, ASSEMBLY_ID);
-    return withPrinting(scene, CoreXyPrinterJob.calibrationCube(printer, 4.0, 1.0), printer);
-  }
-
-  /**
-   * Geometry, joints and initial pose of the printer (parts with equal designations share geometry), and the job it
-   * prints: the slicer's small tab.
-   */
-  public static function printer():Bytes {
-    var printer = new CoreXyPrinter();
-    var scene = AssemblyPreview.scene(printer, ASSEMBLY_ID);
-    return withPrinting(scene, CoreXyPrinterJob.smallTab(printer), printer);
-  }
-  /** Tune once from the complete physical travel range, then keep the kernel fixed through queued motion. */
-  static function withPrinting(scene:materia.project.SceneArtifact.SceneArtifactData,
-      job:materia.project.SceneArtifact.SceneArtifactPrinting,
-      printer:CoreXyPrinter):Bytes {
-    var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
-    var definition = scene.assemblyDefinition;
-    if (definition == null) throw "CoreXY printer preview has no assembly definition";
-    var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition,
-      physical, scene.assemblyState).model;
-    var motors = new Map<String, NemaStepper>();
-    for (row in printer.components()) {
-      if ((row.component is NemaStepper)) {
-        motors.set(row.id,
-          row.component);
-      }
-    }
-    cadbridge.StepperJerkAssumptions.apply(definition,
-      model,
-      motors,
-      ["x", "y", "z", "e"],
-      CoreXyPrinter.SUPPLY_VOLTS,
-      0.1,
-      physical.metresPerUnit,
-      "printer commissioning; configuration-invariant Cartesian/extruder inertia");
-    var soft = robotkit.model.DriveLoads.of(model, null, ["x", "y"]);
-    var hard = robotkit.model.DriveLoads.stiffest(model, null, ["x", "y"]);
-    var damping = 1.0;
-    for (coupling in model.couplings) {
-      if (coupling.stiffness > 0.0) damping = Math.min(damping, coupling.dampingRatio);
-    }
-    var shaping:Array<materia.project.SceneArtifact.SceneArtifactShaper> = [for (load in soft) {
-      var upper = [for (candidate in hard) if (candidate.axis == load.axis) candidate][0];
-      var lowerHz = Math.sqrt(load.stiffness / load.mass) / (2 * Math.PI),
-        upperHz = Math.sqrt(upper.stiffness / upper.mass) / (2 * Math.PI);
-      var shaper =
-        motionkit.trajectory.InputShaper.forFrequencyBand(motionkit.trajectory.InputShaper.InputShaperKind.EI,
-        lowerHz,
-        upperHz,
-        damping);
-      {
-        axis: '${load.axis}', kind: "ei", frequency: shaper.frequency, damping: damping
-      };
-    }];
-    return SceneArtifact.encode(AssemblyPreview.withWork(scene, printing: withShaping(job, shaping)));
-  }
-
-  static function withShaping(job:materia.project.SceneArtifact.SceneArtifactPrinting,
-      shaping:Array<materia.project.SceneArtifact.SceneArtifactShaper>):materia.project.SceneArtifact.SceneArtifactPrinting return {
-        source: job.source,
-        axes: job.axes,
-        extruder: job.extruder,
-        filamentDiameter: job.filamentDiameter,
-        gearRadius: job.gearRadius,
-        maxFlow: job.maxFlow,
-        pressureAdvance: job.pressureAdvance,
-        pressureAdvanceWindow: job.pressureAdvanceWindow,
-        meltLag: job.meltLag,
-        rampLength: job.rampLength,
-        heaters: job.heaters,
-        controller: job.controller,
-        minExtrusionTemperature: job.minExtrusionTemperature,
-        deposit: job.deposit,
-        shaping: shaping
-      };
-
-}
-
-/**
- * The print job of the printer example (see SceneArtifactPrinting): the slicer's program as Klipper G-code, and the
- * printer's own hardware parameters and the selected material's process parameters.
- */
-class CoreXyPrinterJob {
-  /** The step rate of the controller the steppers are wired to, as the router's. */
-  public static inline final STEP_TICK_HZ:Int = 40000;
-  /** The room, degrees Celsius. */
-  public static inline final AMBIENT:Float = 22.0;
-  /** Assumed first-order blocks: settle within 3 C, PI within 10 C of target;
-   * demand 2 C gain over max(20 s, tau/4); once at target, fault after 10 s more than 15 C low.
-   * Response and integral times are tau/20 and tau/8. Both heaters use this authored policy.
-   */
-  public static final HEATER_POLICY = new machinekit.printing.HeaterControlPolicy({
-    responseTimeFraction: 1.0 / 20,
-    integralTimeFraction: 1.0 / 8,
-    maxDuty: 1.0,
-    bandCelsius: 3.0,
-    pidRangeCelsius: 10.0,
-    gainWindowFraction: 0.25,
-    gainWindowMinSeconds: 20.0,
-    gainMinCelsius: 2.0,
-    hysteresisCelsius: 15.0,
-    hysteresisWindowSeconds: 10.0
-  });
-
-  /** G-code E distances are lengths of the selected feedstock. */
-  static function gcodeController(printer:CoreXyPrinter):CncController return new CncController(Printer,
-    null,
-    new cnckit.PrinterSettings(printer.printMaterial.filamentDiameter));
-
-  /** The slicer's `SmallTab` (10 x 10 x 1.2 mm, six layers) with its default settings. */
-  public static function smallTab(printer:CoreXyPrinter):SceneArtifactPrinting {
-    var sliced = Slicer.slice(TestParts.smallTab(), new SlicerSettings());
-    return job(printer, PrinterWriter.write(sliced.program, gcodeController(printer), Klipper));
-  }
-
-  /** The slicer's calibration block (20 mm square, `height` millimetres tall, with a 6 mm hole through it) at infill `density`. */
-  public static function calibrationCube(printer:CoreXyPrinter, height:Float, density:Float):SceneArtifactPrinting {
-    var settings = new SlicerSettings();
-    settings.infillDensity = density;
-    var sliced = Slicer.slice(TestParts.calibrationCube(height), settings);
-    return job(printer, PrinterWriter.write(sliced.program, gcodeController(printer), Klipper));
-  }
-
-  /** `source` (printer G-code in machine coordinates) as a job on this printer. */
-  public static function job(printer:CoreXyPrinter, source:String):SceneArtifactPrinting {
-    // The heaters are the printer's own parts, not new ones: a part changed in the printer changes the job.
-    var hotend = printer.hotend.spec, cartridge = printer.cartridge, thermistor = printer.hotendThermistor;
-    var material = printer.printMaterial;
-    var hotendHeater = heater(printer.thermistorInput,
-      "hotend",
-      "thermistor",
-      CoreXyPrinter.HOTEND_THERMISTOR_CHANNEL,
-      "fan.part",
-      true,
-      thermistor.spec,
-      hotend.heatCapacity,
-      cartridge.power(cartridge.spec.volts),
-      hotend.lossCoefficient,
-      hotend.fanLossCoefficient,
-      Math.min(hotend.maxTemperature, Math.min(cartridge.spec.maxTemperature, thermistor.spec.maxTemperature)) - 10.0);
-    var bed = printer.bed.spec;
-    var bedHeater = heater(printer.thermistorInput,
-      "bed",
-      "bedThermistor",
-      CoreXyPrinter.BED_THERMISTOR_CHANNEL,
-      null,
-      false,
-      printer.bedThermistor.spec,
-      bed.heatCapacity,
-      bed.watts,
-      bed.lossCoefficient,
-      0.0,
-      bed.maxTemperature);
-    return {
-      source: source,
-      axes: ["x", "y", "z"],
-      extruder: "e",
-      filamentDiameter: material.filamentDiameter,
-      gearRadius: printer.extruder.spec.hobDiameter * 0.5e-3,
-      maxFlow: hotend.maxVolumetricFlow * 1e-9,
-      pressureAdvance: material.meltLag,
-      pressureAdvanceWindow: 0.04,
-      meltLag: material.meltLag,
-      rampLength: 0.0005,
-      minExtrusionTemperature: material.minExtrusionTemperature,
-      heaters: [hotendHeater, bedHeater],
-      controller: {stepTickHz: STEP_TICK_HZ},
-      deposit: "printed"
-    };
-  }
-
-  /** Build a heater from its sensor and thermal plant using the shared HEATER_POLICY.
-   * Capacity is J/K, power is W at full duty, loss and fanLoss are W/K to the room.
-   */
-  static function heater(frontEnd:machinekit.control.ThermistorInput,
-      name:String,
-      mount:String,
-      slot:Int,
-      fan:Null<String>,
-      feedsExtruder:Bool,
-      sensor:ThermistorSpec,
-      capacity:Float,
-      power:Float,
-      loss:Float,
-      fanLoss:Float,
-      maxTemperature:Float):SceneArtifactHeater {
-    frontEnd.inputName(slot); // Validate the job slot against the actual wired front end.
-    var control = HEATER_POLICY.settings(capacity, power, loss);
-    return {
-      name: name,
-      sensor: name,
-      slot: slot,
-      mount: mount,
-      target: 'heater.$name.target',
-      fan: fan,
-      feedsExtruder: feedsExtruder,
-      r0Ohm: sensor.ohmsAt25,
-      t0Celsius: 25.0,
-      beta: sensor.beta,
-      pullupOhm: frontEnd.pullupOhm,
-      vRef: frontEnd.reference.volts(),
-      kp: control.kp,
-      ki: control.ki,
-      kd: control.kd,
-      maxDuty: control.maxDuty,
-      maxTemperature: maxTemperature,
-      bandCelsius: control.bandCelsius,
-      pidRangeCelsius: control.pidRangeCelsius,
-      gainWindowSeconds: control.gainWindowSeconds,
-      gainMinCelsius: control.gainMinCelsius,
-      hysteresisCelsius: control.hysteresisCelsius,
-      hysteresisWindowSeconds: control.hysteresisWindowSeconds,
-      heatCapacity: capacity,
-      power: power,
-      loss: loss,
-      fanLoss: fanLoss,
-      ambient: AMBIENT
-    };
-  }
-}
 
 /** A pulley's coefficients on x and y: it turns `x * x + y * y` pitch radii per millimetre. */
 class PrinterPulleyTerm {
@@ -337,9 +93,9 @@ class CoreXyPrinterChecks {
   }
 
   static function runChecks():Void {
-    var scene = SceneArtifact.decode(CoreXyPrinterPreview.printer());
+    var scene = SceneArtifact.decode(CoreXyPrinterPreviewFixture.printer());
     var definition = scene.assemblyDefinition;
-    var printer = new CoreXyPrinter();
+    var printer = new CoreXyPrinterFixture();
     if (definition == null || definition.occurrences.length
       != printer.components().length) {
       throw "CoreXY printer preview has the wrong number of occurrences";
@@ -403,7 +159,7 @@ class CoreXyPrinterChecks {
           if (drive.source is TimingBelt(_, _)) {
             if (coupling.dampingRatio == null) throw '${coupling.id} carries no damping ratio from its belt';
             near(coupling.dampingRatio,
-              CoreXyPrinter.SHAPER_DAMPING,
+              CoreXyPrinterFixture.SHAPER_DAMPING,
               '${coupling.id} carries its belt\'s damping ratio',
               1e-12);
           }
@@ -455,7 +211,7 @@ class CoreXyPrinterChecks {
     // The nozzle goes where machine coordinates say, and the bed where z says.
     var model = new AssemblyModel("mm");
     printer.addTo(model, "");
-    var state = new AssemblyState(model.definition(CoreXyPrinterPreview.ASSEMBLY_ID));
+    var state = new AssemblyState(model.definition(CoreXyPrinterPreviewFixture.ASSEMBLY_ID));
     var frame = ["sideBottomLeft", "railYRight", "basePlate", "motorZFront", "crossTopFront"];
     var framePoses = [for (id in frame) state.worldPose(id)];
     for (at in [[110.0, 110, 10], [0.0, 0, 0], [220.0, 220, 220], [0.0, 220, 100], [220.0, 0, 5], [37.5, 112, 12.5]]) {
@@ -465,13 +221,13 @@ class CoreXyPrinterChecks {
       state.forwardKinematics();
       var label = 'at machine ${at.join(", ")}';
       var tip = state.worldConnector("nozzle", "tip");
-      near(tip.x, CoreXyPrinter.MACHINE_ZERO_X + at[0], '$label: nozzle x');
-      near(tip.y, CoreXyPrinter.MACHINE_ZERO_Y + at[1], '$label: nozzle y');
-      near(tip.z, CoreXyPrinter.NOZZLE_Z, '$label: nozzle height');
+      near(tip.x, CoreXyPrinterFixture.MACHINE_ZERO_X + at[0], '$label: nozzle x');
+      near(tip.y, CoreXyPrinterFixture.MACHINE_ZERO_Y + at[1], '$label: nozzle y');
+      near(tip.z, CoreXyPrinterFixture.NOZZLE_Z, '$label: nozzle height');
       var surface = state.worldConnector("bed", "surface");
       near(surface.x, 0, '$label: the bed does not move in x');
       near(surface.y, 0, '$label: the bed does not move in y');
-      near(surface.z, CoreXyPrinter.NOZZLE_Z - at[2], '$label: the bed is z below the nozzle tip');
+      near(surface.z, CoreXyPrinterFixture.NOZZLE_Z - at[2], '$label: the bed is z below the nozzle tip');
       for (i in 0...frame.length) {
         var pose = state.worldPose(frame[i]), start = framePoses[i];
         near(pose.x + pose.y + pose.z, start.x + start.y + start.z, '${frame[i]} stays put', 1e-9);
@@ -651,7 +407,7 @@ class CoreXyPrinterChecks {
       "the extruder gears sit at their pitch circles' distance",
       1e-9);
     // At the joints' zero the belts are clamped by the carriage's pad on exactly their one strand, and clear of the rest.
-    var clamp = 24.0 * 1.38 * CoreXyPrinter.BELT_WIDTH;
+    var clamp = 24.0 * 1.38 * CoreXyPrinterFixture.BELT_WIDTH;
     for (letter in ["A", "B"]) {
       near(overlap(printer, state, [0, 0, 10], "belt" + letter, "clamp"),
         clamp,
@@ -671,7 +427,7 @@ class CoreXyPrinterChecks {
   }
 
   /** No member of `moving` intersects a member of `others` at machine position `at` (x, y, z). */
-  static function checkClear(printer:CoreXyPrinter,
+  static function checkClear(printer:CoreXyPrinterFixture,
       state:AssemblyState,
       at:Array<Float>,
       moving:Array<String>,
@@ -694,7 +450,8 @@ class CoreXyPrinterChecks {
     state.forwardKinematics();
   }
 
-  static function overlap(printer:CoreXyPrinter, state:AssemblyState, at:Array<Float>, a:String, b:String):Float {
+  static function overlap(printer:CoreXyPrinterFixture, state:AssemblyState, at:Array<Float>, a:String,
+      b:String):Float {
     moveTo(state, at);
     var active = clearance;
     if (active == null) throw "PosedParts scope is not initialized";
@@ -702,7 +459,7 @@ class CoreXyPrinterChecks {
   }
 
   /** Every rail block stays within its rail's usable length. */
-  static function checkBlocksOnRails(printer:CoreXyPrinter, state:AssemblyState):Void {
+  static function checkBlocksOnRails(printer:CoreXyPrinterFixture, state:AssemblyState):Void {
     for (pair in [
       ["railYLeft", "blockYLeft"],
       ["railYRight", "blockYRight"],
@@ -722,6 +479,3 @@ class CoreXyPrinterChecks {
     }
   }
 }
-
-/** Standalone check of the printer example. */
-function main():Void CoreXyPrinterChecks.run();

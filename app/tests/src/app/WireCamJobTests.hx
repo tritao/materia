@@ -1,15 +1,14 @@
 package app;
 
-import FoamCutter;
-import FoamCutterJobs;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectVariants;
 import app.simulation.WireCutConfiguration;
 import app.simulation.WireCutEnvironment;
 import cnckit.CncCompiler;
+import machinekit.testing.FoamCutterFixture;
+import machinekit.testing.FoamCutterJobsFixture;
 import spatialkit.Vec3;
-import std.fs.Files;
 import toolpathkit.motion.ToolpathMotion;
 import toolpathkit.motion.WireProcessChecks;
 import toolpathkit.path.ToolpathProgram;
@@ -27,17 +26,29 @@ class WireCamJobTests {
     if (!value) throw message;
   }
 
-  public static function run(root:String):Void {
+  static inline final VARIANT_MANIFEST:String = 'project "Hot-wire foam cutter" {\n'
+    + '  version = 1\n'
+    + '  manifest = "haxeon.toml"\n'
+    + '  defaultEntrypoint = "cutter"\n'
+    + '  defaultVariant = "cutter"\n'
+    + '  entrypoint "cutter" { module = "FoamCutterPreview" function = "cutter" cache = true }\n'
+    + '  entrypoint "star" { module = "FoamCutterPreview" function = "star" cache = true }\n'
+    + '  entrypoint "wing" { module = "FoamCutterPreview" function = "wing" cache = true }\n'
+    + '  variant "cutter" { label = "Machine" entrypoint = "cutter" summary = "Inspect the four-axis hot-wire cutter." }\n'
+    + '  variant "star" { label = "Star prism" entrypoint = "star" summary = "Cut a 300 mm span star prism from EPS stock." }\n'
+    + '  variant "wing" { label = "Wing panel" entrypoint = "wing" summary = "Cut a 600 mm span NACA 2412 wing panel from EPS stock." }\n'
+    + '}\n';
+
+  public static function run(_root:String):Void {
     checks = 0;
-    var manifestPath = root + "/manufacturing/machinekit/examples/foam-cutter/materia.project.hxon";
-    var manifest = ProjectVariants.parse(Files.readText(manifestPath).unwrap());
+    var manifest = ProjectVariants.parse(VARIANT_MANIFEST);
     check([for (variant in manifest.variants) variant.id].join(",") == "cutter,star,wing",
       "machine, star and wing are selectable project variants");
     check(ProjectVariants.entrypoint(manifest, null) == "cutter",
       "opening the project defaults to machine inspection");
     for (fixture in [
-      {name: "star", make: FoamCutterJobs.star, span: 0.3},
-      {name: "wing", make: FoamCutterJobs.wing, span: 0.6}
+      {name: "star", make: FoamCutterJobsFixture.star, span: 0.3},
+      {name: "wing", make: FoamCutterJobsFixture.wing, span: 0.6}
     ]) {
       check(ProjectVariants.entrypoint(manifest, fixture.name) == fixture.name,
         "selected CAM variant resolves its authored entrypoint");
@@ -58,7 +69,7 @@ class WireCamJobTests {
       var environment = new WireCutEnvironment(job, document), bounds = environment.stock;
       check(Math.abs(bounds.minX - 0.1) < 1e-7 && Math.abs(bounds.minY + bounds.maxY) < 1e-7,
         "loaded CAM stock stays ahead of the startup/home wire and centred between towers");
-      check(Math.abs(bounds.bottom - FoamCutter.TABLE_TOP / 1000) < 1e-7,
+      check(Math.abs(bounds.bottom - FoamCutterFixture.TABLE_TOP / 1000) < 1e-7,
         "stock bottom rests on the physical table");
       check(Math.abs(bounds.maxY - bounds.minY - fixture.span) < 1e-7,
         "source span matches the authored material stations");
@@ -70,7 +81,7 @@ class WireCamJobTests {
           "reference CAD stays in its source occurrence frame and inside the stock");
       }
       var configuration = new WireCutConfiguration(job), controller = configuration.newController();
-      var initial = FoamCutterJobs.home(new FoamCutter());
+      var initial = FoamCutterJobsFixture.home(new FoamCutterFixture());
       check(initial[1] > 1 && initial[3] > 1 && initial[0] < 0.01 && initial[2] < 0.01,
         "CAM starts from wired upper vertical homes and lower horizontal homes");
       var imported = CncCompiler.compileHotWire(job.program.source, controller, initial);

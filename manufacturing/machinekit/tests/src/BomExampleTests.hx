@@ -1,6 +1,7 @@
 import machinekit.assembly.BlueprintBom;
 import machinekit.assembly.BomDocument;
 import machinekit.assembly.MachineAssembly;
+import machinekit.testing.CncRouterFixture;
 
 /** Exercise real machine exports without the unrelated preview/interference checks. */
 class BomExampleTests {
@@ -40,9 +41,9 @@ class BomExampleTests {
       throw "Press-brake reference parts must declare their selection inputs";
     }
     check("bench-mill", new BenchMill());
-    check("cnc-router", new CncRouter());
-    check("cnc-router-belt", new CncRouter(true));
-    check("cnc-router-folded-z", new CncRouter(false, true));
+    check("cnc-router", new CncRouterFixture());
+    check("cnc-router-belt", new CncRouterFixture(true));
+    check("cnc-router-folded-z", new CncRouterFixture(false, true));
     check("robot-welder", new WeldingCell());
     check("cobot-arm", new machinekit.robotics.CobotArm(machinekit.robotics.CobotClass.Reach850));
     check("press-brake", new PressBrake());

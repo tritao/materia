@@ -20,6 +20,7 @@ import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.theme.Theme;
+import machinekit.testing.CncRouterPreviewFixture;
 import materia.assembly.AssemblyDefinition;
 import motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind;
 import processkit.session.AssemblyRobot;
@@ -1011,11 +1012,8 @@ class MachiningProjectTests {
   }
 
   /** Physical screw router homes using RKD6 switch captures, never host switch synthesis. */
-  public static function checkVirtualRouterHoming(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/cnc-router/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkVirtualRouterHoming(_root:String):Void {
+    final generated = new ProjectArtifactLoader().load(CncRouterPreviewFixture.router());
     final definition:AssemblyDefinition = Present.of(generated.assemblyDefinition);
     final model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
     final homes = [for (contact in model.switches) if (contact.role == "home") contact];
@@ -1164,11 +1162,9 @@ class MachiningProjectTests {
     println("Sheet router source load, MuJoCo hold and homing passed");
   }
 
-  public static function checkCncRouter(root:String, belts:Bool = false):Void {
+  public static function checkCncRouter(_root:String, belts:Bool = false):Void {
     final kind = belts ? "belt router" : "screw router";
-    final manifest = std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/cnc-router/" + (belts
-      ? "belts/" : "") + "materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+    final generated = new ProjectArtifactLoader().load(CncRouterPreviewFixture.router(belts));
     final definition:AssemblyDefinition = cast(Present.of(generated.assemblyDefinition), AssemblyDefinition);
     final model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
     final axes = [for (joint in model.joints) if (joint.type == JointType.Prismatic) joint];
@@ -1263,7 +1259,7 @@ class MachiningProjectTests {
     final session = new ProjectDocumentSession(false);
     final simulation = new ApplicationSimulation(new RobotWorld());
     session.openGeneratedScene(generated.objects,
-      manifest,
+      null,
       generated.geometryBySnapshot,
       generated.assemblyDefinition,
       generated.assemblyState,
@@ -1436,15 +1432,12 @@ class MachiningProjectTests {
    * The router's job answers the operator: it reports the line it runs, stops on a feed hold and
    * carries on, takes a speed override, and restarts at the drilling with the drill loaded.
    */
-  public static function checkCncControls(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/cnc-router/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkCncControls(_root:String):Void {
+    final generated = new ProjectArtifactLoader().load(CncRouterPreviewFixture.router());
     final session = new ProjectDocumentSession(false);
     final simulation = new ApplicationSimulation(new RobotWorld());
     session.openGeneratedScene(generated.objects,
-      manifest,
+      null,
       generated.geometryBySnapshot,
       generated.assemblyDefinition,
       generated.assemblyState,

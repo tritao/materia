@@ -1,10 +1,11 @@
 /** Focused folded router fixture without the rest of MachineKit smoke. */
-import CncRouterPreview.CncRouterChecks;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.Transmission;
+import machinekit.testing.CncRouterFixture;
+import machinekit.testing.CncRouterPreviewFixture;
 import machinekit.transmission.TimingBelt;
 import materia.project.SceneArtifact;
 import robotkit.model.DriveLoads;
@@ -12,13 +13,13 @@ import robotkit.model.DriveLoads;
 class FoldedZRouterCheck {
   public static function main():Void {
     CncRouterChecks.withGeometry(runFoldedZ);
-    final combined = new CncRouter(true, true);
+    final combined = new CncRouterFixture(true, true);
     final networks = combined.definition().elasticNetworks;
     if (networks == null || networks.length != 1
       || combined.check().hasErrors()) {
       throw "The folded Z stage must combine with the router's X/Y carriage belts";
     }
-    final combinedScene = SceneArtifact.decode(CncRouterPreview.router(true, true));
+    final combinedScene = SceneArtifact.decode(CncRouterPreviewFixture.router(true, true));
     final combinedDefinition = combinedScene.assemblyDefinition;
     if (combinedDefinition == null) throw "Missing combined assembly definition";
     final combinedModel = AssemblySimulationBridge.toRobotModel(combinedDefinition,
@@ -39,9 +40,9 @@ class FoldedZRouterCheck {
   }
   /** Compare the new shaft-belt Z stage with the existing direct Z on the same router. */
   public static function runFoldedZ():Void {
-    final directScene = SceneArtifact.decode(CncRouterPreview.router());
-    final folded = new CncRouter(false, true);
-    final foldedScene = SceneArtifact.decode(CncRouterPreview.foldedZRouter());
+    final directScene = SceneArtifact.decode(CncRouterPreviewFixture.router());
+    final folded = new CncRouterFixture(false, true);
+    final foldedScene = SceneArtifact.decode(CncRouterPreviewFixture.foldedZRouter());
     final directDefinition = directScene.assemblyDefinition;
     final foldedDefinition = foldedScene.assemblyDefinition;
     if (directDefinition == null || foldedDefinition == null) throw "Missing router assembly definition";
@@ -111,20 +112,20 @@ class FoldedZRouterCheck {
     CncRouterChecks.near(foldedLoad.stiffness / 1e6, 486.86732785, "folded Z stiffness baseline, MN/m", 0.01);
     CncRouterChecks.near(directLoad.backlash * 1000, 0.05, "direct Z backlash baseline", 1e-6);
     CncRouterChecks.near(foldedLoad.backlash * 1000, 0.051, "folded Z backlash baseline", 1e-6);
-    println('router mass: direct ${new CncRouter().massProperties().mass}, folded ${folded.massProperties().mass}');
+    println('router mass: direct ${new CncRouterFixture().massProperties().mass}, folded ${folded.massProperties().mass}');
     // The home switches sit on the shared switch brackets (AxisBuilder.addHomeSwitch), 1.02 g lighter than the router's own
     // mounting plates were.
     // Its power supply and controller weigh as housings at sourced effective densities, no longer as solid blocks,
     // and its MGN rails and carriages at their HIWIN datasheet masses.
-    CncRouterChecks.near(new CncRouter().massProperties().mass,
+    CncRouterChecks.near(new CncRouterFixture().massProperties().mass,
       35.832133110454485, "direct router mass baseline", 1e-6);
     CncRouterChecks.near(folded.massProperties().mass, 35.97459870203175, "folded router mass baseline", 1e-6);
-    if (CncRouter.FoldedZMotorPlate.TENSION_TRAVEL
+    if (CncRouterFixture.FoldedZMotorPlate.TENSION_TRAVEL
       < 4.0) {
       throw "Folded Z motor plate needs at least 4 mm of slot adjustment";
     }
     final centre = belt.wraps()[1].x - belt.wraps()[0].x;
-    final outward = CncRouter.FoldedZMotorPlate.TENSION_TRAVEL / 2 * 70 / centre;
+    final outward = CncRouterFixture.FoldedZMotorPlate.TENSION_TRAVEL / 2 * 70 / centre;
     final reachablePretension =
       TimingBelt.cordStiffnessPerMm(belt.beltProfile) * belt.width * 2 * outward / belt.length;
     if (reachablePretension
@@ -139,7 +140,7 @@ class FoldedZRouterCheck {
       state.setJoint("z", position[2]);
       state.forwardKinematics();
       final nose = state.worldConnector("spindle", "nose");
-      final expected = CncRouter.noseAt(position[0], position[1], position[2]);
+      final expected = CncRouterFixture.noseAt(position[0], position[1], position[2]);
       CncRouterChecks.near(nose.x, expected.x, "folded Z nose x", 1e-6);
       CncRouterChecks.near(nose.y, expected.y, "folded Z nose y", 1e-6);
       CncRouterChecks.near(nose.z, expected.z, "folded Z nose z", 1e-6);
@@ -171,7 +172,7 @@ class FoldedZRouterCheck {
           ["screwZ", "spindle", "uprightRight", "beamUpper"]);
       }
     });
-    println('folded Z: ${belt.teeth} teeth; direct/folded speed ${directZ.requireVelocity() * 1000}/${foldedZ.requireVelocity() * 1000} mm/s, acceleration ${directZ.requireAcceleration() * 1000}/${foldedZ.requireAcceleration() * 1000} mm/s², stiffness rigid/${foldedLoad.stiffness} N/m, backlash ${directLoad.backlash * 1000}/${foldedLoad.backlash * 1000} mm, mass ${(new CncRouter().massProperties().mass).roundTo(1)}/${folded.massProperties().mass.roundTo(1)} kg');
+    println('folded Z: ${belt.teeth} teeth; direct/folded speed ${directZ.requireVelocity() * 1000}/${foldedZ.requireVelocity() * 1000} mm/s, acceleration ${directZ.requireAcceleration() * 1000}/${foldedZ.requireAcceleration() * 1000} mm/s², stiffness rigid/${foldedLoad.stiffness} N/m, backlash ${directLoad.backlash * 1000}/${foldedLoad.backlash * 1000} mm, mass ${(new CncRouterFixture().massProperties().mass).roundTo(1)}/${folded.massProperties().mass.roundTo(1)} kg');
   }
 
 }

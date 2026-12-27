@@ -5,19 +5,17 @@ import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import cadbridge.AssemblySimulationBridge;
+import machinekit.testing.FoamCutterJobsFixture;
 import robotkit.world.RobotWorld;
 import std.Comparison;
-import std.fs.Files;
 
 /** Project-source checks for the four-axis hot-wire foam cutter and its selectable CAM variants. */
 class WireCuttingProjectTests {
   /** The machine opens and both selectable CAM jobs complete physical playback. */
   public static function checkFoamCutter(root:String):Void {
-    var manifest =
-      Files.canonical(root + "/manufacturing/machinekit/examples/foam-cutter/materia.project.hxon").unwrap().toString();
-    var generated = MateriaProjectRunner.loadProject(manifest);
+    var generated = new ProjectArtifactLoader().load(FoamCutterJobsFixture.cutter());
     var session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
     if (definition == null || physical == null) throw "the foam cutter has no assembly to build a robot from";
     var model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;

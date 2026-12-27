@@ -17,6 +17,7 @@ import machinekit.motion.CableChainTrough;
 import machinekit.power.PowerCable;
 import machinekit.power.PowerSwitch;
 import machinekit.power.PowerSwitch.PowerSwitchKind;
+import machinekit.testing.FoamCutterFixture;
 import spatialkit.Vec3;
 import toolpathkit.motion.WireBinding;
 import toolpathkit.setup.WireFrame;
@@ -95,11 +96,11 @@ class FoamComponentsTests {
     troughPart.close();
 
     // Machine-level WireBinding on multi-wire FoamCutter.
-    var multi = new FoamCutter([0, 5, 10]);
+    var multi = new FoamCutterFixture([0, 5, 10]);
     var left = multi.notchAt(-1, 0, 0, 0), right = multi.notchAt(1, 0, 0, 0);
     var towerFrame = new WireFrame(new Vec3(0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 0, -1), left.y / 1000,
       right.y / 1000);
-    var binding = new WireBinding(multi.wireSetKinematics(FoamCutter.WORKING_CELSIUS, left.y, right.y));
+    var binding = new WireBinding(multi.wireSetKinematics(FoamCutterFixture.WORKING_CELSIUS, left.y, right.y));
     var wireSet = binding.installedSet(towerFrame);
     check(wireSet.count == 3, 'multi-wire cutter binding exposes 3 wires, got ${wireSet.count}');
     near(wireSet.offsets[1].y, -0.05, "slot 5 is 50 mm above slot 0 in -Z frame v", 1e-9);
@@ -166,7 +167,7 @@ class FoamComponentsTests {
     }
 
     // FoamCutter occurrence naming and BOM document export.
-    var cutter = new FoamCutter();
+    var cutter = new FoamCutterFixture();
     OccurrenceNames.requireReadable([for (occurrence in cutter.definition().occurrences) occurrence.id]);
     var doc = cutter.bomDocument("foam-cutter", "test-commit", "2026-12-22T00:00:00Z");
     check(doc.procurement.length > 0, "FoamCutter BOM document has procurement lines");

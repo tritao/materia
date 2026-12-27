@@ -89,23 +89,7 @@ class BomExport {
     throw 'Unknown example machine "$name"';
   }
 
-  static function blueprintExamples():Array<BlueprintBomExample> return [
-    {name: "cabinet-assembly", assemblyPath: "machines/cabinet-assembly/cabinet-assembly.assembly.hxon"},
-    {name: "cnc-router", assemblyPath: "machines/cnc-router/cnc-router.assembly.hxon"},
-    {name: "cobot-arm", assemblyPath: "machines/cobot-arm/cobot-arm.assembly.hxon"},
-    {name: "corexy", assemblyPath: "machines/corexy/corexy.assembly.hxon"},
-    {name: "foam-cutter", assemblyPath: "machines/foam-cutter/foam-cutter.assembly.hxon"},
-    {name: "gantry-picker", assemblyPath: "machines/gantry-picker/gantry-picker.assembly.hxon"},
-    {name: "gantry-welder", assemblyPath: "machines/gantry-welder/gantry-welder.assembly.hxon"},
-    {name: "machine-tending", assemblyPath: "machines/machine-tending/machine-tending.assembly.hxon"},
-    {name: "mobile-base", assemblyPath: "machines/mobile-base/mobile-base.assembly.hxon"},
-    {name: "overhead-arm", assemblyPath: "machines/overhead-arm/overhead-arm.assembly.hxon"},
-    {name: "printer", assemblyPath: "machines/printer/printer.assembly.hxon"},
-    {name: "robot-arm", assemblyPath: "machines/robot-arm/robot-arm.assembly.hxon"},
-    {name: "sheet-router", assemblyPath: "machines/sheet-router/sheet-router.assembly.hxon"},
-    {name: "track-arm", assemblyPath: "machines/track-arm/track-arm.assembly.hxon"},
-    {name: "xyz-stage", assemblyPath: "machines/xyz-stage/xyz-stage.assembly.hxon"}
-  ];
+  static function blueprintExamples():Array<BlueprintBomExample> return allBlueprintExamples();
 
   static function allBlueprintExamples():Array<BlueprintBomExample> return [
     {name: "bench-mill", assemblyPath: "machines/bench-mill/bench-mill.assembly.hxon"},
@@ -132,19 +116,10 @@ class BomExport {
 
   // Created on demand, so factories never initialise another class's statics at load time.
   static function examples():Array<BomExample> return [
-    new BomExample("bench-mill", () -> new BenchMill()),
     new BomExample("enclosed-bench-mill", () -> new EnclosedBenchMill()),
-    new BomExample("robot-welder", () -> new WeldingCell()),
     new BomExample("mobile-welder", () -> new MobileWelderCell()),
     new BomExample("mobile-base-cell", () -> new MobileBaseCell()),
     new BomExample("linear-stage", () -> machinekit.structural.LinearAxis.forRailProfile("MGN12C", 23, 10, 200)),
-    new BomExample("picking-station", pickingStation),
-    new BomExample("press-brake", () -> new PressBrake()),
-    new BomExample("flexspline-hobber", () -> new FlexsplineHobber()),
-    new BomExample("robot-screwdriver", () -> new ScrewdrivingCell())
+    new BomExample("flexspline-hobber", () -> new FlexsplineHobber())
   ];
-
-  static function pickingStation():MachineAssembly {
-    return new pickingstation.PickingStation().assembly();
-  }
 }

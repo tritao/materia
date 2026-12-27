@@ -19,7 +19,6 @@ cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 haxeon-platform = { workspace = true }
 machinekit = { workspace = true }
-machinekit-corexy-printer-example = { workspace = true }
 machinekit-eoat-example = { workspace = true }
 machinekit-gantry = { workspace = true }
 machinekit-mobile-base-example = { workspace = true }
@@ -27,6 +26,7 @@ machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 machinekit-robot-welder-example = { workspace = true }
+machinekit-testing = { workspace = true }
 machinekit-welding = { workspace = true }
 processkit = { workspace = true }
 processkit-testing = { workspace = true }

@@ -96,11 +96,9 @@ machinekit-actuator = { path = "manufacturing/machinekit/actuator/core" }
 machinekit-bench-mill-example = { path = "manufacturing/machinekit/examples/bench-mill" }
 machinekit-box-mold-example = { path = "manufacturing/machinekit/examples/box-mold" }
 machinekit-catalog = { path = "manufacturing/machinekit/catalog" }
-machinekit-cnc-router-example = { path = "manufacturing/machinekit/examples/cnc-router" }
 machinekit-component = { path = "manufacturing/machinekit/component" }
 machinekit-control = { path = "manufacturing/machinekit/control" }
 machinekit-core = { path = "manufacturing/machinekit/core" }
-machinekit-corexy-printer-example = { path = "manufacturing/machinekit/examples/printer" }
 machinekit-cover = { path = "manufacturing/machinekit/cover" }
 machinekit-design = { path = "manufacturing/machinekit/design" }
 machinekit-dh-gripper-example = { path = "manufacturing/machinekit/examples/dh-gripper" }
@@ -114,7 +112,6 @@ machinekit-extrusion = { path = "manufacturing/machinekit/extrusion" }
 machinekit-extrusion-frame-example = { path = "manufacturing/machinekit/examples/extrusion-frame" }
 machinekit-fluid = { path = "manufacturing/machinekit/fluid" }
 machinekit-foam = { path = "manufacturing/machinekit/foam" }
-machinekit-foam-cutter-example = { path = "manufacturing/machinekit/examples/foam-cutter" }
 machinekit-gantry = { path = "manufacturing/machinekit/gantry" }
 machinekit-gantry-picker-example = { path = "manufacturing/machinekit/examples/gantry-picker" }
 machinekit-guarding = { path = "manufacturing/machinekit/guarding" }
@@ -527,7 +524,7 @@ name = "machinekit-cabinet-assembly-checks"
 tags = ["cadkit"]
 
 [[projects]]
-path = "manufacturing/machinekit/examples/printer/benchmark/haxeon.toml"
+path = "manufacturing/machinekit/tests/printing-gate/haxeon.toml"
 name = "printing-gate"
 tags = ["cadkit"]
 

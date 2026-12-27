@@ -1,6 +1,7 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
+import machinekit.testing.CoreXyPrinterPreviewFixture;
 import materia.project.SceneArtifact;
 import robotkit.device.DeviceBinding;
 import robotkit.model.SteadyLoads;
@@ -20,7 +21,7 @@ class PrintingJobBindingTests {
     '$message: expected $expected, got $actual');
   public static function run():Void {
     assertions = 0;
-    var scene = SceneArtifact.decode(CoreXyPrinterPreview.printer());
+    var scene = SceneArtifact.decode(CoreXyPrinterPreviewFixture.printer());
     var baseJob = scene.printing, definition = scene.assemblyDefinition;
     if (baseJob == null || definition == null) throw "Printer fixture has no scene job";
     var job:SceneArtifactPrinting = {

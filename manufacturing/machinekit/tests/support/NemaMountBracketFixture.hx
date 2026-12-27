@@ -1,3 +1,5 @@
+package machinekit.testing;
+
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
@@ -8,7 +10,7 @@ import machinekit.motion.NemaStepper;
  * pilot and the bolt pattern are vertical holes through it) and a wall rises from its rear edge, drilled for two
  * screws. Centred on its origin in x and y, standing on z = 0. The demo print of the printer example.
  */
-class NemaMountBracket extends MachineComponent {
+class NemaMountBracketFixture extends MachineComponent {
   public final motor:NemaStepper;
   public final plate:Float;
   public final wallHeight:Float;

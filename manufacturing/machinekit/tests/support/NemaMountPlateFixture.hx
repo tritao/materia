@@ -1,3 +1,5 @@
+package machinekit.testing;
+
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
@@ -9,7 +11,7 @@ import machinekit.motion.NemaStepper;
  * over a clearance hole through the plate. Standing on its base (z=0), centred on its origin, with
  * the features in the top face.
  */
-class NemaMountPlate extends MachineComponent {
+class NemaMountPlateFixture extends MachineComponent {
   public final motor:NemaStepper;
   public final width:Float;
   public final depth:Float;

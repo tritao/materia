@@ -1,6 +1,5 @@
 package app;
 
-import FoamCutterJobs;
 import app.blueprint.GeneratedAssemblyScene;
 import app.project.MateriaProjectRunner;
 import app.project.ProjectArtifactLoader;
@@ -8,6 +7,7 @@ import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.WireCutSessionProvider;
 import app.simulation.WireCuttingStock.WireStock;
+import machinekit.testing.FoamCutterJobsFixture;
 import robotkit.world.RobotWorld;
 import std.Int64;
 import std.fs.Files;
@@ -45,14 +45,15 @@ class WireCamPlayerTests {
     if (!value) throw message;
   }
 
-  public static function star(_root:String):Void play("star", new ProjectArtifactLoader().load(FoamCutterJobs.star()));
-  public static function wing(_root:String):Void play("wing", new ProjectArtifactLoader().load(FoamCutterJobs.wing()));
+  public static function star(_root:String):Void play("star",
+    new ProjectArtifactLoader().load(FoamCutterJobsFixture.star()));
+  public static function wing(_root:String):Void play("wing",
+    new ProjectArtifactLoader().load(FoamCutterJobsFixture.wing()));
 
-  /** The canonical project gate uses the same selectable entries as the app. */
-  public static function project(root:String):Void {
-    var manifest =
-      Files.canonical(root + "/manufacturing/machinekit/examples/foam-cutter/materia.project.hxon").unwrap().toString();
-    for (name in ["star", "wing"]) play(name, MateriaProjectRunner.loadProject(manifest, null, null, name));
+  /** The canonical project gate runs both selectable CAM entries in-process. */
+  public static function project(_root:String):Void {
+    play("star", new ProjectArtifactLoader().load(FoamCutterJobsFixture.star()));
+    play("wing", new ProjectArtifactLoader().load(FoamCutterJobsFixture.wing()));
   }
 
   /**

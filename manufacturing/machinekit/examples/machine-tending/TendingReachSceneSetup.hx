@@ -1,4 +1,3 @@
-import CncRouter.RouterPlate;
 import TendingCyclePlan.TendingTransferRequest;
 import TendingPoses.TendingPose;
 import TendingPoses.TendingSite;
@@ -19,6 +18,7 @@ import cadkit.modeling.Part;
 import cadkit.parametric.GeometricConnectors;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.DualArmGripperTool;
+import machinekit.testing.CncRouterFixture.RouterPlate;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

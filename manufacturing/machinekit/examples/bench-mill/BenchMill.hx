@@ -1,6 +1,6 @@
-import CncRouter.EndMill;
-import CncRouter.RouterPlate;
-import CncRouter.ToeClamp;
+import machinekit.testing.CncRouterFixture.EndMill;
+import machinekit.testing.CncRouterFixture.RouterPlate;
+import machinekit.testing.CncRouterFixture.ToeClamp;
 import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.Transmission;

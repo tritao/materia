@@ -1,3 +1,5 @@
+package machinekit.testing;
+
 import processkit.foam.WireFoamThermalModel;
 import processkit.foam.WireSupplyPlant;
 import processkit.foam.WireThermalSpec;
@@ -11,14 +13,14 @@ import toolpathkit.path.HeatSetpoint;
 
 /** Heat configuration derived from the cutter's actual wires and transformer.
     Air loss and transformer thermal values are assumptions until calibrated. */
-class FoamCutterHeating {
+class FoamCutterHeatingFixture {
   /** Assumed free-air loss per metre, W/(m K); replaced by calibration when measured. */
   public static inline final LOSS_PER_METRE:Float = 0.06;
 
   /** How far a tower may leave a corner to keep the wire moving, metres; also the CV distance set in Mach3. */
   public static inline final CORNER_TOLERANCE:Float = 0.00005;
 
-  public static function plant(cutter:FoamCutter):WireSupplyPlant {
+  public static function plant(cutter:FoamCutterFixture):WireSupplyPlant {
     var specs = [for (i in 0...cutter.wires.length) {
       var wire = cutter.wires[i];
       new WireThermalSpec('wire-slot-${cutter.wireSlots[i]}', wire.resistance(20),
@@ -28,24 +30,24 @@ class FoamCutterHeating {
     return new WireSupplyPlant(specs, supplySpec.maxVolts, supplySpec.ratedCurrent);
   }
 
-  public static function binding(cutter:FoamCutter):HeaterBinding {
+  public static function binding(cutter:FoamCutterFixture):HeaterBinding {
     var supplySpec = cutter.wireSupply().spec;
-    return new HeaterBinding(cutter.wires[0].resistance(FoamCutter.WORKING_CELSIUS),
+    return new HeaterBinding(cutter.wires[0].resistance(FoamCutterFixture.WORKING_CELSIUS),
       supplySpec.maxVolts, supplySpec.ratedCurrent, cutter.wires.length);
   }
 
   /** Feed-forward preheat for an intact cold wire outside stock. The air
       loss is assumed, so this is a model forecast, not measured readiness. */
-  public static function preheatSeconds(cutter:FoamCutter,
+  public static function preheatSeconds(cutter:FoamCutterFixture,
       watts:Float,
-      targetCelsius:Float = FoamCutter.WORKING_CELSIUS):Float {
+      targetCelsius:Float = FoamCutterFixture.WORKING_CELSIUS):Float {
     var wirePlant = plant(cutter), volts = binding(cutter).command(HeatSetpoint.Power(watts));
     return wirePlant.coldPreheatSeconds(volts / wirePlant.maxVolts, targetCelsius);
   }
 
   /** Portable job configuration comes from the same installed geometry and
       electrical/thermal models as native preflight, never a second machine preset. */
-  public static function sceneJob(cutter:FoamCutter,
+  public static function sceneJob(cutter:FoamCutterFixture,
       source:String,
       stocks:Array<String>,
       settlingSeconds:Float,
@@ -58,7 +60,7 @@ class FoamCutterHeating {
     var thermal = plant(cutter), electrical = binding(cutter), resistance = electrical.resistance;
     if (resistance == null) throw "A foam cutter needs its wire resistance";
     var left = cutter.notchAt(-1, 0, 0, 0), right = cutter.notchAt(1, 0, 0, 0);
-    var installed = cutter.wireSetKinematics(FoamCutter.WORKING_CELSIUS, left.y, right.y);
+    var installed = cutter.wireSetKinematics(FoamCutterFixture.WORKING_CELSIUS, left.y, right.y);
     var bound = material.maxKerf;
     for (wire in cutter.wires) bound = Math.max(bound, wire.spec.diameter / 1000);
     return {program: {
@@ -67,7 +69,7 @@ class FoamCutterHeating {
       target: target,
       loop: false,
       controllerId: "controller",
-      controller: {stepTickHz: FoamCutter.STEP_TICK_HZ}
+      controller: {stepTickHz: FoamCutterFixture.STEP_TICK_HZ}
     },
       axes: ["x", "y", "u", "v"],
       channelScope: "",
@@ -123,7 +125,7 @@ class FoamCutterHeating {
           maxVolts: thermal.maxVolts,
           ratedCurrent: thermal.ratedCurrent,
           nominalResistance: resistance,
-          nominalCelsius: FoamCutter.WORKING_CELSIUS,
+          nominalCelsius: FoamCutterFixture.WORKING_CELSIUS,
           settlingSeconds: settlingSeconds,
           ambient: thermal.ambient,
           thermalAssumed: true,
@@ -143,11 +145,11 @@ class FoamCutterHeating {
         }};
   }
 
-  public static function channels(cutter:FoamCutter, channels:ToolpathChannels):HeaterChannels
+  public static function channels(cutter:FoamCutterFixture, channels:ToolpathChannels):HeaterChannels
     return new HeaterChannels(channels.heaterTarget("wire"), null, cutter.wireSupply().spec.maxVolts);
 
   /** The virtual output report, not a physical temperature sensor. */
-  public static function setup(cutter:FoamCutter, channels:ToolpathChannels, slot:Int = 0):HeaterSetup {
+  public static function setup(cutter:FoamCutterFixture, channels:ToolpathChannels, slot:Int = 0):HeaterSetup {
     var wirePlant = plant(cutter), first = wirePlant.wires[0], maxVolts = cutter.wireSupply().spec.maxVolts;
     var tuning:HeaterTuning = {
       r0Ohm: 100000.0,

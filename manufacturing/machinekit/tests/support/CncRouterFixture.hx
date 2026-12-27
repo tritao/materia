@@ -1,10 +1,11 @@
+package machinekit.testing;
+
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.parametric.recording.Outline;
 import machinekit.assembly.AxisBuilder;
 import machinekit.assembly.Sense.SenseTools;
-import machinekit.assembly.Transmission;
 import machinekit.assembly.Transmission;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
@@ -294,7 +295,8 @@ class YNutBracket extends MachineComponent {
     var body = b.label(b.unionAll([tab, leg]), "Bracket");
     if (detail == Envelope) return body;
     return b.label(b.cutAll(body,
-      [b.cylinderAlong(new Vector(side * 35, 0, CncRouter.Y_SCREW_Z), Vector.Y(), CncRouter.SCREW_CLEARANCE, -25, 25)],
+      [b.cylinderAlong(new Vector(side * 35, 0, CncRouterFixture.Y_SCREW_Z), Vector.Y(),
+      CncRouterFixture.SCREW_CLEARANCE, -25, 25)],
       ["Screw clearance"]), "Bored bracket");
   }
 }
@@ -317,10 +319,12 @@ class XNutBracket extends MachineComponent {
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     // From the carriage plate's back face (y = -33) to past the screw (y = 0), inside the beam gap.
-    var body = b.label(b.boxBetween(-20, 20, -33, 12, CncRouter.X_SCREW_Z - 10, CncRouter.X_SCREW_Z + 10), "Block");
+    var body = b.label(b.boxBetween(-20, 20, -33, 12, CncRouterFixture.X_SCREW_Z - 10, CncRouterFixture.X_SCREW_Z + 10),
+      "Block");
     if (detail == Envelope) return body;
     return b.label(b.cutAll(body,
-      [b.cylinderAlong(new Vector(-25, 0, CncRouter.X_SCREW_Z), Vector.X(), CncRouter.SCREW_CLEARANCE, 0, 50)],
+      [b.cylinderAlong(new Vector(-25, 0, CncRouterFixture.X_SCREW_Z), Vector.X(), CncRouterFixture.SCREW_CLEARANCE, 0,
+      50)],
       ["Screw clearance"]), "Bored block");
   }
 }
@@ -713,7 +717,7 @@ typedef RouterAxisSpec = machinekit.assembly.AxisBuilder.AxisSpec;
  * The pulleys turn on continuous joints coupled to their axes by their pitch radius, so the same
  * motors give the speed and acceleration a belt does. Z keeps its screw.
  */
-class CncRouter extends AxisBuilder {
+class CncRouterFixture extends AxisBuilder {
   public static inline final PROFILE:String = "HFS5-4040";
   public static inline final RAIL:String = "MGN12C";
   /** Frame: side members along Y at x = ±SIDE_X, cross members along X; 40 mm tall, on the floor. */

@@ -1,11 +1,13 @@
+package machinekit.testing;
+
 import CadKit;
-import CncRouter.TwistDrill;
 import cadkit.Face;
 import cadkit.modeling.Part;
 import camkit.CamContour;
 import camkit.CamJob;
 import cnckit.CncController;
 import cnckit.CncWriter;
+import machinekit.testing.CncRouterFixture.TwistDrill;
 import spatialkit.Vec3;
 import toolpathkit.setup.Fixture;
 import toolpathkit.setup.Setup;
@@ -19,11 +21,11 @@ import toolpathkit.setup.SetupStock;
  * counterbore floors through into the spoilboard. Work zero (G54) is the stock's front-left top
  * corner, and each tool is programmed at its tip through G43.
  */
-class MountPlateJob {
+class MountPlateJobFixture {
   /** The stock block, as the router clamps it, in millimetres. */
-  static final WIDTH = CncRouter.STOCK_WIDTH;
-  static final DEPTH = CncRouter.STOCK_DEPTH;
-  static final HEIGHT = CncRouter.STOCK_HEIGHT;
+  static final WIDTH = CncRouterFixture.STOCK_WIDTH;
+  static final DEPTH = CncRouterFixture.STOCK_DEPTH;
+  static final HEIGHT = CncRouterFixture.STOCK_HEIGHT;
   /**
    * How closely the part's round edges are followed, in metres: CAM samples them within this, and fits
    * its cutting lines back into arcs within it, so circles are cut as G2/G3.
@@ -38,7 +40,7 @@ class MountPlateJob {
   static inline final BREAKTHROUGH = 0.5;
 
   /** The G-code that makes the plate's features on `router`, read from its faces. */
-  public static function program(router:CncRouter, plate:NemaMountPlate, part:Part):String {
+  public static function program(router:CncRouterFixture, plate:NemaMountPlateFixture, part:Part):String {
     var faces = part.shape.faces().all();
     // Work coordinates put the stock's front-left top corner at zero.
     var shiftX = WIDTH / 2, shiftY = DEPTH / 2, top = HEIGHT;
@@ -64,7 +66,7 @@ class MountPlateJob {
       new Vec3(0, 0, 0),
       new SetupStock(0.0, WIDTH / 1000, 0.0, DEPTH / 1000, 0.0, -drillDepth / 1000, 0.02, clamps));
     // The machine starts at its initial pose, which in work coordinates is above the stock's middle.
-    var offset = CncRouter.workOffset();
+    var offset = CncRouterFixture.workOffset();
     var start = [for (spec in router.specs) spec.initial];
     var job = new CamJob(0.02,
       12000,

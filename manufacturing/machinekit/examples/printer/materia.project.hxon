@@ -1,7 +1,0 @@
-project "CoreXY 3D printer" {
-  version = 1
-  manifest = "haxeon.toml"
-  defaultEntrypoint = "printer"
-
-  entrypoint "printer" { module = "CoreXyPrinterPreview" function = "printer" cache = true }
-}

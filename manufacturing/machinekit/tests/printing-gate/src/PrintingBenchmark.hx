@@ -8,6 +8,7 @@ import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.printer.PrinterFlavour;
 import cnckit.printer.PrinterWriter;
+import machinekit.testing.CoreXyPrinterPreviewFixture;
 import machinekit.transmission.SpurGear;
 import materia.project.SceneArtifact;
 import motionkit.robot.MotionSystemBlueprint;
@@ -40,7 +41,7 @@ class PrinterAxes {
 
   /** `shaped` opts into the printer's input shapers; otherwise motion is as the planner times it. */
   public function new(pressureAdvance:Float = 0.0, shaped:Bool = false) {
-    var scene = SceneArtifact.decode(CoreXyPrinterPreview.printer());
+    var scene = SceneArtifact.decode(CoreXyPrinterPreviewFixture.printer());
     var job = scene.printing, definition = scene.assemblyDefinition;
     if (job == null
       || job.shaping == null || definition == null) {

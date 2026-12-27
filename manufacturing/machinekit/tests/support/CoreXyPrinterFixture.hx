@@ -1,3 +1,5 @@
+package machinekit.testing;
+
 import machinekit.assembly.AxisBuilder;
 import machinekit.assembly.Sense.SenseTools;
 import machinekit.assembly.Transmission;
@@ -48,7 +50,7 @@ import materia.assembly.AssemblyFrames;
  * Homing is by switches: X and Y by roller switches that the carriage and the gantry press, Z by an
  * inductive probe on the toolhead that senses the bed; Z homes after X and Y.
  */
-class CoreXyPrinter extends AxisBuilder {
+class CoreXyPrinterFixture extends AxisBuilder {
   public static inline final PROFILE:String = "HFS5-2020";
   public static inline final RAIL:String = "MGN12C";
   public static inline final CARRIAGE_RAIL:String = "MGN12H";

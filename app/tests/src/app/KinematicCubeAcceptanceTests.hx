@@ -3,6 +3,7 @@ package app;
 import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ProjectKinematicPreview;
+import machinekit.testing.CoreXyPrinterPreviewFixture;
 import materia.project.CanonicalJson;
 import std.Int64;
 
@@ -12,13 +13,10 @@ import std.Int64;
 @:access(toolpathkit.motion.PrintingStock)
 @:access(toolpathkit.motion.StockMeshes)
 class KinematicCubeAcceptanceTests {
-  public static function run(root:String):Void {
-    var manifest =
-      std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/printer/cube/materia.project.hxon").unwrap()
-      .toString();
-    var generated = MateriaProjectRunner.loadProject(manifest);
+  public static function run(_root:String):Void {
+    var generated = new ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.cube());
     var project = new ProjectDocumentSession(false);
-    project.openGeneratedProject(generated, manifest);
+    project.openGeneratedProject(generated, null);
     var preview = new ProjectKinematicPreview(project, project.scene, 0.01, 0.00005);
     defer {
       preview.dispose();

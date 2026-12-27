@@ -1,12 +1,12 @@
 package app;
 
-import FoamCutter;
-import FoamCutterHeating;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.WireCutConfiguration;
 import cadkit.modeling.AssemblyState;
 import cnckit.CncCompiler;
+import machinekit.testing.FoamCutterFixture;
+import machinekit.testing.FoamCutterHeatingFixture;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import processkit.foam.WireFoamThermalModel;
 import robotkit.simulation.SimulationSpace;
@@ -34,9 +34,9 @@ class WireCutConfigurationTests {
     check(refusedNegative, "space refuses a negative arena memory budget");
     var sized = SimulationSpace.create(SimulationSpace.MUJOCO, 0.01, 1, {arenaMemoryBytes: 16 * 1024 * 1024});
     sized.dispose();
-    var cutter = new FoamCutter([0, 3]);
+    var cutter = new FoamCutterFixture([0, 3]);
     // Synthetic independent heat-transfer measurements for this adapter test.
-    var description = FoamCutterHeating.sceneJob(cutter, "M2", ["foam"], 2.5,
+    var description = FoamCutterHeatingFixture.sceneJob(cutter, "M2", ["foam"], 2.5,
       WireFoamThermalModel.calibrate(200, 20, 0.5, 18, 160));
     description.channelScope = "cutter/process";
     description.supply.heater = "cut-power";
@@ -57,7 +57,7 @@ class WireCutConfigurationTests {
           near(guides.left[axis], [left.x, left.y, left.z][axis] / 1000, 'portable slot $slot left CAD seat');
           near(guides.right[axis], [right.x, right.y, right.z][axis] / 1000, 'portable slot $slot right CAD seat');
         }
-        var native = cutter.wireKinematics(slot, FoamCutter.WORKING_CELSIUS, left.y, right.y);
+        var native = cutter.wireKinematics(slot, FoamCutterFixture.WORKING_CELSIUS, left.y, right.y);
         near(config.geometry.wires[i].springExtension(q), native.springExtension(q),
           'portable slot $slot spring extension');
       }
@@ -94,7 +94,7 @@ class WireCutConfigurationTests {
     near(config.heatTransfer.cuttingOnsetCelsius, 160, "cutting onset snapshots the decoded job");
     near(config.geometry.base.left.x0, description.wires[0].left.x0, "guide geometry snapshots the decoded job");
     near(next.workOffset(54)[0], 0.01, "active controller does not borrow document arrays");
-    var nativePlant = FoamCutterHeating.plant(cutter), portablePlant = config.newPlant();
+    var nativePlant = FoamCutterHeatingFixture.plant(cutter), portablePlant = config.newPlant();
     for (_ in 0...300) {
       nativePlant.step(0.01, 0.4);
       portablePlant.step(0.01, 0.4);
@@ -118,7 +118,7 @@ class WireCutConfigurationTests {
     check(setup.openLoopFullScale == cold.maxVolts
       && setup.targetChannel == "cutter/process/heater.cut-power.target" && setup.fanChannel == null,
       "wire heating remains a scoped sensorless output");
-    near(config.heater.command(Power(20)), FoamCutterHeating.binding(cutter).command(Power(20)),
+    near(config.heater.command(Power(20)), FoamCutterHeatingFixture.binding(cutter).command(Power(20)),
       "portable power-to-voltage binding");
     var resistance = config.heater.resistance;
     if (resistance == null) throw "wire heater lost its resistance";
@@ -134,7 +134,7 @@ class WireCutConfigurationTests {
     println('Wire configuration: $checks assertions passed');
   }
 
-  static function retainedGeometry(cutter:FoamCutter):Void {
+  static function retainedGeometry(cutter:FoamCutterFixture):Void {
     var data = machinekit.assembly.AssemblyPreview.scene(cutter, "wire-retained-geometry");
     var definition = data.assemblyDefinition;
     if (definition == null) throw "Wire fixture has no assembly";
@@ -145,12 +145,12 @@ class WireCutConfigurationTests {
     definition.occurrences.push({
       id: "foam",
       definition: "foam-geometry",
-      initialPose: materia.assembly.AssemblyFrames.translation(200, 0, FoamCutter.TABLE_TOP)
+      initialPose: materia.assembly.AssemblyFrames.translation(200, 0, FoamCutterFixture.TABLE_TOP)
     });
     var reference = cadkit.modeling.Part.box(80, 180, 80);
     data.parts.push(machinekit.assembly.AssemblyPreview.part("wire-target", "Target", reference, "eps", 0.01));
     reference.close();
-    var job = FoamCutterHeating.sceneJob(cutter, "M2", ["foam"], 0.5, new WireFoamThermalModel(0.2, 160, true));
+    var job = FoamCutterHeatingFixture.sceneJob(cutter, "M2", ["foam"], 0.5, new WireFoamThermalModel(0.2, 160, true));
     job.program.target = "wire-target";
     data.wireCutting = job;
     var generated = new ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(data));

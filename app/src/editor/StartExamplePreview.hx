@@ -202,15 +202,15 @@ class StartExamplePreview {
         machiningCentre(o, d);
       case "bench-mills", "machine-bench-mill":
         benchMill(o, d);
-      case "cnc-router", "machine-cnc-router":
+      case "machine-cnc-router":
         desktopRouter(o, d);
       case "sheet-router", "machine-sheet-router":
         sheetRouter(o, d);
-      case "foam-cutter", "machine-foam-cutter":
+      case "machine-foam-cutter":
         foamCutter(o, d);
       case "press-brake", "machine-press-brake":
         pressBrake(o, d);
-      case "printer", "machine-printer", "machine-corexy":
+      case "machine-printer", "machine-corexy":
         printer(o, d);
       case "extrusion-frame":
         extrusionFrame(o, d);

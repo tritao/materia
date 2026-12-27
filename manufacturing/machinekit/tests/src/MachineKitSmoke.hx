@@ -1,7 +1,4 @@
 import CadKit;
-import CncRouterPreview.CncRouterChecks;
-import CoreXyPrinterPreview.CoreXyPrinterChecks;
-import FoamCutterPreview.FoamCutterChecks;
 import GantryPickerPreview.GantryPickerChecks;
 import MobileBasePreview.MobileBaseChecks;
 import RobotArmPreview.RobotArmChecks;

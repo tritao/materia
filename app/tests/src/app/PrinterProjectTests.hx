@@ -20,6 +20,7 @@ import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.theme.Theme;
 import machinekit.printing.KlipperConfig;
+import machinekit.testing.CoreXyPrinterPreviewFixture;
 import motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind;
 import processkit.moonraker.MoonrakerStatus;
 import processkit.testing.FakeMoonrakerServer;
@@ -82,9 +83,8 @@ class PrinterProjectTests {
    * through a gear pair; the shared simulation (MuJoCo) builds it, and it homes on its switches in the order the
    * assembly states: the bed down first, then X and Y.
    */
-  public static function checkPrinterStiffness(root:String):Void {
-    final generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString());
+  public static function checkPrinterStiffness(_root:String):Void {
+    final generated = new ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
     final model = AssemblySimulationBridge.toRobotModel(Present.of(generated.assemblyDefinition),
       generated.physical,
       generated.assemblyState).model;
@@ -116,13 +116,10 @@ class PrinterProjectTests {
     }
   }
 
-  public static function checkPrinter(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkPrinter(_root:String):Void {
+    final generated = new ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
     final session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     final definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
     if (definition == null || physical == null) throw "the printer has no assembly to build a robot from";
     final model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
@@ -247,14 +244,11 @@ class PrinterProjectTests {
    * microradian. Comparing with the authored pose alone proves nothing about a wrong authored pose (the posts once stood on a singular
    * rotation, tipped 53 degrees out of the frame, and matched it to 0 um), hence the structure.
    */
-  public static function checkPrinterFrame(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
+  public static function checkPrinterFrame(_root:String):Void {
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
-      final generated = MateriaProjectRunner.loadProject(manifest);
+      final generated = new ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
       final session = new ProjectDocumentSession(false);
-      session.openGeneratedProject(generated, manifest);
+      session.openGeneratedProject(generated, null);
       final definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
       if (definition == null || physical == null) throw "the printer has no assembly";
       final placement = new AssemblyState(definition, session.projectAssemblyState);
@@ -437,14 +431,11 @@ class PrinterProjectTests {
    * stiffness), so the bed hangs by its weight over the steppers' hold through the screws (`bedHold`, about a micrometre),
    * within a tenth of it, and does not creep between 1 s and 100 s.
    */
-  public static function checkPrinterSag(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
+  public static function checkPrinterSag(_root:String):Void {
     for (dt in [0.01, 0.0025]) {
-      final generated = MateriaProjectRunner.loadProject(manifest);
+      final generated = new ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
       final session = new ProjectDocumentSession(false);
-      session.openGeneratedProject(generated, manifest);
+      session.openGeneratedProject(generated, null);
       final definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
       if (definition == null || physical == null) throw "the printer has no assembly";
       final model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
@@ -483,13 +474,10 @@ class PrinterProjectTests {
    * own square, the nozzle's largest distance from the commanded one). Without a reference it is the ideal print the
    * regression checks hold exactly; with one (the deterministic print) the physical print is compared to it.
    */
-  public static function checkPrinterTab(root:String, backend:Int, ?reference:PartRun):PartRun {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkPrinterTab(_root:String, backend:Int, ?reference:PartRun):PartRun {
+    final generated = new ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
     final session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     final definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
     if (definition == null || physical == null) throw "the printer has no assembly";
     final model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
@@ -796,18 +784,21 @@ class PrinterProjectTests {
     };
   }
 
-  public static function checkPrinterCube(root:String,
+  public static function checkPrinterCube(_root:String,
       project:String,
       height:Float,
       solid:Bool,
       backend:Int = ApplicationSimulation.DETERMINISTIC,
       ?reference:CubeRun):CubeRun {
     final absolute = reference == null;
-    final manifest = std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/printer/" + project
-      + "/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+    final bytes = switch project {
+      case "cube": CoreXyPrinterPreviewFixture.cube();
+      case "cube-short": CoreXyPrinterPreviewFixture.cubeShort();
+      case _: throw 'Unknown printer fixture project: $project';
+    };
+    final generated = new ProjectArtifactLoader().load(bytes);
     final session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     final world = new RobotWorld();
     final simulation = new ApplicationSimulation(world);
     simulation.setBackend(backend);
@@ -913,10 +904,7 @@ class PrinterProjectTests {
     for (start in [0.03, 0.085, 0.14]) checkPrinterShapingAt(root, start);
   }
 
-  static function checkPrinterShapingAt(root:String, start:Float):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
+  static function checkPrinterShapingAt(_root:String, start:Float):Void {
     final ends:Array<Float> = [], finishes:Array<Int> = [], rings:Array<Float> = [], swings:Array<Int> = [];
     var step = 0.0;
     // The move plain, shaped for the belts' frequency, and shaped for a frequency ten percent off either way.
@@ -927,7 +915,7 @@ class PrinterProjectTests {
       {shaped: true, detune: 1.1}
     ];
     for (variant in variants) {
-      final generated = MateriaProjectRunner.loadProject(manifest);
+      final generated = new ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
       final job = generated.printJob;
       if (job == null || job.shaping == null) throw "the printer example states no input shapers";
       if (!variant.shaped) job.shaping = null;
@@ -935,7 +923,7 @@ class PrinterProjectTests {
       // Only motion: a move to the start, a pause, then the 50 mm move that is measured; no heating, no extrusion.
       job.source = 'G21\nG90\nM83\nG0 X${start*1000} Y30 F9000\nG4 P1000\nG1 X${(start+0.05)*1000} Y30 F9000\n';
       final session = new ProjectDocumentSession(false);
-      session.openGeneratedProject(generated, manifest);
+      session.openGeneratedProject(generated, null);
       final definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
       if (definition == null || physical == null) throw "the printer has no assembly";
       final model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
@@ -1082,13 +1070,10 @@ class PrinterProjectTests {
    * exactly the machine's state after the one update. Then a Klipper config is installed: uploaded, the firmware
    * restarted, read back.
    */
-  public static function checkPrinterMirror(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkPrinterMirror(_root:String):Void {
+    final generated = new ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
     final session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     final job = session.printJob, definition = session.projectAssemblyDefinition;
     if (job == null || definition == null) throw "the printer project has no print to send";
     check(PrinterMirror.blocked(session, false, false) == null && PrinterMirror.blocked(session, true, false) != null

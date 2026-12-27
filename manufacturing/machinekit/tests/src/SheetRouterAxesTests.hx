@@ -25,7 +25,7 @@ class SheetRouterAxesTests {
   }
   static function baseline():Void {
     var machines:Array<{name:String, machine:MachineAssembly}> = [
-      {name: 'desktop-router', machine: new CncRouter()},
+      {name: 'desktop-router', machine: new machinekit.testing.CncRouterFixture()},
       {name: 'gantry-picker', machine: new GantryPicker()},
       {name: 'gantry-welder', machine: new GantryWelderChecks.GantryWelderFixture()},
       {name: 'overhead-arm', machine: new OverheadArmChecks.OverheadArmFixture()},
@@ -54,7 +54,7 @@ class SheetRouterAxesTests {
   public static function main():Void {
     if (std.process.Environment.arguments().contains("--legacy")) {
       GantryChecks.run();
-      CncRouterPreview.CncRouterChecks.run();
+      CncRouterChecks.run();
       println("SR2 existing gantry and router checks passed");
       return;
     }

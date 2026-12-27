@@ -1,13 +1,13 @@
 package app;
 
-import FoamCutter;
-import FoamCutterHeating;
 import app.simulation.StockSource;
 import app.simulation.WireCutConfiguration;
 import app.simulation.WireCutJob;
 import app.simulation.WireCuttingStock;
 import app.simulation.WireCuttingStock.WireStockPose;
 import app.simulation.WireGuideObserver.WireGuideSample;
+import machinekit.testing.FoamCutterFixture;
+import machinekit.testing.FoamCutterHeatingFixture;
 import materia.project.SceneWireCutting;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import processkit.foam.WireFoamThermalModel;
@@ -39,8 +39,8 @@ class WireCuttingStockTests {
     return [for (ray in rays) raySignature(ray)].join(";");
 
   public static function runDefault():Void {
-    var cutter = new FoamCutter();
-    var job = FoamCutterHeating.sceneJob(cutter, "M2", ["foam"], 0.5, new WireFoamThermalModel(0.2, 160, true));
+    var cutter = new FoamCutterFixture();
+    var job = FoamCutterHeatingFixture.sceneJob(cutter, "M2", ["foam"], 0.5, new WireFoamThermalModel(0.2, 160, true));
     run(job);
   }
 

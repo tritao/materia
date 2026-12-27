@@ -59,8 +59,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(browser.filtered(all).length == 0, "search and category compose");
     browser.search("");
     var machining = browser.filtered(all);
-    check(machining.length == 5,
-      "mill, bench mills, desktop router, sheet router and press brake form separate machining families");
+    check(machining.length == 4,
+      "mill, bench mills, sheet router and press brake form separate machining families");
     check([for (family in machining) if (family.id == "sheet-router") family].length == 1,
       "sheet router is directly accessible");
     var mills = [for (family in machining) if (family.id == "bench-mills") family];
@@ -88,14 +88,6 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     var hobber = ExampleCatalog.find("flexspline-hobber");
     check(hobber != null && std.fs.Files.metadata("machines/flexspline-hobber/materia.project.hxon").isOk(),
       "hobber project exists");
-    browser.selectCategory("Foam cutting");
-    var foam = browser.filtered(all);
-    check(foam.length == 1 && foam[0].examples[0].id == "foam-cutter",
-      "foam cutter is directly accessible under Foam cutting");
-    var foamEntry = ExampleCatalog.find("foam-cutter");
-    check(foamEntry != null
-      && std.fs.Files.metadata("manufacturing/machinekit/examples/foam-cutter/materia.project.hxon").isOk(),
-      "foam cutter project exists");
     browser.selectCategory("CAD & design");
     var cad = browser.filtered(all);
     check([for (family in cad) if (family.id == "cabinet-assembly") family].length == 1,

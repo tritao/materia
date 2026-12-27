@@ -1,89 +1,19 @@
-import FoamCutter.FrameFamily;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyIntegrity;
-import machinekit.assembly.AssemblyPreview;
 import machinekit.structural.FrameAnalysis;
 import machinekit.structural.FrameAnalysis.NodeLoad;
 import machinekit.structural.FrameAssembly.StructuralProfile;
 import machinekit.structural.RectTube;
 import machinekit.structural.Sections;
+import machinekit.testing.FoamCutterFixture;
+import machinekit.testing.FoamCutterFixture.FrameFamily;
+import machinekit.testing.FoamCutterHeatingFixture;
+import machinekit.testing.FoamCutterJobsFixture;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.project.SceneArtifact;
-import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
-import std.bytes.Bytes;
 import toolpathkit.path.HeatSetpoint;
-
-/** Materia project entrypoint for the hot-wire foam cutter. */
-class FoamCutterPreview {
-  public static inline final ASSEMBLY_ID:String = "foam-cutter";
-
-  public static function star():Bytes return FoamCutterJobs.star();
-  public static function wing():Bytes return FoamCutterJobs.wing();
-
-  /**
-   * Apply commissioning stepper jerk ceilings to the four independent hot-wire axes from their
-   * installed NEMA motors and assembly inertia.
-   */
-  public static function applyAxisJerk(cutter:FoamCutter, scene:SceneArtifactData):Void {
-    var definition = scene.assemblyDefinition;
-    if (definition == null) throw "Foam cutter preview lost its assembly";
-    var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
-    var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
-    var motors = new Map<String, machinekit.motion.NemaStepper>();
-    for (row in cutter.components()) {
-      switch row.component {
-        case motor is machinekit.motion.NemaStepper: motors.set(row.id, motor);
-        case _:
-      }
-    }
-    cadbridge.StepperJerkAssumptions.apply(definition,
-      model,
-      motors,
-      ["x", "y", "u", "v"],
-      FoamCutter.SUPPLY_VOLTS,
-      0.1,
-      physical.metresPerUnit,
-      "foam-cutter commissioning; configuration-invariant Cartesian inertia");
-  }
-
-  /**
-   * Geometry, joints and initial pose of the cutter. The demo program moves the wire's two ends round a tapered
-   * rectangle, the right end's smaller than the left's (axis units are metres).
-   */
-  public static function cutter():Bytes {
-    var cutter = new FoamCutter();
-    var scene = AssemblyPreview.scene(cutter, ASSEMBLY_ID);
-    applyAxisJerk(cutter, scene);
-    var machine = scene.machineMotion;
-    if (machine == null) throw "Foam cutter preview lost its machine motion";
-    return SceneArtifact.encode(AssemblyPreview.withWork(scene, machineMotion: {
-      belts: machine.belts,
-      program: {
-        positionTolerance: 2.5e-5,
-        axes: ["x", "y", "u", "v"],
-        loop: true,
-        waypoints: [
-          [1.0, 0.3, 1.0, 0.3],
-          [1.3, 0.3, 1.25, 0.35],
-          [1.3, 0.6, 1.25, 0.55],
-          [1.0, 0.6, 1.05, 0.55],
-          [1.0, 0.3, 1.05, 0.35],
-          [1.0, 0.3, 1.0, 0.3]
-        ]
-      },
-      virtualDevice: true,
-      contacts: machine.contacts,
-      digitalProgram: machine.digitalProgram,
-      pressBrake: machine.pressBrake,
-      hobbing: machine.hobbing,
-      enclosureGuard: machine.enclosureGuard,
-      cableChains: machine.cableChains,
-      printedPatterns: machine.printedPatterns
-    }));
-  }
-}
 
 /** What `FoamCutterChecks.frameStudy` found: the cut's worst movement under the wires' pull and its parts, mm, and the column's first mode. */
 typedef FrameStudy = {
@@ -108,7 +38,7 @@ class FoamCutterChecks {
   }
 
   /** Every live part of `cutter` (its combs and the springs its wires tie to), each kept apart from the frame. */
-  static function liveApart(cutter:FoamCutter):Array<{live:String, ground:String}> {
+  static function liveApart(cutter:FoamCutterFixture):Array<{live:String, ground:String}> {
     var live = [
       for (entry in cutter.components())
         if (entry.id.startsWith("comb") || entry.id.startsWith("springSlot")) entry.id
@@ -118,9 +48,9 @@ class FoamCutterChecks {
   }
 
   public static function run():Void {
-    var scene = SceneArtifact.decode(FoamCutterPreview.cutter());
+    var scene = SceneArtifact.decode(FoamCutterJobsFixture.cutter());
     var definition = scene.assemblyDefinition;
-    var cutter = new FoamCutter();
+    var cutter = new FoamCutterFixture();
     if (definition == null || definition.occurrences.length != cutter.components().length)
       throw "Foam cutter preview has the wrong number of occurrences";
     for (part in scene.parts) {
@@ -179,8 +109,8 @@ class FoamCutterChecks {
 
     var model = new AssemblyModel("mm");
     cutter.addTo(model, "");
-    var state = new AssemblyState(model.definition(FoamCutterPreview.ASSEMBLY_ID));
-    var pinionRatio = 2 / (FoamCutter.RACK_MODULE * FoamCutter.PINION_TEETH);
+    var state = new AssemblyState(model.definition(FoamCutterJobsFixture.ASSEMBLY_ID));
+    var pinionRatio = 2 / (FoamCutterFixture.RACK_MODULE * FoamCutterFixture.PINION_TEETH);
     var screwRatio = 2 * Math.PI / machinekit.motion.BallScrew.race().lead;
     // The slits follow the joints exactly, each side on its own, and the drives turn with them.
     for (at in [[0.0, 0, 0, 0], [2000.0, 1200, 2000, 1200], [700.0, 250, 1300, 900], [1500.0, 1000, 200, 40]]) {
@@ -203,10 +133,11 @@ class FoamCutterChecks {
     }
     // Slot 0's wire lies on the table at y = 0, and the wire planes are the wire's span apart and clear of the table.
     setAxes(state, [0.0, 0, 0, 0]);
-    near(state.worldConnector("combLeft", "slot0").z, FoamCutter.TABLE_TOP, "slot 0 lies on the table at y = 0", 1e-9);
+    near(state.worldConnector("combLeft", "slot0").z, FoamCutterFixture.TABLE_TOP, "slot 0 lies on the table at y = 0",
+      1e-9);
     near(state.worldConnector("combRight", "slot0").y - state.worldConnector("combLeft", "slot0").y,
       2 * cutter.wirePlaneY, "the wire planes are a span apart", 1e-9);
-    if (!(cutter.wirePlaneY > FoamCutter.TABLE_WIDTH / 2 + 50))
+    if (!(cutter.wirePlaneY > FoamCutterFixture.TABLE_WIDTH / 2 + 50))
       throw "The wire planes must clear the table's sides";
 
     // The wire, its spring and its supply agree with each other.
@@ -215,22 +146,23 @@ class FoamCutterChecks {
     var spring = cutter.spring;
     if (!(spring.tension(spring.spec.maxExtension) < wire.breakingLoad() / 2))
       throw "The spring's full pull must stay under half the wire's breaking load";
-    var hot = wire.thermalElongation(FoamCutter.WORKING_CELSIUS);
+    var hot = wire.thermalElongation(FoamCutterFixture.WORKING_CELSIUS);
     if (!(hot < spring.spec.maxExtension)) throw "The spring must take up the wire's growth when hot";
     var supply = cutter.wireSupply();
     var watts = 30 * wire.length / 1000;
     var one = supply.setting(watts, wire.resistance(), 1);
     var six = supply.setting(watts, wire.resistance(), 6);
-    var heating = FoamCutterHeating.plant(cutter);
+    var heating = FoamCutterHeatingFixture.plant(cutter);
     near(heating.wires[0].resistance, wire.resistance(20), "wire heat resistance comes from the actual wire", 1e-12);
     near(heating.wires[0].capacity, wire.mass() * wire.spec.specificHeat, "wire heat capacity comes from its material",
       1e-12);
-    near(FoamCutterHeating.binding(cutter).command(HeatSetpoint.Power(watts)),
-      Math.sqrt(watts * wire.resistance(FoamCutter.WORKING_CELSIUS)), "heat binding uses nominal hot resistance", 1e-9);
+    near(FoamCutterHeatingFixture.binding(cutter).command(HeatSetpoint.Power(watts)),
+      Math.sqrt(watts * wire.resistance(FoamCutterFixture.WORKING_CELSIUS)), "heat binding uses nominal hot resistance",
+      1e-9);
     // The wire kinematics come from the machine: its guides are the notches, the straight wire at working heat hangs on
     // the springs' initial tension and pulls the installed stretch's more when cold, and a taper past the stroke is
     // refused, naming the spring.
-    var kinematics = cutter.wireKinematics(cutter.wireSlots[0], FoamCutter.WORKING_CELSIUS, -500, 500);
+    var kinematics = cutter.wireKinematics(cutter.wireSlots[0], FoamCutterFixture.WORKING_CELSIUS, -500, 500);
     var q = [0.8, 0.3, 0.8, 0.3];
     var guides = kinematics.guides(q);
     var leftNotch = cutter.notchAt(-1, cutter.wireSlots[0], 800, 300);
@@ -250,10 +182,10 @@ class FoamCutterChecks {
     // The block's stop stands outside everywhere the wire goes (it reaches down to the table across its width), and the
     // table names the stock origin at the stop's corner.
     var stop = cutter.memberBounds("blockStop");
-    if (!(stop.max[0] <= FoamCutter.X_ZERO - FoamCutter.STOP_CLEARANCE + 1e-9))
-      throw 'The block stop reaches x = ${stop.max[0]}, into the wire\'s travel from ${FoamCutter.X_ZERO}';
+    if (!(stop.max[0] <= FoamCutterFixture.X_ZERO - FoamCutterFixture.STOP_CLEARANCE + 1e-9))
+      throw 'The block stop reaches x = ${stop.max[0]}, into the wire\'s travel from ${FoamCutterFixture.X_ZERO}';
     var origin = cutter.component("table").connector("stockOrigin").frame;
-    if (Math.abs(origin.z - FoamCutter.TABLE_THICKNESS) > 1e-9) throw "The stock origin lies on the table's top";
+    if (Math.abs(origin.z - FoamCutterFixture.TABLE_THICKNESS) > 1e-9) throw "The stock origin lies on the table's top";
     // The wire's power: every service connected and supplied; mains reaches the transformer only through the regulator,
     // the contactor and the isolator; the contactor's coil is held through the emergency stop by the controller's
     // enable; the switchgear carries the transformer's full mains draw and each comb's cable six wires' current.
@@ -282,10 +214,13 @@ class FoamCutterChecks {
       if (cable.ratedCurrent() < six.amps)
         throw 'A comb cable is rated ${cable.ratedCurrent()} A, under six wires\' ${six.amps} A';
     }
-    var multi = new FoamCutter([0, 5, 10, 15, 20, 25]);
+    var multi = new FoamCutterFixture([0, 5, 10, 15, 20, 25]);
     AssemblyIntegrity.check(multi, {floorZ: 0, sweepStates: [], electricallyApart: liveApart(multi)}).require();
     // Both CAD-owned hot-wire job entrypoints compile, post, and pass wire-cutting scene validation.
-    for (entry in [{name: "star", bytes: FoamCutterPreview.star()}, {name: "wing", bytes: FoamCutterPreview.wing()}]) {
+    for (entry in [
+      {name: "star", bytes: FoamCutterJobsFixture.star()},
+      {name: "wing", bytes: FoamCutterJobsFixture.wing()}
+    ]) {
       var decoded = SceneArtifact.decode(entry.bytes);
       var job = decoded.wireCutting;
       if (job == null) throw 'Foam cutter ${entry.name} preview has no wire-cutting job';
@@ -300,7 +235,7 @@ class FoamCutterChecks {
     if (!refused.contains("column"))
       throw 'A 40 x 40 x 2 column must fail the frame budgets, naming the column: $refused';
     // The aluminium extrusion frame: put together and joined like the steel one, and measured the same way.
-    var extrusion = new FoamCutter(null, BoltedAluminium);
+    var extrusion = new FoamCutterFixture(null, BoltedAluminium);
     AssemblyIntegrity.check(extrusion, {floorZ: 0, sweepStates: [], electricallyApart: liveApart(extrusion)}).require();
     machinekit.welding.Weldment.requireStructuralJoints(extrusion.structuralFrame());
     // By the numbers it misses the budget: its open sections twist under the columns' moment. The generic profiles have
@@ -332,19 +267,19 @@ class FoamCutterChecks {
    * times the wire's slope; across the wire it moves the cut one for one. So the cut error is the guide's movement across
    * the wire plus its movement along it times the steepest slope the springs allow, worst along the travel. The column
    * with everything its slide carries has its first mode. Carriages, rails and blocks are taken as rigid. `column`
-   * replaces the column's section (to size it); the budgets are `FoamCutter`'s.
+   * replaces the column's section (to size it); the budgets are `FoamCutterFixture`'s.
    */
-  public static function frameStudy(cutter:FoamCutter, ?column:StructuralProfile):FrameStudy {
-    var profile:StructuralProfile = column ?? FoamCutter.columnProfile();
+  public static function frameStudy(cutter:FoamCutterFixture, ?column:StructuralProfile):FrameStudy {
+    var profile:StructuralProfile = column ?? FoamCutterFixture.columnProfile();
     var slots = [0, 5, 10, 15, 20, 25];
     var spring = cutter.spring, wire = cutter.wires[0];
-    var installed = wire.thermalElongation(FoamCutter.WORKING_CELSIUS);
+    var installed = wire.thermalElongation(FoamCutterFixture.WORKING_CELSIUS);
     var pull = slots.length * spring.tension(installed);
     // The steepest taper: cold, the guides may part by the span plus the stroke left after the installed stretch.
     var span = wire.length, reach = span + spring.spec.maxExtension - installed;
     var slope = Math.sqrt(reach * reach - span * span) / span;
     var height = 0.0;
-    for (slot in slots) height += cutter.notchAt(1, slot, 0, FoamCutter.Y_TRAVEL).z / slots.length;
+    for (slot in slots) height += cutter.notchAt(1, slot, 0, FoamCutterFixture.Y_TRAVEL).z / slots.length;
     // The column: fixed on its carriage, the pull at the wires' height.
     var section = Sections.of(profile);
     var bar = new FrameAnalysis();
@@ -358,7 +293,7 @@ class FoamCutterChecks {
     // What the slide carries rides on the column at the wires' height.
     var model = new AssemblyModel("mm");
     cutter.addTo(model, "");
-    var state = new AssemblyState(model.definition(FoamCutterPreview.ASSEMBLY_ID));
+    var state = new AssemblyState(model.definition(FoamCutterJobsFixture.ASSEMBLY_ID));
     setAxes(state, [0.0, 0, 0, 0]);
     var before = [for (entry in cutter.components()) entry.id => state.worldPose(entry.id).z];
     setAxes(state, [0.0, 0, 0, 10]);
@@ -389,10 +324,11 @@ class FoamCutterChecks {
       carried: carried
     };
     for (step in 0...9) {
-      var x = FoamCutter.X_ZERO + step * FoamCutter.X_TRAVEL / 8;
+      var x = FoamCutterFixture.X_ZERO + step * FoamCutterFixture.X_TRAVEL / 8;
       var loads:Array<NodeLoad> = [], nodes = new Map<Int, String>();
       for (sign in [-1, 1]) {
-        var node = base.nearestNode(x, sign * FoamCutter.SIDE_Y, FoamCutter.BEAM_TOP - FoamCutter.BEAM_HEIGHT / 2);
+        var node = base.nearestNode(x, sign * FoamCutterFixture.SIDE_Y,
+          FoamCutterFixture.BEAM_TOP - FoamCutterFixture.BEAM_HEIGHT / 2);
         var lever = height - base.position(node)[2], force = -sign * pull;
         loads.push({node: node, force: [0.0, force, 0], moment: [-lever * force, 0, 0]});
         nodes.set(sign, node);
@@ -425,13 +361,13 @@ class FoamCutterChecks {
 
   /** Throws, naming what failed, when `study` misses a budget. */
   public static function requireFrameBudgets(study:FrameStudy):Void {
-    if (study.cut > FoamCutter.CUT_ERROR_BUDGET) {
+    if (study.cut > FoamCutterFixture.CUT_ERROR_BUDGET) {
       throw 'The wires\' pull moves the cut ${study.cut} mm (a wire guide ${study.across} mm across the wire and ${study.along} mm along '
         + 'it at the steepest taper\'s slope ${study.slope}, carriage at x = ${study.worstX}: the column and beam bend), over its '
-        + '${FoamCutter.CUT_ERROR_BUDGET} mm budget';
+        + '${FoamCutterFixture.CUT_ERROR_BUDGET} mm budget';
     }
-    if (study.firstMode < FoamCutter.FIRST_MODE_MIN_HZ)
-      throw 'The column\'s first mode, carrying ${study.carried} kg, is ${study.firstMode} Hz, under its ${FoamCutter.FIRST_MODE_MIN_HZ} Hz budget';
+    if (study.firstMode < FoamCutterFixture.FIRST_MODE_MIN_HZ)
+      throw 'The column\'s first mode, carrying ${study.carried} kg, is ${study.firstMode} Hz, under its ${FoamCutterFixture.FIRST_MODE_MIN_HZ} Hz budget';
   }
 
   static function setAxes(state:AssemblyState, at:Array<Float>):Void {
@@ -440,6 +376,3 @@ class FoamCutterChecks {
     state.forwardKinematics();
   }
 }
-
-/** Standalone check of the foam cutter example. */
-function main():Void FoamCutterChecks.run();
