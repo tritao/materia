@@ -1,6 +1,6 @@
 version = 1
 entry = "SceneBindingRuntime"
-sourceRoots = ["scene_render/tests/haxeon", "scene_interaction/bindings/haxe"]
+sourceRoots = ["scene_render/tests/haxeon", "scene_interaction/bindings/src"]
 outputDir = "build/bindings-test"
 
 [package]

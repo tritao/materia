@@ -18,7 +18,7 @@ MACHINEKIT = ROOT / "manufacturing/machinekit"
 
 def _family_exists(family):
     rel = f"machinekit/{family}.hx"
-    roots = [MACHINEKIT / "haxe/src", *sorted(MACHINEKIT.glob("*/haxe"))]
+    roots = [MACHINEKIT / "src", *sorted(MACHINEKIT.glob("*/src"))]
     return any((root / rel).exists() for root in roots)
 # Candidate families only: matching a category never qualifies a supplier part.
 FAMILIES = {

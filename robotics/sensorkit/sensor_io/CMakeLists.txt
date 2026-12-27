@@ -41,7 +41,7 @@ if(EXISTS "${NKSENSOR_HAXEON_DIR}/scripts/haxeon" AND
    EXISTS "${NKSENSOR_HAXEON_DIR}/out/sdk/bin/hl")
     add_custom_target(sensor_wire_haxe_vectors
         COMMAND ${CMAKE_COMMAND} -E env "HAXEON_ROOT=${NKSENSOR_HAXEON_DIR}"
-            bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/haxe/run_vectors.sh
+            bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/wire/run_vectors.sh
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/..
         COMMENT "Check generated Haxe SensorKit records against shared wire vectors")
 endif()
@@ -62,7 +62,7 @@ if(NK_BUILD_TESTS)
     if(TARGET sensor_wire_haxe_vectors)
         add_test(NAME sensor_wire_haxe
             COMMAND ${CMAKE_COMMAND} -E env "HAXEON_ROOT=${NKSENSOR_HAXEON_DIR}"
-                bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/haxe/run_vectors.sh)
+                bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/wire/run_vectors.sh)
         set_tests_properties(sensor_wire_haxe PROPERTIES
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/..
             LABELS "sensor;wire;haxe" TIMEOUT 60)
@@ -88,4 +88,4 @@ install(TARGETS nativekit_sensor_io EXPORT NativeKitTargets
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-install(DIRECTORY haxe/ DESTINATION share/sensorkit/haxe)
+install(DIRECTORY bindings/src/ DESTINATION share/sensorkit/bindings/src)

@@ -194,7 +194,7 @@ robotkit-serial = { path = "robotics/robotkit/serial" }
 robotkit-sim = { path = "robotics/robotkit/sim" }
 robotkit-testing = { path = "robotics/robotkit/tests/support" }
 scenekit = { path = "core/scenekit" }
-"scenekit.gizmo" = { path = "core/scenekit/scene_interaction/haxe" }
+"scenekit.gizmo" = { path = "core/scenekit/scene_interaction/gizmo" }
 sensorkit = { path = "robotics/sensorkit" }
 "sensorkit.laser" = { path = "robotics/sensorkit/laser" }
 "sensorkit.render" = { path = "robotics/sensorkit/render" }
@@ -255,7 +255,7 @@ exclude = ["build", "exosuit", "./haxeon", "third_party", "vendor"]
 # Validation evidence records the SHA-256 hashes of these files, so workspace fmt/lint must leave them untouched.
 excludeFiles = [
   "core/projectkit/src/materia/project/SceneArtifactProgram.hx",
-  "manufacturing/camkit/haxe/camkit/CamJob.hx",
+  "manufacturing/camkit/src/camkit/CamJob.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
@@ -299,79 +299,79 @@ import-order = [
   "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
 ]
 single-arm-switch = [
-  "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
   "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
 ]
 legacy-property = [
-  "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
+  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
 ]
 object-initializer = [
-  "manufacturing/camkit/haxe/camkit/CamSheetProfiles.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfiles.hx",
 ]
 integer-text = [
-  "manufacturing/camkit/haxe/camkit/CamJob.hx",
-  "manufacturing/camkit/haxe/camkit/CamSheetOrder.hx",
+  "manufacturing/camkit/src/camkit/CamJob.hx",
+  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
-  "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
+  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
 ]
 modern-function-type = [
   "core/projectkit/src/materia/project/SceneArtifactProgram.hx",
-  "manufacturing/camkit/haxe/camkit/CamSheetOrder.hx",
+  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
   "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
-  "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
+  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
 ]
 prefer-std-comparison = [
-  "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
 ]
 redundant-optional-param = [
-  "manufacturing/camkit/haxe/camkit/CamJob.hx",
-  "manufacturing/camkit/haxe/camkit/CamSheetProfiles.hx",
+  "manufacturing/camkit/src/camkit/CamJob.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfiles.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
 ]
 redundant-same-package-import = [
   "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
 ]
 prefer-null-coalesce = [
-  "manufacturing/camkit/haxe/camkit/CamJob.hx",
-  "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
+  "manufacturing/camkit/src/camkit/CamJob.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
-  "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
+  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
 ]
 prefer-safe-navigation = [
   "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
-  "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
+  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
 ]
 prefer-stdlib-methods = [
-  "manufacturing/camkit/haxe/camkit/CamJob.hx",
-  "manufacturing/camkit/haxe/camkit/CamSheetOrder.hx",
+  "manufacturing/camkit/src/camkit/CamJob.hx",
+  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
 ]
 redundant-qualified-name = [
-  "manufacturing/camkit/haxe/camkit/CamJob.hx",
+  "manufacturing/camkit/src/camkit/CamJob.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
 ]
 mixed-logical-operators = [
-  "manufacturing/camkit/haxe/camkit/CamJob.hx",
+  "manufacturing/camkit/src/camkit/CamJob.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
 ]
 consistent-control-braces = [
   "core/projectkit/src/materia/project/SceneArtifactProgram.hx",
-  "manufacturing/camkit/haxe/camkit/CamJob.hx",
-  "manufacturing/camkit/haxe/camkit/CamSheetOrder.hx",
-  "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
-  "manufacturing/camkit/haxe/camkit/CamSheetProfiles.hx",
+  "manufacturing/camkit/src/camkit/CamJob.hx",
+  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfiles.hx",
   "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
   "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
-  "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
+  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
 ]
 
 [[projects]]
@@ -566,7 +566,7 @@ path = "robotics/sensorkit/tests/haxeon.toml"
 name = "sensorkit"
 
 [[projects]]
-path = "robotics/sensorkit/sensor_io/tests/haxe/haxeon.toml"
+path = "robotics/sensorkit/sensor_io/tests/wire/haxeon.toml"
 name = "sensorkit-wire-vectors"
 
 [[projects]]
@@ -722,7 +722,7 @@ name = "scenekit-depth"
 tags = ["native", "display"]
 
 [[projects]]
-path = "core/cadkit/haxe/tests/haxeon.toml"
+path = "core/cadkit/tests/smoke/haxeon.toml"
 name = "cadkit"
 tags = ["cadkit"]
 shards = 4

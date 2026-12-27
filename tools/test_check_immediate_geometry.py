@@ -55,7 +55,7 @@ class ImmediateGeometryAllowlistTests(unittest.TestCase):
     def test_rejects_count_increase(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            rel = 'manufacturing/machinekit/haxe/src/Foo.hx'
+            rel = 'manufacturing/machinekit/src/Foo.hx'
             baseline = self._write_repo(
                 root,
                 {rel: 'var a = PosedParts.moved(x, f); var b = PosedParts.moved(y, f);\n'},
@@ -66,7 +66,7 @@ class ImmediateGeometryAllowlistTests(unittest.TestCase):
     def test_rejects_missing_or_empty_reason(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            rel = 'manufacturing/machinekit/haxe/src/Foo.hx'
+            rel = 'manufacturing/machinekit/src/Foo.hx'
             for bad_entry in (
                 {'count': 1},
                 {'count': 1, 'reason': '   '},
@@ -86,8 +86,8 @@ class ImmediateGeometryAllowlistTests(unittest.TestCase):
     def test_write_tightens_counts_preserves_reasons_and_rejects_new_files(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            rel_a = 'manufacturing/machinekit/haxe/src/A.hx'
-            rel_b = 'manufacturing/machinekit/haxe/src/B.hx'
+            rel_a = 'manufacturing/machinekit/src/A.hx'
+            rel_b = 'manufacturing/machinekit/src/B.hx'
             baseline = self._write_repo(
                 root,
                 {rel_a: 'var a = PosedParts.moved(x, f);\n'},

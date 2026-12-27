@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import sys
 root = Path(__file__).resolve().parents[4]
-source = root / 'robotics/robotkit/core/haxe/robotkit/tool/ScrewdriverContract.hx'
+source = root / 'robotics/robotkit/core/src/robotkit/tool/ScrewdriverContract.hx'
 contract = source.read_text()
 values = re.findall(r'public static inline var (\w+):Int = (\d+);', contract)
 if len(values) != 24:

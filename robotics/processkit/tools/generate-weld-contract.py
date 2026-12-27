@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import sys
 root = Path(__file__).resolve().parents[3]
-source = root / 'robotics/processkit/haxe/processkit/tool/WeldContract.hx'
+source = root / 'robotics/processkit/src/processkit/tool/WeldContract.hx'
 values = re.findall(r'public static inline var (\w+):Int = (\d+);', source.read_text())
 if len(values) != 7:
     raise SystemExit('Unexpected canonical welding sensor layout')

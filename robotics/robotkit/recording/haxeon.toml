@@ -1,5 +1,5 @@
 version = 1
-sourceRoots = ["haxe"]
+sourceRoots = ["src"]
 rootPackage = "robotkit.recording"
 [package]
 name = "robotkit-recording"

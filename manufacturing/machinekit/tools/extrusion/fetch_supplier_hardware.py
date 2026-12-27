@@ -38,7 +38,7 @@ def main():
             step = checked(source.read(row['stepFile']), row['stepSha256'], row['stepFile'])
         (cache / (row['cacheName'] + '.stp')).write_bytes(step)
         # Import validation uses the same pinned digest, but source geometry remains external.
-        native = (ROOT / 'manufacturing/machinekit/haxe/src/machinekit/extrusion/SupplierHardware.hx').read_text()
+        native = (ROOT / 'manufacturing/machinekit/src/machinekit/extrusion/SupplierHardware.hx').read_text()
         if row['stepSha256'] not in native or row['cadUrl'] not in native:
             raise ValueError('Native verification constants disagree with the source manifest')
         print(row['id'], 'CAD archive and STEP hashes verified' + ('; drawing verified' if row.get('drawingUrl') else '; no drawing listed'))

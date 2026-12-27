@@ -1,5 +1,5 @@
 version = 1
-sourceRoots = ["haxe"]
+sourceRoots = ["src"]
 rootPackage = "machinekit.motionbridge"
 [package]
 name = "machinekit-motion"

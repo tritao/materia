@@ -1,5 +1,5 @@
 version = 1
-sourceRoots = ["sim_core/bindings/haxe", "sim_mujoco/bindings/haxe"]
+sourceRoots = ["sim_core/bindings/src", "sim_mujoco/bindings/src"]
 rootPackage = "nativekit.sim"
 [package]
 name = "simkit"

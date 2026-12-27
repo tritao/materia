@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SOURCES = ROOT / "sources/leadshine-curves"
-GENERATED = ROOT.parents[1] / "haxe/src/machinekit/motion/LeadshineTorqueCurveData.hx"
+GENERATED = ROOT.parents[1] / "src/machinekit/motion/LeadshineTorqueCurveData.hx"
 
 
 def interpolate(anchors, value):

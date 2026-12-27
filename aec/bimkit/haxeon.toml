@@ -1,5 +1,5 @@
 version = 1
-sourceRoots = ["haxe/src"]
+sourceRoots = ["src"]
 rootPackage = "bimkit"
 [package]
 name = "bimkit"

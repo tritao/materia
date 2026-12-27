@@ -1,5 +1,5 @@
 version = 1
-sourceRoots = ["haxe"]
+sourceRoots = ["bindings/src"]
 rootPackage = "robotkit.policy"
 [package]
 name = "robotkit-policy"

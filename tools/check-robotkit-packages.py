@@ -96,7 +96,7 @@ def check_all(root: Path = ROOT) -> None:
     seen = transitive_closure(resolve_manifest(root / 'robotics/robotkit/core'), workspace_deps)
     assert {load_manifest(path)['package']['name'] for path in seen} == EXPECTED_CORE_TRANSITIVE_DEPS, \
         'Core has an unexpected transitive dependency'
-    for path in sorted((root / 'robotics/robotkit/core/haxe').rglob('*.hx')):
+    for path in sorted((root / 'robotics/robotkit/core/src').rglob('*.hx')):
         source = path.read_text(encoding='utf-8')
         for forbidden in FORBIDDEN_CORE_IMPORTS:
             assert forbidden not in source, f'{path}: forbidden core import {forbidden}'

@@ -1,6 +1,6 @@
 version = 1
 entry = "SketchBenchmarks"
-sourceRoots = ["haxe/benchmarks", "examples/modeling"]
+sourceRoots = ["benchmarks", "examples/modeling"]
 outputDir = "build/benchmarks"
 
 [package]

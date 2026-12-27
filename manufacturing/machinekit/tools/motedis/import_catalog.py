@@ -23,8 +23,8 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parents[4]
 CACHE = ROOT / 'build/motedis-catalog/sources'
 OUTPUT = ROOT / 'manufacturing/machinekit/catalogs/motedis.json'
-DATA = ROOT / 'manufacturing/machinekit/haxe/src/machinekit/catalog/motedis-catalog.json'
-GENERATED = ROOT / 'manufacturing/machinekit/haxe/src/machinekit/catalog/MotedisCatalogData.hx'
+DATA = ROOT / 'manufacturing/machinekit/src/machinekit/catalog/motedis-catalog.json'
+GENERATED = ROOT / 'manufacturing/machinekit/src/machinekit/catalog/MotedisCatalogData.hx'
 BASE = 'https://www.motedis.com/en/cad-database'
 OFFLINE = False
 

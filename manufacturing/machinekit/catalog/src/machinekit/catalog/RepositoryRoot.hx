@@ -10,12 +10,12 @@ import std.process.Environment;
  * Where the repository is, for data that lives in the checkout (`build/suppliers`) and must be found from any working directory:
  * a program runs with its project's directory as its working directory (the editor runs a generated artifact in its example
  * directory), which is not the repository root. `MATERIA_ROOT` wins. Otherwise the root is the nearest directory above the program
- * that holds `manufacturing/machinekit/haxe/src`, so a program built in a checkout uses that checkout's tools and data wherever it is started;
+ * that holds `manufacturing/machinekit/src`, so a program built in a checkout uses that checkout's tools and data wherever it is started;
  * else the nearest above the working directory (a generated artifact runs from a temporary directory).
  */
 class RepositoryRoot {
   /** A directory is the repository root when it holds this one. */
-  public static final marker = "manufacturing/machinekit/haxe/src";
+  public static final marker = "manufacturing/machinekit/src";
 
   #if !wasm
   /** The program's path resolved as it starts: a relative one no longer names the program once the working directory moves. */

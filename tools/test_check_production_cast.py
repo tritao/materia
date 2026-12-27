@@ -95,7 +95,7 @@ class ProductionCastGuardrailTests(unittest.TestCase):
     def test_enforces_exact_ceiling_for_growth_and_tightening(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            rel = 'robotics/processkit/session/haxe/processkit/session/SessionBuild.hx'
+            rel = 'robotics/processkit/session/src/processkit/session/SessionBuild.hx'
             self._write_files(root, {rel: 'class SessionBuild { function get<T>(v:Any):Null<T> return cast(v, Null<T>); }\n'})
 
             # At ceiling: passes cleanly.

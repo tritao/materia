@@ -1,6 +1,6 @@
 version = 1
 entry = "LaserProfileTests"
-sourceRoots = ["haxe"]
+sourceRoots = ["src"]
 outputDir = "build"
 
 [package]
