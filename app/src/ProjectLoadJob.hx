@@ -22,9 +22,11 @@ class WakingLoadControl extends ProjectLoadControl {
    * worker no longer uses the previous event queue, so its host may shut down.
    */
   public function wakeOn(next:Null<EventPump>):Void {
-    wakeMutex.acquire();
-    events = next;
-    wakeMutex.release();
+    {
+      wakeMutex.acquire();
+      defer wakeMutex.release();
+      events = next;
+    }
     wake();
   }
 
@@ -109,12 +111,12 @@ class ProjectLoadJob {
         null, self.control, variantId) catch (error:Exception) problem = '$error';
       self.control.phase("Waiting for the editor");
       self.mutex.acquire();
+      defer self.mutex.release();
       self.result = loaded;
       self.failure = problem;
       self.finished = true;
       // Woken before the lock is released: once the owner sees `finished` it may shut the host's event queue down.
       self.control.wake();
-      self.mutex.release();
     });
     #end
   }
@@ -124,9 +126,8 @@ class ProjectLoadJob {
     pollWorker();
     #end
     mutex.acquire();
-    var value = finished;
-    mutex.release();
-    return value;
+    defer mutex.release();
+    return finished;
   }
 
   #if wasm
@@ -173,10 +174,14 @@ class ProjectLoadJob {
 
   /** The loaded scene, or throws the worker's failure. Call only after isFinished(). */
   public function take():GeneratedAssemblyScene {
-    mutex.acquire();
-    var loaded = result;
-    var problem = failure;
-    mutex.release();
+    var loaded:Null<GeneratedAssemblyScene> = null;
+    var problem:Null<String> = null;
+    {
+      mutex.acquire();
+      defer mutex.release();
+      loaded = result;
+      problem = failure;
+    }
     if (problem != null) throw problem;
     if (loaded == null) throw "Project load finished without a result";
     return loaded;

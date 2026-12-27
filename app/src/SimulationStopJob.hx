@@ -31,9 +31,11 @@ class SimulationStopJob implements Observable {
   }
 
   function launch(action:() -> Void):Void {
-    mutex.acquire();
-    ready = false;
-    mutex.release();
+    {
+      mutex.acquire();
+      defer mutex.release();
+      ready = false;
+    }
     function work():Void {
       var problem:Null<String> = null;
       try action() catch (error:Exception) problem = '$error';
@@ -65,9 +67,14 @@ class SimulationStopJob implements Observable {
    * throws what failed.
    */
   public function poll():Bool {
-    mutex.acquire();
-    var complete = ready, problem = failure;
-    mutex.release();
+    var complete = false;
+    var problem:Null<String> = null;
+    {
+      mutex.acquire();
+      defer mutex.release();
+      complete = ready;
+      problem = failure;
+    }
     if (!complete) return false;
     if (problem != null) throw problem;
     if (releasing) return true;

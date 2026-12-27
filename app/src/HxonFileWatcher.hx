@@ -85,13 +85,15 @@ class HxonFileWatcher implements std.Disposable {
       opened.close();
       return false;
     }
-    mutex.acquire();
-    stopping = false;
-    pendingPaths = [];
-    pendingRescan = false;
-    watcher = opened;
-    watchedDirs = next;
-    mutex.release();
+    {
+      mutex.acquire();
+      defer mutex.release();
+      stopping = false;
+      pendingPaths = [];
+      pendingRescan = false;
+      watcher = opened;
+      watchedDirs = next;
+    }
     worker = Thread.spawn("hxon-watcher", () -> runLoop(opened));
     return true;
     #end
@@ -103,11 +105,11 @@ class HxonFileWatcher implements std.Disposable {
     return {paths: [], rescan: false};
     #else
     mutex.acquire();
+    defer mutex.release();
     final paths = pendingPaths;
     final rescan = pendingRescan;
     pendingPaths = [];
     pendingRescan = false;
-    mutex.release();
     return {paths: paths, rescan: rescan};
     #end
   }
@@ -116,15 +118,19 @@ class HxonFileWatcher implements std.Disposable {
   public function stop():Void {
     watchedDirs = [];
     #if !wasm
-    mutex.acquire();
-    final active = watcher;
-    final thread = worker;
-    stopping = true;
-    watcher = null;
-    worker = null;
-    pendingPaths = [];
-    pendingRescan = false;
-    mutex.release();
+    var active:Null<Watcher> = null;
+    var thread:Null<Thread<Void>> = null;
+    {
+      mutex.acquire();
+      defer mutex.release();
+      active = watcher;
+      thread = worker;
+      stopping = true;
+      watcher = null;
+      worker = null;
+      pendingPaths = [];
+      pendingRescan = false;
+    }
     if (active != null) {
       active.wake();
       thread?.join();
@@ -143,29 +149,34 @@ class HxonFileWatcher implements std.Disposable {
     try {
       while (true) {
         final events = active.wait(-1.0);
-        mutex.acquire();
-        final shouldStop = stopping;
-        mutex.release();
+        var shouldStop = false;
+        {
+          mutex.acquire();
+          defer mutex.release();
+          shouldStop = stopping;
+        }
         if (shouldStop) break;
         if (events.length == 0) continue;
         var relevant = false;
-        mutex.acquire();
-        if (!stopping) {
-          for (event in events) {
-            switch event {
-              case Changed(path, _):
-                final text = path.toString();
-                if (text.endsWith(".hxon")) {
-                  if (!pendingPaths.contains(text)) pendingPaths.push(text);
+        {
+          mutex.acquire();
+          defer mutex.release();
+          if (!stopping) {
+            for (event in events) {
+              switch event {
+                case Changed(path, _):
+                  final text = path.toString();
+                  if (text.endsWith(".hxon")) {
+                    if (!pendingPaths.contains(text)) pendingPaths.push(text);
+                    relevant = true;
+                  }
+                case Rescan:
+                  pendingRescan = true;
                   relevant = true;
-                }
-              case Rescan:
-                pendingRescan = true;
-                relevant = true;
+              }
             }
           }
         }
-        mutex.release();
         if (relevant && onWake != null) onWake();
       }
     } catch (_:Exception) {

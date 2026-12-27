@@ -52,12 +52,12 @@ class SimulationBuildJob {
         target.dispose();
       }
       self.mutex.acquire();
+      defer self.mutex.release();
       self.result = problem == null ? target : null;
       self.failure = problem;
       self.finished = true;
       // Woken before the lock is released: once the owner sees `finished` it may shut the host's event queue down.
       self.control.wake();
-      self.mutex.release();
     }
     #if wasm
     prepare();
@@ -68,16 +68,20 @@ class SimulationBuildJob {
 
   public function isFinished():Bool {
     mutex.acquire();
-    var value = finished;
-    mutex.release();
-    return value;
+    defer mutex.release();
+    return finished;
   }
 
   public function take():ApplicationSimulation {
-    mutex.acquire();
-    var target = result, problem = failure;
-    result = null;
-    mutex.release();
+    var target:Null<ApplicationSimulation> = null;
+    var problem:Null<String> = null;
+    {
+      mutex.acquire();
+      defer mutex.release();
+      target = result;
+      problem = failure;
+      result = null;
+    }
     if (problem != null) throw problem;
     if (target == null) throw "Simulation preparation produced no result";
     if (control.isCancelled()) {
