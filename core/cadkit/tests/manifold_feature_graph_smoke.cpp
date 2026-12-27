@@ -2027,6 +2027,91 @@ void test_split_and_bolt_circle_parity() {
     assert_zero_handles();
 }
 
+void test_import_mesh_post_machining() {
+    // 1. Build a watertight 20x10x10 raw box mesh at index 0, scale by 2.0 (-> 40x20x20),
+    //    place at origin (10, 5, 0), drill a through-all R=4 hole, and split at z=12 (keep negative)!
+    const std::vector<double> mesh_xyz = {
+        0.0, 0.0, 0.0,   20.0, 0.0, 0.0,   20.0, 10.0, 0.0,   0.0, 10.0, 0.0,
+        0.0, 0.0, 10.0,  20.0, 0.0, 10.0,  20.0, 10.0, 10.0,  0.0, 10.0, 10.0
+    };
+    const std::vector<std::uint32_t> mesh_indices = {
+        0u, 2u, 1u,  0u, 3u, 2u,
+        4u, 5u, 6u,  4u, 6u, 7u,
+        0u, 1u, 5u,  0u, 5u, 4u,
+        2u, 3u, 7u,  2u, 7u, 6u,
+        0u, 4u, 7u,  0u, 7u, 3u,
+        1u, 2u, 6u,  1u, 6u, 5u
+    };
+    std::vector<cad_feature_op> ops;
+    auto imp = make_op(CAD_FEATURE_OP_IMPORT_MESH);
+    imp.a = {10.0, 5.0, 0.0};
+    imp.p0 = 0.0;
+    imp.p1 = 2.0;
+    imp.p2 = 0.0;
+    imp.profile_loop_offset = 8u;
+    imp.profile_loop_count = 36u;
+    ops.push_back(imp);
+
+    auto hole = make_op(CAD_FEATURE_OP_HOLE);
+    hole.target = 0;
+    hole.a = {30.0, 15.0, 20.5};
+    hole.b = {0.0, 0.0, -1.0};
+    hole.p0 = 0.0;
+    hole.p1 = 21.0;
+    hole.p2 = 4.0;
+    ops.push_back(hole);
+
+    auto sp = make_op(CAD_FEATURE_OP_SPLIT);
+    sp.target = 1;
+    sp.a = {0.0, 0.0, 12.0};
+    sp.b = {0.0, 0.0, 1.0};
+    sp.flags = CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE;
+    ops.push_back(sp);
+
+    const cad_feature_mesh_options opts = {-1, 0u, 64u, 0u};
+    cad_mesh mesh = 0;
+    cad_feature_mesh_summary summary = {};
+    assert(cad_feature_graph_execute_manifold_mesh_with_inputs(
+        ops.data(), static_cast<std::uint32_t>(ops.size()),
+        nullptr, 0u, nullptr, 0u, nullptr, 0u,
+        mesh_xyz.data(), static_cast<std::uint32_t>(mesh_xyz.size()),
+        mesh_indices.data(), static_cast<std::uint32_t>(mesh_indices.size()),
+        &opts, &mesh, &summary) == CAD_OK);
+    assert(mesh != 0);
+    assert(summary.watertight == 1u);
+    assert(summary.skipped_brep_ops == 0u);
+    const double expected_vol = (40.0 * 20.0 - kPi * 16.0) * 12.0;
+    assert(std::abs(summary.volume - expected_vol) / expected_vol < 0.005);
+    assert(std::abs(summary.bounds.min.x - 10.0) < 1e-4);
+    assert(std::abs(summary.bounds.max.x - 50.0) < 1e-4);
+    assert(std::abs(summary.bounds.min.y - 5.0) < 1e-4);
+    assert(std::abs(summary.bounds.max.y - 25.0) < 1e-4);
+    assert(std::abs(summary.bounds.min.z - 0.0) < 1e-4);
+    assert(std::abs(summary.bounds.max.z - 12.0) < 1e-4);
+    cad_mesh_destroy(mesh);
+
+    // 2. Out-of-range slice offset and non-positive scale rejected cleanly
+    ops[0].p0 = 24.0;
+    mesh = 0;
+    assert(cad_feature_graph_execute_manifold_mesh_with_inputs(
+        ops.data(), 1u, nullptr, 0u, nullptr, 0u, nullptr, 0u,
+        mesh_xyz.data(), static_cast<std::uint32_t>(mesh_xyz.size()),
+        mesh_indices.data(), static_cast<std::uint32_t>(mesh_indices.size()),
+        &opts, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
+    assert(mesh == 0);
+
+    ops[0].p0 = 0.0;
+    ops[0].p1 = 0.0;
+    assert(cad_feature_graph_execute_manifold_mesh_with_inputs(
+        ops.data(), 1u, nullptr, 0u, nullptr, 0u, nullptr, 0u,
+        mesh_xyz.data(), static_cast<std::uint32_t>(mesh_xyz.size()),
+        mesh_indices.data(), static_cast<std::uint32_t>(mesh_indices.size()),
+        &opts, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
+    assert(mesh == 0);
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -2041,6 +2126,7 @@ int main() {
     test_helix_and_rib_parity();
     test_counterbore_countersink_and_thread_parity();
     test_split_and_bolt_circle_parity();
+    test_import_mesh_post_machining();
     test_brep_ops_passthrough_and_strict_mode();
     test_error_paths_and_concurrency();
     benchmark_occt_vs_manifold();

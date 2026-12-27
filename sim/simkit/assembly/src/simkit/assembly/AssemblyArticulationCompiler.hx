@@ -553,7 +553,7 @@ class AssemblyArticulationCompiler {
               expand(-sx * 0.5, -sy * 0.5, 0.0, sx * 0.5, sy * 0.5, sz);
             }
           }
-        case PinnedAsset(_, _, _), SubAssembly(_):
+        case SubAssembly(_):
       }
     }
 

@@ -253,14 +253,18 @@ struct TypedPhysicalParams {
 @:test function scopedRegistryIsolatesForksAndVersions():Void {
   final base = ComponentRegistry();
   final d1 = ComponentDescriptor("acme.lug", "Lug", "1.0", HxonPart, [], [],
-    (_, _) -> Ok(Blueprint("acme.lug", "1.0", PinnedAsset("lug.step", "abc", "step"), [], [], [])));
+    (_, _) -> Ok(Blueprint("acme.lug", "1.0",
+    HxonPart("lug", 'part "Lug" { import "Body" #a1 { asset = "lug.step" sha256 = "abc" } }', Map()),
+    [], [], [], [PinnedAssetRef("lug.step", "abc", "step")])));
   Expect.that(base.register(d1).isOk());
   Expect.that(base.register(d1).isErr());
 
   final projectA = base.fork();
   final projectB = base.fork();
   final d2 = ComponentDescriptor("acme.lug", "Lug", "2.0", HxonPart, [], [],
-    (_, _) -> Ok(Blueprint("acme.lug", "2.0", PinnedAsset("lug2.step", "def", "step"), [], [], [])));
+    (_, _) -> Ok(Blueprint("acme.lug", "2.0",
+    HxonPart("lug2", 'part "Lug" { import "Body" #a1 { asset = "lug2.step" sha256 = "def" } }', Map()),
+    [], [], [], [PinnedAssetRef("lug2.step", "def", "step")])));
   Expect.that(projectA.register(d2).isOk());
 
   Expect.equal(projectA.resolve("acme.lug", "2.0").unwrap().version, "2.0");

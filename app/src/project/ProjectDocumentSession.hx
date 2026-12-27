@@ -29,6 +29,7 @@ import bimkit.ui.SiteSession;
 import cadkit.modeling.AssemblyMateJoints.AssemblyMateJoint;
 import cadkit.modeling.AssemblyMateSolver.AssemblyMateSolveResult;
 import cadkit.modeling.AssemblyState;
+import cadkit.parametric.AssetStore;
 import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import cadkit.parametric.InstanceElement;
@@ -311,6 +312,10 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   internal function setProjectAssemblyState(value:Null<AssemblyStateRecord>):Void projectAssemblyState = value;
   internal function setProjectPhysical(value:Null<AssemblyPhysicalData>):Void projectPhysical = value;
   internal function setBlueprintAssembly(value:Null<BlueprintAssemblySession>):Void blueprintAssembly = value;
+  internal function setBlueprintAssetStore(value:Null<AssetStore>):Void {
+    if (blueprintAssetStore != null && blueprintAssetStore != value) blueprintAssetStore.close();
+    blueprintAssetStore = value;
+  }
   internal function setBlueprintGeometryCache(value:Null<BlueprintGeometryCache>):Void blueprintGeometryCache = value;
   internal function setBlueprintSimModel(value:Null<simkit.assembly.AssemblySimModel>):Void blueprintSimModel = value;
   internal function setExternalChangeNotice(value:Null<String>):Void externalChangeNotice = value;
@@ -482,6 +487,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   @:allow(app.recipe.ProjectRecipeController) public private(set) var mechanical:Null<RecipeProject>;
   @:unobservable public final sharedBlueprintCache:CompiledBlueprintCache = CompiledBlueprintCache(128);
   public private(set) var blueprintAssembly:Null<BlueprintAssemblySession> = null;
+  @:unobservable public private(set) var blueprintAssetStore:Null<AssetStore> = null;
   @:unobservable public private(set) var blueprintGeometryCache:Null<BlueprintGeometryCache> = null;
   public private(set) var blueprintSimModel:Null<simkit.assembly.AssemblySimModel> = null;
   @:unobservable internal var blueprintSceneRevision:Int = 0;
@@ -1166,6 +1172,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   function resetBlueprintState(closeSession:Bool):Void {
     if (closeSession) blueprintAssembly?.close();
     blueprintAssembly = null;
+    blueprintAssetStore?.close();
+    blueprintAssetStore = null;
     blueprintGeometryCache?.clear();
     blueprintGeometryCache = null;
     blueprintSyncedRevision = -1;

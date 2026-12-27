@@ -1,5 +1,6 @@
 package simkit.blueprint.ui;
 
+import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.BlueprintIntegrity;
@@ -64,7 +65,7 @@ class BlueprintCompilationStore {
 
   /** Evaluate `candidateSource` and compile any missing occurrences with cache/session/preview reuse. */
   public function evaluateAndCompile(candidateSource:String, reg:ComponentRegistry,
-      resolver:Null<(String) -> Result<String, String>>,
+      assetStore:Null<AssetStore>,
       previewOwnedByHash:Null<Map<String, CompiledBlueprint>>,
       registryChanged:Bool):Result<CompiledRevision, String> {
     final evaluated = try ComponentAssembly.open(candidateSource, reg);
@@ -120,7 +121,7 @@ class BlueprintCompilationStore {
           }
         }
       }
-      switch BlueprintCompiler.compileWithRegistry(bp, reg, resolver, MAX_SUBASSEMBLY_DEPTH, blueprintCache) {
+      switch BlueprintCompiler.compileWithRegistry(bp, reg, assetStore, MAX_SUBASSEMBLY_DEPTH, blueprintCache) {
         case Ok(compiledBp):
           inRevisionByHash.set(key, compiledBp);
           nextById.set(occ.id, compiledBp);
@@ -241,9 +242,9 @@ class BlueprintCompilationStore {
 
   /** Run static integrity check reusing compiled solids when all occurrences are materialized. */
   public function runIntegrityCheck(current:EvaluatedAssembly, registry:ComponentRegistry,
-      assetResolver:Null<(String) -> Result<String, String>>,
+      assetStore:Null<AssetStore>,
       options:Null<BlueprintIntegrityOptions>):BlueprintIntegrityReport {
-    final opts = BlueprintSessionEdits.resolveIntegrityOptions(options, assetResolver, blueprintCache);
+    final opts = BlueprintSessionEdits.resolveIntegrityOptions(options, assetStore, blueprintCache);
     return allOccurrencesCompiled(current)
       ? BlueprintIntegrity.checkCompiled(current, compiledById, opts)
       : BlueprintIntegrity.check(current, registry, opts);
@@ -251,9 +252,9 @@ class BlueprintCompilationStore {
 
   /** Run kinematic sweep integrity check reusing compiled solids when all occurrences are materialized. */
   public function runIntegritySweep(current:EvaluatedAssembly, registry:ComponentRegistry,
-      assetResolver:Null<(String) -> Result<String, String>>, samplesPerJoint:Int,
+      assetStore:Null<AssetStore>, samplesPerJoint:Int,
       options:Null<BlueprintIntegrityOptions>):Result<BlueprintSweepReport, String> {
-    final opts = BlueprintSessionEdits.resolveIntegrityOptions(options, assetResolver, blueprintCache);
+    final opts = BlueprintSessionEdits.resolveIntegrityOptions(options, assetStore, blueprintCache);
     return allOccurrencesCompiled(current)
       ? BlueprintIntegrity.checkSweepCompiled(current, registry, compiledById, samplesPerJoint, opts)
       : BlueprintIntegrity.checkSweep(current, registry, samplesPerJoint, opts);
@@ -290,9 +291,10 @@ class BlueprintCompilationStore {
   }
 
   public static function isSelfContainedBlueprint(bp:Blueprint):Bool {
+    if (bp.assets.length > 0) return false;
     return switch bp.body {
       case FeatureGraph(_), HxonPart(_, _, _): true;
-      case PinnedAsset(_, _, _), SubAssembly(_): false;
+      case SubAssembly(_): false;
     };
   }
 

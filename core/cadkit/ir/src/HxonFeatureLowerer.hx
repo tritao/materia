@@ -4,6 +4,7 @@ import cadkit.ir.FeatureGraphCurveOps.Vec3;
 import cadkit.ir.FeatureGraphLowerer.LoweredPlane3D;
 import cadkit.ir.FeatureGraphLowerer.LoweredProfile2D;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphBounds;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import cadkit.ir.HxonLowererValues.HxonBlockEntry;
 import cadkit.ir.HxonLowererValues.HxonBoxTrackMeta;
 import cadkit.ir.HxonLowererValues.HxonCylTrackMeta;
@@ -17,6 +18,8 @@ import std.expression.Value;
 /** Shared lowering state passed across 3D feature lowerer helpers during a document pass. */
 class HxonLowererState {
   public var lastSolidId:Null<String> = null;
+  public final importedMeshes:Array<FeatureGraphImportedMesh> = [];
+  public final importedMeshIndexByKey:Map<String, Int> = Map();
 
   public function new(public final eval:Evaluator, public final profileLookup:Map<String, LoweredProfile2D>,
       public final pathLookup:Map<String, HxonLoweredPath3D>, public final profileSupportLookup:Map<String, String>,
@@ -25,15 +28,17 @@ class HxonLowererState {
       public final cylMetaById:Map<String, HxonCylTrackMeta>, public final consumed:Map<String, Bool>,
       public final resolveRef:(Null<String>) -> Null<String>,
       public final resolveDatumPlaneRef:(String) -> Null<LoweredPlane3D>,
-      public final resolveDatumAxisRef:(String) -> Null<HxonDatumAxis>) {}
+      public final resolveDatumAxisRef:(String) -> Null<HxonDatumAxis>,
+      public final importedMeshesBySha:Null<Map<String, FeatureGraphImportedMesh>> = null) {}
 
   /** Estimate tight local-space AABB for an already-lowered solid feature ID via `FeatureGraphBoundsEstimator`. */
   public function estimateTargetBounds(targetId:String):Null<FeatureGraphBounds> {
     if (loweredFeatures.length == 0) return null;
-    return switch FeatureGraphProgram.fromFeatures(loweredFeatures, 0, "hxon-", targetId, "HxonBounds") {
-      case Ok(prog): FeatureGraphProgram.estimateBounds(prog);
-      case Err(_): null;
-    };
+    return switch FeatureGraphProgram.fromFeatures(loweredFeatures, 0, "hxon-", targetId, "HxonBounds",
+      importedMeshes) {
+        case Ok(prog): FeatureGraphProgram.estimateBounds(prog);
+        case Err(_): null;
+      };
   }
 }
 
@@ -49,6 +54,7 @@ class HxonFeatureLowerer {
     return switch node.kind {
       case "block": lowerBlock(state, prefix, featId);
       case "cylinder": lowerCylinder(state, node, prefix, featId);
+      case "import": lowerImport(state, node, prefix, featId);
       case "extrude": HxonProfileFeatureLowerer.lowerExtrude(state, node, prefix, featId);
       case "revolve": HxonProfileFeatureLowerer.lowerRevolve(state, node, prefix, featId);
       case "hole": lowerHole(state, node, prefix, featId);
@@ -178,6 +184,93 @@ class HxonFeatureLowerer {
       radius: radOpt,
       faceHoles: Map()
     });
+    return true;
+  }
+
+  static function lowerImport(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
+    final meshesBySha = state.importedMeshesBySha;
+    if (meshesBySha == null) return false;
+    final eval = state.eval;
+    final asset = HxonLowererValues.resolveText(eval, '$prefix.asset', "");
+    final sha256 = HxonLowererValues.resolveText(eval, '$prefix.sha256', "");
+    final format = HxonLowererValues.resolveText(eval, '$prefix.format', "step");
+    final scale = HxonLowererValues.resolveNum(eval, '$prefix.scale', 1.0);
+    final solidFloat = HxonLowererValues.resolveNum(eval, '$prefix.solid', -1.0);
+    if (!Math.isFinite(solidFloat) || Math.floor(solidFloat) != solidFloat) return false;
+    final solidIdx = Math.round(solidFloat);
+    final originVec = node.field("origin") != null ? HxonLowererValues.resolveRawVec3(eval, '$prefix.origin') : null;
+    if (node.field("origin") != null && originVec == null) return false;
+    final axisVec = node.field("axis") != null ? HxonLowererValues.resolveRawVec3(eval, '$prefix.axis') : null;
+    if (node.field("axis") != null && axisVec == null) return false;
+    final xAxisVec = node.field("x_axis") != null ? HxonLowererValues.resolveRawVec3(eval, '$prefix.x_axis') : null;
+    if (node.field("x_axis") != null && xAxisVec == null) return false;
+
+    final spec = switch PartFeatureSemantics.resolveImportSpec(asset, sha256, format,
+      originVec == null ? null : [originVec.x, originVec.y, originVec.z],
+      axisVec == null ? null : [axisVec.x, axisVec.y, axisVec.z],
+      xAxisVec == null ? null : [xAxisVec.x, xAxisVec.y, xAxisVec.z],
+      scale, solidIdx, false) {
+        case Ok(v): v;
+        case Err(_): return false;
+      };
+
+    final solidKey = spec.solid >= 0 ? '${spec.sha256}#${spec.solid}' : spec.sha256;
+    final mesh = meshesBySha.get(solidKey) ?? (spec.solid < 0 ? meshesBySha.get(spec.sha256) : null);
+    if (mesh == null) return false;
+
+    var meshIndex = state.importedMeshIndexByKey.get(solidKey);
+    if (meshIndex == null) {
+      meshIndex = state.importedMeshes.length;
+      state.importedMeshes.push(mesh);
+      state.importedMeshIndexByKey.set(solidKey, meshIndex);
+    }
+
+    final fields:Map<String, Value> = [
+      "meshIndex" => Number(meshIndex, ""),
+      "scale" => Number(spec.scale, ""),
+      "origin" => List([Number(spec.ox, "length"), Number(spec.oy, "length"), Number(spec.oz, "length")])
+    ];
+    if (spec.hasCustomFrame) {
+      fields.set("axis", List([Number(spec.zx, ""), Number(spec.zy, ""), Number(spec.zz, "")]));
+      fields.set("x_axis", List([Number(spec.xx, ""), Number(spec.xy, ""), Number(spec.xz, "")]));
+    }
+    state.loweredFeatures.push(BlueprintFeature(featId, "import_mesh", fields));
+
+    // Register exact transformed mesh bounds so downstream `hole` / `split` / `through_all` ops lower cleanly.
+    final vertCount = Math.floor(mesh.xyz.length / 3);
+    if (vertCount >= 4) {
+      var xmin = Math.POSITIVE_INFINITY;
+      var ymin = Math.POSITIVE_INFINITY;
+      var zmin = Math.POSITIVE_INFINITY;
+      var xmax = Math.NEGATIVE_INFINITY;
+      var ymax = Math.NEGATIVE_INFINITY;
+      var zmax = Math.NEGATIVE_INFINITY;
+      for (v in 0...vertCount) {
+        final sx = mesh.xyz[v * 3] * spec.scale;
+        final sy = mesh.xyz[v * 3 + 1] * spec.scale;
+        final sz = mesh.xyz[v * 3 + 2] * spec.scale;
+        final wx = spec.ox + spec.xx * sx + spec.yx * sy + spec.zx * sz;
+        final wy = spec.oy + spec.xy * sx + spec.yy * sy + spec.zy * sz;
+        final wz = spec.oz + spec.xz * sx + spec.yz * sy + spec.zz * sz;
+        if (wx < xmin) xmin = wx;
+        if (wy < ymin) ymin = wy;
+        if (wz < zmin) zmin = wz;
+        if (wx > xmax) xmax = wx;
+        if (wy > ymax) ymax = wy;
+        if (wz > zmax) zmax = wz;
+      }
+      if (xmax > xmin + 1e-6 && ymax > ymin + 1e-6 && zmax > zmin + 1e-6) {
+        state.boxMetaById.set(featId, {
+          xmin: xmin,
+          xmax: xmax,
+          ymin: ymin,
+          ymax: ymax,
+          zmin: zmin,
+          zmax: zmax,
+          faceHoles: Map()
+        });
+      }
+    }
     return true;
   }
 

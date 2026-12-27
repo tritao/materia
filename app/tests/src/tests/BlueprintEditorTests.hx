@@ -136,7 +136,7 @@ class BlueprintEditorTests {
 
   static function bearingPartSource(sha256:String):String {
     return 'part "608-2RS Bearing" #brg1 {
-  pinnedAsset "Bearing Body" #a1 {
+  import "Bearing Body" #a1 {
     asset = "supplier/bearings/608-2rs.step"
     sha256 = "$sha256"
     format = "step"
@@ -254,14 +254,14 @@ class BlueprintEditorTests {
     check(registry.has(WindowBlueprint.ID), "registered WindowBlueprint");
     check(registry.has(XyzStageBlueprint.ID), "registered XyzStageBlueprint");
 
-    final assetResolver:(String) -> Result<String, String> = asset -> asset == "supplier/bearings/608-2rs.step"
-      ? Ok(stepFile) : Err('Unknown asset "$asset"');
+    final assetStore = cadkit.parametric.AssetStore.fromMap(["supplier/bearings/608-2rs.step" => stepFile]);
+    defer assetStore.close();
 
     final initialSource = '// Wave 4 M3 live editor assembly\nassembly "Unified Cell" {\n  length_unit = "mm"\n}\n';
     final session = BlueprintAssemblySession();
     defer session.dispose();
 
-    final opened = session.open(initialSource, registry, assetResolver).unwrap();
+    final opened = session.open(initialSource, registry, assetStore).unwrap();
     check(opened.resolved.length == 0 && !session.canUndo && !session.canRedo, "empty assembly opened cleanly");
 
     // 1. Insert ALL FOUR component kinds + XyzStageBlueprint (5 component kinds / 6 occurrences with 2 window depths)
@@ -472,7 +472,7 @@ class BlueprintEditorTests {
 
     final reopened = BlueprintAssemblySession();
     defer reopened.dispose();
-    reopened.openFile(assemblyPath, registry, assetResolver).unwrap();
+    reopened.openFile(assemblyPath, registry, assetStore).unwrap();
     check(reopened.source.startsWith("// Wave 4 M3 live editor assembly"), "saved file preserved comments");
     check(!reopened.isDirty, "reopened session starts clean");
     for (id => expectedHash in savedHashes) {

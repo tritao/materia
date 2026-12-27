@@ -77,8 +77,7 @@ class PartRecordings {
   /** `component`'s steps at `detail` recorded into a new builder for document `id`, its output set; null when it does not record. */
   static function recorder(component:MachineComponent, detail:ComponentDetail,
       id:cadkit.parametric.DocumentId):Null<DocumentBuilder> {
-    machinekit.catalog.SupplierLibraries.installResolver();
-    final builder = DocumentBuilder(id);
+    final builder = DocumentBuilder(id, machinekit.catalog.SupplierLibraries.assetStore());
     try {
       // The recipe's inputs are the document's editable parameters, declared before the part draws.
       declareInputs(component, builder);
@@ -111,8 +110,9 @@ class PartRecordings {
 
   /** A solid recorded and evaluated on its own (a mass envelope, a drawing another drawing stands in for); the caller owns it. */
   public static function evaluate(build:(DocumentBuilder) -> Feature):Part {
-    machinekit.catalog.SupplierLibraries.installResolver();
-    return solid(DocumentBuilder.build(b -> b.output(build(b))));
+    final assets = machinekit.catalog.SupplierLibraries.assetStore();
+    defer assets.close();
+    return solid(DocumentBuilder.build(b -> b.output(build(b)), assets));
   }
 
   /** A new solid of `document`'s result, which it closes. Its faces keep the recording's face numbering. */

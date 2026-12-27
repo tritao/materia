@@ -384,8 +384,8 @@ class KitLockfile {
             case Ok(desc): desc.sourceKind;
             case Err(_): switch placed.blueprint.body {
                 case SubAssembly(_): ComponentSourceKind.Assembly;
-                case PinnedAsset(_, _, _): ComponentSourceKind.PinnedAsset;
-                default: ComponentSourceKind.Code;
+                default: placed.blueprint.assets.length > 0
+                  ? ComponentSourceKind.PinnedAsset : ComponentSourceKind.Code;
               };
           };
           KitBlueprintPin(pinId, placed.blueprint, sourceKind, placed.componentId);
@@ -522,11 +522,9 @@ class KitLockfile {
         sourceKind = resolved.sourceKind;
       }
 
-      var assetSha:Null<String> = null;
-      if (bp.body is PinnedAsset(_, sha256, _)) {
-        if (sha256.trim() == "")
-          return Err('Cannot capture lockfile: PinnedAsset "${pin.id}" has empty sha256');
-        assetSha = sha256;
+      final assetSha = ComponentLockfile.blueprintAssetSha256(bp);
+      if (assetSha != null && assetSha.trim() == "") {
+        return Err('Cannot capture lockfile: PinnedAsset "${pin.id}" has empty sha256');
       }
 
       final pkgAlias = pin.alias.trim() != "" ? pin.alias.trim() : bp.componentId;
@@ -635,10 +633,7 @@ class KitLockfile {
 
       final alias = pin.alias.trim() != "" ? pin.alias.trim() : bp.componentId;
       final lockedPkg = lock.packageForUse(alias, bp.componentId);
-      final assetSha = switch bp.body {
-        case PinnedAsset(_, sha, _): sha;
-        default: null;
-      };
+      final assetSha = ComponentLockfile.blueprintAssetSha256(bp);
       if (lockedPkg != null && lockedPkg.assetSha256 != null && assetSha != null
         && lockedPkg.assetSha256 != assetSha) {
         entries.push(KitLockEntryStatus(AssetMismatch, pin.id, bp.componentId, lockedOcc.version, bp.version,

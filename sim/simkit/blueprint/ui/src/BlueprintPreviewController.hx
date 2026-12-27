@@ -1,5 +1,6 @@
 package simkit.blueprint.ui;
 
+import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
@@ -48,7 +49,7 @@ class BlueprintPreviewController {
    * reusing committed OCCT handles for unchanged hashes and falling back to OCCT only when needed.
    */
   public function stageSourcePreview(candidateSource:String, registry:ComponentRegistry,
-      assetResolver:Null<(String) -> Result<String, String>>, store:BlueprintCompilationStore,
+      assetStore:Null<AssetStore>, store:BlueprintCompilationStore,
       circularSegments:Int):Result<PreviewStageOutcome, String> {
     final evaluated = ComponentAssembly.open(candidateSource, registry)?;
     if (evaluated.hasErrors()) {
@@ -102,13 +103,13 @@ class BlueprintPreviewController {
       }
 
       switch BlueprintCompiler.compileFastPreviewMeshWithRegistry(bp, registry, circularSegments, false,
-        MAX_SUBASSEMBLY_DEPTH) {
+        MAX_SUBASSEMBLY_DEPTH, assetStore) {
         case Ok(fastMesh):
           nextPreviewMeshesByHash.set(key, fastMesh);
           nextPreviewMeshesById.set(occ.id, fastMesh);
           newlyPreviewedManifold++;
         case Err(_):
-          switch BlueprintCompiler.compileWithRegistry(bp, registry, assetResolver, MAX_SUBASSEMBLY_DEPTH) {
+          switch BlueprintCompiler.compileWithRegistry(bp, registry, assetStore, MAX_SUBASSEMBLY_DEPTH) {
             case Ok(compiledBp):
               nextOwnedCompiledByHash.set(key, compiledBp);
               nextResolvedCompiledById.set(occ.id, compiledBp);

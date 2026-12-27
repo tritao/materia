@@ -63,8 +63,9 @@ class DocumentBuilder implements std.Disposable {
   private final declaredDatums:Array<ReferencePlaneElement> = [];
 
   /** `id` names the document; a recording that is a pure function of its inputs passes one derived from them, so it saves the same bytes in any process. */
-  public function new(?id:cadkit.parametric.DocumentId) {
+  public function new(?id:cadkit.parametric.DocumentId, ?assetStore:cadkit.parametric.AssetStore) {
     document = Document(id);
+    document.assetStore = assetStore;
     finished = false;
   }
 
@@ -708,7 +709,7 @@ class DocumentBuilder implements std.Disposable {
   }
 
   /**
-   * A supplier's model by its library and file digest (`PinnedAssets` resolves and checks it); with `solids`, only the first
+   * A supplier's model by its library and file digest (`AssetStore` resolves and checks it); with `solids`, only the first
    * that many solids, fused. The document holds the reference, not the model.
    */
   public function pinnedAsset(library:String, sha256:String,
@@ -946,8 +947,9 @@ class DocumentBuilder implements std.Disposable {
     close();
   }
 
-  public static function build(callback:(DocumentBuilder) -> Void):Document {
-    final builder = DocumentBuilder();
+  public static function build(callback:(DocumentBuilder) -> Void,
+      ?assetStore:cadkit.parametric.AssetStore):Document {
+    final builder = DocumentBuilder(null, assetStore);
     try {
       callback(builder);
       return builder.finish();

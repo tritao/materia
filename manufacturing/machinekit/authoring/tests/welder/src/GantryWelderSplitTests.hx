@@ -73,7 +73,9 @@ function gasCylinderDescriptor():ComponentDescriptor {
       default: "Ar/CO2 82/18";
     };
     Ok(Blueprint("supplier.gas-cylinder", "1.0.0",
-      PinnedAsset("assets/gas_cylinder_50l.step", "c0ffee1234567890", "step"), [
+      HxonPart("supplier.gas-cylinder",
+      'part "Gas" { import "Body" #a1 { asset = "assets/gas_cylinder_50l.step" sha256 = "c0ffee1234567890" format = "step" } }',
+      Map()), [
         BlueprintPort.datum("base", "machinekit.mount", BlueprintPose.identity()),
         BlueprintPort.datum("outlet", "fluid.gas", BlueprintPose.translate(0.0, 0.0, 1200.0), [
           "service" => Text("fluid.gas"),
@@ -88,7 +90,7 @@ function gasCylinderDescriptor():ComponentDescriptor {
           "category" => Text("welding-service"),
           "manufacturer" => Text("Linde")
         ])
-      ], []));
+      ], [], [PinnedAssetRef("assets/gas_cylinder_50l.step", "c0ffee1234567890", "step")]));
   });
 }
 
@@ -99,7 +101,9 @@ function powerSourceDescriptor():ComponentDescriptor {
   ], [], (inputs, _) -> {
     final amps = readFloat(inputs, "maxCurrent", 350.0);
     Ok(Blueprint("supplier.mig-power-source", "1.0.0",
-      PinnedAsset("assets/mig_psu_350a.step", "feedface87654321", "step"), [
+      HxonPart("supplier.mig-power-source",
+      'part "PSU" { import "Body" #a1 { asset = "assets/mig_psu_350a.step" sha256 = "feedface87654321" format = "step" } }',
+      Map()), [
         BlueprintPort.datum("base", "machinekit.mount", BlueprintPose.identity()),
         BlueprintPort.datum("weld_out", "electrical.power", BlueprintPose.translate(0.0, 150.0, 225.0), [
           "service" => Text("electrical.power"),
@@ -114,7 +118,7 @@ function powerSourceDescriptor():ComponentDescriptor {
           "category" => Text("welding-service"),
           "manufacturer" => Text("Fronius")
         ])
-      ], []));
+      ], [], [PinnedAssetRef("assets/mig_psu_350a.step", "feedface87654321", "step")]));
   });
 }
 

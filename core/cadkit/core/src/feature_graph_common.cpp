@@ -201,6 +201,7 @@ const char* feature_graph_opcode_label(std::uint32_t opcode) {
     case CAD_FEATURE_OP_DRAFT: return "draft";
     case CAD_FEATURE_OP_RIB: return "rib";
     case CAD_FEATURE_OP_SPLIT: return "split";
+    case CAD_FEATURE_OP_IMPORT_MESH: return "import_mesh";
     default: return "unknown";
     }
 }
@@ -1187,6 +1188,112 @@ bool resolve_rib_geometry(
         }
     }
     return true;
+}
+
+static FeatureGraphStatus validate_import_mesh_op(
+    const FeatureGraphRequest& request,
+    std::uint32_t i,
+    const cad_feature_op& op) {
+    if (op.flags != 0u) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            op_prefix(i, op.opcode) + "unknown import_mesh flags " + std::to_string(op.flags));
+    }
+    if (op.target != CAD_FEATURE_OP_NO_INPUT || op.tool != CAD_FEATURE_OP_NO_INPUT) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            op_prefix(i, op.opcode) + "import_mesh does not take target or tool inputs");
+    }
+    if (!vec3_finite(op.a) || !vec3_finite(op.b) || !vec3_finite(op.c)) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            op_prefix(i, op.opcode) + "import_mesh requires finite origin and frame vectors");
+    }
+    const double b_len_sq = vec3_len_sq(op.b);
+    const double c_len_sq = vec3_len_sq(op.c);
+    const cad_vec3 z_dir = c_len_sq > 1e-24 ? vec3_normalize(op.c) : cad_vec3{0.0, 0.0, 1.0};
+    if (b_len_sq > 1e-24) {
+        const cad_vec3 x_dir = vec3_normalize(op.b);
+        const double dot_xz = std::abs(vec3_dot(x_dir, z_dir));
+        if (!std::isfinite(dot_xz) || dot_xz >= 1.0 - 1e-6) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(i, op.opcode) + "import_mesh x_axis must not be parallel to axis");
+        }
+    }
+    if (!std::isfinite(op.p0) || op.p0 < 0.0 || std::floor(op.p0) != op.p0) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            op_prefix(i, op.opcode) + "import_mesh xyz_offset p0 must be a non-negative integer");
+    }
+    if (!std::isfinite(op.p1) || op.p1 <= 1e-12) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            op_prefix(i, op.opcode) + "import_mesh scale p1 must be finite and positive");
+    }
+    if (!std::isfinite(op.p2) || op.p2 < 0.0 || std::floor(op.p2) != op.p2) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            op_prefix(i, op.opcode) + "import_mesh index_offset p2 must be a non-negative integer");
+    }
+    const auto xyz_offset = static_cast<std::uint64_t>(op.p0);
+    const auto index_offset = static_cast<std::uint64_t>(op.p2);
+    const std::uint32_t vertex_count = op.profile_loop_offset;
+    const std::uint32_t index_count = op.profile_loop_count;
+    if (request.input_mesh_xyz == nullptr || request.input_mesh_indices == nullptr ||
+        (xyz_offset % 3ull) != 0ull || vertex_count < 4u || index_count < 12u || (index_count % 3u) != 0u) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            op_prefix(i, op.opcode) + "import_mesh slice requires a valid closed triangle mesh");
+    }
+    const std::uint64_t xyz_end = xyz_offset + static_cast<std::uint64_t>(vertex_count) * 3ull;
+    const std::uint64_t idx_end = index_offset + static_cast<std::uint64_t>(index_count);
+    if (xyz_end > static_cast<std::uint64_t>(request.input_mesh_xyz_count) ||
+        idx_end > static_cast<std::uint64_t>(request.input_mesh_index_count)) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            op_prefix(i, op.opcode) + "import_mesh slice exceeds mesh buffer bounds");
+    }
+    for (std::uint64_t k = xyz_offset; k < xyz_end; ++k) {
+        if (!std::isfinite(request.input_mesh_xyz[k])) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(i, op.opcode) + "import_mesh contains non-finite vertex coordinates");
+        }
+    }
+    for (std::uint64_t k = index_offset; k < idx_end; ++k) {
+        if (request.input_mesh_indices[k] >= vertex_count) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(i, op.opcode) + "import_mesh triangle index out of range");
+        }
+    }
+    return FeatureGraphStatus::success();
+}
+
+static FeatureGraphStatus validate_split_op(
+    std::uint32_t i,
+    const cad_feature_op& op) {
+    if ((op.flags & ~kFeatureSplitValidFlags) != 0u) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            op_prefix(i, op.opcode) + "unknown split flags " + std::to_string(op.flags));
+    }
+    const double normal_len_sq = vec3_len_sq(op.b);
+    if (!vec3_finite(op.a) || !vec3_finite(op.b) ||
+        !std::isfinite(normal_len_sq) || normal_len_sq <= 1e-24) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            op_prefix(i, op.opcode) + "split requires finite plane origin and nonzero normal");
+    }
+    const cad_vec3 unit_n = vec3_normalize(op.b);
+    const double plane_offset = vec3_dot(op.a, unit_n);
+    if (!std::isfinite(plane_offset)) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            op_prefix(i, op.opcode) + "split plane offset overflows finite bounds");
+    }
+    return FeatureGraphStatus::success();
 }
 
 FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& request) {
@@ -2624,25 +2731,14 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
         case CAD_FEATURE_OP_SPLIT: {
             auto st = require_input(i, op.opcode, op.target, "target");
             if (!st.ok()) return st;
-            if ((op.flags & ~kFeatureSplitValidFlags) != 0u) {
-                return FeatureGraphStatus::error(
-                    CAD_ERROR_INVALID_ARGUMENT,
-                    op_prefix(i, op.opcode) + "unknown split flags " + std::to_string(op.flags));
-            }
-            const double normal_len_sq = vec3_len_sq(op.b);
-            if (!vec3_finite(op.a) || !vec3_finite(op.b) ||
-                !std::isfinite(normal_len_sq) || normal_len_sq <= 1e-24) {
-                return FeatureGraphStatus::error(
-                    CAD_ERROR_INVALID_ARGUMENT,
-                    op_prefix(i, op.opcode) + "split requires finite plane origin and nonzero normal");
-            }
-            const cad_vec3 unit_n = vec3_normalize(op.b);
-            const double plane_offset = vec3_dot(op.a, unit_n);
-            if (!std::isfinite(plane_offset)) {
-                return FeatureGraphStatus::error(
-                    CAD_ERROR_INVALID_ARGUMENT,
-                    op_prefix(i, op.opcode) + "split plane offset overflows finite bounds");
-            }
+            st = validate_split_op(i, op);
+            if (!st.ok()) return st;
+            break;
+        }
+
+        case CAD_FEATURE_OP_IMPORT_MESH: {
+            const auto st = validate_import_mesh_op(request, i, op);
+            if (!st.ok()) return st;
             break;
         }
 

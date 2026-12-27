@@ -1,5 +1,6 @@
 package cadkit.ir;
 
+import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import cadkit.ir.HxonFeatureLowerer.HxonLowererState;
 import cadkit.ir.HxonLowererValues.HxonBlockEntry;
@@ -22,6 +23,7 @@ struct LoweredFeatureGraph {
   public final features:ReadonlyArray<BlueprintFeature>;
   public final outputFeatureId:String;
   public final tagPrefix:String;
+  public final importedMeshes:ReadonlyArray<FeatureGraphImportedMesh> = [];
 }
 
 /** Kernel-free 2D point in millimetres. */
@@ -132,12 +134,13 @@ class FeatureGraphLowerer {
    */
   public static function tryLowerSource(source:String, ?params:Map<String, Value>,
       ?solvedProfiles:Map<String, SolvedSketchProfile>,
-      ?targetOutputId:String):Result<Null<LoweredFeatureGraph>, String> {
+      ?targetOutputId:String,
+      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Result<Null<LoweredFeatureGraph>, String> {
     final doc = switch Document.parse(source) {
       case Ok(parsed): parsed;
       case Err(problem): return Err(problem.message);
     };
-    return Ok(tryLowerParsedDocument(doc, params, solvedProfiles, targetOutputId));
+    return Ok(tryLowerParsedDocument(doc, params, solvedProfiles, targetOutputId, importedMeshesBySha));
   }
 
   /**
@@ -146,18 +149,20 @@ class FeatureGraphLowerer {
    */
   public static function lowerHxonPart(source:String, ?params:Map<String, Value>, circularSegments:Int = 0,
       ?solvedProfiles:Map<String, SolvedSketchProfile>,
-      ?targetOutputId:String):Result<Null<FeatureGraphProgramData>, String> {
-    final lowered = try tryLowerSource(source, params, solvedProfiles, targetOutputId);
+      ?targetOutputId:String,
+      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Result<Null<FeatureGraphProgramData>, String> {
+    final lowered = try tryLowerSource(source, params, solvedProfiles, targetOutputId, importedMeshesBySha);
     if (lowered == null) return Ok(null);
     final program = try FeatureGraphProgram.fromFeatures(lowered.features, circularSegments, lowered.tagPrefix,
-      lowered.outputFeatureId, "HxonPart");
+      lowered.outputFeatureId, "HxonPart", lowered.importedMeshes);
     return Ok(program);
   }
 
   /** Attempt to lower an already-parsed `std.document.Document` into `LoweredFeatureGraph`. */
   public static function tryLowerParsedDocument(doc:Document, ?params:Map<String, Value>,
       ?solvedProfiles:Map<String, SolvedSketchProfile>,
-      ?targetOutputId:String):Null<LoweredFeatureGraph> {
+      ?targetOutputId:String,
+      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Null<LoweredFeatureGraph> {
     if (doc.roots.length != 1 || doc.roots[0].kind != "part") return null;
     final root = doc.roots[0];
 
@@ -343,8 +348,9 @@ class FeatureGraphLowerer {
           registerProfile(prefix, blockPath, node.id, lowered);
           return true;
 
-        case "block", "cylinder", "extrude", "revolve", "loft", "sweep", "helix", "rib", "thread", "shell", "mirror",
-          "split", "draft", "hole", "boolean", "linearPattern", "circularPattern", "fillet", "chamfer":
+        case "block", "cylinder", "import", "extrude", "revolve", "loft", "sweep", "helix", "rib", "thread",
+          "shell", "mirror", "split", "draft", "hole", "boolean", "linearPattern", "circularPattern", "fillet",
+          "chamfer":
           final rec:HxonBlockEntry = {node: node, prefix: prefix, blockPath: blockPath};
           nodesInOrder.push(rec);
           nodeLookup.set(prefix, rec);
@@ -359,7 +365,6 @@ class FeatureGraphLowerer {
 
     for (child in root.children) {
       if (child.kind == "param" || child.kind == "port" || child.kind == "facet") continue;
-      if (child.kind == "pinnedAsset") return null;
       if (child.kind == "body") {
         final bodyPrefix = prefixOf.get(child) ?? HxonPath.blockPath(child);
         if (!HxonLowererValues.resolveBool(eval, '$bodyPrefix.active', true)) return null;
@@ -395,7 +400,8 @@ class FeatureGraphLowerer {
     }
 
     final state = HxonLowererState(eval, profileLookup, pathLookup, profileSupportLookup, loweredFeatures,
-      idByRef, boxMetaById, cylMetaById, consumed, resolveRef, resolveDatumPlaneRef, resolveDatumAxisRef);
+      idByRef, boxMetaById, cylMetaById, consumed, resolveRef, resolveDatumPlaneRef, resolveDatumAxisRef,
+      importedMeshesBySha);
 
     lowerRecord = function(rec:HxonBlockEntry):Null<String> {
       if (failed) return null;
@@ -449,7 +455,7 @@ class FeatureGraphLowerer {
       if (unconsumedCount != 1 || soleUnconsumed != outputId) return null;
     }
 
-    return LoweredFeatureGraph(loweredFeatures, outputId, "hxon-");
+    return LoweredFeatureGraph(loweredFeatures, outputId, "hxon-", state.importedMeshes);
   }
 
   /** Validate that a 2D loop has `>= 3` non-degenerate edges and non-zero area. */

@@ -5,6 +5,7 @@ import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.BlueprintFacet;
 import componentkit.Blueprint.BlueprintPort;
 import componentkit.Blueprint.BlueprintPose;
+import componentkit.Blueprint.PinnedAssetRef;
 import componentkit.Blueprint.TopologyKind;
 import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentDescriptor;
@@ -49,12 +50,54 @@ private struct PurePartPortInput {
   public final selector:Null<String>;
 }
 
-private struct PurePartPinnedAssetInput {
+private struct PurePartImportInput {
   public final header:BlockHeader;
   public final asset:String;
   public final sha256:String;
   public final format:String;
+  public final origin:Array<Float>;
+  public final axis:Null<Array<Float>>;
+  public final x_axis:Null<Array<Float>>;
+  public final scale:Float;
+  public final solid:Int;
   public final active:Bool;
+}
+
+private struct PurePartBodyInput {
+  public final header:BlockHeader;
+  public final output:Null<String>;
+  public final active:Bool;
+  @:rename("import")
+  public final imports:Array<PurePartImportInput>;
+  public final datumPlane:Array<JsonValue>;
+  public final datumAxis:Array<JsonValue>;
+  public final sketch:Array<JsonValue>;
+  public final constrained:Array<JsonValue>;
+  public final profile:Array<JsonValue>;
+  public final block:Array<JsonValue>;
+  public final cylinder:Array<JsonValue>;
+  public final extrude:Array<JsonValue>;
+  public final revolve:Array<JsonValue>;
+  public final hole:Array<JsonValue>;
+  public final fillet:Array<JsonValue>;
+  public final chamfer:Array<JsonValue>;
+  public final boolean:Array<JsonValue>;
+  public final linearPattern:Array<JsonValue>;
+  public final circularPattern:Array<JsonValue>;
+  public final mirror:Array<JsonValue>;
+  public final shell:Array<JsonValue>;
+  public final draft:Array<JsonValue>;
+  public final sweep:Array<JsonValue>;
+  public final loft:Array<JsonValue>;
+  public final helix:Array<JsonValue>;
+  public final rib:Array<JsonValue>;
+  public final thread:Array<JsonValue>;
+  public final split:Array<JsonValue>;
+  public final sheetBase:Array<JsonValue>;
+  public final sheetFlange:Array<JsonValue>;
+  public final sheetHem:Array<JsonValue>;
+  public final sheetRip:Array<JsonValue>;
+  public final sheetCorner:Array<JsonValue>;
 }
 
 private struct PurePartFacetInput {
@@ -73,11 +116,12 @@ private struct PurePartSchemaInput {
   public final description:Null<String>;
   public final param:Array<PurePartParamInput>;
   public final port:Array<PurePartPortInput>;
-  public final pinnedAsset:Array<PurePartPinnedAssetInput>;
+  @:rename("import")
+  public final imports:Array<PurePartImportInput>;
   public final facet:Array<PurePartFacetInput>;
   public final datumPlane:Array<JsonValue>;
   public final datumAxis:Array<JsonValue>;
-  public final body:Array<JsonValue>;
+  public final body:Array<PurePartBodyInput>;
   public final sketch:Array<JsonValue>;
   public final constrained:Array<JsonValue>;
   public final profile:Array<JsonValue>;
@@ -121,8 +165,9 @@ private typedef ExportedParam = {
  *
  * Reads a `.part.hxon` document directly against `parametric.schema.hxon`, extracts exported
  * `param` blocks as `InputSpec`s, `port` blocks as `DatumFrame` or `TopologyAnchor`
- * `BlueprintPort`s, `facet` blocks as `BlueprintFacet`s, and active `pinnedAsset` blocks,
- * and constructs a kernel-free `ComponentDescriptor` producing pure-data `Blueprint`s.
+ * `BlueprintPort`s, `facet` blocks as `BlueprintFacet`s, and active `import` blocks as
+ * `PinnedAssetRef`s, and constructs a kernel-free `ComponentDescriptor` producing pure-data
+ * `Blueprint`s (`BlueprintBody.HxonPart`).
  */
 class PurePartComponent {
   static final partSchema = switch Schema.parse(Embed.text("../../../cadkit/schemas/parametric.schema.hxon")) {
@@ -146,16 +191,10 @@ class PurePartComponent {
     final input = baseBinding.value;
     final root = baseDoc.roots[0];
 
-    final activeAssets = activePinnedAssets(input.pinnedAsset);
-    if (activeAssets.length > 1)
-      return Err('Part "$trimmedId" declares ${activeAssets.length} active pinnedAsset blocks (expected at most 1)');
-    if (activeAssets.length == 1) {
-      if (activeAssets[0].asset.trim() == "")
-        return Err('Part "$trimmedId" pinnedAsset requires a non-empty asset path');
-      if (activeAssets[0].sha256.trim() == "")
-        return Err('Part "$trimmedId" pinnedAsset requires a non-empty sha256 digest');
-    }
-    final sourceKind = activeAssets.length == 1 ? ComponentSourceKind.PinnedAsset : ComponentSourceKind.HxonPart;
+    final activeAssets = try extractActiveAssets(trimmedId, input);
+    final sourceKind = (activeAssets.length > 0 && !hasNonImportModelingFeature(input))
+      ? ComponentSourceKind.PinnedAsset
+      : ComponentSourceKind.HxonPart;
 
     final inputSpecs:Array<InputSpec> = [];
     final exported:Array<ExportedParam> = [];
@@ -225,7 +264,7 @@ class PurePartComponent {
 
     final partLabel = input.header.labels.length > 0 ? input.header.labels[0] : trimmedId;
     final descriptor = ComponentDescriptor(trimmedId, partLabel, trimmedVersion, sourceKind, inputSpecs, [],
-      (resolved, _host) -> buildBlueprint(trimmedId, trimmedVersion, sourceKind, baseBinding, exported, resolved, ctx));
+      (resolved, _host) -> buildBlueprint(trimmedId, trimmedVersion, baseBinding, exported, resolved, ctx));
     return Ok(descriptor);
   }
 
@@ -285,7 +324,7 @@ class PurePartComponent {
     };
   }
 
-  static function buildBlueprint(documentId:String, version:String, sourceKind:ComponentSourceKind,
+  static function buildBlueprint(documentId:String, version:String,
       baseBinding:Binding<PurePartSchemaInput>, exported:Array<ExportedParam>, resolved:Map<String, Value>,
       ctx:Context):Result<Blueprint, String> {
     var currentDoc = baseBinding.document;
@@ -312,23 +351,80 @@ class PurePartComponent {
     final input = bound.value;
     final ports = try extractTypedPorts(input.port);
     final facets = extractFacets(input.facet);
+    final assets = try extractActiveAssets(documentId, input);
+    final body = BlueprintBody.HxonPart(documentId, currentDoc.source, effectiveParams);
 
-    final body:BlueprintBody = switch sourceKind {
-      case PinnedAsset:
-        final assets = activePinnedAssets(input.pinnedAsset);
-        if (assets.length != 1)
-          return Err('Part "$documentId" expected 1 active pinnedAsset, found ${assets.length}');
-        final asset = assets[0];
-        BlueprintBody.PinnedAsset(asset.asset, asset.sha256.trim().toLowerCase(), asset.format);
-      default:
-        BlueprintBody.HxonPart(documentId, currentDoc.source, effectiveParams);
-    };
-
-    return Ok(Blueprint(documentId, version, body, ports, facets, []));
+    return Ok(Blueprint(documentId, version, body, ports, facets, [], assets));
   }
 
-  static function activePinnedAssets(assets:Array<PurePartPinnedAssetInput>):Array<PurePartPinnedAssetInput> {
-    return [for (asset in assets) if (asset.active) asset];
+  static function extractActiveAssets(documentId:String,
+      input:PurePartSchemaInput):Result<Array<PinnedAssetRef>, String> {
+    final rawImports:Array<PurePartImportInput> = [];
+    for (imp in input.imports) {
+      if (imp.active) rawImports.push(imp);
+    }
+    for (body in input.body) {
+      if (!body.active) continue;
+      for (imp in body.imports) {
+        if (imp.active) rawImports.push(imp);
+      }
+    }
+    final result:Array<PinnedAssetRef> = [];
+    for (imp in rawImports) {
+      final label = headerLabel(imp.header);
+      final asset = imp.asset.trim();
+      if (asset == "") return Err('Part "$documentId" import "$label" requires a non-empty asset path');
+      final sha = imp.sha256.trim().toLowerCase();
+      if (sha == "") return Err('Part "$documentId" import "$label" requires a non-empty sha256 digest');
+      final fmt = switch imp.format.trim().toLowerCase() {
+        case "step", "stp": "step";
+        case "brep": "brep";
+        case "stl": "stl";
+        default: return Err('Part "$documentId" import "$label" has unsupported format "${imp.format}"');
+      };
+      if (!Math.isFinite(imp.scale) || imp.scale <= 1e-12) {
+        return Err('Part "$documentId" import "$label" scale must be finite and positive');
+      }
+      if (imp.solid < -1) {
+        return Err('Part "$documentId" import "$label" solid index must be >= -1');
+      }
+      if (imp.origin.length != 3 || !Math.isFinite(imp.origin[0]) || !Math.isFinite(imp.origin[1])
+        || !Math.isFinite(imp.origin[2])) {
+        return Err('Part "$documentId" import "$label" origin requires 3 finite components');
+      }
+      _ = try datumPose('import "$label"', imp.origin[0], imp.origin[1], imp.origin[2], imp.axis, imp.x_axis);
+      result.push(PinnedAssetRef(asset, sha, fmt));
+    }
+    return Ok(result);
+  }
+
+  static function hasNonImportModelingFeature(input:PurePartSchemaInput):Bool {
+    if (input.sketch.length > 0 || input.constrained.length > 0 || input.profile.length > 0
+      || input.block.length > 0 || input.cylinder.length > 0 || input.extrude.length > 0
+      || input.revolve.length > 0 || input.hole.length > 0 || input.fillet.length > 0
+      || input.chamfer.length > 0 || input.boolean.length > 0 || input.linearPattern.length > 0
+      || input.circularPattern.length > 0 || input.mirror.length > 0 || input.shell.length > 0
+      || input.draft.length > 0 || input.sweep.length > 0 || input.loft.length > 0
+      || input.helix.length > 0 || input.rib.length > 0 || input.thread.length > 0
+      || input.split.length > 0 || input.sheetBase.length > 0 || input.sheetFlange.length > 0
+      || input.sheetHem.length > 0 || input.sheetRip.length > 0 || input.sheetCorner.length > 0) {
+      return true;
+    }
+    for (body in input.body) {
+      if (!body.active) continue;
+      if (body.sketch.length > 0 || body.constrained.length > 0 || body.profile.length > 0
+        || body.block.length > 0 || body.cylinder.length > 0 || body.extrude.length > 0
+        || body.revolve.length > 0 || body.hole.length > 0 || body.fillet.length > 0
+        || body.chamfer.length > 0 || body.boolean.length > 0 || body.linearPattern.length > 0
+        || body.circularPattern.length > 0 || body.mirror.length > 0 || body.shell.length > 0
+        || body.draft.length > 0 || body.sweep.length > 0 || body.loft.length > 0
+        || body.helix.length > 0 || body.rib.length > 0 || body.thread.length > 0
+        || body.split.length > 0 || body.sheetBase.length > 0 || body.sheetFlange.length > 0
+        || body.sheetHem.length > 0 || body.sheetRip.length > 0 || body.sheetCorner.length > 0) {
+        return true;
+      }
+    }
+    return false;
   }
 
   static function findBlock(doc:Document, key:String):Null<Block> {

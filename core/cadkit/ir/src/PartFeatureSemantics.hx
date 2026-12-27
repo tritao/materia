@@ -1244,4 +1244,160 @@ class PartFeatureSemantics {
       ]
     };
   }
+
+  /** Normalize an external geometry import format (`step`/`stp` -> `"step"`, `"brep"`, `"stl"`). */
+  public static function normalizeImportFormat(raw:Null<String>):Result<String, String> {
+    final token = (raw ?? "step").trim().toLowerCase();
+    return switch token {
+      case "step", "stp": Ok("step");
+      case "brep": Ok("brep");
+      case "stl": Ok("stl");
+      default: Err('unsupported import format "$raw" (expected "step", "stp", "brep", or "stl")');
+    };
+  }
+
+  /** Validate whether `digest` is a lowercase or uppercase 64-character hex SHA-256 string. */
+  public static function isHexSha256(digest:String):Bool {
+    final s = digest.trim().toLowerCase();
+    final bytes = std.bytes.Bytes.ofString(s);
+    if (bytes.length != 64) return false;
+    for (i in 0...64) {
+      final c = bytes.get(i);
+      final isDigit = c >= 48 && c <= 57;
+      final isHex = c >= 97 && c <= 102;
+      if (!isDigit && !isHex) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Single-source-of-truth validation & frame resolution for `block "import"` shared by
+   * `PurePartComponent`, `DocumentHxonCompiler`, `FeatureGraphLowerer`, and `FeatureGraphOpBuilders`.
+   */
+  public static function resolveImportSpec(asset:String, sha256:String, format:Null<String>,
+      origin:Null<Array<Float>>, axis:Null<Array<Float>>, xAxis:Null<Array<Float>>, scale:Float,
+      solid:Int, requireFullSha256:Bool = false):Result<ResolvedImportSpec, String> {
+    final trimmedAsset = asset.trim();
+    if (trimmedAsset == "") return Err("import requires a non-empty asset path");
+    final trimmedSha = sha256.trim().toLowerCase();
+    if (trimmedSha == "") return Err("import requires a non-empty sha256 digest");
+    if (requireFullSha256 && !isHexSha256(trimmedSha)) {
+      return Err('import requires a 64-char hex sha256 digest (got "$sha256")');
+    }
+    final normFmt = try normalizeImportFormat(format);
+    if (!Math.isFinite(scale) || scale <= 1e-12) {
+      return Err('import scale must be finite and positive (got $scale)');
+    }
+    if (solid < -1) {
+      return Err('import solid index must be >= -1 (got $solid)');
+    }
+
+    var ox = 0.0;
+    var oy = 0.0;
+    var oz = 0.0;
+    if (origin != null) {
+      if (origin.length != 3 || !Math.isFinite(origin[0]) || !Math.isFinite(origin[1])
+        || !Math.isFinite(origin[2])) {
+        return Err("import origin requires 3 finite components");
+      }
+      ox = origin[0];
+      oy = origin[1];
+      oz = origin[2];
+    }
+
+    var zx = 0.0;
+    var zy = 0.0;
+    var zz = 1.0;
+    final hasAxis = axis != null;
+    if (axis != null) {
+      if (axis.length != 3 || !Math.isFinite(axis[0]) || !Math.isFinite(axis[1]) || !Math.isFinite(axis[2])) {
+        return Err("import axis requires 3 finite components");
+      }
+      final len = Math.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
+      if (len <= 1e-12) return Err("import axis must not be zero");
+      zx = axis[0] / len;
+      zy = axis[1] / len;
+      zz = axis[2] / len;
+    }
+
+    var xx = 1.0;
+    var xy = 0.0;
+    var xz = 0.0;
+    final hasXAxis = xAxis != null;
+    if (xAxis != null) {
+      if (xAxis.length != 3 || !Math.isFinite(xAxis[0]) || !Math.isFinite(xAxis[1]) || !Math.isFinite(xAxis[2])) {
+        return Err("import x_axis requires 3 finite components");
+      }
+      final len = Math.sqrt(xAxis[0] * xAxis[0] + xAxis[1] * xAxis[1] + xAxis[2] * xAxis[2]);
+      if (len <= 1e-12) return Err("import x_axis must not be zero");
+      final ux = xAxis[0] / len;
+      final uy = xAxis[1] / len;
+      final uz = xAxis[2] / len;
+      final dot = ux * zx + uy * zy + uz * zz;
+      final px = ux - zx * dot;
+      final py = uy - zy * dot;
+      final pz = uz - zz * dot;
+      final pLen = Math.sqrt(px * px + py * py + pz * pz);
+      if (pLen <= 1e-6) return Err("import x_axis must not be parallel to axis");
+      xx = px / pLen;
+      xy = py / pLen;
+      xz = pz / pLen;
+    } else if (hasAxis) {
+      final hx = Math.abs(zz) < 0.9 ? 0.0 : 1.0;
+      final hz = Math.abs(zz) < 0.9 ? 1.0 : 0.0;
+      final dot = hx * zx + hz * zz;
+      final px = hx - zx * dot;
+      final py = -zy * dot;
+      final pz = hz - zz * dot;
+      final pLen = Math.sqrt(px * px + py * py + pz * pz);
+      xx = px / pLen;
+      xy = py / pLen;
+      xz = pz / pLen;
+    }
+
+    final yx = zy * xz - zz * xy;
+    final yy = zz * xx - zx * xz;
+    final yz = zx * xy - zy * xx;
+    return Ok({
+      asset: trimmedAsset,
+      sha256: trimmedSha,
+      format: normFmt,
+      ox: ox,
+      oy: oy,
+      oz: oz,
+      xx: xx,
+      xy: xy,
+      xz: xz,
+      yx: yx,
+      yy: yy,
+      yz: yz,
+      zx: zx,
+      zy: zy,
+      zz: zz,
+      hasCustomFrame: hasAxis || hasXAxis,
+      scale: scale,
+      solid: solid
+    });
+  }
+}
+
+typedef ResolvedImportSpec = {
+  final asset:String;
+  final sha256:String;
+  final format:String;
+  final ox:Float;
+  final oy:Float;
+  final oz:Float;
+  final xx:Float;
+  final xy:Float;
+  final xz:Float;
+  final yx:Float;
+  final yy:Float;
+  final yz:Float;
+  final zx:Float;
+  final zy:Float;
+  final zz:Float;
+  final hasCustomFrame:Bool;
+  final scale:Float;
+  final solid:Int;
 }

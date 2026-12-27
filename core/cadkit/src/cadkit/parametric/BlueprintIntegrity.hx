@@ -75,8 +75,8 @@ typedef BlueprintIntegrityOptions = {
   @:optional var floorZ:Float;
   /** Explicit occurrence pairs allowed to share volume (e.g. process contacts, threaded interfaces). */
   @:optional var allowedInterfaces:Array<BlueprintPairAllowance>;
-  /** Optional asset resolver passed to `BlueprintCompiler.compileWithRegistry` for `PinnedAsset` blueprints. */
-  @:optional var assetResolver:(String) -> Result<String, String>;
+  /** Optional explicit external geometry asset store passed to `BlueprintCompiler.compileWithRegistry`. */
+  @:optional var assetStore:AssetStore;
   /** Maximum recursion depth for `SubAssembly` blueprints (default 16). */
   @:optional var maxDepth:Int;
   /** Optional content-hash cache reused across checks and editor sessions (borrowed, never closed). */
@@ -253,7 +253,7 @@ class BlueprintIntegrity {
           'Occurrence "${occ.id}" (${occ.componentId}) has no evaluated blueprint');
         continue;
       }
-      switch cache.getOrCompile(bp, opts.assetResolver, registry, maxDepth) {
+      switch cache.getOrCompile(bp, opts.assetStore, registry, maxDepth) {
         case Ok(cached):
           compiledByOcc.set(occ.id, cached.borrowCompiled());
         case Err(reason):

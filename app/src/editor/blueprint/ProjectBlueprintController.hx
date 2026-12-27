@@ -8,6 +8,7 @@ import app.project.ProjectAssemblyController;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorScene;
 import cadkit.modeling.AssemblyState;
+import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.scene.CadSceneGeometry;
 import componentkit.ComponentRegistry;
@@ -37,7 +38,7 @@ class ProjectBlueprintController {
     var nextSensors:Null<SensorConfiguration> = null;
     var handedOff = false;
     try {
-      if (bpSession.open(source, built.registry, built.resolver) is Err(reason)) {
+      if (bpSession.open(source, built.registry, built.assetStore) is Err(reason)) {
         throw Exception(reason);
       }
       if (absolute != null) bpSession.attachPath(absolute, owner == null ? null : [owner.path]);
@@ -50,6 +51,7 @@ class ProjectBlueprintController {
       handedOff = true;
       session.replace(next, nextSensors, absolute, null, ownerDoc);
       session.setBlueprintAssembly(bpSession);
+      session.setBlueprintAssetStore(built.assetStore);
       session.setBlueprintGeometryCache(geomCache);
       session.blueprintSyncedRevision = bpSession.revision;
       session.blueprintSyncedParameterPreviewRevision = bpSession.parameterPreviewRevision;
@@ -65,6 +67,7 @@ class ProjectBlueprintController {
       if (!handedOff) {
         next?.dispose();
         nextSensors?.dispose();
+        built.assetStore.close();
       }
       bpSession.close();
       throw error;
@@ -153,7 +156,10 @@ class ProjectBlueprintController {
     final bp = session.blueprintAssembly;
     if (bp == null) return Err("No open blueprint assembly");
     final built = try buildBlueprintRegistry(session.path, session.designProject, bp.source);
-    return bp.retryWithRegistry(built.registry, built.resolver);
+    final res = bp.retryWithRegistry(built.registry, built.assetStore);
+    if (res.isOk()) session.setBlueprintAssetStore(built.assetStore)
+    else built.assetStore.close();
+    return res;
   }
 
   public static function selectedBlueprintTarget(session:ProjectDocumentSession):Null<String> {
@@ -171,7 +177,7 @@ class ProjectBlueprintController {
   public static function buildBlueprintRegistry(absolute:Null<String>, owner:Null<DesignProject>,
       ?assemblySource:String):Result<{
         registry:ComponentRegistry,
-        resolver:(String) -> Result<String, String>
+        assetStore:AssetStore
       }, String> {
     final registry = ComponentRegistry();
     _ = try MateriaExtensions.builtin().registerBlueprints(registry);
@@ -181,22 +187,13 @@ class ProjectBlueprintController {
     if (scanDir != null) {
       _ = try ComponentProjectDiscovery.registerProjectContext(registry, scanDir, assemblySource, absolute);
     }
-    return Ok({registry: registry, resolver: blueprintAssetResolver(scanDir, assemblyDir)});
+    return Ok({registry: registry, assetStore: blueprintAssetStore(scanDir, assemblyDir)});
   }
 
-  static function blueprintAssetResolver(baseDir:Null<String>,
-      assemblyDir:Null<String>):(String) -> Result<String, String> {
-    return asset -> {
-      if (std.fs.Path.of(asset).isAbsolute() && std.fs.Files.metadata(asset).isOk()) return Ok(asset);
-      if (baseDir != null) {
-        final candidate = std.fs.Path.of(baseDir).join(asset).toString();
-        if (std.fs.Files.metadata(candidate).isOk()) return Ok(candidate);
-      }
-      if (assemblyDir != null && assemblyDir != baseDir) {
-        final candidate = std.fs.Path.of(assemblyDir).join(asset).toString();
-        if (std.fs.Files.metadata(candidate).isOk()) return Ok(candidate);
-      }
-      return Err('Asset "$asset" not found');
-    };
+  static function blueprintAssetStore(baseDir:Null<String>, assemblyDir:Null<String>):AssetStore {
+    final dirs:Array<String> = [];
+    if (baseDir != null) dirs.push(baseDir);
+    if (assemblyDir != null && assemblyDir != baseDir) dirs.push(assemblyDir);
+    return AssetStore.fromDirectories(dirs, true);
   }
 }

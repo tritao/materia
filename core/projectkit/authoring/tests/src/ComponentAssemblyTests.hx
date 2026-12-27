@@ -92,12 +92,14 @@ function bearingDescriptor():ComponentDescriptor {
       case Text(s): s;
       default: "grease";
     };
-    Ok(Blueprint("supplier.bearing", "1.0", PinnedAsset("assets/608.step", "deadbeef01234567", "step"), [
-      BlueprintPort.datum("inner", "machinekit.bore", BlueprintPose.identity()),
-      BlueprintPort.datum("outer", "machinekit.housing", BlueprintPose.translate(0, 0, 7))
-    ], [
-      BlueprintFacet("supplier.spec", ["lubrication" => Text(lube)])
-    ], []));
+    Ok(Blueprint("supplier.bearing", "1.0", HxonPart("supplier.bearing",
+      'part "608 Bearing" { import "Body" #a1 { asset = "assets/608.step" sha256 = "deadbeef01234567" format = "step" } }',
+      Map()), [
+        BlueprintPort.datum("inner", "machinekit.bore", BlueprintPose.identity()),
+        BlueprintPort.datum("outer", "machinekit.housing", BlueprintPose.translate(0, 0, 7))
+      ], [
+        BlueprintFacet("supplier.spec", ["lubrication" => Text(lube)])
+      ], [], [PinnedAssetRef("assets/608.step", "deadbeef01234567", "step")]));
   });
 }
 
@@ -431,15 +433,17 @@ assembly "Workcell" {
   ], [
     HostInputSpec("supplyBar", "Float", true)
   ], (inputs, host) -> {
-    Ok(Blueprint("vendor.gripper", "2.1", PinnedAsset("vendor/gripper.step", "cafe1234", "step"), [
-      BlueprintPort.datum("base", "machinekit.flange", BlueprintPose.identity())
-    ], [
-      BlueprintFacet("vendor.pneumatic", [
-        "stroke" => inputs.get("stroke") ?? Value.Nil,
-        "force" => inputs.get("force") ?? Value.Nil,
-        "supplyBar" => host.get("supplyBar") ?? Value.Nil
-      ])
-    ], []));
+    Ok(Blueprint("vendor.gripper", "2.1", HxonPart("vendor.gripper",
+      'part "Gripper" { import "Body" #a1 { asset = "vendor/gripper.step" sha256 = "cafe1234" format = "step" } }',
+      Map()), [
+        BlueprintPort.datum("base", "machinekit.flange", BlueprintPose.identity())
+      ], [
+        BlueprintFacet("vendor.pneumatic", [
+          "stroke" => inputs.get("stroke") ?? Value.Nil,
+          "force" => inputs.get("force") ?? Value.Nil,
+          "supplyBar" => host.get("supplyBar") ?? Value.Nil
+        ])
+      ], [], [PinnedAssetRef("vendor/gripper.step", "cafe1234", "step")]));
   });
   complete.register(gripper).unwrap();
 
@@ -573,20 +577,22 @@ assembly "Workcell" {
 
 function gasSupplyDescriptor():ComponentDescriptor {
   return ComponentDescriptor("acme.gas-cylinder", "Shielding Gas Cylinder", "1.0", PinnedAsset, [], [], (_, _) -> {
-    Ok(Blueprint("acme.gas-cylinder", "1.0", PinnedAsset("assets/gas.step", "aa11bb22", "step"), [
-      BlueprintPort.datum("outlet", "fluid.gas", BlueprintPose.translate(0, 0, 1200), [
-        "service" => Text("fluid.gas")
-      ])
-    ], [
-      BlueprintFacet("supplykit.item", [
-        "partNumber" => Text("SUP-GAS-50L"),
-        "description" => Text("50L Ar/CO2 Cylinder"),
-        "quantity" => Number(1.0, ""),
-        "unit" => Text("ea"),
-        "category" => Text("gas-supply"),
-        "manufacturer" => Text("Linde")
-      ])
-    ], []));
+    Ok(Blueprint("acme.gas-cylinder", "1.0", HxonPart("acme.gas-cylinder",
+      'part "Gas" { import "Body" #a1 { asset = "assets/gas.step" sha256 = "aa11bb22" format = "step" } }',
+      Map()), [
+        BlueprintPort.datum("outlet", "fluid.gas", BlueprintPose.translate(0, 0, 1200), [
+          "service" => Text("fluid.gas")
+        ])
+      ], [
+        BlueprintFacet("supplykit.item", [
+          "partNumber" => Text("SUP-GAS-50L"),
+          "description" => Text("50L Ar/CO2 Cylinder"),
+          "quantity" => Number(1.0, ""),
+          "unit" => Text("ea"),
+          "category" => Text("gas-supply"),
+          "manufacturer" => Text("Linde")
+        ])
+      ], [], [PinnedAssetRef("assets/gas.step", "aa11bb22", "step")]));
   });
 }
 

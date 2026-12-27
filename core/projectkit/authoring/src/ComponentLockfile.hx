@@ -1,10 +1,14 @@
 package projectkit.authoring;
 
 import componentkit.Blueprint;
+import componentkit.Blueprint.BlueprintBody;
+import componentkit.Blueprint.PinnedAssetRef;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly;
+import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
+import std.crypto.Sha256;
 import std.document.Block as DocumentBlock;
 import std.document.Document;
 import std.expression.Context;
@@ -246,6 +250,22 @@ class ComponentLockfile {
     return Ok(LockfileData(input.version, packages, occurrences));
   }
 
+  /** Compute the canonical pinned asset SHA-256 digest for `bp.assets` (1 asset -> exact digest;
+      N assets -> deterministic SHA-256 over sorted digests; 0 assets -> null). */
+  public static function blueprintAssetSha256(bp:Blueprint):Null<String> {
+    if (bp.assets.length == 0) return null;
+    final unique:Array<String> = [];
+    for (ref in bp.assets) {
+      final sha = ref.sha256.trim().toLowerCase();
+      if (sha == "") return "";
+      if (!unique.contains(sha)) unique.push(sha);
+    }
+    if (unique.length == 0) return null;
+    if (unique.length == 1) return unique[0];
+    unique.sort((a, b) -> std.Comparison.compare(a, b));
+    return Sha256.digest(Bytes.ofString("assets:v1|" + unique.join(","))).toHex();
+  }
+
   /**
    * Deterministically serialize a canonical `.lock.hxon` pinning every resolved `use` package
    * and every resolved occurrence's exact `blueprintSha256`. Rejects assemblies with unresolved
@@ -278,7 +298,8 @@ class ComponentLockfile {
       final hash = occ.hash;
       if (bp == null || hash == null || hash.trim() == "")
         return Err('Cannot capture lockfile: occurrence #${occ.id} has no evaluated blueprint hash');
-      if (bp.body is PinnedAsset(_, sha256, _)) {
+      final sha256 = blueprintAssetSha256(bp);
+      if (sha256 != null) {
         if (sha256.trim() == "")
           return Err('Cannot capture lockfile: PinnedAsset occurrence #${occ.id} has empty sha256');
         final existing = assetHashesByAlias.get(occ.alias);
@@ -344,12 +365,13 @@ class ComponentLockfile {
     final lock = try parse(lockSource);
     final findings:Array<LockFinding> = [];
 
-    // Collect live PinnedAsset hashes per use alias from resolved occurrences.
+    // Collect live pinned asset hashes per use alias from resolved occurrences.
     final liveAssetHashes = Map<String, Array<String>>();
     for (occ in assembly.resolved) {
       final bp = occ.blueprint;
       if (bp == null) continue;
-      if (bp.body is PinnedAsset(_, sha256, _)) {
+      final sha256 = blueprintAssetSha256(bp);
+      if (sha256 != null) {
         final list = liveAssetHashes.get(occ.alias);
         if (list != null) {
           if (!list.contains(sha256)) list.push(sha256);
@@ -703,9 +725,8 @@ class ComponentLockfile {
     final builtAssetShaByAlias = Map<String, String>();
     for (occ in evaluated.resolved) {
       if (occ.componentId != componentId || occ.blueprint == null) continue;
-      if (occ.blueprint.body is PinnedAsset(_, sha256, _)) {
-        if (sha256.trim() != "") builtAssetShaByAlias.set(occ.alias, sha256);
-      }
+      final sha256 = blueprintAssetSha256(occ.blueprint);
+      if (sha256 != null && sha256.trim() != "") builtAssetShaByAlias.set(occ.alias, sha256);
     }
 
     for (alias => sha256 in builtAssetShaByAlias) {
@@ -732,14 +753,19 @@ class ComponentLockfile {
 
   static function isExplainedOnlyByAssetHash(bp:Blueprint, lockedAssetSha:Null<String>,
       lockedBlueprintSha:String):Bool {
-    if (lockedAssetSha == null) return false;
-    return switch bp.body {
-      case PinnedAsset(path, liveSha, format) if (liveSha != lockedAssetSha):
-        final restored = Blueprint(bp.componentId, bp.version, PinnedAsset(path, lockedAssetSha, format), bp.ports,
-          bp.facets, bp.findings);
-        restored.hash() == lockedBlueprintSha;
-      default: false;
+    if (lockedAssetSha == null || bp.assets.length != 1) return false;
+    final currentAsset = bp.assets[0];
+    if (currentAsset.sha256 == lockedAssetSha) return false;
+    final restoredAssets = [PinnedAssetRef(currentAsset.asset, lockedAssetSha, currentAsset.format)];
+    final restoredBody = switch bp.body {
+      case HxonPart(docId, src, params) if (currentAsset.sha256 != "" && src.contains(currentAsset.sha256)):
+        BlueprintBody.HxonPart(docId, src.replace(currentAsset.sha256, lockedAssetSha), params);
+      default:
+        bp.body;
     };
+    final restored = Blueprint(bp.componentId, bp.version, restoredBody, bp.ports, bp.facets, bp.findings,
+      restoredAssets);
+    return restored.hash() == lockedBlueprintSha;
   }
 
   static function firstError(evaluated:EvaluatedAssembly):String {

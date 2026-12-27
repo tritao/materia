@@ -33,6 +33,7 @@ export const CAD_FEATURE_OP_MIRROR = 20;
 export const CAD_FEATURE_OP_DRAFT = 21;
 export const CAD_FEATURE_OP_RIB = 22;
 export const CAD_FEATURE_OP_SPLIT = 23;
+export const CAD_FEATURE_OP_IMPORT_MESH = 24;
 export const CAD_FEATURE_HOLE_FLAG_NONE = 0;
 export const CAD_FEATURE_HOLE_FLAG_COUNTERBORE = 1;
 export const CAD_FEATURE_HOLE_FLAG_COUNTERSINK = 2;
@@ -216,6 +217,14 @@ function programCacheKey(program, circularSegments) {
   if (program.pathXyz && program.pathXyz.length > 0) {
     parts.push("px=" + program.pathXyz.join(","));
   }
+  if (program.importedMeshes && program.importedMeshes.length > 0) {
+    parts.push(
+      "im=" +
+        program.importedMeshes
+          .map((m) => `${m.sha256 || ""}:${m.xyz ? m.xyz.length : 0}:${m.indices ? m.indices.length : 0}`)
+          .join(",")
+    );
+  }
   return parts.join(";");
 }
 
@@ -285,13 +294,34 @@ export async function loadManifoldEngine(source) {
     const profileLoopCounts = Array.isArray(program.profileLoopCounts) ? program.profileLoopCounts : [];
     const profileLoopZ = Array.isArray(program.profileLoopZ) ? program.profileLoopZ : [];
     const pathXyz = Array.isArray(program.pathXyz) ? program.pathXyz : [];
+    const importedMeshes = Array.isArray(program.importedMeshes) ? program.importedMeshes : [];
     const outputOpIndex = typeof program.outputOpIndex === "number" ? program.outputOpIndex : -1;
+
+    const flatMeshXyz = [];
+    const flatMeshIndices = [];
+    const meshSlices = [];
+    for (const m of importedMeshes) {
+      const xyzOffset = flatMeshXyz.length;
+      const idxOffset = flatMeshIndices.length;
+      const mXyz = m && Array.isArray(m.xyz) ? m.xyz : [];
+      const mIdx = m && Array.isArray(m.indices) ? m.indices : [];
+      for (let k = 0; k < mXyz.length; k++) flatMeshXyz.push(mXyz[k]);
+      for (let k = 0; k < mIdx.length; k++) flatMeshIndices.push(mIdx[k] >>> 0);
+      meshSlices.push({
+        xyzOffset,
+        vertexCount: Math.floor(mXyz.length / 3),
+        indexOffset: idxOffset,
+        indexCount: mIdx.length,
+      });
+    }
 
     const opsPtr = exports.mw_alloc(opCount * FEATURE_OP_STRIDE);
     const xyPtr = profileXy.length > 0 ? exports.mw_alloc(profileXy.length * 8) : 0;
     const lcPtr = profileLoopCounts.length > 0 ? exports.mw_alloc(profileLoopCounts.length * 4) : 0;
     const lzPtr = profileLoopZ.length > 0 ? exports.mw_alloc(profileLoopZ.length * 8) : 0;
     const pxPtr = pathXyz.length > 0 ? exports.mw_alloc(pathXyz.length * 8) : 0;
+    const mxPtr = flatMeshXyz.length > 0 ? exports.mw_alloc(flatMeshXyz.length * 8) : 0;
+    const miPtr = flatMeshIndices.length > 0 ? exports.mw_alloc(flatMeshIndices.length * 4) : 0;
     const metaPtr = exports.mw_alloc(MESH_META_BYTES);
 
     try {
@@ -302,6 +332,23 @@ export async function loadManifoldEngine(source) {
         const a = op.a || [0, 0, 0];
         const b = op.b || [0, 0, 0];
         const c = op.c || [0, 0, 0];
+
+        let p0 = op.p0 || 0;
+        let p1 = op.p1 || 0;
+        let p2 = op.p2 || 0;
+        let p3 = op.p3 || 0;
+        let loopOff = (op.profileLoopOffset || 0) >>> 0;
+        let loopCnt = (op.profileLoopCount || 0) >>> 0;
+        if (op.opcode === CAD_FEATURE_OP_IMPORT_MESH) {
+          const slice = meshSlices[Math.round(p0)];
+          if (slice) {
+            p0 = slice.xyzOffset;
+            p2 = slice.indexOffset;
+            p3 = 0;
+            loopOff = slice.vertexCount >>> 0;
+            loopCnt = slice.indexCount >>> 0;
+          }
+        }
 
         dv.setUint32(base + 0, op.opcode >>> 0, true);
         dv.setUint32(base + 4, (op.flags || 0) >>> 0, true);
@@ -316,12 +363,12 @@ export async function loadManifoldEngine(source) {
         dv.setFloat64(base + 64, c[0] || 0, true);
         dv.setFloat64(base + 72, c[1] || 0, true);
         dv.setFloat64(base + 80, c[2] || 0, true);
-        dv.setFloat64(base + 88, op.p0 || 0, true);
-        dv.setFloat64(base + 96, op.p1 || 0, true);
-        dv.setFloat64(base + 104, op.p2 || 0, true);
-        dv.setFloat64(base + 112, op.p3 || 0, true);
-        dv.setUint32(base + 120, (op.profileLoopOffset || 0) >>> 0, true);
-        dv.setUint32(base + 124, (op.profileLoopCount || 0) >>> 0, true);
+        dv.setFloat64(base + 88, p0, true);
+        dv.setFloat64(base + 96, p1, true);
+        dv.setFloat64(base + 104, p2, true);
+        dv.setFloat64(base + 112, p3, true);
+        dv.setUint32(base + 120, loopOff, true);
+        dv.setUint32(base + 124, loopCnt, true);
       }
 
       if (xyPtr) {
@@ -336,23 +383,51 @@ export async function loadManifoldEngine(source) {
       if (pxPtr) {
         new Float64Array(exports.memory.buffer, pxPtr, pathXyz.length).set(pathXyz);
       }
+      if (mxPtr) {
+        new Float64Array(exports.memory.buffer, mxPtr, flatMeshXyz.length).set(flatMeshXyz);
+      }
+      if (miPtr) {
+        new Uint32Array(exports.memory.buffer, miPtr, flatMeshIndices.length).set(flatMeshIndices);
+      }
 
-      const rc = exports.mw_execute_feature_graph(
-        opsPtr,
-        opCount,
-        xyPtr,
-        profileXy.length,
-        lcPtr,
-        profileLoopCounts.length,
-        lzPtr,
-        profileLoopZ.length,
-        pxPtr,
-        pathXyz.length,
-        outputOpIndex,
-        0,
-        circularSegments,
-        metaPtr
-      );
+      const rc =
+        importedMeshes.length > 0 && typeof exports.mw_execute_feature_graph_with_meshes === "function"
+          ? exports.mw_execute_feature_graph_with_meshes(
+              opsPtr,
+              opCount,
+              xyPtr,
+              profileXy.length,
+              lcPtr,
+              profileLoopCounts.length,
+              lzPtr,
+              profileLoopZ.length,
+              pxPtr,
+              pathXyz.length,
+              mxPtr,
+              flatMeshXyz.length,
+              miPtr,
+              flatMeshIndices.length,
+              outputOpIndex,
+              0,
+              circularSegments,
+              metaPtr
+            )
+          : exports.mw_execute_feature_graph(
+              opsPtr,
+              opCount,
+              xyPtr,
+              profileXy.length,
+              lcPtr,
+              profileLoopCounts.length,
+              lzPtr,
+              profileLoopZ.length,
+              pxPtr,
+              pathXyz.length,
+              outputOpIndex,
+              0,
+              circularSegments,
+              metaPtr
+            );
 
       if (rc !== 0) {
         throw new Error(`Manifold execution failed (code ${rc}): ${readLastError()}`);
@@ -406,6 +481,8 @@ export async function loadManifoldEngine(source) {
       return { geometry, cacheHit: false, compileMs: nowMs() - t0 };
     } finally {
       exports.mw_free(metaPtr);
+      if (miPtr) exports.mw_free(miPtr);
+      if (mxPtr) exports.mw_free(mxPtr);
       if (pxPtr) exports.mw_free(pxPtr);
       if (lzPtr) exports.mw_free(lzPtr);
       if (lcPtr) exports.mw_free(lcPtr);

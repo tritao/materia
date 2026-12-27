@@ -115,7 +115,8 @@
       "CAD_FEATURE_OP_MIRROR": "Mirror",
       "CAD_FEATURE_OP_DRAFT": "Draft",
       "CAD_FEATURE_OP_RIB": "Rib",
-      "CAD_FEATURE_OP_SPLIT": "Split"
+      "CAD_FEATURE_OP_SPLIT": "Split",
+      "CAD_FEATURE_OP_IMPORT_MESH": "ImportMesh"
     }
   },
   "resultPolicies": {

@@ -33,6 +33,7 @@ class FeatureGraphOpCode {
   public static inline final DRAFT = 21;
   public static inline final RIB = 22;
   public static inline final SPLIT = 23;
+  public static inline final IMPORT_MESH = 24;
   public static inline final NO_INPUT = -1;
   public static inline final HOLE_FLAG_NONE = 0;
   public static inline final HOLE_FLAG_COUNTERBORE = 1;
@@ -105,6 +106,13 @@ struct FeatureGraphBounds {
   public final maxZ:Float;
 }
 
+/** Pre-tessellated watertight triangle mesh attached to a `FeatureGraphProgramData` (keyed by sha256). */
+struct FeatureGraphImportedMesh {
+  public final sha256:String;
+  public final xyz:ReadonlyArray<Float>;
+  public final indices:ReadonlyArray<Int>;
+}
+
 /** Complete backend-agnostic FeatureGraph IR program (ops, 2D profile & 3D path side-tables, and index metadata). */
 struct FeatureGraphProgramData {
   public final ops:ReadonlyArray<FeatureGraphOpData>;
@@ -116,6 +124,7 @@ struct FeatureGraphProgramData {
   public final outputOpIndex:Int;
   public final idToOpIndex:Map<String, Int>;
   public final consumed:Map<Int, Bool>;
+  public final importedMeshes:ReadonlyArray<FeatureGraphImportedMesh> = [];
 }
 
 /**
@@ -130,11 +139,12 @@ class FeatureGraphProgram {
    */
   public static function fromFeatures(features:ReadonlyArray<BlueprintFeature>, circularSegments:Int = 0,
       tagPrefix:String = "bp-", ?explicitOutputId:String,
-      ownerLabel:String = "FeatureGraph"):Result<FeatureGraphProgramData, String> {
+      ownerLabel:String = "FeatureGraph",
+      ?importedMeshes:ReadonlyArray<FeatureGraphImportedMesh>):Result<FeatureGraphProgramData, String> {
     if (features.length == 0) return Err('FeatureGraph for "$ownerLabel" has no features');
 
     final defaultCurveSegs = circularSegments > 0 ? circularSegments : FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS;
-    final state = FeatureGraphBuildState(defaultCurveSegs);
+    final state = FeatureGraphBuildState(defaultCurveSegs, importedMeshes);
 
     for (f in features) {
       final kind = f.kind.trim().toLowerCase();
@@ -146,6 +156,8 @@ class FeatureGraphProgram {
           try FeatureGraphOpBuilders.encodeCylinder(state, f, tag);
         case "sphere":
           try FeatureGraphOpBuilders.encodeSphere(state, f, tag);
+        case "import_mesh", "import-mesh", "import":
+          try FeatureGraphOpBuilders.encodeImportMesh(state, f, tag);
         case "cut", "fuse", "add", "union", "common", "intersect", "boolean":
           try FeatureGraphOpBuilders.encodeBoolean(state, kind, f, tag);
         case "hole":
@@ -204,7 +216,8 @@ class FeatureGraphProgram {
     }
 
     return Ok(FeatureGraphProgramData(state.ops, state.profileXy, state.profileLoopCounts, state.profileLoopZ,
-      state.pathXyz, state.pathPointCounts, outputOpIndex, state.idToOpIndex, state.consumed));
+      state.pathXyz, state.pathPointCounts, outputOpIndex, state.idToOpIndex, state.consumed,
+      state.importedMeshes));
   }
 
   /** Build a single-box fallback program centered at `(cx, cy, cz)` with extents `(sx, sy, sz)`. */
@@ -236,7 +249,7 @@ class FeatureGraphProgram {
         JsonField("profileLoopCount", Integer(Int64.ofInt(op.profileLoopCount)))
       ])));
     }
-    return [
+    final fields:Array<JsonField> = [
       JsonField("outputOpIndex", Integer(Int64.ofInt(program.outputOpIndex))),
       JsonField("ops", List(opsJson)),
       JsonField("profileXy", List([for (v in program.profileXy) jsonNum(v)])),
@@ -245,6 +258,18 @@ class FeatureGraphProgram {
       JsonField("pathXyz", List([for (v in program.pathXyz) jsonNum(v)])),
       JsonField("pathPointCounts", List([for (c in program.pathPointCounts) Integer(Int64.ofInt(c))]))
     ];
+    if (program.importedMeshes.length > 0) {
+      final meshesJson:Array<JsonValue> = [];
+      for (m in program.importedMeshes) {
+        meshesJson.push(Object(JsonObject.of([
+          JsonField("sha256", Text(m.sha256)),
+          JsonField("xyz", List([for (v in m.xyz) jsonNum(v)])),
+          JsonField("indices", List([for (idx in m.indices) Integer(Int64.ofInt(idx))]))
+        ])));
+      }
+      fields.push(JsonField("importedMeshes", List(meshesJson)));
+    }
+    return fields;
   }
 
   /** Serialize a `FeatureGraphProgramData` into a canonical JSON object value. */

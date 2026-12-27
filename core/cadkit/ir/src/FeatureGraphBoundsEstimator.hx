@@ -448,6 +448,37 @@ class FeatureGraphBoundsEstimator {
             }
           }
 
+        case FeatureGraphOpCode.IMPORT_MESH:
+          final meshIdx = Math.round(op.p0);
+          final scale = op.p1;
+          if (meshIdx >= 0 && meshIdx < program.importedMeshes.length && Math.isFinite(scale) && scale > 1e-12) {
+            final mesh = program.importedMeshes[meshIdx];
+            final vertCount = Math.floor(mesh.xyz.length / 3);
+            if (vertCount >= 4) {
+              final hasX = op.bx * op.bx + op.by * op.by + op.bz * op.bz > 1e-24;
+              final hasZ = op.cx * op.cx + op.cy * op.cy + op.cz * op.cz > 1e-24;
+              final frame = (hasX || hasZ)
+                ? FeatureGraphCurveOps.buildFrame(hasZ ? {x: op.cx, y: op.cy, z: op.cz} : {x: 0.0, y: 0.0, z: 1.0},
+                hasX ? {x: op.bx, y: op.by, z: op.bz} : null)
+                : {
+                  dx: {x: 1.0, y: 0.0, z: 0.0},
+                  dy: {x: 0.0, y: 1.0, z: 0.0},
+                  dz: {x: 0.0, y: 0.0, z: 1.0}
+                };
+              var acc:Null<FeatureGraphBounds> = null;
+              for (v in 0...vertCount) {
+                final sx = mesh.xyz[v * 3] * scale;
+                final sy = mesh.xyz[v * 3 + 1] * scale;
+                final sz = mesh.xyz[v * 3 + 2] * scale;
+                final wx = op.ax + frame.dx.x * sx + frame.dy.x * sy + frame.dz.x * sz;
+                final wy = op.ay + frame.dx.y * sx + frame.dy.y * sy + frame.dz.y * sz;
+                final wz = op.az + frame.dx.z * sx + frame.dy.z * sy + frame.dz.z * sz;
+                acc = expandPoint(acc, wx, wy, wz);
+              }
+              b = acc;
+            }
+          }
+
         default:
       }
 

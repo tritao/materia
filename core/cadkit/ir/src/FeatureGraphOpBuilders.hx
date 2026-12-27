@@ -2,10 +2,12 @@ package cadkit.ir;
 
 import cadkit.ir.FeatureGraphCurveOps.Vec3;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphBounds;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphOpData;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import componentkit.Blueprint.BlueprintFeature;
+import std.collections.ReadonlyArray;
 import std.expression.Value;
 
 /** Mutable accumulator state used while compiling a `FeatureGraphProgramData` command buffer. */
@@ -16,12 +18,18 @@ class FeatureGraphBuildState {
   public final profileLoopZ:Array<Float> = [];
   public final pathXyz:Array<Float> = [];
   public final pathPointCounts:Array<Int> = [];
+  public final importedMeshes:Array<FeatureGraphImportedMesh> = [];
   public var totalPathPoints:Int = 0;
   public final idToOpIndex:Map<String, Int> = Map<String, Int>();
   public final consumed:Map<Int, Bool> = Map<Int, Bool>();
   public var lastSolidIdx:Int = -1;
 
-  public function new(public final defaultCurveSegs:Int) {}
+  public function new(public final defaultCurveSegs:Int,
+      ?initialImportedMeshes:ReadonlyArray<FeatureGraphImportedMesh>) {
+    if (initialImportedMeshes != null) {
+      for (m in initialImportedMeshes) importedMeshes.push(m);
+    }
+  }
 
   public function pushOp(op:FeatureGraphOpData):Int {
     final idx = ops.length;
@@ -44,7 +52,7 @@ class FeatureGraphBuildState {
   public function estimateOpBounds(opIndex:Int):Null<FeatureGraphBounds> {
     if (opIndex < 0 || opIndex >= ops.length) return null;
     final snapshot = FeatureGraphProgramData(ops, profileXy, profileLoopCounts, profileLoopZ, pathXyz,
-      pathPointCounts, opIndex, idToOpIndex, consumed);
+      pathPointCounts, opIndex, idToOpIndex, consumed, importedMeshes);
     return FeatureGraphBoundsEstimator.estimate(snapshot);
   }
 }
@@ -124,6 +132,52 @@ class FeatureGraphOpBuilders {
     final oz = FeatureGraphFieldReader.readLength(fields, ["z", "oz", "origin_z", "cz"], 0.0);
     return Ok(state.pushOp(makeOp(FeatureGraphOpCode.SPHERE, FeatureGraphOpCode.NO_INPUT,
       FeatureGraphOpCode.NO_INPUT, ox, oy, oz, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, radius, 0.0, 0.0, 0.0, 0, 0, 0, tag)));
+  }
+
+  public static function encodeImportMesh(state:FeatureGraphBuildState, f:BlueprintFeature,
+      tag:String):Result<Int, String> {
+    final fields = f.fields;
+    final owner = 'import_mesh "${f.id}"';
+    final meshIdxFloat = FeatureGraphFieldReader.readOptionalLength(fields, ["meshIndex", "mesh_index"]);
+    if (meshIdxFloat == null || !Math.isFinite(meshIdxFloat) || meshIdxFloat < 0.0
+      || Math.floor(meshIdxFloat) != meshIdxFloat) {
+      return Err('FeatureGraph $owner requires non-negative integer meshIndex');
+    }
+    final meshIdx = Math.round(meshIdxFloat);
+    if (meshIdx >= state.importedMeshes.length) {
+      return Err('FeatureGraph $owner meshIndex $meshIdx out of range (importedMeshes.length=${state.importedMeshes.length})');
+    }
+    final scale = FeatureGraphFieldReader.readLength(fields, ["scale"], 1.0);
+    if (!Math.isFinite(scale) || scale <= 1e-12) {
+      return Err('FeatureGraph $owner scale must be finite and positive (got $scale)');
+    }
+    final origin = if (fields.exists("origin")) {
+      try FeatureGraphFieldReader.readRawVec3(fields, ["origin"], {x: 0.0, y: 0.0, z: 0.0}, '$owner origin');
+    } else {
+      {
+        x: FeatureGraphFieldReader.readLength(fields, ["ox", "x"], 0.0),
+        y: FeatureGraphFieldReader.readLength(fields, ["oy", "y"], 0.0),
+        z: FeatureGraphFieldReader.readLength(fields, ["oz", "z"], 0.0)
+      };
+    };
+    final hasAxis = fields.exists("axis");
+    final zAxis = hasAxis
+      ? try FeatureGraphFieldReader.readUnitVec3(fields, ["axis"], {x: 0.0, y: 0.0, z: 1.0}, '$owner axis')
+      : {x: 0.0, y: 0.0, z: 0.0};
+    final hasXAxis = fields.exists("x_axis") || fields.exists("xAxis");
+    final xAxis = hasXAxis
+      ? try FeatureGraphFieldReader.readUnitVec3(fields, ["x_axis", "xAxis"], {x: 1.0, y: 0.0, z: 0.0},
+      '$owner x_axis')
+      : {x: 0.0, y: 0.0, z: 0.0};
+    if (hasXAxis) {
+      final effZ:Vec3 = hasAxis ? zAxis : {x: 0.0, y: 0.0, z: 1.0};
+      if (Math.abs(FeatureGraphCurveOps.dot3(xAxis, effZ)) >= 1.0 - 1e-6) {
+        return Err('FeatureGraph $owner x_axis must not be parallel to axis');
+      }
+    }
+    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.IMPORT_MESH, FeatureGraphOpCode.NO_INPUT,
+      FeatureGraphOpCode.NO_INPUT, origin.x, origin.y, origin.z, xAxis.x, xAxis.y, xAxis.z, zAxis.x, zAxis.y,
+      zAxis.z, meshIdx, scale, 0.0, 0.0, 0, 0, 0, tag)));
   }
 
   public static function encodeBoolean(state:FeatureGraphBuildState, kind:String, f:BlueprintFeature,

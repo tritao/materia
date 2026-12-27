@@ -71,6 +71,9 @@ import std.json.JsonValue;
   /** Checked between feature evaluations and by cooperative sketch solving. */
   public var evaluationCancellationCheck:Null<() -> Bool>;
 
+  /** Optional explicit external geometry asset store borrowed by `ImportFeature` / `PinnedAssetFeature`. */
+  public var assetStore:Null<AssetStore> = null;
+
   /** Group name given to features added while it is set; authoring metadata for history views. */
   public var currentGroup:String = "";
 

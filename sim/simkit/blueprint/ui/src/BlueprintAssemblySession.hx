@@ -2,6 +2,7 @@ package simkit.blueprint.ui;
 
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
+import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
@@ -138,7 +139,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   /** Optional listener invoked whenever 3D integrity clash/floating highlights change. */
   @:unobservable public var onIntegrityOverlayChanged:Null<() -> Void> = null;
 
-  @:unobservable var assetResolver:Null<(String) -> Result<String, String>>;
+  @:unobservable var assetStore:Null<AssetStore>;
   @:unobservable var authoredAssembly:Null<EvaluatedAssembly> = null;
   @:unobservable var parameterErrors:Map<String, String> = Map();
   @:unobservable final compilation:BlueprintCompilationStore;
@@ -188,10 +189,10 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     }
   }
 
-  public function new(?registry:ComponentRegistry, ?assetResolver:(String) -> Result<String, String>,
+  public function new(?registry:ComponentRegistry, ?assetStore:AssetStore,
       ?history:EditHistory, ?blueprintCache:CompiledBlueprintCache) {
     this.registry = registry == null ? ComponentRegistry() : registry.fork();
-    this.assetResolver = assetResolver;
+    this.assetStore = assetStore;
     this.history = history ?? EditHistory();
     this.compilation = BlueprintCompilationStore(blueprintCache);
     this.blueprintCache = compilation.blueprintCache;
@@ -345,15 +346,15 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
 
   /** Open an ADR-006 `.assembly.hxon` source string against a scoped `ComponentRegistry`. */
   public function open(source:String, registry:ComponentRegistry,
-      ?assetResolver:(String) -> Result<String, String>):Result<EvaluatedAssembly, String> {
+      ?assetStore:AssetStore):Result<EvaluatedAssembly, String> {
     if (compilation.ensureCacheOpen() is Err(reason)) {
       lastError = reason;
       return Err(reason);
     }
     blueprintCache = compilation.blueprintCache;
     final scoped = registry.fork();
-    final resolver = assetResolver ?? this.assetResolver;
-    final built = switch compilation.evaluateAndCompile(source, scoped, resolver, null, true) {
+    final store = assetStore ?? this.assetStore;
+    final built = switch compilation.evaluateAndCompile(source, scoped, store, null, true) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
@@ -361,7 +362,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     };
     final previousPreviewOwned = clearPreviewState();
     this.registry = scoped;
-    this.assetResolver = resolver;
+    this.assetStore = store;
     this.source = source;
     this.path = null;
     this.savedSource = source;
@@ -423,7 +424,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
 
   /** Open an ADR-006 `.assembly.hxon` file from disk against a scoped `ComponentRegistry`. */
   public function openFile(filePath:String, registry:ComponentRegistry,
-      ?assetResolver:(String) -> Result<String, String>):Result<EvaluatedAssembly, String> {
+      ?assetStore:AssetStore):Result<EvaluatedAssembly, String> {
     final text = switch Files.readText(filePath) {
       case Ok(content): content;
       case Err(error):
@@ -431,7 +432,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
         lastError = reason;
         return Err(reason);
     };
-    final opened = try open(text, registry, assetResolver);
+    final opened = try open(text, registry, assetStore);
     this.path = filePath;
     this.savedSource = text;
     _ = detectSiblingLockfile([filePath]);
@@ -832,7 +833,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
       lastError = null;
       return Ok(false);
     }
-    final staged = switch preview.stageSourcePreview(candidateSource, registry, assetResolver, compilation,
+    final staged = switch preview.stageSourcePreview(candidateSource, registry, assetStore, compilation,
       circularSegments) {
         case Ok(v): v;
         case Err(reason):
@@ -881,7 +882,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
       cancelParameterPreview();
       return Ok(false);
     }
-    final built = switch compilation.evaluateAndCompile(candidate, registry, assetResolver,
+    final built = switch compilation.evaluateAndCompile(candidate, registry, assetStore,
       preview.previewOwnedCompiledByHash, false) {
         case Ok(v): v;
         case Err(reason):
@@ -977,7 +978,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
       _ = try commitTransition(planned.transition.assemblySource, planned.transition.lockSource, planned.previousLock);
       return Ok(planned.transition);
     }
-    final outcome = switch lockfile.executeBulkUpgrade(source, current, registry, assetResolver, compilation) {
+    final outcome = switch lockfile.executeBulkUpgrade(source, current, registry, assetStore, compilation) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
@@ -1023,7 +1024,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     if (fastPreviewActive || preview.previewSourceText != null) cancelParameterPreview();
     final current = authoredAssembly ?? assembly;
     if (closed || current == null) return Err("No open blueprint assembly");
-    final report = compilation.runIntegrityCheck(current, registry, assetResolver, options);
+    final report = compilation.runIntegrityCheck(current, registry, assetStore, options);
     integrityState = {revision: revision, report: report};
     clearLiveJointClashState();
     if (report.isOk()) integrityOverlay.clear();
@@ -1040,7 +1041,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     if (fastPreviewActive || preview.previewSourceText != null) cancelParameterPreview();
     final current = authoredAssembly ?? assembly;
     if (closed || current == null) return Err("No open blueprint assembly");
-    return compilation.runIntegritySweep(current, registry, assetResolver, samplesPerJoint, options);
+    return compilation.runIntegritySweep(current, registry, assetStore, samplesPerJoint, options);
   }
 
   /** Last integrity report for the current accepted revision, or null if unchecked or stale after an edit. */
@@ -1089,11 +1090,11 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
 
   /** Reload an externally edited `.assembly.hxon` source string from disk against `nextRegistry` in-place. */
   public function reloadExternal(diskSource:String, nextRegistry:ComponentRegistry,
-      ?nextAssetResolver:(String) -> Result<String, String>):Result<EvaluatedAssembly, String> {
+      ?nextAssetStore:AssetStore):Result<EvaluatedAssembly, String> {
     if (closed || assembly == null) return Err("No open blueprint assembly");
     final scoped = nextRegistry.fork();
-    final resolver = nextAssetResolver ?? assetResolver;
-    final built = switch compilation.evaluateAndCompile(diskSource, scoped, resolver, null, true) {
+    final store = nextAssetStore ?? assetStore;
+    final built = switch compilation.evaluateAndCompile(diskSource, scoped, store, null, true) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
@@ -1101,7 +1102,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     };
     final oldPreviewOwned = clearPreviewState();
     registry = scoped;
-    assetResolver = resolver;
+    assetStore = store;
     source = diskSource;
     savedSource = diskSource;
     installFullSessionReset(built, false);
@@ -1114,11 +1115,11 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
 
   /** Re-evaluate and recompile the current accepted source against `nextRegistry`, preserving edits and history. */
   public function retryWithRegistry(nextRegistry:ComponentRegistry,
-      ?nextAssetResolver:(String) -> Result<String, String>):Result<EvaluatedAssembly, String> {
+      ?nextAssetStore:AssetStore):Result<EvaluatedAssembly, String> {
     if (closed || assembly == null) return Err("No open blueprint assembly");
     final scoped = nextRegistry.fork();
-    final resolver = nextAssetResolver ?? assetResolver;
-    final built = switch compilation.evaluateAndCompile(source, scoped, resolver, null, true) {
+    final store = nextAssetStore ?? assetStore;
+    final built = switch compilation.evaluateAndCompile(source, scoped, store, null, true) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
@@ -1126,7 +1127,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     };
     final oldPreviewOwned = clearPreviewState();
     registry = scoped;
-    assetResolver = resolver;
+    assetStore = store;
     installAuthoredAssembly(built.assembly);
     compilation.installCompiled(built, true);
     compileCount = compilation.compileCount;
@@ -1463,7 +1464,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
       notifyChanged();
       return;
     }
-    final built = switch compilation.evaluateAndCompile(target.source, registry, assetResolver, null, false) {
+    final built = switch compilation.evaluateAndCompile(target.source, registry, assetStore, null, false) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
@@ -1484,7 +1485,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
 
   function commitTransition(candidateSource:String, nextLockSource:Null<String>,
       nextPreviousLock:Null<String>):Result<Bool, String> {
-    final built = switch compilation.evaluateAndCompile(candidateSource, registry, assetResolver, null, false) {
+    final built = switch compilation.evaluateAndCompile(candidateSource, registry, assetStore, null, false) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
@@ -1504,7 +1505,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
       lastError = null;
       return Ok(false);
     }
-    final built = switch compilation.evaluateAndCompile(candidateSource, registry, assetResolver, null, false) {
+    final built = switch compilation.evaluateAndCompile(candidateSource, registry, assetStore, null, false) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
@@ -1552,7 +1553,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
 
   function runLiveJointClashCheck(targetAssembly:EvaluatedAssembly, notify:Bool = true):Void {
     if (closed || fastPreviewActive || !compilation.allOccurrencesCompiled(targetAssembly)) return;
-    final opts = BlueprintSessionEdits.resolveIntegrityOptions(null, assetResolver, blueprintCache);
+    final opts = BlueprintSessionEdits.resolveIntegrityOptions(null, assetStore, blueprintCache);
     final check = BlueprintPreviewController.checkLiveJointClash(targetAssembly, compilation.compiledById, opts);
     liveJointClashCount = check.clashCount;
     liveJointMaxOverlapMm3 = check.maxOverlapMm3;

@@ -67,12 +67,14 @@ function lockBearingDescriptor(version:String = "1.0.0", assetSha256:String = "d
       case Text(s): s;
       default: "grease";
     };
-    Ok(Blueprint("supplier.bearing", version, PinnedAsset("assets/608.step", assetSha256, "step"), [
-      BlueprintPort.datum("inner", "machinekit.bore", BlueprintPose.identity()),
-      BlueprintPort.datum("outer", "machinekit.housing", BlueprintPose.translate(0, 0, 7))
-    ], [
-      BlueprintFacet("supplier.spec", ["lubrication" => Text(lube)])
-    ], []));
+    Ok(Blueprint("supplier.bearing", version, HxonPart("supplier.bearing",
+      'part "608 Bearing" { import "Body" #a1 { asset = "assets/608.step" sha256 = "$assetSha256" format = "step" } }',
+      Map()), [
+        BlueprintPort.datum("inner", "machinekit.bore", BlueprintPose.identity()),
+        BlueprintPort.datum("outer", "machinekit.housing", BlueprintPose.translate(0, 0, 7))
+      ], [
+        BlueprintFacet("supplier.spec", ["lubrication" => Text(lube)])
+      ], [], [PinnedAssetRef("assets/608.step", assetSha256, "step")]));
   });
 }
 

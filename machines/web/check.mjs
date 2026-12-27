@@ -16,6 +16,7 @@ import {
   CAD_FEATURE_OP_HOLE,
   CAD_FEATURE_HOLE_FLAG_COUNTERBORE,
   CAD_FEATURE_HOLE_FLAG_COUNTERSINK,
+  CAD_FEATURE_OP_IMPORT_MESH,
   CAD_FEATURE_OP_LINEAR_PATTERN,
   CAD_FEATURE_OP_LOFT,
   CAD_FEATURE_OP_MIRROR,
@@ -1543,6 +1544,98 @@ assert(Math.abs(findOccParam(resetSnap, "mount_plate", "thickness").value - 18.0
 // 7. Client-side Binary STL export end-to-end verification (full assembly, kinematic FK shift, & single-part STL)
 let stlStatsLog = "";
 if (manifold) {
+  // 5k. Track Z1: Pre-tessellated watertight imported mesh (CAD_FEATURE_OP_IMPORT_MESH) + scale + placement
+  //     + downstream counterbored HOLE + datum SPLIT boolean cut in browser manifold-preview.wasm!
+  const rawBlankXyz = [
+    0, 0, 0,   20, 0, 0,   20, 15, 0,   0, 15, 0,
+    0, 0, 10,  20, 0, 10,  20, 15, 10,  0, 15, 10,
+  ];
+  const rawBlankIndices = [
+    0, 2, 1,  0, 3, 2,
+    4, 5, 6,  4, 6, 7,
+    0, 1, 5,  0, 5, 4,
+    2, 3, 7,  2, 7, 6,
+    0, 4, 7,  0, 7, 3,
+    1, 2, 6,  1, 6, 5,
+  ];
+  const importMachinedRes = manifold.executeFeatureGraph(
+    {
+      outputOpIndex: -1,
+      ops: [
+        {
+          opcode: CAD_FEATURE_OP_IMPORT_MESH,
+          flags: 0,
+          target: -1,
+          tool: -1,
+          a: [5, 0, 0],
+          b: [0, 0, 0],
+          c: [0, 0, 0],
+          p0: 0,
+          p1: 2.0,
+          p2: 0,
+          p3: 0,
+          profileLoopOffset: 0,
+          profileLoopCount: 0,
+        },
+        {
+          opcode: CAD_FEATURE_OP_HOLE,
+          flags: 0,
+          target: 0,
+          tool: -1,
+          a: [25, 15, 20.5],
+          b: [0, 0, -1],
+          c: [0, 0, 0],
+          p0: 0,
+          p1: 21,
+          p2: 5,
+          p3: 0,
+          profileLoopOffset: 0,
+          profileLoopCount: 0,
+        },
+        {
+          opcode: CAD_FEATURE_OP_SPLIT,
+          flags: CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE,
+          target: 1,
+          tool: -1,
+          a: [0, 0, 14],
+          b: [0, 0, 1],
+          c: [0, 0, 0],
+          p0: 0,
+          p1: 0,
+          p2: 0,
+          p3: 0,
+          profileLoopOffset: 0,
+          profileLoopCount: 0,
+        },
+      ],
+      profileXy: [],
+      profileLoopCounts: [],
+      profileLoopZ: [],
+      pathXyz: [],
+      pathPointCounts: [],
+      importedMeshes: [
+        {
+          sha256: "z1_test_blank_mesh_sha256",
+          xyz: rawBlankXyz,
+          indices: rawBlankIndices,
+        },
+      ],
+    },
+    64
+  );
+  const expectedImportMachinedVol = (40 * 30 - Math.PI * 25) * 14;
+  const importRelErr =
+    Math.abs(importMachinedRes.geometry.volume - expectedImportMachinedVol) / expectedImportMachinedVol;
+  assert(
+    importMachinedRes.geometry.watertight === true &&
+      importMachinedRes.geometry.skippedBrepOps === 0 &&
+      importRelErr < 0.005 &&
+      Math.abs(importMachinedRes.geometry.bounds.min[0] - 5) < 1e-3 &&
+      Math.abs(importMachinedRes.geometry.bounds.max[0] - 45) < 1e-3 &&
+      Math.abs(importMachinedRes.geometry.bounds.max[2] - 14) < 1e-3,
+    `unexpected Manifold-WASM IMPORT_MESH+HOLE+SPLIT result: vol=${importMachinedRes.geometry.volume} (expected ${expectedImportMachinedVol}, relErr=${importRelErr})`
+  );
+
   function verifyBinaryStlBytes(bytes, label) {
     assert(bytes instanceof Uint8Array, `${label}: expected Uint8Array`);
     assert(bytes.byteLength >= 84, `${label}: STL too small (${bytes.byteLength} bytes)`);

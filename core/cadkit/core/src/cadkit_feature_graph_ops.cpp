@@ -2050,6 +2050,12 @@ cadkit::FeatureGraphStatus execute_occt_op(
         return cadkit::FeatureGraphStatus::success();
     }
 
+    case CAD_FEATURE_OP_IMPORT_MESH:
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_UNSUPPORTED,
+            op_prefix(op_index, op.opcode) +
+                "import_mesh is supported on mesh/Manifold executors; OCCT compiles import blocks via DocumentHxon");
+
     default:
         return cadkit::FeatureGraphStatus::error(
             CAD_ERROR_INVALID_ARGUMENT,

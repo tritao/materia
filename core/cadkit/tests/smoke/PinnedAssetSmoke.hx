@@ -1,11 +1,11 @@
 import cadkit.Shape;
+import cadkit.parametric.AssetStore;
 import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.PinnedAssets;
 import cadkit.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.text.StringBuilder;
 
-/** A pinned asset: a document names a model by library and digest, finds it through the resolver and checks it. */
+/** A pinned asset: a document names a model by library and digest, finds it through an explicit AssetStore and checks it. */
 class PinnedAssetSmoke {
   static function check(value:Bool, message:String):Void {
     if (!value) throw "pinned asset: " + message;
@@ -32,15 +32,16 @@ class PinnedAssetSmoke {
     pair.exportStep(file);
     for (shape in [big, small, smallMoved, pair]) shape.close();
     final sha = digest(file);
-    PinnedAssets.setResolver((library, hash) -> {
-      if (library != "test") throw 'unknown library $library';
-      return std.fs.Path.of(directory).join(hash == sha ? "pair.step" : hash + ".step").toString();
-    });
+    final store = AssetStore.fromResolver((library, hash, _fmt) -> {
+      if (library != "test") return Err('unknown library $library');
+      return Ok(std.fs.Path.of(directory).join(hash == sha ? "pair.step" : hash + ".step").toString());
+    }, false);
+    defer store.close();
 
-    final whole = DocumentBuilder.build(b -> b.output(b.pinnedAsset("test", sha)));
+    final whole = DocumentBuilder.build(b -> b.output(b.pinnedAsset("test", sha)), store);
     check(Math.abs(whole.result().volume() - 1008) < 1e-6, "the whole file: " + whole.result().volume());
     final unit = DocumentBuilder.build(b -> b.output(b.placeFrame(b.pinnedAsset("test", sha, 1),
-      AssemblyFrame(5, 0, 0, 0, 0, 0, 1))));
+      AssemblyFrame(5, 0, 0, 0, 0, 0, 1))), store);
     check(Math.abs(unit.result().volume() - 1000) < 1e-6, "only the unit's first solid: " + unit.result().volume());
     check(Math.abs(unit.result().bounds().get_min().get_x() - 5) < 1e-6, "placed by its frame");
 
@@ -48,17 +49,16 @@ class PinnedAssetSmoke {
     final text = DocumentCodec.encode(unit);
     check(text.contains(sha) && !text.contains("ISO-10303"),
       "the document names the digest and carries no STEP text");
-    final reloaded = DocumentCodec.decode(text);
-    reloaded.recompute();
+    final reloaded = DocumentCodec.decode(text, false, true, doc -> doc.assetStore = store);
     check(Math.abs(reloaded.result().volume() - 1000) < 1e-6, "a saved pinned asset evaluates the same");
 
     // A wrong digest names a file that is missing; a file whose digest differs is refused.
     var refused = 0;
-    try DocumentBuilder.build(b -> b.output(b.pinnedAsset("test", "".padStart(64, "0")))).close()
+    try DocumentBuilder.build(b -> b.output(b.pinnedAsset("test", "".padStart(64, "0"))), store).close()
     catch (_:Exception) refused++;
     std.fs.Files.write(std.fs.Path.of(directory).join("".padStart(64, "1") + ".step").toString(),
       std.fs.Files.read(file).unwrap()).unwrap();
-    try DocumentBuilder.build(b -> b.output(b.pinnedAsset("test", "".padStart(64, "1")))).close()
+    try DocumentBuilder.build(b -> b.output(b.pinnedAsset("test", "".padStart(64, "1"))), store).close()
     catch (_:Exception) refused++;
     check(refused == 2, "a missing file and a file that does not match its digest are refused");
 

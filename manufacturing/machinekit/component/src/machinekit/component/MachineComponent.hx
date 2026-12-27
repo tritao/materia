@@ -434,9 +434,10 @@ class MachineComponent {
     if (!isRecorded()) throw NoGeometry(designation);
     final effectiveCuts:Array<cadkit.parametric.HoleSpec> = machining.length == 0
       ? [for (cut in cuts) cut] : machining.concat([for (cut in cuts) cut]);
-    machinekit.catalog.SupplierLibraries.installResolver();
+    final assets = machinekit.catalog.SupplierLibraries.assetStore();
+    defer assets.close();
     final builder =
-      cadkit.parametric.recording.DocumentBuilder(cadkit.parametric.DocumentId("document-recording"));
+      cadkit.parametric.recording.DocumentBuilder(cadkit.parametric.DocumentId("document-recording"), assets);
     defer builder.close();
     PartRecordings.declareInputs(this, builder);
     final body = record(builder, detail);

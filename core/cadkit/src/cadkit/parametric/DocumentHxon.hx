@@ -57,6 +57,7 @@ class DocumentHxon implements std.Disposable {
   final datumAxes:Map<String, DatumAxisData>;
   final hasProjections:Bool;
   public final extensions:Array<PartHxonExtension>;
+  public final assetStore:Null<AssetStore>;
 
   function new(public final hxon:HxonDocument<HxonPart>,
       compiled:CompileOutput,
@@ -65,7 +66,8 @@ class DocumentHxon implements std.Disposable {
       public final lastDirtyFeatureBlockIds:Array<String>,
       public final lastRecomputedFeatureCount:Int,
       public final lastEditWasIncremental:Bool,
-      ?extensions:Array<PartHxonExtension>) {
+      ?extensions:Array<PartHxonExtension>,
+      ?assetStore:AssetStore) {
     this.document = compiled.document;
     this.hasProjections = compiled.hasProjections;
     this.mmPerUnit = compiled.mmPerUnit;
@@ -75,6 +77,7 @@ class DocumentHxon implements std.Disposable {
     this.datumPlanes = compiled.datumPlanes;
     this.datumAxes = compiled.datumAxes;
     this.extensions = extensions ?? [];
+    this.assetStore = assetStore;
   }
 
   public var binding:Binding<HxonPart> {
@@ -416,39 +419,41 @@ class DocumentHxon implements std.Disposable {
   /* A suppressed finishing operation exposes its base solid, never its tool or sketch. */
   /** Parse a `.part.hxon` source string and compile it to a live `cadkit.parametric.Document`. */
   public static function parse(source:String, ?schema:Schema, ?context:Context,
-      ?onFailure:(String) -> Void, ?extensions:Array<PartHxonExtension>):Result<DocumentHxon, String> {
+      ?onFailure:(String) -> Void, ?extensions:Array<PartHxonExtension>,
+      ?assetStore:AssetStore):Result<DocumentHxon, String> {
     final resolvedContext = context ?? Units.metricMm();
     final doc = schema == null
       ? try DocumentHxonSchema.open(source, resolvedContext)
       : try HxonDocument.open<HxonPart>(source, schema, resolvedContext);
-    return buildFresh(doc, onFailure, null, extensions);
+    return buildFresh(doc, onFailure, null, extensions, assetStore);
   }
 
   /** Compile an already-bound `HxonDocument<HxonPart>` into a fresh live `cadkit.parametric.Document`. */
   public static function fromHxonDocument(hxon:HxonDocument<HxonPart>,
-      ?extensions:Array<PartHxonExtension>):Result<DocumentHxon, String> {
-    return buildFresh(hxon, null, null, extensions);
+      ?extensions:Array<PartHxonExtension>, ?assetStore:AssetStore):Result<DocumentHxon, String> {
+    return buildFresh(hxon, null, null, extensions, assetStore);
   }
 
   /** Load a `.part.hxon` file from disk and compile it to a live `cadkit.parametric.Document`. */
   public static function loadFile(path:String, ?schema:Schema, ?context:Context,
-      ?extensions:Array<PartHxonExtension>):Result<DocumentHxon, String> {
+      ?extensions:Array<PartHxonExtension>, ?assetStore:AssetStore):Result<DocumentHxon, String> {
     final source = switch Files.readText(path) {
       case Ok(text): text;
       case Err(error): return Err('Failed to read $path: $error');
     };
-    return parse(source, schema, context, null, extensions);
+    return parse(source, schema, context, null, extensions, assetStore);
   }
 
   /** Evaluate only the replacement pick's producer and its dependencies. The consumer may be broken. */
   @:allow(cadkit.parametric.HxonReferenceRepair)
   static function repairSupport(hxon:HxonDocument<HxonPart>, producer:String,
-      ?extensions:Array<PartHxonExtension>):Result<DocumentHxon, String>
-    return buildFresh(hxon, null, producer, extensions);
+      ?extensions:Array<PartHxonExtension>, ?assetStore:AssetStore):Result<DocumentHxon, String>
+    return buildFresh(hxon, null, producer, extensions, assetStore);
 
   static function buildFresh(hxon:HxonDocument<HxonPart>, ?onFailure:(String) -> Void,
-      ?producer:String, ?extensions:Array<PartHxonExtension>):Result<DocumentHxon, String> {
-    final compiled = try DocumentHxonCompiler.compile(hxon.binding, onFailure, producer, extensions);
+      ?producer:String, ?extensions:Array<PartHxonExtension>,
+      ?assetStore:AssetStore):Result<DocumentHxon, String> {
+    final compiled = try DocumentHxonCompiler.compile(hxon.binding, onFailure, producer, extensions, assetStore);
     final dirtyIds:Array<String> = [];
     for (id in compiled.entriesByBlockId.keys()) dirtyIds.push(id);
     return Ok(DocumentHxon(hxon,
@@ -458,7 +463,8 @@ class DocumentHxon implements std.Disposable {
       dirtyIds,
       compiled.document.lastRecomputeFeatureCount,
       false,
-      extensions));
+      extensions,
+      assetStore));
   }
 
   /** Look up an authored HXON block by its `#id`. */
@@ -503,7 +509,7 @@ class DocumentHxon implements std.Disposable {
     if (proj != null && proj.canApplyInPlace) {
       return applyIncrementalRecompute(nextHxon, proj);
     }
-    return buildFresh(nextHxon, null, null, extensions);
+    return buildFresh(nextHxon, null, null, extensions, assetStore);
   }
 
   /** Losslessly edit a single literal field by block `#id` (or block path) and field name. */
@@ -520,37 +526,38 @@ class DocumentHxon implements std.Disposable {
       fieldName:String,
       expressionText:String,
       ?replace:String):Result<DocumentHxon, String> {
-    return buildFresh(try hxon.setField(blockId, fieldName, expressionText, replace), null, null, extensions);
+    return buildFresh(try hxon.setField(blockId, fieldName, expressionText, replace), null, null, extensions,
+      assetStore);
   }
 
   /** Losslessly remove an optional field assignment via `HxonDocument.removeField` and recompile. */
   public function removeField(blockId:String, fieldName:String):Result<DocumentHxon, String> {
-    return buildFresh(try hxon.removeField(blockId, fieldName), null, null, extensions);
+    return buildFresh(try hxon.removeField(blockId, fieldName), null, null, extensions, assetStore);
   }
 
   /** Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the part document. */
   public function restructure(changes:Array<StructureEdit>):Result<DocumentHxon, String> {
-    return buildFresh(try hxon.restructure(changes), null, null, extensions);
+    return buildFresh(try hxon.restructure(changes), null, null, extensions, assetStore);
   }
 
   /** Rename a block's primary label losslessly and rewrite all references to its 2-segment path. */
   public function renameBlock(blockId:String, newLabel:String):Result<DocumentHxon, String> {
-    return buildFresh(try hxon.renameBlock(blockId, newLabel), null, null, extensions);
+    return buildFresh(try hxon.renameBlock(blockId, newLabel), null, null, extensions, assetStore);
   }
 
   /** Move a feature block to a different `body` or back to root `part` losslessly. */
   public function moveBlock(blockId:String, targetParentId:String):Result<DocumentHxon, String> {
-    return buildFresh(try hxon.moveBlock(blockId, targetParentId), null, null, extensions);
+    return buildFresh(try hxon.moveBlock(blockId, targetParentId), null, null, extensions, assetStore);
   }
 
   /** Insert a new child block fragment into `parentBlockId` losslessly and recompile. */
   public function insertBlock(parentBlockId:String, blockSource:String):Result<DocumentHxon, String> {
-    return buildFresh(try hxon.insertBlock(parentBlockId, blockSource), null, null, extensions);
+    return buildFresh(try hxon.insertBlock(parentBlockId, blockSource), null, null, extensions, assetStore);
   }
 
   /** Delete an unreferenced block losslessly and recompile. */
   public function deleteBlock(blockId:String):Result<DocumentHxon, String> {
-    return buildFresh(try hxon.deleteBlock(blockId), null, null, extensions);
+    return buildFresh(try hxon.deleteBlock(blockId), null, null, extensions, assetStore);
   }
 
   /** Release the underlying `cadkit.parametric.Document` native OCCT resources (idempotent). */
@@ -588,7 +595,8 @@ class DocumentHxon implements std.Disposable {
         proj.dirtyBlockIds,
         document.lastRecomputeFeatureCount,
         true,
-        extensions));
+        extensions,
+        assetStore));
     } catch (error:Exception) {
       transaction.cancel();
       return Err(error.message);

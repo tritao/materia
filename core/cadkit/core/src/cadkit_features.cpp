@@ -315,6 +315,24 @@ extern "C" CADKIT_API cad_result cad_shape_translate(
     return make_transformed_shape(shape, transform, out_shape);
 }
 
+extern "C" CADKIT_API cad_result cad_shape_scale(
+    cad_shape shape,
+    double factor,
+    cad_shape* out_shape) {
+    clear_error();
+    if (out_shape == nullptr) {
+        return fail(CAD_ERROR_INVALID_ARGUMENT, "out_shape must not be null");
+    }
+    *out_shape = 0;
+    if (!std::isfinite(factor) || factor <= 1e-12) {
+        return fail(CAD_ERROR_INVALID_ARGUMENT, "scale factor must be finite and positive");
+    }
+
+    gp_Trsf transform;
+    transform.SetScale(gp_Pnt(0.0, 0.0, 0.0), factor);
+    return make_transformed_shape(shape, transform, out_shape);
+}
+
 extern "C" CADKIT_API cad_result cad_shape_rotate(
     cad_shape shape,
     cad_vec3 axis,

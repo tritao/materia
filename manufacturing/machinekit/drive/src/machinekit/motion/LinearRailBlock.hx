@@ -144,8 +144,12 @@ class LinearRailBlock extends MachineComponent {
 
   /** Pinned HG model `model` (carriage or rail), checked against its review digest and frame. The caller owns it. */
   public static function supplierCad(model:String):Shape {
-    machinekit.catalog.SupplierLibraries.installResolver();
-    final shape = cadkit.parametric.PinnedAssets.shape("hg", HgReferenceData.hash(model));
+    final assets = machinekit.catalog.SupplierLibraries.assetStore();
+    defer assets.close();
+    final shape = switch assets.loadShape("hg", HgReferenceData.hash(model), "step") {
+      case Ok(s): s;
+      case Err(reason): throw reason;
+    };
     final bounds = shape.bounds();
     final lo = HgReferenceData.low(model);
     final hi = HgReferenceData.high(model);

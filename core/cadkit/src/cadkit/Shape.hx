@@ -108,6 +108,59 @@ class Shape implements std.Disposable {
     case Err(error): throw error;
   }
 
+  /** Non-throwing OCCT ASCII `.brep` import. */
+  public static function tryImportBrep(path:String):std.Result<Shape, CadKitError> {
+    final content = switch std.fs.Files.read(path) {
+      case Ok(bytes): bytes;
+      case Err(error):
+        return Err(CadKitError.failure(null, "importBrep", 'cannot read $path: $error'));
+    };
+    try {
+      return Ok(primitive(Shape(CadKit.brepImportChecked(path)), "brep", ShapeKey.bytesHash(content)));
+    } catch (error:CadKitError) {
+      return Err(error);
+    }
+  }
+
+  public static function importBrep(path:String):Shape return switch tryImportBrep(path) {
+    case Ok(shape): shape;
+    case Err(error): throw error;
+  };
+
+  /** Non-throwing OCCT ASCII `.brep` export. */
+  public function tryExportBrep(path:String):std.Result<Void, CadKitError> {
+    try {
+      CadKit.brepExportChecked(native.borrow(), path);
+      return Ok();
+    } catch (error:CadKitError) {
+      return Err(error);
+    }
+  }
+
+  public function exportBrep(path:String):Void switch tryExportBrep(path) {
+    case Ok(_):
+    case Err(error): throw error;
+  }
+
+  /** Non-throwing binary/ASCII `.stl` import (sews closed shells into valid OCCT solids). */
+  public static function tryImportStl(path:String):std.Result<Shape, CadKitError> {
+    final content = switch std.fs.Files.read(path) {
+      case Ok(bytes): bytes;
+      case Err(error):
+        return Err(CadKitError.failure(null, "importStl", 'cannot read $path: $error'));
+    };
+    try {
+      return Ok(primitive(Shape(CadKit.stlImportChecked(path)), "stl", ShapeKey.bytesHash(content)));
+    } catch (error:CadKitError) {
+      return Err(error);
+    }
+  }
+
+  public static function importStl(path:String):Shape return switch tryImportStl(path) {
+    case Ok(shape): shape;
+    case Err(error): throw error;
+  };
+
   /** Explicit shape finalization, preserving aliases and threaded-face history.
    * Merges redundant same-domain topology; leaves this shape unchanged. */
   public function refined():Shape return operationShape(refineOperation());
@@ -545,6 +598,14 @@ class Shape implements std.Disposable {
     return derived(Shape(CadKit.shapeTranslateChecked(native.borrow(), delta)),
       "translate",
       ShapeKey.vec(delta),
+      [this]);
+  }
+
+  /** Uniform isotropic scaling about the origin by a positive finite factor. */
+  public function scale(factor:Float):Shape {
+    return derived(Shape(CadKit.shapeScaleChecked(native.borrow(), factor)),
+      "scale",
+      ShapeKey.number(factor),
       [this]);
   }
 

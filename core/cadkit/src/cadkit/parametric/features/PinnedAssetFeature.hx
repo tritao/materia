@@ -1,20 +1,22 @@
 package cadkit.parametric.features;
 
+import cadkit.parametric.AssetStore;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.ParametricError;
-import cadkit.parametric.PinnedAssets;
 
 /**
- * A supplier's model, named by its library and the SHA-256 of its file (`PinnedAssets` finds and checks the file), so a
- * document carries the reference and never the model. With `solids`, only the first that many solids of the file, fused:
- * a model whose file also holds loose parts beside the unit.
+ * A supplier's model, named by its library and the SHA-256 of its file (resolved via the
+ * document's explicit `AssetStore`), so a document carries the reference and never the model.
+ * With `solids`, only the first that many solids of the file, fused: a model whose file also holds
+ * loose parts beside the unit.
  */
 class PinnedAssetFeature extends Feature {
   public final sha256:String;
 
-  public function new(public final library:String, sha256:String, public final solids:Int = 0) {
+  public function new(public final library:String, sha256:String, public final solids:Int = 0,
+      public final assetStore:Null<AssetStore> = null) {
     super();
     if (library == null || library == "") throw ParametricError("a pinned asset needs a library");
     if (sha256 == null || sha256.byteLength() != 64) throw ParametricError("a pinned asset needs a SHA-256 digest");
@@ -26,7 +28,14 @@ class PinnedAssetFeature extends Feature {
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     context.checkCancelled();
-    final whole = PinnedAssets.shape(library, sha256);
+    final store = assetStore ?? context.owner().assetStore;
+    if (store == null) {
+      throw ParametricError('no AssetStore configured for pinned asset "$library" ($sha256)');
+    }
+    final whole = switch store.loadShape(library, sha256, "step") {
+      case Ok(shape): shape;
+      case Err(reason): throw ParametricError(reason);
+    };
     if (solids == 0) return EvaluationResult.fromShape(whole);
     defer whole.close();
     final count = whole.subshapeCount(CadKit.ShapeKind.Solid);

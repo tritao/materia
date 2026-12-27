@@ -30,13 +30,6 @@ interface = "CadKit"
 profile = "portable"
 sourceLabel = "core/include/cadkit.h"
 
-[[generate]]
-kind = "hxon-schema"
-input = "schemas/parametric.schema.hxon"
-package = "cadkit.parametric"
-name = "DocumentHxonSchema"
-unitTypes = { length = "spatialkit.Millimetres", angle = "spatialkit.Radians" }
-
 [format]
 indent = "spaces"
 indentWidth = 2

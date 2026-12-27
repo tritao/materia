@@ -6,6 +6,7 @@ import cadkit.Mesh;
 import cadkit.Shape;
 import cadkit.ir.FeatureGraphLowerer.LoweredFeatureGraph;
 import cadkit.ir.FeatureGraphProgram;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -23,6 +24,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import spatialkit.LengthUnit;
 import std.collections.ReadonlyArray;
+import std.expression.Units;
 import std.expression.Value;
 
 /** Concrete 3D frame of a resolved `BlueprintPort` (in millimetres). */
@@ -82,47 +84,50 @@ struct FastPreviewMesh {
 }
 
 /**
- * Compiles pure-data ADR-006 `Blueprint`s (`HxonPart`, `FeatureGraph`, `PinnedAsset`, or
- * recursive `SubAssembly`) into CadKit B-rep solids (`Part`) and resolves all `BlueprintPort`s
- * (`DatumFrame` and `TopologyAnchor`) into concrete 3D frames.
+ * Compiles pure-data ADR-006 `Blueprint`s (`HxonPart`, `FeatureGraph`, or recursive `SubAssembly`)
+ * into CadKit B-rep solids (`Part`) and resolves all `BlueprintPort`s (`DatumFrame` and
+ * `TopologyAnchor`) into concrete 3D frames.
  */
 class BlueprintCompiler {
   static inline final FLAG_STRICT_BREP_OPS = 2;
 
   /** Compile a single-part `Blueprint` into a CadKit `Part` and concrete 3D port frames. */
   public static function compile(blueprint:Blueprint,
-      ?assetResolver:(String) -> Result<String, String>):Result<CompiledBlueprint, String> {
-    return compileInternal(blueprint, null, assetResolver, 16, [], Map(), null);
+      ?assetStore:AssetStore):Result<CompiledBlueprint, String> {
+    return compileInternal(blueprint, null, assetStore, 16, [], Map(), null);
   }
 
   /**
    * Compile a `FeatureGraph` or lowerable `HxonPart` `Blueprint` directly into a watertight
-   * preview `Mesh` via the Manifold native backend in a single FFI call (zero OCCT shape
-   * allocations).
+   * preview `Mesh` via the Manifold native backend in a single FFI call. When the `.part.hxon`
+   * contains `import` blocks, `assetStore` resolves and caches each imported solid's watertight
+   * mesh by `sha256` (so subsequent parameter-drag ticks run at 60fps with zero OCCT calls).
    *
    * `circularSegments`: segment count for cylinders, holes, and spheres (`0` uses default 64).
    * `strictBrepOps`: when `true`, fails on B-Rep-only ops (`fillet`/`chamfer`); when `false`
    * (default), skips them in fast-preview mode and reports the count in `skippedBrepOps`.
    */
   public static function compileFastPreviewMesh(blueprint:Blueprint, circularSegments:Int = 0,
-      strictBrepOps:Bool = false):Result<FastPreviewMesh, String> {
-    return compileFastPreviewInternal(blueprint, null, circularSegments, strictBrepOps, 16, [], Map());
+      strictBrepOps:Bool = false, ?assetStore:AssetStore):Result<FastPreviewMesh, String> {
+    return compileFastPreviewInternal(blueprint, null, circularSegments, strictBrepOps, assetStore, 16, [], Map());
   }
 
   /**
    * Compile any `FeatureGraph`, lowerable `HxonPart`, or recursive `SubAssembly` `Blueprint`
-   * (resolved via `registry`) directly into a combined Manifold `FastPreviewMesh` with zero OCCT
-   * shape allocations. Identical child blueprint hashes within the same sub-assembly are compiled
-   * once and instanced at each child's rigid `BlueprintPose`.
+   * (resolved via `registry`) directly into a combined Manifold `FastPreviewMesh`. Identical
+   * child blueprint hashes within the same sub-assembly are compiled once and instanced at each
+   * child's rigid `BlueprintPose`.
    */
   public static function compileFastPreviewMeshWithRegistry(blueprint:Blueprint, registry:ComponentRegistry,
-      circularSegments:Int = 0, strictBrepOps:Bool = false, maxDepth:Int = 16):Result<FastPreviewMesh, String> {
-    return compileFastPreviewInternal(blueprint, registry, circularSegments, strictBrepOps, maxDepth, [], Map());
+      circularSegments:Int = 0, strictBrepOps:Bool = false, maxDepth:Int = 16,
+      ?assetStore:AssetStore):Result<FastPreviewMesh, String> {
+    return compileFastPreviewInternal(blueprint, registry, circularSegments, strictBrepOps, assetStore, maxDepth, [],
+      Map());
   }
 
   static function compileFastPreviewInternal(blueprint:Blueprint, registry:Null<ComponentRegistry>,
-      circularSegments:Int, strictBrepOps:Bool, maxDepth:Int, activeStack:Array<String>,
-      inPassCache:Map<String, FastPreviewMesh>):Result<FastPreviewMesh, String> {
+      circularSegments:Int, strictBrepOps:Bool, assetStore:Null<AssetStore>, maxDepth:Int,
+      activeStack:Array<String>, inPassCache:Map<String, FastPreviewMesh>):Result<FastPreviewMesh, String> {
     if (maxDepth < 0)
       return Err('Blueprint "${blueprint.componentId}" exceeded maximum SubAssembly recursion depth');
     final componentKey = blueprint.componentId + "@" + blueprint.version;
@@ -142,6 +147,7 @@ class BlueprintCompiler {
     var features:ReadonlyArray<BlueprintFeature>;
     var tagPrefix = "bp-";
     var explicitOutputId:Null<String> = null;
+    var importedMeshes:ReadonlyArray<FeatureGraphImportedMesh> = [];
 
     switch blueprint.body {
       case FeatureGraph(fg):
@@ -151,18 +157,23 @@ class BlueprintCompiler {
           case Ok(s): s;
           case Err(e): return Err('Blueprint "${blueprint.componentId}" failed applying params: $e');
         };
-        final lowered = switch FeatureGraphLowerer.tryLowerSourceWithSolvedSketches(effectiveSource) {
-          case Ok(l): l;
-          case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+        final importedBySha = if (blueprint.assets.length > 0 || effectiveSource.contains("import")) {
+          try preloadImportedMeshes(effectiveSource, assetStore);
+        } else {
+          null;
         };
+        final lowered = switch FeatureGraphLowerer.tryLowerSourceWithSolvedSketches(effectiveSource, null, 32,
+          importedBySha, assetStore) {
+            case Ok(l): l;
+            case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+          };
         if (lowered == null) {
           return Err('Blueprint "${blueprint.componentId}" HxonPart uses B-Rep operations outside the fast-preview FeatureGraph subset');
         }
         features = lowered.features;
         tagPrefix = lowered.tagPrefix;
         explicitOutputId = lowered.outputFeatureId;
-      case PinnedAsset(_, _, _):
-        return Err('Blueprint "${blueprint.componentId}" PinnedAsset requires OCCT compile(...)');
+        importedMeshes = lowered.importedMeshes;
       case SubAssembly(childSpecs):
         if (registry == null) {
           return Err('Blueprint "${blueprint.componentId}" SubAssembly requires compileFastPreviewMeshWithRegistry(...)');
@@ -212,7 +223,7 @@ class BlueprintCompiler {
             case Err(e): return Err('SubAssembly "${blueprint.componentId}" child "${child.id}" build failed: $e');
           };
           final childPreview = compileFastPreviewInternal(childBp, registry, circularSegments, strictBrepOps,
-            maxDepth - 1, nextStack, inPassCache)?;
+            assetStore, maxDepth - 1, nextStack, inPassCache)?;
           final p = child.pose;
           items.push({
             mesh: childPreview.mesh,
@@ -243,9 +254,45 @@ class BlueprintCompiler {
     }
 
     final result = try executeManifoldFastPreview(blueprint.componentId, blueprint.version, hash, features, tagPrefix,
-      explicitOutputId, circularSegments, strictBrepOps);
+      explicitOutputId, circularSegments, strictBrepOps, importedMeshes);
     inPassCache.set(hash, result);
     return Ok(result);
+  }
+
+  static function preloadImportedMeshes(source:String,
+      assetStore:Null<AssetStore>):Result<Null<Map<String, FeatureGraphImportedMesh>>, String> {
+    final hxon = switch DocumentHxonSchema.open(source, Units.metricMm()) {
+      case Ok(doc): doc;
+      case Err(_): return Ok(null);
+    };
+    final part = hxon.value;
+    final activeImports:Array<DocumentHxonSchema.HxonPartImport> = [];
+    for (imp in part.imports) {
+      if (imp.active) activeImports.push(imp);
+    }
+    for (body in part.body) {
+      if (!body.active) continue;
+      for (imp in body.imports) {
+        if (imp.active) activeImports.push(imp);
+      }
+    }
+    if (activeImports.length == 0) return Ok(null);
+
+    final tempStore = assetStore == null ? AssetStore.empty(true) : null;
+    defer {
+      tempStore?.close();
+    }
+    final store = assetStore ?? tempStore ?? AssetStore.empty(true);
+    final byKey = Map<String, FeatureGraphImportedMesh>();
+    for (imp in activeImports) {
+      final sha = imp.sha256.trim().toLowerCase();
+      final key = imp.solid >= 0 ? '$sha#${imp.solid}' : sha;
+      if (byKey.exists(key)) continue;
+      final mesh = try store.loadTessellatedMesh(imp.asset, sha, imp.format, imp.solid);
+      byKey.set(key, mesh);
+      if (imp.solid < 0) byKey.set(sha, mesh);
+    }
+    return Ok(byKey);
   }
 
   /**
@@ -255,7 +302,7 @@ class BlueprintCompiler {
   public static function compileLoweredFastPreviewMesh(componentId:String, lowered:LoweredFeatureGraph,
       circularSegments:Int = 0, strictBrepOps:Bool = false):Result<FastPreviewMesh, String> {
     return executeManifoldFastPreview(componentId, "preview", componentId, lowered.features, lowered.tagPrefix,
-      lowered.outputFeatureId, circularSegments, strictBrepOps);
+      lowered.outputFeatureId, circularSegments, strictBrepOps, lowered.importedMeshes);
   }
 
   /**
@@ -265,19 +312,36 @@ class BlueprintCompiler {
   public static function prepareLoweredFastPreview(componentId:String, lowered:LoweredFeatureGraph,
       circularSegments:Int = 0, strictBrepOps:Bool = false):Result<PreparedManifoldGraph, String> {
     final built = try buildFeatureGraphOps(componentId, lowered.features, lowered.tagPrefix, lowered.outputFeatureId,
-      circularSegments);
+      circularSegments, lowered.importedMeshes);
     final flags = strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
     return Ok(PreparedManifoldGraph(componentId, "preview", componentId, built.ops, built.idToOpIndex,
-      built.profileXy, built.profileLoops, built.pathXyz, [], [], built.outputOpIndex, flags));
+      built.profileXy, built.profileLoops, built.pathXyz, built.inputMeshXyz, built.inputMeshIndices,
+      built.outputOpIndex, flags));
   }
 
   static function executeManifoldFastPreview(componentId:String, version:String, hash:String,
       features:ReadonlyArray<BlueprintFeature>, tagPrefix:String, explicitOutputId:Null<String>,
-      circularSegments:Int, strictBrepOps:Bool):Result<FastPreviewMesh, String> {
+      circularSegments:Int, strictBrepOps:Bool,
+      ?importedMeshes:ReadonlyArray<FeatureGraphImportedMesh>):Result<FastPreviewMesh, String> {
     final built = try buildFeatureGraphOps(componentId, features, tagPrefix, explicitOutputId,
-      circularSegments);
+      circularSegments, importedMeshes);
     final flags = strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
     try {
+      if (built.inputMeshXyz.length > 0 && built.inputMeshIndices.length > 0) {
+        final opts = CadKit.FeatureMeshOptions();
+        opts.set_outputOpIndex(built.outputOpIndex);
+        opts.set_flags(flags);
+        opts.set_circularSegments(circularSegments);
+        opts.set_reserved(0);
+        final out = CadKit.featureGraphExecuteManifoldMeshWithInputsChecked(built.ops, built.profileXy,
+          built.profileLoops, built.pathXyz, built.inputMeshXyz, built.inputMeshIndices, opts);
+        defer out.out_mesh.close();
+        final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
+        final summary = out.out_summary;
+        return Ok(FastPreviewMesh(componentId, version, hash, mesh, summary.get_bounds(),
+          summary.get_volume(), summary.get_triangleCount(), summary.get_skippedBrepOps(),
+          summary.get_watertight() != 0));
+      }
       if (built.profileLoops.length == 0 && built.pathXyz.length == 0) {
         final out = CadKit.featureGraphExecuteManifoldMeshChecked(built.ops, built.outputOpIndex, flags,
           circularSegments);
@@ -306,13 +370,13 @@ class BlueprintCompiler {
       `SubAssembly` compile once and clone via `Shape.cloneShape()`; when `cache` is provided,
       already-cached child solids are cloned directly with zero OCCT recompiles. */
   public static function compileWithRegistry(blueprint:Blueprint, registry:ComponentRegistry,
-      ?assetResolver:(String) -> Result<String, String>, maxDepth:Int = 16,
+      ?assetStore:AssetStore, maxDepth:Int = 16,
       ?cache:CompiledBlueprintCache):Result<CompiledBlueprint, String> {
-    return compileInternal(blueprint, registry, assetResolver, maxDepth, [], Map(), cache);
+    return compileInternal(blueprint, registry, assetStore, maxDepth, [], Map(), cache);
   }
 
   static function compileInternal(blueprint:Blueprint, registry:Null<ComponentRegistry>,
-      assetResolver:Null<(String) -> Result<String, String>>, maxDepth:Int,
+      assetStore:Null<AssetStore>, maxDepth:Int,
       activeStack:Array<String>, inPassPrototypes:Map<String, CompiledBlueprint>,
       externalCache:Null<CompiledBlueprintCache>):Result<CompiledBlueprint, String> {
     if (maxDepth < 0)
@@ -370,7 +434,7 @@ class BlueprintCompiler {
             for (id => shape in batchOut.exportedById) exportedFeatureShapes.set(id, shape);
             for (id in batchOut.finalFeatureIds.keys()) finalFeatureIds.set(id, true);
           } else {
-            final docHxon = switch DocumentHxon.parse(effectiveSource) {
+            final docHxon = switch DocumentHxon.parse(effectiveSource, null, null, null, null, assetStore) {
               case Ok(d): d;
               case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
             };
@@ -388,9 +452,6 @@ class BlueprintCompiler {
           compiledPart = batchOut.part;
           for (id => shape in batchOut.exportedById) exportedFeatureShapes.set(id, shape);
           for (id in batchOut.finalFeatureIds.keys()) finalFeatureIds.set(id, true);
-
-        case PinnedAsset(path, sha256, format):
-          compiledPart = compilePinnedAsset(path, sha256, format, assetResolver)?;
 
         case SubAssembly(childSpecs):
           if (registry == null) {
@@ -449,7 +510,7 @@ class BlueprintCompiler {
               inPassPrototypes.set(childHash, cloned);
               cloned;
             } else {
-              final compiled = switch compileInternal(childBp, registry, assetResolver, maxDepth - 1, nextStack,
+              final compiled = switch compileInternal(childBp, registry, assetStore, maxDepth - 1, nextStack,
                 inPassPrototypes, externalCache) {
                   case Ok(c): c;
                   case Err(e):
@@ -515,58 +576,35 @@ class BlueprintCompiler {
     return BlueprintPose(frame.x, frame.y, frame.z, m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]);
   }
 
-  static function compilePinnedAsset(assetPath:String, sha256:String, format:String,
-      assetResolver:Null<(String) -> Result<String, String>>):Result<Part, String> {
-    final fmt = format.trim().toLowerCase();
-    if (fmt != "step" && fmt != "stp") return Err('Unsupported pinned asset format "$format"');
-    final expectedSha = sha256.trim().toLowerCase();
-    if (!isHexSha256(expectedSha)) return Err('Invalid SHA-256 digest "$sha256"');
-
-    var resolvedPath:String;
-    if (assetResolver != null) {
-      resolvedPath = switch assetResolver(assetPath) {
-        case Ok(p): p;
-        case Err(e): return Err('Failed to resolve pinned asset "$assetPath": $e');
-      };
-    } else if (std.fs.Files.metadata(assetPath).isOk()) {
-      resolvedPath = assetPath;
-    } else {
-      try {
-        resolvedPath = PinnedAssets.path(assetPath, expectedSha);
-      } catch (e:Exception) {
-        return Err('Cannot locate pinned asset "$assetPath": ${e.message}');
-      }
-    }
-
-    final bytes = switch std.fs.Files.read(resolvedPath) {
-      case Ok(b): b;
-      case Err(e): return Err('Pinned asset "$assetPath" could not be read at "$resolvedPath": $e');
-    };
-    final actualSha = std.crypto.Sha256.digest(bytes).toHex().toLowerCase();
-    if (actualSha != expectedSha)
-      return Err('Pinned asset "$assetPath" SHA-256 mismatch: expected $expectedSha, got $actualSha');
-
-    final shape = switch Shape.tryImportStep(resolvedPath) {
-      case Ok(s): s;
-      case Err(e): return Err('Failed to import STEP asset "$resolvedPath": ${e.message}');
-    };
-    if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0) {
-      shape.close();
-      return Err('Pinned asset "$assetPath" ($expectedSha) contains no valid solid');
-    }
-    return Ok(Part(shape));
-  }
-
   static function marshalFeatureGraphOps(program:FeatureGraphProgramData):{
     ops:Array<CadKit.FeatureOp>,
     profileXy:Array<Float>,
     profileLoops:Array<CadKit.FeatureProfileLoop>,
     pathXyz:Array<Float>,
+    inputMeshXyz:Array<Float>,
+    inputMeshIndices:Array<Int>,
     tags:Array<String>,
     idToOpIndex:Map<String, Int>,
     consumed:Map<Int, Bool>,
     outputOpIndex:Int
   } {
+    final inputMeshXyz:Array<Float> = [];
+    final inputMeshIndices:Array<Int> = [];
+    final meshSlices:Array<{xyzOffset:Int, vertexCount:Int, indexOffset:Int, indexCount:Int}> = [];
+    for (m in program.importedMeshes) {
+      final xyzOffset = inputMeshXyz.length;
+      final indexOffset = inputMeshIndices.length;
+      final vertCount = Math.floor(m.xyz.length / 3);
+      for (v in m.xyz) inputMeshXyz.push(v);
+      for (idx in m.indices) inputMeshIndices.push(idx);
+      meshSlices.push({
+        xyzOffset: xyzOffset,
+        vertexCount: vertCount,
+        indexOffset: indexOffset,
+        indexCount: m.indices.length
+      });
+    }
+
     final ops:Array<CadKit.FeatureOp> = [];
     final tags:Array<String> = [];
     for (opData in program.ops) {
@@ -578,12 +616,32 @@ class BlueprintCompiler {
       op.set_a(Geometry.vec3(opData.ax, opData.ay, opData.az));
       op.set_b(Geometry.vec3(opData.bx, opData.by, opData.bz));
       op.set_c(Geometry.vec3(opData.cx, opData.cy, opData.cz));
-      op.set_p0(opData.p0);
-      op.set_p1(opData.p1);
-      op.set_p2(opData.p2);
-      op.set_p3(opData.p3);
-      op.set_profileLoopOffset(opData.profileLoopOffset);
-      op.set_profileLoopCount(opData.profileLoopCount);
+      if (opData.opcode == cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode.IMPORT_MESH) {
+        final meshIdx = Math.round(opData.p0);
+        if (meshIdx >= 0 && meshIdx < meshSlices.length) {
+          final slice = meshSlices[meshIdx];
+          op.set_p0(slice.xyzOffset);
+          op.set_p1(opData.p1);
+          op.set_p2(slice.indexOffset);
+          op.set_p3(0.0);
+          op.set_profileLoopOffset(slice.vertexCount);
+          op.set_profileLoopCount(slice.indexCount);
+        } else {
+          op.set_p0(opData.p0);
+          op.set_p1(opData.p1);
+          op.set_p2(opData.p2);
+          op.set_p3(opData.p3);
+          op.set_profileLoopOffset(opData.profileLoopOffset);
+          op.set_profileLoopCount(opData.profileLoopCount);
+        }
+      } else {
+        op.set_p0(opData.p0);
+        op.set_p1(opData.p1);
+        op.set_p2(opData.p2);
+        op.set_p3(opData.p3);
+        op.set_profileLoopOffset(opData.profileLoopOffset);
+        op.set_profileLoopCount(opData.profileLoopCount);
+      }
       ops.push(op);
       tags.push(opData.tag);
     }
@@ -602,6 +660,8 @@ class BlueprintCompiler {
       profileXy: profileXy,
       profileLoops: profileLoops,
       pathXyz: pathXyz,
+      inputMeshXyz: inputMeshXyz,
+      inputMeshIndices: inputMeshIndices,
       tags: tags,
       idToOpIndex: program.idToOpIndex,
       consumed: program.consumed,
@@ -627,18 +687,21 @@ class BlueprintCompiler {
       features:ReadonlyArray<BlueprintFeature>,
       tagPrefix:String,
       explicitOutputId:Null<String>,
-      circularSegments:Int = 0):Result<{
+      circularSegments:Int = 0,
+      ?importedMeshes:ReadonlyArray<FeatureGraphImportedMesh>):Result<{
         ops:Array<CadKit.FeatureOp>,
         profileXy:Array<Float>,
         profileLoops:Array<CadKit.FeatureProfileLoop>,
         pathXyz:Array<Float>,
+        inputMeshXyz:Array<Float>,
+        inputMeshIndices:Array<Int>,
         tags:Array<String>,
         idToOpIndex:Map<String, Int>,
         consumed:Map<Int, Bool>,
         outputOpIndex:Int
       }, String> {
     final program = try FeatureGraphProgram.fromFeatures(features, circularSegments, tagPrefix, explicitOutputId,
-      componentId);
+      componentId, importedMeshes);
     return Ok(marshalFeatureGraphOps(program));
   }
 
@@ -1107,15 +1170,5 @@ class BlueprintCompiler {
       case Ok(parsed) if (parsed >= 0 && parsed < count): Ok(parsed);
       default: Err('invalid $label index "$text" (count=$count)');
     };
-  }
-
-  static function isHexSha256(text:String):Bool {
-    final bytes = text.utf8Bytes();
-    if (bytes.length != 64) return false;
-    for (i in 0...64) {
-      final c = bytes.get(i);
-      if (!((c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "f".code))) return false;
-    }
-    return true;
   }
 }

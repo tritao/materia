@@ -1,6 +1,7 @@
 import CadKit;
 import archkit.WindowBlueprint;
 import cadkit.Shape;
+import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.PartComponent;
 import componentkit.Blueprint;
@@ -77,10 +78,10 @@ class PrototypeGateTests {
   facet "materialkit.material" #f1 { value = "aluminum-6061" }
 }';
 
-    // 3. Self-describing .part.hxon for Prototype #2 (Supplier STEP Bearing) — pinnedAsset + datum ports + facet
+    // 3. Self-describing .part.hxon for Prototype #2 (Supplier STEP Bearing) — first-class import + datum ports + facet
     final bearingSource =
       'part "Bearing 6204" #aa20 {
-  pinnedAsset "6204" #pa1 { asset = "bearing-6204.step" sha256 = "$bearingSha" format = "step" }
+  import "6204" #pa1 { asset = "bearing-6204.step" sha256 = "$bearingSha" format = "step" }
   port "inner_bore" #pt1 { kind = "machinekit.shaft" anchor = "datum" x = 0mm y = 0mm z = 7mm }
   port "front_face" #pt2 { kind = "machinekit.seat" anchor = "datum" x = 0mm y = 0mm z = 0mm }
   facet "machinekit.purchasing" #f1 { value = "SKF-6204-2RS1" }
@@ -134,12 +135,13 @@ class PrototypeGateTests {
     Expect.that(lugLenState.canReset);
 
     // 8. Verify ONE CadKit BlueprintCompiler compiles ALL FOUR component kinds to real B-rep solids + 3D ports
-    final resolver = (asset:String) -> std.Result.Ok(tmpDir + "/" + asset);
+    final store = AssetStore.fromDirectory(tmpDir, false);
+    defer store.close();
 
     final lugBp = evaluated.blueprint("c1");
     Expect.that(lugBp != null);
     if (lugBp != null) {
-      final compiled = BlueprintCompiler.compile(lugBp, resolver).unwrap();
+      final compiled = BlueprintCompiler.compile(lugBp, store).unwrap();
       defer compiled.close();
       Expect.that(compiled.part.volume() > 72.0 * 36.0 * 12.0 * 0.99);
       Expect.that(compiled.port("base") != null);
@@ -151,7 +153,7 @@ class PrototypeGateTests {
     final bearingBp = evaluated.blueprint("c2");
     Expect.that(bearingBp != null);
     if (bearingBp != null) {
-      final compiled = BlueprintCompiler.compile(bearingBp, resolver).unwrap();
+      final compiled = BlueprintCompiler.compile(bearingBp, store).unwrap();
       defer compiled.close();
       Expect.that(compiled.part.volume() > 10000.0);
       final bore = compiled.port("inner_bore");
@@ -163,7 +165,7 @@ class PrototypeGateTests {
     final servoBp = evaluated.blueprint("c3");
     Expect.that(servoBp != null);
     if (servoBp != null) {
-      final compiled = BlueprintCompiler.compile(servoBp, resolver).unwrap();
+      final compiled = BlueprintCompiler.compile(servoBp, store).unwrap();
       defer compiled.close();
       Expect.that(compiled.part.volume() > 100000.0);
       Expect.that(compiled.port("flange") != null);
@@ -180,8 +182,8 @@ class PrototypeGateTests {
     Expect.that(win150Bp != null && win400Bp != null);
     if (win150Bp != null && win400Bp != null) {
       Expect.that(win150Bp.hash() != win400Bp.hash());
-      final c150 = BlueprintCompiler.compile(win150Bp, resolver).unwrap();
-      final c400 = BlueprintCompiler.compile(win400Bp, resolver).unwrap();
+      final c150 = BlueprintCompiler.compile(win150Bp, store).unwrap();
+      final c400 = BlueprintCompiler.compile(win400Bp, store).unwrap();
       defer c150.close();
       defer c400.close();
       Expect.that(c150.part.volume() > 0.0 && c400.part.volume() > 0.0);

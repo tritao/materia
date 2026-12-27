@@ -14,6 +14,7 @@ import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.PocketFeature;
 import cadkit.parametric.features.FilletFeature;
 import cadkit.parametric.features.HoleFeature;
+import cadkit.parametric.features.ImportFeature;
 import cadkit.parametric.features.ProfileFeature;
 import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 import cadkit.parametric.features.RevolveFeature;
@@ -98,7 +99,8 @@ class DocumentHxonCompiler {
   }
 
   static function compile(binding:Binding<HxonPart>, ?onFailure:(String) -> Void,
-      ?producer:String, ?extensions:Array<PartHxonExtension>):Result<CompileOutput, String> {
+      ?producer:String, ?extensions:Array<PartHxonExtension>,
+      ?assetStore:AssetStore):Result<CompileOutput, String> {
     final part = binding.value;
     final metresPerUnit = try {
       LengthUnit.metresPerUnit(part.length_unit);
@@ -108,6 +110,7 @@ class DocumentHxonCompiler {
     final mmPerUnit = metresPerUnit * 1000.0;
 
     // Resolve typed bindings independently of the source order used for history.
+    final imports = featureIndex(part.imports, part.body, body -> body.imports, item -> item.header);
     final sketches = featureIndex(part.sketch, part.body, body -> body.sketch, item -> item.header);
     final datumPlaneDefs = featureIndex(part.datumPlane, part.body, body -> body.datumPlane, item -> item.header);
     final datumAxisDefs = featureIndex(part.datumAxis, part.body, body -> body.datumAxis, item -> item.header);
@@ -148,6 +151,7 @@ class DocumentHxonCompiler {
     for (body in part.body) bodies.set(headerPath(body.header), body);
 
     final cadDoc = Document(null, true, part.length_unit);
+    cadDoc.assetStore = assetStore;
     final entriesByPath = Map<String, FeatureEntry>();
     final entriesByBlockId = Map<String, FeatureEntry>();
     final featureLookup = Map<String, Feature>();
@@ -175,8 +179,7 @@ class DocumentHxonCompiler {
 
     final rootBlock = binding.document.roots[0];
     for (child in rootBlock.children) {
-      if (child.kind == "param" || child.kind == "port" || child.kind == "pinnedAsset"
-        || child.kind == "facet") {
+      if (child.kind == "param" || child.kind == "port" || child.kind == "facet") {
         continue;
       }
       if (child.kind == "body") {
@@ -411,6 +414,22 @@ class DocumentHxonCompiler {
               data.radius.value / mmPerUnit,
               data.from.value / mmPerUnit,
               data.to.value / mmPerUnit));
+            {
+              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
+            };
+          case "import":
+            final data = imports.get(path);
+            if (data == null) throw ParametricError('Missing bound import at $path');
+            final impLabel = labelOf(data.header);
+            final spec = switch PartFeatureSemantics.resolveImportSpec(data.asset, data.sha256, data.format,
+              data.origin, data.axis, data.x_axis, data.scale, data.solid, true) {
+                case Ok(v): v;
+                case Err(reason): throw ParametricError('import "$impLabel": $reason');
+              };
+            final feat = cadDoc.add(ImportFeature(spec.asset, spec.sha256, spec.format,
+              Vector(spec.ox / mmPerUnit, spec.oy / mmPerUnit, spec.oz / mmPerUnit),
+              Vector(spec.xx, spec.xy, spec.xz), Vector(spec.zx, spec.zy, spec.zz),
+              spec.scale, spec.solid, assetStore));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };

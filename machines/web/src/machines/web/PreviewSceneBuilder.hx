@@ -1,6 +1,7 @@
 package machines.web;
 
 import cadkit.ir.FeatureGraphProgram;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphOpData;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
@@ -44,7 +45,8 @@ class PreviewSceneBuilder {
   static inline final MAX_SUBASSEMBLY_DEPTH = 8;
   static inline final MAX_OP_DEPTH = 32;
 
-  public static function build(assembly:EvaluatedAssembly, registry:ComponentRegistry):JsonValue {
+  public static function build(assembly:EvaluatedAssembly, registry:ComponentRegistry,
+      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):JsonValue {
     final primitives:Array<JsonValue> = [];
     final occurrences:Array<JsonValue> = [];
     final parts:Array<JsonValue> = [];
@@ -54,7 +56,7 @@ class PreviewSceneBuilder {
       occurrences.push(occurrenceJson(occ.id, occ.label, occ.componentId, occ.pose, null));
       if (occ.blueprint != null) {
         emitBlueprint(occ.id, occ.label, occ.componentId, occ.pose, occ.blueprint, registry, 0, primitives, occurrences,
-          parts, bounds);
+          parts, bounds, importedMeshesBySha);
       }
     }
 
@@ -80,7 +82,8 @@ class PreviewSceneBuilder {
 
   static function emitBlueprint(pathId:String, label:String, componentId:String, worldPose:BlueprintPose,
       blueprint:Blueprint, registry:ComponentRegistry, depth:Int, primitives:Array<JsonValue>,
-      occurrences:Array<JsonValue>, parts:Array<JsonValue>, bounds:BoundsAccum):Void {
+      occurrences:Array<JsonValue>, parts:Array<JsonValue>, bounds:BoundsAccum,
+      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Void {
     final color = colorForComponent(componentId);
     final opacity = opacityForComponent(componentId);
 
@@ -89,10 +92,7 @@ class PreviewSceneBuilder {
         FeatureGraphProgramEncoder.encodeFeatures(features) ?? fallbackProgram(blueprint);
 
       case HxonPart(_, source, params):
-        FeatureGraphProgramEncoder.lowerHxonPart(source, params) ?? fallbackProgram(blueprint);
-
-      case PinnedAsset(_, _, _):
-        fallbackProgram(blueprint);
+        FeatureGraphProgramEncoder.lowerHxonPart(source, params, importedMeshesBySha) ?? fallbackProgram(blueprint);
 
       case SubAssembly(children):
         if (depth >= MAX_SUBASSEMBLY_DEPTH) return;
@@ -103,7 +103,7 @@ class PreviewSceneBuilder {
           if (registry.resolve(child.componentId, child.version) is Ok(desc)) {
             if (desc.build(child.inputs) is Ok(childBp)) {
               emitBlueprint(childPath, child.id, child.componentId, childPose, childBp, registry, depth + 1,
-                primitives, occurrences, parts, bounds);
+                primitives, occurrences, parts, bounds, importedMeshesBySha);
             }
           }
         }
@@ -226,6 +226,46 @@ class PreviewSceneBuilder {
           final d = op.p0 * 2.0;
           emitBox(occPath, featureId, d, d, d, op.ax, op.ay, op.az, pose, color, opacity, primitives);
           1;
+        } else {
+          0;
+        }
+
+      case FeatureGraphOpCode.IMPORT_MESH:
+        final meshIdx = Math.round(op.p0);
+        final scale = op.p1;
+        if (meshIdx >= 0 && meshIdx < program.importedMeshes.length && Math.isFinite(scale) && scale > 1e-12) {
+          final mesh = program.importedMeshes[meshIdx];
+          final vertCount = Math.floor(mesh.xyz.length / 3);
+          if (vertCount >= 4) {
+            var minX = mesh.xyz[0] * scale;
+            var maxX = minX;
+            var minY = mesh.xyz[1] * scale;
+            var maxY = minY;
+            var minZ = mesh.xyz[2] * scale;
+            var maxZ = minZ;
+            for (v in 1...vertCount) {
+              final vx = mesh.xyz[v * 3] * scale;
+              final vy = mesh.xyz[v * 3 + 1] * scale;
+              final vz = mesh.xyz[v * 3 + 2] * scale;
+              if (vx < minX) minX = vx;
+              if (vx > maxX) maxX = vx;
+              if (vy < minY) minY = vy;
+              if (vy > maxY) maxY = vy;
+              if (vz < minZ) minZ = vz;
+              if (vz > maxZ) maxZ = vz;
+            }
+            final hasFrame = (op.bx * op.bx + op.by * op.by + op.bz * op.bz > 1e-24)
+              || (op.cx * op.cx + op.cy * op.cy + op.cz * op.cz > 1e-24);
+            final localXf = hasFrame
+              ? framePose(op.ax, op.ay, op.az, op.bx, op.by, op.bz, op.cx, op.cy, op.cz)
+              : BlueprintPose.translate(op.ax, op.ay, op.az);
+            emitBox(occPath, featureId, Math.max(1e-3, maxX - minX), Math.max(1e-3, maxY - minY),
+              Math.max(1e-3, maxZ - minZ), (minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5,
+              pose.compose(localXf), color, opacity, primitives);
+            1;
+          } else {
+            0;
+          }
         } else {
           0;
         }

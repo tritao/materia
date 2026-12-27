@@ -91,12 +91,14 @@ class ProjectExternalReloadController {
           case Ok(v): v;
           case Err(_): return false;
         };
-      if (bp.reloadExternal(diskText, built.registry, built.resolver).isOk()) {
+      if (bp.reloadExternal(diskText, built.registry, built.assetStore).isOk()) {
+        session.setBlueprintAssetStore(built.assetStore);
         session.document.markSaved();
         session.scene.markSaved();
         session.setExternalChangeNotice(null);
         return true;
       }
+      built.assetStore.close();
       return false;
     }
     final openSite = session.site;
@@ -195,10 +197,12 @@ class ProjectExternalReloadController {
             if (!session.isDirty()) {
               if (ProjectBlueprintController.buildBlueprintRegistry(currentPath, session.designProject,
                 diskText) is Ok(built)) {
-                if (bp.reloadExternal(diskText, built.registry, built.resolver).isOk()) {
+                if (bp.reloadExternal(diskText, built.registry, built.assetStore).isOk()) {
+                  session.setBlueprintAssetStore(built.assetStore);
                   session.setExternalChangeNotice(null);
                   return true;
                 }
+                built.assetStore.close();
               }
             } else {
               final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';

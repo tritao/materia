@@ -70,9 +70,16 @@ class SupplierLibraries {
   /** True when the named supplier library root exists on disk. */
   public static function isInstalled(name:String):Bool return hasDirectory(root(name));
 
-  /** Let recorded documents find their pinned assets (`cadkit.parametric.PinnedAssets`) in these libraries. */
-  public static function installResolver():Void cadkit.parametric.PinnedAssets.setResolver((name,
-    sha256) -> asset(root(name), sha256));
+  /** Explicit `AssetStore` resolving supplier library assets (`<root(library)>/cad/assets/<sha256>.step`). */
+  public static function assetStore():cadkit.parametric.AssetStore {
+    return cadkit.parametric.AssetStore.fromResolver((name, sha256, _fmt) -> {
+      try {
+        Ok(asset(root(name), sha256));
+      } catch (e:Exception) {
+        Err(e.message);
+      }
+    });
+  }
 
   static function configured(variable:String, relative:String):String {
     final value = (#if wasm (null:Null<String>) #else std.process.Environment.variable(variable) #end);

@@ -326,6 +326,20 @@ CADKIT_API cad_result cad_step_export(
     cad_shape shape,
     const char* path CADKIT_HXI_UTF8);
 
+/* Native OCCT ASCII B-Rep (.brep) import/export and STL (.stl) mesh-to-solid import. */
+CADKIT_API cad_result cad_brep_import(
+    const char* path CADKIT_HXI_UTF8,
+    cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+
+CADKIT_API cad_result cad_brep_export(
+    cad_shape shape,
+    const char* path CADKIT_HXI_UTF8);
+
+/* Imports a binary or ASCII STL file and sews closed watertight triangle shells into valid solids. */
+CADKIT_API cad_result cad_stl_import(
+    const char* path CADKIT_HXI_UTF8,
+    cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+
 /* A shape as bytes, for a cache on disk: the B-rep (OCCT binary, without triangulations, so a restored shape meshes
  * the way a fresh one does) together with the shape's element names and aliases, which CadKit keeps outside the B-rep.
  * The bytes carry a format version, the OCCT version and a checksum. The byte capacity is both the query result and
@@ -362,6 +376,12 @@ CADKIT_API cad_result cad_shape_mirror(
     cad_shape shape,
     cad_vec3 plane_origin,
     cad_vec3 plane_normal,
+    cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+
+/* Uniform isotropic scaling about the origin by positive finite factor. */
+CADKIT_API cad_result cad_shape_scale(
+    cad_shape shape,
+    double factor,
     cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
 
 /* Creates an independent owning handle for the same OCCT topology. */
@@ -1215,7 +1235,13 @@ typedef enum cad_feature_opcode {
      * keeps the half-space `(P - a) · b >= 0`; set `CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE` to keep
      * `(P - a) · b <= 0`. Fails cleanly with CAD_ERROR_OPERATION_FAILED if the plane removes the
      * entire solid. */
-    CAD_FEATURE_OP_SPLIT = 23
+    CAD_FEATURE_OP_SPLIT = 23,
+    /* Injects a pre-tessellated watertight triangle mesh slice from `input_mesh_xyz` /
+     * `input_mesh_indices`: `p0` = xyz_offset (integer, divisible by 3), `profile_loop_offset` =
+     * vertex_count (>= 4), `p2` = index_offset (integer), `profile_loop_count` = index_count
+     * (>= 12, divisible by 3); scales uniformly by `p1 > 0` (default 1.0), and places it in the
+     * rigid frame `(origin = a, optional x_axis = b, optional z_axis = c)`. */
+    CAD_FEATURE_OP_IMPORT_MESH = 24
 } cad_feature_opcode;
 
 #define CAD_FEATURE_GRAPH_FLAG_NONE 0u
@@ -1425,9 +1451,9 @@ CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_profiles(
     cad_mesh* out_mesh CADKIT_HXI_OUT CADKIT_HXI_OWNED,
     cad_feature_mesh_summary* out_summary CADKIT_HXI_OUT);
 
-/* Same as cad_feature_graph_execute_manifold_mesh_with_profiles, plus an optional flat POD
- * watertight parent triangle mesh (`input_mesh_xyz` = [x0,y0,z0,...], `input_mesh_indices` = [i0,i1,i2,...])
- * consumed by CAD_FEATURE_OP_MESH_INPUT for O(1) prefix-cached live-drag previews. */
+/* Same as cad_feature_graph_execute_manifold_mesh_with_profiles, plus flat POD watertight
+ * triangle mesh buffers (`input_mesh_xyz` = [x0,y0,z0,...], `input_mesh_indices` = [i0,i1,i2,...])
+ * consumed by CAD_FEATURE_OP_MESH_INPUT and multi-mesh CAD_FEATURE_OP_IMPORT_MESH. */
 CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_inputs(
     const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
     uint32_t op_count,

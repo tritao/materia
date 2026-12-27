@@ -38,7 +38,7 @@ schema "part" {
       "sheetRip",
       "sheetCorner",
       "port",
-      "pinnedAsset",
+      "import",
       "facet"
     ]
     field "length_unit" { type = "String" default = "mm" values = ["mm", "cm", "m", "in", "ft"] }
@@ -77,11 +77,16 @@ schema "part" {
     field "selector" { type = "String" required = false }
   }
 
-  block "pinnedAsset" {
+  block "import" {
     labels = 1
     field "asset" { type = "String" }
     field "sha256" { type = "String" }
-    field "format" { type = "String" default = "step" }
+    field "format" { type = "String" default = "step" values = ["step", "stp", "brep", "stl"] }
+    field "origin" { type = "List<Float>" default = [0, 0, 0] }
+    field "axis" { type = "List<Float>" required = false }
+    field "x_axis" { type = "List<Float>" required = false }
+    field "scale" { type = "Float" default = 1.0 }
+    field "solid" { type = "Int" default = -1 }
     field "active" { type = "Bool" default = true }
   }
 
@@ -98,6 +103,7 @@ schema "part" {
     children = [
       "datumPlane",
       "datumAxis",
+      "import",
       "sketch",
       "constrained",
       "profile",

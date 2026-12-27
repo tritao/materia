@@ -31,6 +31,8 @@ class PreparedManifoldGraph {
   public static inline final OP_MIRROR = 20;
   public static inline final OP_DRAFT = 21;
   public static inline final OP_RIB = 22;
+  public static inline final OP_SPLIT = 23;
+  public static inline final OP_IMPORT_MESH = 24;
   public static inline final NO_INPUT = -1;
 
   public function new(public final componentId:String, public final version:String, public final hash:String,

@@ -4,6 +4,7 @@ import cadkit.ir.FeatureGraphLowerer.LoweredFeatureGraph;
 import cadkit.ir.FeatureGraphLowerer.LoweredPlane3D;
 import cadkit.ir.FeatureGraphLowerer.LoweredPoint2D;
 import cadkit.ir.FeatureGraphProgram;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.features.ConstrainedSketchFeature;
@@ -26,12 +27,14 @@ class FeatureGraphLowerer {
   /** Parse a `.part.hxon` source string with `DocumentHxonSchema` and attempt to lower it into
       `FeatureGraph` IR. Returns `Ok(null)` when the document requires full `DocumentHxon` B-Rep. */
   public static function tryLowerSource(source:String, ?solvedProfiles:Map<String, SolvedSketchProfile>,
-      ?targetOutputId:String):Result<Null<LoweredFeatureGraph>, String> {
+      ?targetOutputId:String,
+      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Result<Null<LoweredFeatureGraph>, String> {
     return switch DocumentHxonSchema.open(source, Units.metricMm()) {
       case Ok(hxon):
-        Ok(tryLowerDocument(hxon, solvedProfiles, targetOutputId));
+        Ok(tryLowerDocument(hxon, solvedProfiles, targetOutputId, importedMeshesBySha));
       case Err(schemaErr):
-        switch cadkit.ir.FeatureGraphLowerer.tryLowerSource(source, null, solvedProfiles, targetOutputId) {
+        switch cadkit.ir.FeatureGraphLowerer.tryLowerSource(source, null, solvedProfiles, targetOutputId,
+          importedMeshesBySha) {
           case Ok(lowered) if (lowered != null): Ok(lowered);
           default: Err(schemaErr);
         }
@@ -45,11 +48,12 @@ class FeatureGraphLowerer {
    * parts, deterministic `defer doc.close()` cleanup when constrained sketches are present).
    */
   public static function tryLowerSourceWithSolvedSketches(source:String, ?targetOutputId:String,
-      arcSegments:Int = 32):Result<Null<LoweredFeatureGraph>, String> {
-    final pure = try tryLowerSource(source, null, targetOutputId);
+      arcSegments:Int = 32, ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>,
+      ?assetStore:AssetStore):Result<Null<LoweredFeatureGraph>, String> {
+    final pure = try tryLowerSource(source, null, targetOutputId, importedMeshesBySha);
     if (pure != null) return Ok(pure);
     if (!source.contains("constrained")) return Ok(null);
-    return switch DocumentHxon.parse(source) {
+    return switch DocumentHxon.parse(source, null, null, null, null, assetStore) {
       case Ok(doc):
         defer doc.close();
         final solvedProfiles = solvedProfilesFromDocument(doc, arcSegments);
@@ -59,7 +63,7 @@ class FeatureGraphLowerer {
           break;
         }
         if (!hasAny) return Ok(null);
-        Ok(tryLowerDocument(doc.hxon, solvedProfiles, targetOutputId));
+        Ok(tryLowerDocument(doc.hxon, solvedProfiles, targetOutputId, importedMeshesBySha));
       case Err(_):
         Ok(null);
     };
@@ -68,9 +72,10 @@ class FeatureGraphLowerer {
   /** Attempt to lower an already-bound `HxonDocument<HxonPart>` into `FeatureGraph` IR. */
   public static function tryLowerDocument(hxon:HxonDocument<HxonPart>,
       ?solvedProfiles:Map<String, SolvedSketchProfile>,
-      ?targetOutputId:String):Null<LoweredFeatureGraph> {
+      ?targetOutputId:String,
+      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Null<LoweredFeatureGraph> {
     return cadkit.ir.FeatureGraphLowerer.tryLowerParsedDocument(hxon.document, null, solvedProfiles,
-      targetOutputId);
+      targetOutputId, importedMeshesBySha);
   }
 
   /**

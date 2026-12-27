@@ -1,5 +1,7 @@
 import cadkit.Shape;
+import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler;
+import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.PartComponent;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintBody;
@@ -261,7 +263,7 @@ part "Pivot Lug" #aa03 {
     final bearingSource =
       '
 part "608-2RS Deep Groove Bearing" #brg1 {
-  pinnedAsset "Bearing Body" #a1 {
+  import "Bearing Body" #a1 {
     asset = "supplier/bearings/608-2rs.step"
     sha256 = "$sha"
     format = "step"
@@ -297,21 +299,18 @@ part "608-2RS Deep Groove Bearing" #brg1 {
     check(descriptor.inputs.length == 0, "bearing has 0 exported inputs");
 
     final bp = descriptor.build(Map()).unwrap();
-    switch bp.body {
-      case PinnedAsset(path, digest, fmt):
-        check(path == "supplier/bearings/608-2rs.step", "pinnedAsset path");
-        check(digest == sha, "pinnedAsset sha256");
-        check(fmt == "step", "pinnedAsset format");
-      default:
-        check(false, "expected PinnedAsset blueprint body");
-    }
+    check(bp.body.match(HxonPart(_, _, _)), "bearing flows through unified HxonPart body");
+    check(bp.assets.length == 1, "bearing declares 1 pinned asset ref");
+    check(bp.assets[0].asset == "supplier/bearings/608-2rs.step", "import asset path");
+    check(bp.assets[0].sha256 == sha, "import sha256");
+    check(bp.assets[0].format == "step", "import format");
     final purchaseFacet = bp.facet("machinekit.purchasing");
     check(purchaseFacet != null && purchaseFacet.fields.get("part_number").match(Text("SKF-608-2RS")),
       "bearing purchasing facet attached");
 
-    final resolver:(String) -> Result<String, String> = asset -> asset == "supplier/bearings/608-2rs.step"
-      ? Ok(stepFile) : Err('unknown asset "$asset"');
-    final compiled = BlueprintCompiler.compile(bp, resolver).unwrap();
+    final store = AssetStore.fromMap(["supplier/bearings/608-2rs.step" => stepFile], false);
+    defer store.close();
+    final compiled = BlueprintCompiler.compile(bp, store).unwrap();
     defer compiled.close();
 
     final expectedVol = Math.PI * (11.0 * 11.0 - 4.0 * 4.0) * 7.0;
@@ -335,7 +334,7 @@ part "608-2RS Deep Groove Bearing" #brg1 {
     final badDesc = PartComponent.describe("supplier/bearing-608",
       bearingSource.replace(sha, wrongSha)).unwrap();
     final badBp = badDesc.build(Map()).unwrap();
-    switch BlueprintCompiler.compile(badBp, resolver) {
+    switch BlueprintCompiler.compile(badBp, store) {
       case Ok(unexpected):
         unexpected.close();
         check(false, "SHA-256 mismatch must fail compilation");
@@ -343,10 +342,12 @@ part "608-2RS Deep Groove Bearing" #brg1 {
         check(msg.contains("SHA-256 mismatch"), 'expected SHA-256 mismatch error, got: $msg');
     }
 
-    // Tampered STEP file bytes on disk also fail SHA-256 check.
+    // Tampered STEP file bytes on disk also fail SHA-256 check on a fresh AssetStore.
     final existingText = std.fs.Files.readText(stepFile).unwrap();
     std.fs.Files.writeText(stepFile, existingText + "\n/* tampered */\n").unwrap();
-    switch BlueprintCompiler.compile(bp, resolver) {
+    final freshStore = AssetStore.fromMap(["supplier/bearings/608-2rs.step" => stepFile], false);
+    defer freshStore.close();
+    switch BlueprintCompiler.compile(bp, freshStore) {
       case Ok(unexpected):
         unexpected.close();
         check(false, "tampered STEP file must fail SHA-256 check");
@@ -720,9 +721,156 @@ part "Spacer" #sp1 {
       'operation handle leak: before=${beforeCounts.get_operationCount()}, after=${afterCounts.get_operationCount()}');
   }
 
+  /** Verify post-machined STEP/BREP/STL `.part.hxon` (`import` + `hole` + `split`) across BOTH
+      OCCT `DocumentHxon`/`BlueprintCompiler.compile` AND Manifold `compileFastPreviewMesh` with
+      `< 0.5%` volume parity and 0 OCCT handle leaks! */
+  static function postMachinedImportedPartOcctAndManifoldParity():Void {
+    final beforeCounts = CadKit.resourceCountsGetChecked();
+    final dir = std.fs.Path.of(std.process.Environment.variable("TMPDIR") ?? "/tmp")
+      .join("cadkit-z1-postmachine-" + std.random.Random.fromEntropy().int(1000000000))
+      .toString();
+    std.fs.Files.createDirectory(dir).unwrap();
+    defer {
+      if (std.fs.Files.list(dir) is Ok(entries)) {
+        for (entry in entries) _ = std.fs.Files.delete(std.fs.Path.of(dir).join(entry.name).toString());
+      }
+      _ = std.fs.Files.delete(dir);
+    }
+
+    final stepFile = std.fs.Path.of(dir).join("blank.step").toString();
+    final brepFile = std.fs.Path.of(dir).join("blank.brep").toString();
+    final stlFile = std.fs.Path.of(dir).join("blank.stl").toString();
+    {
+      final rawBlank = Shape.box(40.0, 30.0, 20.0);
+      defer rawBlank.close();
+      rawBlank.exportStep(stepFile);
+      rawBlank.exportBrep(brepFile);
+    }
+
+    // Write ASCII STL for a 40x30x20 box
+    final stlVerts = [
+      [0.0, 0.0, 0.0], [40.0, 0.0, 0.0], [40.0, 30.0, 0.0], [0.0, 30.0, 0.0],
+      [0.0, 0.0, 20.0], [40.0, 0.0, 20.0], [40.0, 30.0, 20.0], [0.0, 30.0, 20.0]
+    ];
+    final stlTris = [
+      [0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7],
+      [0, 1, 5], [0, 5, 4], [2, 3, 7], [2, 7, 6],
+      [0, 4, 7], [0, 7, 3], [1, 2, 6], [1, 6, 5]
+    ];
+    final stlText = std.text.StringBuilder();
+    stlText.append("solid blank\n");
+    for (t in stlTris) {
+      stlText.append("  facet normal 0 0 0\n    outer loop\n");
+      for (idx in t) {
+        final v = stlVerts[idx];
+        stlText.append('      vertex ${v[0]} ${v[1]} ${v[2]}\n');
+      }
+      stlText.append("    endloop\n  endfacet\n");
+    }
+    stlText.append("endsolid blank\n");
+    std.fs.Files.writeText(stlFile, stlText.toString()).unwrap();
+
+    final stepSha = std.crypto.Sha256.digest(std.fs.Files.read(stepFile).unwrap()).toHex().toLowerCase();
+    final brepSha = std.crypto.Sha256.digest(std.fs.Files.read(brepFile).unwrap()).toHex().toLowerCase();
+    final stlSha = std.crypto.Sha256.digest(std.fs.Files.read(stlFile).unwrap()).toHex().toLowerCase();
+
+    final machinedStepSource =
+      'part "Post-Machined Blank" #pm1 {
+  param "bore_d" #p1 { value = 12mm export = true min = 4 max = 24 }
+  import "Casting Blank" #blank {
+    asset = "blank.step"
+    sha256 = "$stepSha"
+    format = "step"
+    origin = [5, 0, 0]
+    scale = 1.0
+  }
+  hole "Center Bore" #bore {
+    target = #blank
+    diameter = param.bore_d.value
+    through_all = true
+    face_axis = [0, 0, 1]
+  }
+  split "Trim Height" #trim {
+    target = #bore
+    origin = [0, 0, 14]
+    normal = [0, 0, 1]
+    keep = "negative"
+  }
+  port "top_face" #pt1 {
+    kind = "cadkit.mount"
+    anchor = "face"
+    feature = #trim
+    selector = "max:+z"
+  }
+}';
+
+    final desc = PartComponent.describe("parts/machined-blank", machinedStepSource, "1.0.0").unwrap();
+    check(desc.sourceKind == ComponentSourceKind.HxonPart, "post-machined import classifies as HxonPart");
+
+    {
+      final store = AssetStore.fromDirectory(dir, false);
+      defer store.close();
+
+      final bp12 = desc.build(["bore_d" => Units.lengthMm(12.0)]).unwrap();
+      check(bp12.assets.length == 1 && bp12.assets[0].sha256 == stepSha, "post-machined part pins step asset");
+
+      final occt12 = BlueprintCompiler.compile(bp12, store).unwrap();
+      defer occt12.close();
+      final expected12 = (40.0 * 30.0 - Math.PI * 36.0) * 14.0;
+      near(occt12.part.volume(), expected12, "OCCT post-machined STEP volume (12mm bore)", 1.0);
+      final topPort = occt12.port("top_face");
+      check(topPort != null && topPort.pose.isValid(), "topology port on post-machined STEP trim face");
+      if (topPort != null) near(topPort.frame.z, 14.0, "post-machined STEP top_face Z = 14mm", 0.05);
+
+      // Manifold 60fps fast preview on the exact same post-machined STEP blueprint!
+      final fast12 = BlueprintCompiler.compileFastPreviewMesh(bp12, 64, false, store).unwrap();
+      check(fast12.watertight, "Manifold fast-preview post-machined STEP is watertight");
+      check(fast12.skippedBrepOps == 0, "Manifold fast-preview skipped 0 ops");
+      final relErr12 = Math.abs(fast12.volume - occt12.part.volume()) / occt12.part.volume();
+      check(relErr12 < 0.005, 'STEP OCCT vs Manifold parity (12mm): relErr=$relErr12');
+      check(store.cachedMesh(stepSha) != null, "AssetStore cached watertight mesh by sha256");
+
+      // Second parameter drag tick (bore_d = 18mm) hits cached sha256 mesh cleanly with < 0.5% parity!
+      final bp18 = desc.build(["bore_d" => Units.lengthMm(18.0)]).unwrap();
+      final fast18 = BlueprintCompiler.compileFastPreviewMesh(bp18, 64, false, store).unwrap();
+      final expected18 = (40.0 * 30.0 - Math.PI * 81.0) * 14.0;
+      final relErr18 = Math.abs(fast18.volume - expected18) / expected18;
+      check(fast18.watertight && relErr18 < 0.005,
+        'STEP cached drag tick (18mm): vol=${fast18.volume}, expected=$expected18');
+
+      // BREP & STL imports with downstream hole cut in OCCT DocumentHxon!
+      final brepSource =
+        'part "BREP Machined" #bm1 {
+  import "Brep Blank" #blank { asset = "blank.brep" sha256 = "$brepSha" format = "brep" }
+  hole "Bore" #bore { target = #blank diameter = 10mm through_all = true face_axis = [0, 0, 1] }
+}';
+      final brepDoc = DocumentHxon.parse(brepSource, null, null, null, null, store).unwrap();
+      defer brepDoc.close();
+      near(brepDoc.result().volume(), (40.0 * 30.0 - Math.PI * 25.0) * 20.0, "BREP + hole volume", 1.0);
+
+      final stlSource =
+        'part "STL Machined" #sm1 {
+  import "Stl Blank" #blank { asset = "blank.stl" sha256 = "$stlSha" format = "stl" }
+  hole "Bore" #bore { target = #blank diameter = 10mm through_all = true face_axis = [0, 0, 1] }
+}';
+      final stlDoc = DocumentHxon.parse(stlSource, null, null, null, null, store).unwrap();
+      defer stlDoc.close();
+      near(stlDoc.result().volume(), (40.0 * 30.0 - Math.PI * 25.0) * 20.0, "STL + hole volume", 1.0);
+    }
+
+    final afterCounts = CadKit.resourceCountsGetChecked();
+    check(afterCounts.get_shapeCount() == beforeCounts.get_shapeCount(),
+      'post-machined import shape leak: before=${beforeCounts.get_shapeCount()}, after=${afterCounts.get_shapeCount()}');
+    check(afterCounts.get_meshCount() == beforeCounts.get_meshCount(),
+      'post-machined import mesh leak: before=${beforeCounts.get_meshCount()}, after=${afterCounts.get_meshCount()}');
+    check(afterCounts.get_operationCount() == beforeCounts.get_operationCount(),
+      'post-machined import op leak: before=${beforeCounts.get_operationCount()}, after=${afterCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     prototype1CadLug();
     prototype2StepBearing();
+    postMachinedImportedPartOcctAndManifoldParity();
     featureGraphCompilation();
     zeroExportedParamsPart();
     interfaceEditingRoundTrip();

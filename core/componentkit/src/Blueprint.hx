@@ -238,11 +238,17 @@ struct BlueprintChild {
   public final pose:BlueprintPose;
 }
 
+/** Content-addressed external geometry asset reference declared by a blueprint (`import` block). */
+struct PinnedAssetRef {
+  public final asset:String;
+  public final sha256:String;
+  public final format:String;
+}
+
 /** How the host materializes a blueprint into geometry or nested components. */
 enum BlueprintBody {
   FeatureGraph(features:ReadonlyArray<BlueprintFeature>);
   HxonPart(documentId:String, source:String, params:Map<String, Value>);
-  PinnedAsset(path:String, sha256:String, format:String);
   SubAssembly(children:ReadonlyArray<BlueprintChild>);
 }
 
@@ -254,6 +260,7 @@ struct Blueprint {
   public final ports:ReadonlyArray<BlueprintPort>;
   public final facets:ReadonlyArray<BlueprintFacet>;
   public final findings:ReadonlyArray<ComponentDiagnostic>;
+  public final assets:ReadonlyArray<PinnedAssetRef> = [];
 
   public function port(name:String):Null<BlueprintPort> {
     for (item in ports) {

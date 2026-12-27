@@ -1,6 +1,16 @@
 #include "cadkit_internal.hpp"
 #include <gp_Ax2.hxx>
 #include <gp_Ax3.hxx>
+#include <BRep_Builder.hxx>
+#include <BRepBuilderAPI_MakeEdge.hxx>
+#include <BRepBuilderAPI_MakeFace.hxx>
+#include <BRepBuilderAPI_MakeSolid.hxx>
+#include <BRepBuilderAPI_MakeVertex.hxx>
+#include <BRepBuilderAPI_MakeWire.hxx>
+#include <BRepBuilderAPI_Sewing.hxx>
+#include <BRepLib.hxx>
+#include <BRepTools.hxx>
+#include <ShapeUpgrade_UnifySameDomain.hxx>
 #include <BinTools.hxx>
 #include <BinTools_FormatVersion.hxx>
 #include <Standard_Version.hxx>
@@ -27,14 +37,20 @@
 #include <TopAbs_Orientation.hxx>
 #include <TopAbs_ShapeEnum.hxx>
 #include <TopExp.hxx>
+#include <TopExp_Explorer.hxx>
 #include <TCollection_AsciiString.hxx>
 #include <TopoDS.hxx>
+#include <TopoDS_Compound.hxx>
 #include <TopoDS_Shape.hxx>
+#include <TopoDS_Shell.hxx>
+#include <TopoDS_Solid.hxx>
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <exception>
+#include <fstream>
 #include <limits>
 #include <mutex>
 #include <new>
@@ -42,6 +58,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <vector>
 #include "naming_adapters.hpp"
 
@@ -222,6 +239,330 @@ extern "C" CADKIT_API cad_result cad_step_export(
     const char* path) {
     clear_error();
     return export_step_shape(shape, path);
+}
+
+extern "C" CADKIT_API cad_result cad_brep_import(
+    const char* path,
+    cad_shape* out_shape) {
+    clear_error();
+    if (out_shape == nullptr) {
+        return fail(CAD_ERROR_INVALID_ARGUMENT, "out_shape must not be null");
+    }
+    *out_shape = 0;
+    if (path == nullptr || path[0] == '\0') {
+        return fail(CAD_ERROR_INVALID_ARGUMENT, "BREP path must not be null or empty");
+    }
+
+    try {
+        std::ifstream file(path, std::ios::in | std::ios::binary);
+        if (!file.is_open()) {
+            return fail(CAD_ERROR_OPERATION_FAILED, "BREP file could not be opened");
+        }
+        BRep_Builder builder;
+        TopoDS_Shape imported;
+        BRepTools::Read(imported, file, builder);
+        if (imported.IsNull()) {
+            return fail(CAD_ERROR_OPERATION_FAILED, "BREP import failed");
+        }
+        return insert_shape(std::move(imported), out_shape);
+    } catch (const Standard_Failure& error) {
+        return fail_occt(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (const std::bad_alloc& error) {
+        return fail(CAD_ERROR_OUT_OF_MEMORY, error);
+    } catch (const std::exception& error) {
+        return fail(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (...) {
+        return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
+    }
+}
+
+extern "C" CADKIT_API cad_result cad_brep_export(
+    cad_shape shape,
+    const char* path) {
+    clear_error();
+    if (path == nullptr || path[0] == '\0') {
+        return fail(CAD_ERROR_INVALID_ARGUMENT, "BREP path must not be null or empty");
+    }
+
+    TopoDS_Shape source;
+    const auto copy_result = copy_shape(shape, source);
+    if (copy_result != CAD_OK) {
+        return copy_result;
+    }
+
+    try {
+        if (!BRepTools::Write(source, path)) {
+            return fail(CAD_ERROR_OPERATION_FAILED, "BREP export failed");
+        }
+        return CAD_OK;
+    } catch (const Standard_Failure& error) {
+        return fail_occt(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (const std::bad_alloc& error) {
+        return fail(CAD_ERROR_OUT_OF_MEMORY, error);
+    } catch (const std::exception& error) {
+        return fail(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (...) {
+        return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
+    }
+}
+
+namespace {
+
+struct StlTri {
+    double v[3][3];
+};
+
+struct QuantizedVertexKey {
+    std::int64_t x;
+    std::int64_t y;
+    std::int64_t z;
+
+    bool operator==(const QuantizedVertexKey& o) const {
+        return x == o.x && y == o.y && z == o.z;
+    }
+};
+
+struct QuantizedVertexHash {
+    std::size_t operator()(const QuantizedVertexKey& k) const {
+        std::size_t h = static_cast<std::size_t>(k.x) * 73856093ull;
+        h ^= static_cast<std::size_t>(k.y) * 19349663ull;
+        h ^= static_cast<std::size_t>(k.z) * 83492791ull;
+        return h;
+    }
+};
+
+struct UndirectedEdgeKey {
+    std::uint32_t a;
+    std::uint32_t b;
+
+    bool operator==(const UndirectedEdgeKey& o) const {
+        return a == o.a && b == o.b;
+    }
+};
+
+struct UndirectedEdgeHash {
+    std::size_t operator()(const UndirectedEdgeKey& k) const {
+        return (static_cast<std::size_t>(k.a) << 32u) ^ static_cast<std::size_t>(k.b);
+    }
+};
+
+float read_f32_le(const std::uint8_t* ptr) {
+    std::uint32_t bits = 0;
+    for (int i = 0; i < 4; ++i) {
+        bits |= static_cast<std::uint32_t>(ptr[i]) << (8 * i);
+    }
+    float out = 0.0f;
+    std::memcpy(&out, &bits, sizeof(float));
+    return out;
+}
+
+bool parse_stl_triangles(const std::vector<std::uint8_t>& bytes, std::vector<StlTri>& out_tris) {
+    out_tris.clear();
+    if (bytes.size() >= 84u) {
+        std::uint32_t tri_count = 0;
+        for (int i = 0; i < 4; ++i) {
+            tri_count |= static_cast<std::uint32_t>(bytes[80u + i]) << (8 * i);
+        }
+        const std::uint64_t expected_size = 84ull + static_cast<std::uint64_t>(tri_count) * 50ull;
+        if (tri_count > 0u && expected_size == bytes.size()) {
+            out_tris.reserve(tri_count);
+            for (std::uint32_t t = 0; t < tri_count; ++t) {
+                const std::uint8_t* rec = bytes.data() + 84u + static_cast<std::size_t>(t) * 50u;
+                StlTri tri{};
+                bool finite = true;
+                for (int v = 0; v < 3; ++v) {
+                    const std::uint8_t* vp = rec + 12u + static_cast<std::size_t>(v) * 12u;
+                    for (int c = 0; c < 3; ++c) {
+                        const double val = static_cast<double>(read_f32_le(vp + static_cast<std::size_t>(c) * 4u));
+                        if (!std::isfinite(val)) finite = false;
+                        tri.v[v][c] = val;
+                    }
+                }
+                if (!finite) return false;
+                out_tris.push_back(tri);
+            }
+            return !out_tris.empty();
+        }
+    }
+
+    // ASCII STL parser.
+    std::string text(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    std::istringstream iss(text);
+    std::string token;
+    std::vector<double> loop_coords;
+    loop_coords.reserve(9);
+    while (iss >> token) {
+        std::string lower;
+        lower.reserve(token.size());
+        for (unsigned char ch : token) lower.push_back(static_cast<char>(std::tolower(ch)));
+        if (lower == "vertex") {
+            double x = 0.0, y = 0.0, z = 0.0;
+            if (!(iss >> x >> y >> z)) return false;
+            if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return false;
+            loop_coords.push_back(x);
+            loop_coords.push_back(y);
+            loop_coords.push_back(z);
+            if (loop_coords.size() == 9u) {
+                StlTri tri{};
+                for (int v = 0; v < 3; ++v) {
+                    tri.v[v][0] = loop_coords[static_cast<std::size_t>(v * 3 + 0)];
+                    tri.v[v][1] = loop_coords[static_cast<std::size_t>(v * 3 + 1)];
+                    tri.v[v][2] = loop_coords[static_cast<std::size_t>(v * 3 + 2)];
+                }
+                out_tris.push_back(tri);
+                loop_coords.clear();
+            }
+        }
+    }
+    return loop_coords.empty() && !out_tris.empty();
+}
+
+} // namespace
+
+extern "C" CADKIT_API cad_result cad_stl_import(
+    const char* path,
+    cad_shape* out_shape) {
+    clear_error();
+    if (out_shape == nullptr) {
+        return fail(CAD_ERROR_INVALID_ARGUMENT, "out_shape must not be null");
+    }
+    *out_shape = 0;
+    if (path == nullptr || path[0] == '\0') {
+        return fail(CAD_ERROR_INVALID_ARGUMENT, "STL path must not be null or empty");
+    }
+
+    try {
+        std::ifstream file(path, std::ios::in | std::ios::binary | std::ios::ate);
+        if (!file.is_open()) {
+            return fail(CAD_ERROR_OPERATION_FAILED, "STL file could not be opened");
+        }
+        const auto end_pos = file.tellg();
+        if (end_pos <= 0) {
+            return fail(CAD_ERROR_OPERATION_FAILED, "STL file is empty");
+        }
+        std::vector<std::uint8_t> bytes(static_cast<std::size_t>(end_pos));
+        file.seekg(0, std::ios::beg);
+        if (!file.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()))) {
+            return fail(CAD_ERROR_OPERATION_FAILED, "STL file could not be read");
+        }
+
+        std::vector<StlTri> tris;
+        if (!parse_stl_triangles(bytes, tris)) {
+            return fail(CAD_ERROR_OPERATION_FAILED, "STL file contains no valid triangles");
+        }
+
+        constexpr double kQuantScale = 1e6;
+        std::unordered_map<QuantizedVertexKey, std::uint32_t, QuantizedVertexHash> vertex_map;
+        std::vector<TopoDS_Vertex> vertices;
+        std::unordered_map<UndirectedEdgeKey, TopoDS_Edge, UndirectedEdgeHash> edge_map;
+
+        auto intern_vertex = [&](const double p[3]) -> std::uint32_t {
+            const QuantizedVertexKey key{
+                static_cast<std::int64_t>(std::llround(p[0] * kQuantScale)),
+                static_cast<std::int64_t>(std::llround(p[1] * kQuantScale)),
+                static_cast<std::int64_t>(std::llround(p[2] * kQuantScale))
+            };
+            const auto it = vertex_map.find(key);
+            if (it != vertex_map.end()) return it->second;
+            const auto idx = static_cast<std::uint32_t>(vertices.size());
+            vertices.push_back(BRepBuilderAPI_MakeVertex(gp_Pnt(p[0], p[1], p[2])).Vertex());
+            vertex_map.emplace(key, idx);
+            return idx;
+        };
+
+        auto intern_edge = [&](std::uint32_t a, std::uint32_t b, TopoDS_Edge& out_edge) -> bool {
+            if (a == b) return false;
+            const bool forward = a < b;
+            const UndirectedEdgeKey key{forward ? a : b, forward ? b : a};
+            const auto it = edge_map.find(key);
+            if (it != edge_map.end()) {
+                out_edge = forward ? it->second : TopoDS::Edge(it->second.Reversed());
+                return true;
+            }
+            BRepBuilderAPI_MakeEdge mk(vertices[key.a], vertices[key.b]);
+            if (!mk.IsDone()) return false;
+            const TopoDS_Edge base_edge = mk.Edge();
+            edge_map.emplace(key, base_edge);
+            out_edge = forward ? base_edge : TopoDS::Edge(base_edge.Reversed());
+            return true;
+        };
+
+        BRepBuilderAPI_Sewing sewing(1e-5);
+        std::size_t added_faces = 0;
+        for (const auto& tri : tris) {
+            const double ux = tri.v[1][0] - tri.v[0][0];
+            const double uy = tri.v[1][1] - tri.v[0][1];
+            const double uz = tri.v[1][2] - tri.v[0][2];
+            const double vx = tri.v[2][0] - tri.v[0][0];
+            const double vy = tri.v[2][1] - tri.v[0][1];
+            const double vz = tri.v[2][2] - tri.v[0][2];
+            const double cx = uy * vz - uz * vy;
+            const double cy = uz * vx - ux * vz;
+            const double cz = ux * vy - uy * vx;
+            if (cx * cx + cy * cy + cz * cz <= 1e-24) continue;
+
+            const std::uint32_t i0 = intern_vertex(tri.v[0]);
+            const std::uint32_t i1 = intern_vertex(tri.v[1]);
+            const std::uint32_t i2 = intern_vertex(tri.v[2]);
+            if (i0 == i1 || i1 == i2 || i2 == i0) continue;
+
+            TopoDS_Edge e0, e1, e2;
+            if (!intern_edge(i0, i1, e0) || !intern_edge(i1, i2, e1) || !intern_edge(i2, i0, e2)) continue;
+            BRepBuilderAPI_MakeWire wire_maker(e0, e1, e2);
+            if (!wire_maker.IsDone()) continue;
+            BRepBuilderAPI_MakeFace face_maker(wire_maker.Wire(), true);
+            if (!face_maker.IsDone()) continue;
+            sewing.Add(face_maker.Face());
+            ++added_faces;
+        }
+        if (added_faces == 0u) {
+            return fail(CAD_ERROR_OPERATION_FAILED, "STL file produced no non-degenerate faces");
+        }
+
+        sewing.Perform();
+        const TopoDS_Shape sewed = sewing.SewedShape();
+        if (sewed.IsNull()) {
+            return fail(CAD_ERROR_OPERATION_FAILED, "STL sewing produced an empty shape");
+        }
+
+        std::vector<TopoDS_Solid> solids;
+        for (TopExp_Explorer exp(sewed, TopAbs_SHELL); exp.More(); exp.Next()) {
+            TopoDS_Shell shell = TopoDS::Shell(exp.Current());
+            if (!BRep_Tool::IsClosed(shell)) continue;
+            BRepBuilderAPI_MakeSolid solid_maker(shell);
+            if (!solid_maker.IsDone()) continue;
+            TopoDS_Solid solid = solid_maker.Solid();
+            BRepLib::OrientClosedSolid(solid);
+            solids.push_back(solid);
+        }
+
+        TopoDS_Shape result;
+        if (solids.size() == 1u) {
+            result = solids[0];
+        } else if (solids.size() > 1u) {
+            BRep_Builder builder;
+            TopoDS_Compound compound;
+            builder.MakeCompound(compound);
+            for (const auto& s : solids) builder.Add(compound, s);
+            result = compound;
+        } else {
+            result = sewed;
+        }
+        ShapeUpgrade_UnifySameDomain unifier(result, true, true, false);
+        unifier.Build();
+        if (!unifier.Shape().IsNull()) {
+            result = unifier.Shape();
+        }
+        return insert_shape(std::move(result), out_shape);
+    } catch (const Standard_Failure& error) {
+        return fail_occt(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (const std::bad_alloc& error) {
+        return fail(CAD_ERROR_OUT_OF_MEMORY, error);
+    } catch (const std::exception& error) {
+        return fail(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (...) {
+        return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
+    }
 }
 
 namespace {

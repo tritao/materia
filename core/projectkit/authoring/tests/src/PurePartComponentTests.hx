@@ -96,11 +96,11 @@ import std.test.Expect;
   }
 }
 
-@:test function purePartDescribeSupportsPinnedAssetsAndRejectsMalformedInputs():Void {
+@:test function purePartDescribeSupportsImportsAndRejectsMalformedInputs():Void {
   final sha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
   final bearingSource =
     'part "608 Bearing" #brg1 {
-  pinnedAsset "Body" #a1 {
+  import "Body" #a1 {
     asset = "supplier/608.step"
     sha256 = "$sha"
     format = "step"
@@ -111,14 +111,40 @@ import std.test.Expect;
   final desc = PurePartComponent.describe("supplier/bearing-608", bearingSource, "1.0.0").unwrap();
   Expect.equal(desc.sourceKind, ComponentSourceKind.PinnedAsset);
   final bp = desc.build(Map()).unwrap();
-  switch bp.body {
-    case PinnedAsset(path, digest, fmt):
-      Expect.equal(path, "supplier/608.step");
-      Expect.equal(digest, sha);
-      Expect.equal(fmt, "step");
-    default:
-      Expect.that(false);
+  Expect.that(bp.body.match(HxonPart(_, _, _)));
+  Expect.equal(bp.assets.length, 1);
+  Expect.equal(bp.assets[0].asset, "supplier/608.step");
+  Expect.equal(bp.assets[0].sha256, sha);
+  Expect.equal(bp.assets[0].format, "step");
+
+  // Multi-import + post-machined part flows through the unified HxonPart pipeline with all assets pinned!
+  final sha2 = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
+  final machinedSource =
+    'part "Machined Casting" #mc1 {
+  import "Blank" #blank {
+    asset = "castings/housing.step"
+    sha256 = "$sha"
+    format = "step"
+    scale = 1.0
   }
+  body "Insert" #b1 {
+    import "Bushing" #bush {
+      asset = "castings/bushing.brep"
+      sha256 = "$sha2"
+      format = "brep"
+      origin = [10, 0, 0]
+      solid = 0
+    }
+  }
+  hole "Bore" #h1 { target = #blank diameter = 12mm through_all = true }
+}';
+  final machinedDesc = PurePartComponent.describe("parts/machined-casting", machinedSource, "1.0.0").unwrap();
+  Expect.equal(machinedDesc.sourceKind, ComponentSourceKind.HxonPart);
+  final machinedBp = machinedDesc.build(Map()).unwrap();
+  Expect.that(machinedBp.body.match(HxonPart(_, _, _)));
+  Expect.equal(machinedBp.assets.length, 2);
+  Expect.equal(machinedBp.assets[0].asset, "castings/housing.step");
+  Expect.equal(machinedBp.assets[1].format, "brep");
 
   // Reject empty ID, empty version, duplicate exported param, and duplicate port.
   Expect.that(PurePartComponent.describe("", bearingSource).isErr());
@@ -232,7 +258,7 @@ part "Mount Plate" #p0 {
 
   block "Body" #k1 { x = param.length.value y = 0.05m z = 1in }
 
-  pinnedAsset "Disabled" #pa0 {
+  import "Disabled" #pa0 {
     asset = "ignored.step"
     sha256 = "deadbeef"
     active = false
@@ -304,20 +330,18 @@ part "Mount Plate" #p0 {
   Expect.that(bpOverride.hash() != bp1.hash());
   Expect.equal(bpBack.hash(), bp1.hash());
 
-  // Reject missing topology selector, parallel x_axis/axis, multiple active pinnedAssets, empty asset/sha256, wrong root.
+  // Reject missing topology selector, parallel x_axis/axis, invalid scale/solid, empty asset/sha256, wrong root.
   Expect.that(PurePartComponent.describe("p/err1",
     'part "Err" { port "f" { anchor = "face" } }').isErr());
   Expect.that(PurePartComponent.describe("p/err2",
     'part "Err" { port "d" { anchor = "datum" axis = [0, 0, 1] x_axis = [0, 0, -2] } }').isErr());
   Expect.that(PurePartComponent.describe("p/err3",
-    'part "Err" {
-      pinnedAsset "A" { asset = "a.step" sha256 = "aa" }
-      pinnedAsset "B" { asset = "b.step" sha256 = "bb" }
-    }')
-    .isErr());
+    'part "Err" { import "A" { asset = "a.step" sha256 = "aa" scale = 0 } }').isErr());
+  Expect.that(PurePartComponent.describe("p/err3b",
+    'part "Err" { import "A" { asset = "a.step" sha256 = "aa" solid = -2 } }').isErr());
   Expect.that(PurePartComponent.describe("p/err4",
-    'part "Err" { pinnedAsset "A" { asset = "  " sha256 = "aa" } }').isErr());
+    'part "Err" { import "A" { asset = "  " sha256 = "aa" } }').isErr());
   Expect.that(PurePartComponent.describe("p/err5",
-    'part "Err" { pinnedAsset "A" { asset = "a.step" sha256 = "  " } }').isErr());
+    'part "Err" { import "A" { asset = "a.step" sha256 = "  " } }').isErr());
   Expect.that(PurePartComponent.describe("p/err6", 'assembly "NotPart" {}').isErr());
 }

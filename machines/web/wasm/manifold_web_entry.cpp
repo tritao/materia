@@ -73,8 +73,8 @@ const char* mw_last_error() {
     return g_last_error.c_str();
 }
 
-MW_EXPORT("mw_execute_feature_graph")
-std::int32_t mw_execute_feature_graph(
+MW_EXPORT("mw_execute_feature_graph_with_meshes")
+std::int32_t mw_execute_feature_graph_with_meshes(
     const cad_feature_op* ops_ptr,
     std::uint32_t op_count,
     const double* profile_xy_ptr,
@@ -85,6 +85,10 @@ std::int32_t mw_execute_feature_graph(
     std::uint32_t profile_loop_z_count,
     const double* path_xyz_ptr,
     std::uint32_t path_xyz_count,
+    const double* input_mesh_xyz_ptr,
+    std::uint32_t input_mesh_xyz_count,
+    const std::uint32_t* input_mesh_indices_ptr,
+    std::uint32_t input_mesh_index_count,
     std::int32_t output_op_index,
     std::uint32_t flags,
     std::uint32_t circular_segments,
@@ -107,6 +111,10 @@ std::int32_t mw_execute_feature_graph(
     request.profile_loop_z_count = profile_loop_z_count;
     request.path_xyz = path_xyz_ptr;
     request.path_xyz_count = path_xyz_count;
+    request.input_mesh_xyz = input_mesh_xyz_ptr;
+    request.input_mesh_xyz_count = input_mesh_xyz_count;
+    request.input_mesh_indices = input_mesh_indices_ptr;
+    request.input_mesh_index_count = input_mesh_index_count;
     request.output_op_index = output_op_index;
     request.flags = flags;
 
@@ -148,6 +156,43 @@ std::int32_t mw_execute_feature_graph(
     out_meta_ptr->max_y = output.summary.bounds.max.y;
     out_meta_ptr->max_z = output.summary.bounds.max.z;
     return static_cast<std::int32_t>(CAD_OK);
+}
+
+MW_EXPORT("mw_execute_feature_graph")
+std::int32_t mw_execute_feature_graph(
+    const cad_feature_op* ops_ptr,
+    std::uint32_t op_count,
+    const double* profile_xy_ptr,
+    std::uint32_t profile_xy_count,
+    const std::uint32_t* profile_loop_counts_ptr,
+    std::uint32_t profile_loop_count,
+    const double* profile_loop_z_ptr,
+    std::uint32_t profile_loop_z_count,
+    const double* path_xyz_ptr,
+    std::uint32_t path_xyz_count,
+    std::int32_t output_op_index,
+    std::uint32_t flags,
+    std::uint32_t circular_segments,
+    mw_mesh_meta* out_meta_ptr) {
+    return mw_execute_feature_graph_with_meshes(
+        ops_ptr,
+        op_count,
+        profile_xy_ptr,
+        profile_xy_count,
+        profile_loop_counts_ptr,
+        profile_loop_count,
+        profile_loop_z_ptr,
+        profile_loop_z_count,
+        path_xyz_ptr,
+        path_xyz_count,
+        nullptr,
+        0u,
+        nullptr,
+        0u,
+        output_op_index,
+        flags,
+        circular_segments,
+        out_meta_ptr);
 }
 
 } // extern "C"

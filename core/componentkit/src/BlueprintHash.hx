@@ -58,6 +58,28 @@ class BlueprintHash {
       out.append("}");
     }
     out.append("]");
+    if (blueprint.assets.length > 0) {
+      final sortedAssets = [for (a in blueprint.assets) a];
+      sortedAssets.sort((a, b) -> {
+        final cmpSha = std.Comparison.compare(a.sha256, b.sha256);
+        if (cmpSha != 0) return cmpSha;
+        final cmpAsset = std.Comparison.compare(a.asset, b.asset);
+        return cmpAsset != 0 ? cmpAsset : std.Comparison.compare(a.format, b.format);
+      });
+      out.append("|assets=[");
+      for (i in 0...sortedAssets.length) {
+        if (i > 0) out.append(",");
+        final a = sortedAssets[i];
+        out.append("{a=");
+        appendText(out, a.asset);
+        out.append(",s=");
+        appendText(out, a.sha256);
+        out.append(",f=");
+        appendText(out, a.format);
+        out.append("}");
+      }
+      out.append("]");
+    }
     return out.toString();
   }
 
@@ -84,14 +106,6 @@ class BlueprintHash {
         appendHxonSource(out, source);
         out.append(",p=");
         appendMap(out, params);
-        out.append("}");
-      case PinnedAsset(path, sha256, format):
-        out.append("asset{path=");
-        appendText(out, path);
-        out.append(",sha=");
-        appendText(out, sha256);
-        out.append(",fmt=");
-        appendText(out, format);
         out.append("}");
       case SubAssembly(children):
         out.append("sub[");

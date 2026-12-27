@@ -6,6 +6,7 @@ import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks;
 import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import cadkit.parametric.CompiledBlueprintCache;
 import componentkit.Blueprint.BlueprintPose;
@@ -198,19 +199,19 @@ class BlueprintSessionEdits {
     return out;
   }
 
-  /** Fill in session defaults (`assetResolver`, `cache`) for `BlueprintIntegrityOptions`. */
+  /** Fill in session defaults (`assetStore`, `cache`) for `BlueprintIntegrityOptions`. */
   public static function resolveIntegrityOptions(options:Null<BlueprintIntegrityOptions>,
-      assetResolver:Null<(String) -> Result<String, String>>,
+      assetStore:Null<AssetStore>,
       cache:CompiledBlueprintCache):BlueprintIntegrityOptions {
-    if (options == null) return {assetResolver: assetResolver, cache: cache};
-    if ((options.assetResolver == null && assetResolver != null) || options.cache == null) {
+    if (options == null) return {assetStore: assetStore, cache: cache};
+    if ((options.assetStore == null && assetStore != null) || options.cache == null) {
       return {
         contactTolerance: options.contactTolerance,
         overlapLimit: options.overlapLimit,
         meshOverlapLimit: options.meshOverlapLimit,
         floorZ: options.floorZ,
         allowedInterfaces: options.allowedInterfaces,
-        assetResolver: options.assetResolver ?? assetResolver,
+        assetStore: options.assetStore ?? assetStore,
         maxDepth: options.maxDepth,
         cache: options.cache ?? cache
       };

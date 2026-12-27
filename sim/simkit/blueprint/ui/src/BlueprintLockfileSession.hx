@@ -1,5 +1,7 @@
 package simkit.blueprint.ui;
 
+import cadkit.parametric.AssetStore;
+
 import simkit.blueprint.ui.BlueprintCompilationStore.CompiledRevision;
 import componentkit.ComponentRegistry;
 import projectkit.authoring.BlueprintLockfileController;
@@ -199,7 +201,7 @@ class BlueprintLockfileSession {
 
   /** Execute an assembly-wide lockfile upgrade, compiling and capturing the updated lockfile. */
   public function executeBulkUpgrade(source:String, current:EvaluatedAssembly, registry:ComponentRegistry,
-      assetResolver:Null<(String) -> Result<String, String>>,
+      assetStore:Null<AssetStore>,
       compilation:BlueprintCompilationStore):Result<BulkLockfileUpgradeOutcome, String> {
     final currentLock = lockfileSource;
     if (currentLock == null) return Err("No lockfile attached; capture a lockfile first");
@@ -210,7 +212,7 @@ class BlueprintLockfileSession {
       return Ok(AlreadyClean(LockTransition(source, currentLock, "", "", [], unchanged)));
     }
     final prepared = try BlueprintLockfileController.prepareBulkUpgrade(source, currentLock, registry, status);
-    final built = try compilation.evaluateAndCompile(prepared.workingSource, registry, assetResolver, null, false);
+    final built = try compilation.evaluateAndCompile(prepared.workingSource, registry, assetStore, null, false);
     final capturedLock = switch ComponentLockfile.capture(built.assembly) {
       case Ok(text): text;
       case Err(reason):

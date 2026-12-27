@@ -964,5 +964,121 @@ int main() {
     }
 
     smooth_normals();
+
+    // BREP export/import, binary+ASCII STL solid sewing + boolean cut, and uniform scale.
+    {
+        const auto tmp_dir = std::filesystem::temp_directory_path() / "cadkit-z1-io-smoke";
+        std::filesystem::create_directories(tmp_dir);
+
+        // 1. BREP export/import round-trip + uniform scale (2x -> 8x volume)
+        cad_shape orig = 0;
+        assert(cad_box(20.0, 10.0, 5.0, &orig) == CAD_OK);
+        const auto brep_path = (tmp_dir / "part.brep").string();
+        assert(cad_brep_export(orig, brep_path.c_str()) == CAD_OK);
+
+        cad_shape imported_brep = 0;
+        assert(cad_brep_import(brep_path.c_str(), &imported_brep) == CAD_OK);
+        double brep_vol = 0.0;
+        assert(cad_shape_volume(imported_brep, &brep_vol) == CAD_OK);
+        assert_close(brep_vol, 1000.0);
+
+        cad_shape scaled = 0;
+        assert(cad_shape_scale(imported_brep, 2.0, &scaled) == CAD_OK);
+        double scaled_vol = 0.0;
+        assert(cad_shape_volume(scaled, &scaled_vol) == CAD_OK);
+        assert_close(scaled_vol, 8000.0);
+
+        // Invalid scale rejected
+        cad_shape bad_scale = 0;
+        assert(cad_shape_scale(orig, 0.0, &bad_scale) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(cad_shape_scale(orig, -1.0, &bad_scale) == CAD_ERROR_INVALID_ARGUMENT);
+
+        // 2. Binary & ASCII STL import -> valid closed solid -> boolean cut!
+        const float bx = 20.0f, by = 10.0f, bz = 8.0f;
+        const float verts[8][3] = {
+            {0, 0, 0}, {bx, 0, 0}, {bx, by, 0}, {0, by, 0},
+            {0, 0, bz}, {bx, 0, bz}, {bx, by, bz}, {0, by, bz}
+        };
+        const int tris[12][3] = {
+            {0, 2, 1}, {0, 3, 2}, // bottom (-Z)
+            {4, 5, 6}, {4, 6, 7}, // top (+Z)
+            {0, 1, 5}, {0, 5, 4}, // front (-Y)
+            {2, 3, 7}, {2, 7, 6}, // back (+Y)
+            {0, 4, 7}, {0, 7, 3}, // left (-X)
+            {1, 2, 6}, {1, 6, 5}  // right (+X)
+        };
+
+        // Write binary STL
+        const auto bin_stl_path = (tmp_dir / "box_bin.stl").string();
+        {
+            std::ofstream out(bin_stl_path, std::ios::binary);
+            char header[80] = {};
+            std::memcpy(header, "cadkit-bin-stl", 14);
+            out.write(header, 80);
+            const std::uint32_t count = 12u;
+            out.write(reinterpret_cast<const char*>(&count), 4);
+            for (int t = 0; t < 12; ++t) {
+                const float n[3] = {0.0f, 0.0f, 0.0f};
+                out.write(reinterpret_cast<const char*>(n), 12);
+                for (int k = 0; k < 3; ++k) {
+                    out.write(reinterpret_cast<const char*>(verts[tris[t][k]]), 12);
+                }
+                const std::uint16_t attr = 0u;
+                out.write(reinterpret_cast<const char*>(&attr), 2);
+            }
+        }
+        cad_shape stl_bin = 0;
+        assert(cad_stl_import(bin_stl_path.c_str(), &stl_bin) == CAD_OK);
+        std::uint32_t solid_cnt = 0;
+        assert(cad_shape_subshape_count(stl_bin, CAD_SHAPE_SOLID, &solid_cnt) == CAD_OK);
+        assert(solid_cnt == 1u);
+        double stl_vol = 0.0;
+        assert(cad_shape_volume(stl_bin, &stl_vol) == CAD_OK);
+        assert(std::abs(stl_vol - 1600.0) < 1e-4);
+
+        // Boolean cut a cylinder out of the imported STL solid!
+        cad_shape cyl = 0;
+        assert(cad_cylinder(2.0, 20.0, &cyl) == CAD_OK);
+        cad_shape cyl_moved = 0;
+        assert(cad_shape_translate(cyl, {10.0, 5.0, -5.0}, &cyl_moved) == CAD_OK);
+        cad_shape stl_drilled = 0;
+        assert(cad_cut(stl_bin, cyl_moved, &stl_drilled) == CAD_OK);
+        double drilled_vol = 0.0;
+        assert(cad_shape_volume(stl_drilled, &drilled_vol) == CAD_OK);
+        const double expected_drilled = 1600.0 - 3.14159265358979323846 * 4.0 * 8.0;
+        assert(std::abs(drilled_vol - expected_drilled) < 1e-2);
+
+        // Write ASCII STL
+        const auto asc_stl_path = (tmp_dir / "box_ascii.stl").string();
+        {
+            std::ofstream out(asc_stl_path);
+            out << "solid box\n";
+            for (int t = 0; t < 12; ++t) {
+                out << "  facet normal 0 0 0\n    outer loop\n";
+                for (int k = 0; k < 3; ++k) {
+                    const auto* p = verts[tris[t][k]];
+                    out << "      vertex " << p[0] << " " << p[1] << " " << p[2] << "\n";
+                }
+                out << "    endloop\n  endfacet\n";
+            }
+            out << "endsolid box\n";
+        }
+        cad_shape stl_asc = 0;
+        assert(cad_stl_import(asc_stl_path.c_str(), &stl_asc) == CAD_OK);
+        double asc_vol = 0.0;
+        assert(cad_shape_volume(stl_asc, &asc_vol) == CAD_OK);
+        assert(std::abs(asc_vol - 1600.0) < 1e-4);
+
+        cad_shape_destroy(stl_asc);
+        cad_shape_destroy(stl_drilled);
+        cad_shape_destroy(cyl_moved);
+        cad_shape_destroy(cyl);
+        cad_shape_destroy(stl_bin);
+        cad_shape_destroy(scaled);
+        cad_shape_destroy(imported_brep);
+        cad_shape_destroy(orig);
+        std::filesystem::remove_all(tmp_dir);
+    }
+
     return 0;
 }

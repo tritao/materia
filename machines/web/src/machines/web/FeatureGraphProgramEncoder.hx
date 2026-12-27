@@ -2,6 +2,7 @@ package machines.web;
 
 import cadkit.ir.FeatureGraphLowerer;
 import cadkit.ir.FeatureGraphProgram;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import componentkit.Blueprint.BlueprintFeature;
 import std.collections.ReadonlyArray;
@@ -23,8 +24,9 @@ class FeatureGraphProgramEncoder {
 
   /** Lower and encode a `.part.hxon` source string via `cadkit.ir.FeatureGraphLowerer`. */
   public static function lowerHxonPart(source:String,
-      ?params:Map<String, Value>):Null<FeatureGraphProgramData> {
-    return switch FeatureGraphLowerer.lowerHxonPart(source, params) {
+      ?params:Map<String, Value>,
+      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Null<FeatureGraphProgramData> {
+    return switch FeatureGraphLowerer.lowerHxonPart(source, params, 0, null, null, importedMeshesBySha) {
       case Ok(prog): prog;
       case Err(_): null;
     };

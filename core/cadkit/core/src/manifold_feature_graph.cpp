@@ -905,6 +905,54 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                 break;
             }
 
+            case CAD_FEATURE_OP_IMPORT_MESH: {
+                const std::size_t xyz_begin = static_cast<std::size_t>(op.p0);
+                const std::size_t xyz_end = xyz_begin + static_cast<std::size_t>(op.profile_loop_offset) * 3u;
+                const std::size_t idx_begin = static_cast<std::size_t>(op.p2);
+                const std::uint32_t idx_count = op.profile_loop_count;
+                manifold::MeshGL64 mesh_gl;
+                mesh_gl.numProp = 3;
+                mesh_gl.vertProperties.assign(
+                    request.input_mesh_xyz + xyz_begin,
+                    request.input_mesh_xyz + xyz_end);
+                mesh_gl.triVerts.reserve(idx_count);
+                for (std::uint32_t k = 0; k < idx_count; ++k) {
+                    mesh_gl.triVerts.push_back(static_cast<std::uint64_t>(request.input_mesh_indices[idx_begin + k]));
+                }
+                mesh_gl.Merge();
+                manifold::Manifold solid(mesh_gl);
+                auto st = check_manifold_status(solid, op_prefix(i, op.opcode));
+                if (!st.ok()) return st;
+                if (solid.IsEmpty() || !(solid.Volume() > 1e-12)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_OPERATION_FAILED,
+                        op_prefix(i, op.opcode) + "imported mesh is not a positive-volume watertight solid");
+                }
+                const double scale = op.p1;
+                if (std::abs(scale - 1.0) > 1e-12) {
+                    solid = solid.Scale(manifold::vec3(scale, scale, scale));
+                }
+                const bool has_x = (op.b.x * op.b.x + op.b.y * op.b.y + op.b.z * op.b.z) > 1e-24;
+                const bool has_z = (op.c.x * op.c.x + op.c.y * op.c.y + op.c.z * op.c.z) > 1e-24;
+                const bool has_origin =
+                    std::abs(op.a.x) > 1e-12 || std::abs(op.a.y) > 1e-12 || std::abs(op.a.z) > 1e-12;
+                if (has_x || has_z || has_origin) {
+                    const cad_vec3 z_vec = has_z ? op.c : cad_vec3{0.0, 0.0, 1.0};
+                    const cad_vec3* x_ptr = has_x ? &op.b : nullptr;
+                    const auto frame = build_feature_graph_frame(z_vec, x_ptr);
+                    const manifold::mat3x4 xf(
+                        manifold::vec3(frame.dx.x, frame.dx.y, frame.dx.z),
+                        manifold::vec3(frame.dy.x, frame.dy.y, frame.dy.z),
+                        manifold::vec3(frame.dz.x, frame.dz.y, frame.dz.z),
+                        manifold::vec3(op.a.x, op.a.y, op.a.z));
+                    solid = solid.Transform(xf);
+                }
+                st = check_manifold_status(solid, op_prefix(i, op.opcode));
+                if (!st.ok()) return st;
+                produced.solid = std::move(solid);
+                break;
+            }
+
             default:
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
