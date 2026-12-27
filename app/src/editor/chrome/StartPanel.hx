@@ -6,6 +6,7 @@ import haxeon.ui.widgets.controls.SearchField;
 
 import app.Main.ReferenceEditorApp;
 import app.editor.chrome.ExampleCatalog.ExampleEntry;
+import app.project.ExampleLoadController;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -275,7 +276,7 @@ class StartPanel {
       details,
       width,
       enabled,
-      () -> app.requestExample(entry),
+      () -> ExampleLoadController.requestExample(app, entry),
       "Open " + entry.title);
   }
 
@@ -343,7 +344,7 @@ class StartPanel {
   /** Spinner, current phase and elapsed time for a running build, with a Cancel button. */
   static function loadingRow(app:ReferenceEditorApp, entry:ExampleEntry):View {
     var tokens = app.appearance.theme.tokens;
-    var status = app.projectLoadingStatus();
+    var status = ExampleLoadController.loadingStatus(app);
     var text = status
       == null ? "Opening " + entry.title : status.title + " · " + status.phase + " · " + status.elapsedSeconds + " s";
     var rowStyle = new LayoutStyle {
@@ -357,7 +358,7 @@ class StartPanel {
       new Keyed("text", new Text(text, null, tokens.accent, TextStyleOverride.text(Length.px(13.0))))
     ];
     if (status != null) {
-      var cancel = new Button("Cancel", null, () -> app.cancelExampleLoad(), !status.cancelling,
+      var cancel = new Button("Cancel", null, () -> ExampleLoadController.cancelExampleLoad(app), !status.cancelling,
         ButtonVariant.Secondary);
       items.push(new Keyed("cancel", cancel));
     }

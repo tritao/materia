@@ -3,12 +3,16 @@ package app.plugins;
 import app.bim.ArchitectureGeometry;
 import app.bim.ArchitectureInspector;
 import app.bim.ArchitectureSession;
-import app.bim.ArchitectureWorkbench;
 import app.bim.FramingInspector;
 import app.editor.blueprint.HxonSchemaInspector;
 import app.editor.chrome.RibbonBar.RibbonTab;
 import app.project.SceneFileDialogs;
 import app.ui.EditorScene;
+import app.ui.ViewportParameters;
+import app.workbench.Workbench;
+import app.workbench.Workbench.WorkbenchContext;
+import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchDescriptor;
 import bimkit.core.Wall;
 import framingkit.SteelFraming;
 import framingkit.SteelPreset;
@@ -23,6 +27,7 @@ import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.Command;
+import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyDescriptor;
@@ -63,8 +68,8 @@ private class OverlayCache {
   }
 }
 
-/** Document-local LGS commands. Changes are committed through the architecture session. */
-class LgsWorkbench implements ArchitectureWorkbench implements Observable {
+/** Document-local LGS workbench. Changes are committed through the owning architecture session. */
+class LgsWorkbench implements Workbench implements Observable {
   /** The view modes, in the order they are offered. */
   static final VIEWS = ["Architecture", "Steel", "Combined", "Isolate"];
   /** How tall the controls grow before they scroll, which leaves the selected element's properties in sight below. */
@@ -246,10 +251,50 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
     }
   }
 
-  public function new() {}
+  final owner:ArchitectureSession;
+  final description:WorkbenchDescriptor;
+
+  public function new(owner:ArchitectureSession) {
+    this.owner = owner;
+    description = new WorkbenchDescriptor(id(), title(), Architecture,
+      title() + " tools for building documents", false, [for (command in commands(owner)) command.id]);
+  }
+
+  public function descriptor():WorkbenchDescriptor return description;
   public function id():String return "lgs";
   public function title():String return "LGS";
   public function active():Bool return enabled;
+
+  public function setActive(next:Bool):Void {
+    if (next != enabled) toggle(owner, owner.currentScene());
+  }
+
+  public function registerCommands(registry:CommandRegistry, _host:WorkbenchHost):Void
+    registry.registerAll(commands(owner));
+
+  public function ribbonTabs(context:WorkbenchContext):Array<RibbonTab> {
+    final scene = context.scene;
+    return scene == null || context.architectureSession != owner ? [] : [tab(owner, scene)];
+  }
+
+  public function ribbonControls(context:WorkbenchContext):Array<Array<Keyed>> {
+    final scene = context.scene;
+    return scene == null || context.architectureSession != owner ? [] : controls(owner, scene, context.files);
+  }
+
+  public function inspectorProperties(context:WorkbenchContext, selectedId:String,
+      rows:Array<PropertyDescriptor>):Void {
+    if (context.architectureSession == owner) properties(owner, selectedId, rows);
+  }
+
+  public function viewportHandles(context:WorkbenchContext):Null<ViewportParameters> {
+    final scene = context.scene;
+    return scene == null || context.architectureSession != owner ? null : handles(owner, scene);
+  }
+
+  public function projectArchitecture(geometry:ArchitectureGeometry, records:Array<SceneObjectData>):Void
+    project(geometry, records);
+
   public function handles(state:ArchitectureSession, scene:EditorScene):Null<app.ui.ViewportParameters>
     return new StudHandles(state, scene, this);
 

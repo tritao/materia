@@ -654,7 +654,8 @@ class ArchKitPanel {
     final scene = session.scene;
     final selected = scene.object(scene.selectedId);
     final title = selected == null ? "Building" : selected.label;
-    final workbenches = state.simpleMode ? [] : state.workbenches.forDomain(Architecture);
+    final workbenches = state.simpleMode ? []
+      : state.workbenches.forDomain(Architecture).filter(bench -> bench.descriptor().id != "bim");
 
     final rows:Array<Keyed> = [
       inspectorHeader(state, scene, title, workbenches, openCode, tokens),

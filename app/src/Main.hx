@@ -17,10 +17,12 @@ import app.ui.EditorSceneTree;
 import app.ui.EditorSessionManager;
 import app.ui.EditorStyles;
 import app.ui.EditorToolbarLayout;
+import app.project.ExampleLoadController;
+import app.simulation.SimulationSessionController;
 import app.ui.EditorWorkspaceLayout;
+import app.ui.PresentationViewportController;
 import app.cad.HxonCodePanel;
 import projectkit.scene.HxonFileWatcher;
-import app.simulation.LaserProfileSessionProvider;
 import app.simulation.MachineControlModel;
 import app.simulation.MissionController;
 import processkit.moonraker.PrinterLink;
@@ -191,8 +193,11 @@ class EditorSession {
 
 /** Shared/app integration object passed to a platform frame loop. */
 @:allow(app.CoreProjectSourceTests)
+@:allow(app.project.ExampleLoadController)
+@:allow(app.simulation.SimulationSessionController)
 @:allow(app.ui.EditorLauncher)
 @:allow(app.ui.EditorSessionManager)
+@:allow(app.ui.PresentationViewportController)
 @:allow(app.MachineTendingProjectTests)
 @:allow(app.MachiningProjectTests)
 @:allow(app.editor.bim.ArchitectureDomain)
@@ -437,7 +442,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function confirmCloseTabs(start:Int, close:() -> Void):Void
     EditorSessionManager.confirmCloseTabs(this, start, close);
 
-  function activeDomain():Null<app.editor.EditorDomain>
+  @:allow(app.workbench.BimWorkbench) function activeDomain():Null<app.editor.EditorDomain>
     return domains.find(domain -> domain.isActive(session));
 
   function syncDomainLayout():Void {
@@ -737,7 +742,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
     // Every non-nullable field is now initialized; bind live callbacks and finish setup.
     renderRoot = view;
-    session.beforeReplace = clearSimulation;
+    session.beforeReplace = () -> SimulationSessionController.clear(this);
     onDocumentChanged = documentChanged;
     onCommitDrag = commitActiveDrag;
     onCancelDrag = cancelActiveDrag;
@@ -803,7 +808,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         for (tab in openTabs) tab.projectVariants.cancel();
         // A running build must not keep the window from closing: cancel it and let the normal prompt run.
         if (startJob != null) {
-          abandonStartJob();
+          ExampleLoadController.abandonStartJob(this);
           startLoading = null;
         }
         // The process may not exit while a program is still being planned on a worker thread (see ProgramPlanner).
@@ -828,7 +833,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       viewport.selectionTree = treeModel;
       viewport.setSampleCount(antialiasing);
       viewport.setLightingPreset(lightingPreset);
-      configurePresentationViewport();
+      PresentationViewportController.configure(this);
     }
     for (line in scene.part != null ? [
       "Part ready",
@@ -870,10 +875,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       activeDomain()?.onDocumentLoaded(session, workspace, initialViewport);
     }
     workspace.listen(queueWorkspaceSave);
-    printerLink.onStatus = followPrinter;
-    printerLink.onEvent = printerReported;
+    printerLink.onStatus = status -> SimulationSessionController.followPrinter(this, status);
+    printerLink.onEvent = (text, failed) -> SimulationSessionController.printerReported(this, text, failed);
     cncPanel.printerControls = new app.editor.machine.CncPanel.PrinterControls(printerLink, commands);
-    installCommands();
+    EditorSessionManager.installCommands(this);
     shortcutBindings = new ShortcutBindings(commands, preferences.store);
   }
 
@@ -903,7 +908,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     session.workbenches().updateFrame(this);
     viewport = perspectiveViewport;
     if (viewport != null) {
-      configurePresentationViewport();
+      PresentationViewportController.configure(this);
       viewport.setPlacementOptions(gridSnapEnabled, gridSpacing, gridVisible);
       var frame = currentFramePresentation(), active = simulation.isActive() || kinematicPreview != null;
       if (syncedPerspectiveViewport != viewport || syncedPerspectiveFrame != frame
@@ -1036,7 +1041,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   /** The scope of the Escape that leaves a plan tool, apart from the global one so that both can have the key. */
-  static inline final PLAN_SCOPE = "plan";
+  @:allow(app.workbench.BimWorkbench) static inline final PLAN_SCOPE = "plan";
   var planScopeActive:Bool = false;
 
   /** The plan's command scope is active whenever the active domain owns Escape handling. */
@@ -1057,14 +1062,14 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
    * Whether Escape has a domain popover to close or a tool to leave when the canvas does not have the focus, as after
    * a click on a button that then disappears. A focused text field keeps the key, and so does a drag in the 3D view.
    */
-  function canLeavePlanTool():Bool {
+  @:allow(app.workbench.BimWorkbench) function canLeavePlanTool():Bool {
     if (overlayOpen() || perspectiveViewport?.dragging() == true) return false;
     if (ui.focus.focusedNode()?.semantics?.role == AccessibilityRole.TextField) return false;
     return activeDomain()?.canHandleEscape(session) == true;
   }
 
   /** What Escape does for the active domain: closes its open popover, or leaves the active tool. */
-  function leavePlanTool():Void {
+  @:allow(app.workbench.BimWorkbench) function leavePlanTool():Void {
     if (activeDomain()?.handleEscape(session) == true) invalidateView();
   }
 
@@ -1095,8 +1100,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function tick():Void {
     pollExternalHxonChanges();
     activeDomain()?.tick(session, perspectiveViewport, invalidateView);
-    pollSimulationStop();
-    pollSimulationBuild();
+    SimulationSessionController.pollStop(this);
+    SimulationSessionController.pollBuild(this);
     projectVariants.tick();
     final part = scene.part;
     final draft = part?.featureDraft;
@@ -1108,111 +1113,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         hostContext?.requestFrame();
       }
     }
-    var queued = startLoading;
-    if (queued != null) {
-      final entry = queued;
-      var job = startJob;
-      var progressChanged = updateProjectLoadingProgress(job);
-      if (job != null) {
-        // A project is building on its worker thread, which wakes the host when its phase changes or it finishes. Draw
-        // only when the shown phase or elapsed second changes (the spinner wakes the host for its own steps).
-        if (!job.isFinished()) {
-          if (progressChanged && hostContext != null) hostContext.requestFrame();
-        } else {
-          startJob = null;
-          startLoading = null;
-          clearProjectLoadingProgress();
-          if (job.wasCancelled()) log("Cancelled opening " + queued.title);
-          else try {
-            job.control.phase("Installing the scene");
-            final generated = job.take();
-            installQueued(() -> ExampleCatalog.finish(this, entry, generated));
-            job.control.phase("Rendering the first project frame");
-            projectFrameControl = job.control;
-          } catch (failure:Exception) {
-            startFailure = "Could not open " + queued.title + ": " + '$failure';
-            log(startFailure);
-          }
-          invalidateView();
-        }
-      } else if (startLoadDelay > 0) {
-        startLoadDelay--;
-        hostContext?.requestFrame();
-      } else {
-        try {
-          final reviewed = startManifest;
-          if (reviewed != null) reviewed.verify(reviewed.path);
-          if (opensAtOnce(entry)) {
-            installQueued(() -> {
-              startJob = ExampleCatalog.begin(this, entry);
-            });
-          }
-          else {
-            startJob = ExampleCatalog.begin(this, entry);
-          }
-        } catch (failure:Exception) {
-          startFailure = "Could not open " + queued.title + ": " + '$failure';
-          log(startFailure);
-        }
-        // Quick examples opened inside begin(); only a project leaves a job to wait for.
-        if (startJob == null) startLoading = null;
-        else startJob.control.wakeOn(hostContext?.events);
-        invalidateView();
-      }
-    }
-    var preview = kinematicPreview;
-    if (preview != null) {
-      var transport = previewTransport;
-      transport?.advance();
-      preview.present();
-      invalidateView();
-      if (preview.needsFrame() && hostContext != null) hostContext.requestFrame();
-    }
-    if (simulationStop == null && simulation.isActive() && simulation.isRunning()) {
-      simulation.pump();
-      hostContext?.requestFrame();
-    }
-    printerLink.poll(std.time.Clock.unixTime());
-    var printerSummary = printerLink.summary();
-    var printerConfirm = printerLink.confirmation;
-    var printerPhase = printerLink.phase();
-    var printerChanged = printerSummary != reportedPrinterSummary || printerConfirm != reportedPrinterConfirmation
-      || printerPhase != reportedPrinterPhase;
-    if (printerSummary != reportedPrinterSummary) reportedPrinterSummary = printerSummary;
-    if (printerPhase != reportedPrinterPhase) {
-      reportedPrinterPhase = printerPhase;
-      if (printerLink.active() || printerLink.error != null) log(printerSummary);
-    }
-    if (printerConfirm != reportedPrinterConfirmation) reportedPrinterConfirmation = printerConfirm;
-    if (printerChanged) {
-      printerRevision++;
-      invalidateView();
-    }
-    var missionStatus = missionController.status();
-    var missionFailure = missionStatus?.progress?.failure;
-    if (missionFailure != reportedMissionFailure) {
-      reportedMissionFailure = missionFailure;
-      if (missionFailure != null) log("Mission failed: " + missionFailure);
-    }
-    var laserHost = LaserProfileSessionProvider.host(simulation);
-    var laserFailure = laserHost?.failure;
-    if (laserFailure != reportedLaserFailure) {
-      reportedLaserFailure = laserFailure;
-      if (laserFailure != null) reportFailure("Laser profiler: " + laserFailure);
-    }
-    if (characterPreview != null) {
-      characterPreview.advance(scene);
-      hostContext?.requestFrame();
-    }
-    for (text in scene.takeLiveDisplayNotices()) log(text);
-    if (scene.hasLiveDisplays()
-      && scene.advanceLiveDisplays(new app.editor.machine.LiveControls(MachineControlModel.axes(session),
-      simulationStop == null ? app.editor.machine.LiveControls.simulated(simulation) : null))
-      && hostContext != null) {
-      hostContext.requestFrame();
-    }
-    var jogs = scene.takeLiveJogs();
-    if (jogs.length > 0) session.applyLiveJogs(jogs);
+    ExampleLoadController.poll(this);
+    SimulationSessionController.pollRuntime(this);
     if (!refinementFrameSubmitted) return;
     refinementFrameSubmitted = false;
     var before = scene.visualRevision;
@@ -1220,72 +1122,38 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if ((needsFrame || scene.visualRevision != before) && hostContext != null) hostContext.requestFrame();
   }
 
-  static function opensAtOnce(entry:ExampleEntry):Bool return EditorSessionManager.opensAtOnce(entry);
-
-  function installQueued(install:() -> Void):Void EditorSessionManager.installQueued(this, install);
-
   /** True from launch until the project named on the command line has opened, failed, or been cancelled. */
   public function openingProject():Bool return startLoading != null || simulationBuild != null
     || prepareAfterSimulationStop != null;
 
   /** Prepare without blocking transport input; install only a complete candidate on this thread. */
-  public function prepareSimulation(?after:() -> Void):Void EditorSessionManager.prepareSimulation(this, after);
+  public function prepareSimulation(?after:() -> Void):Void SimulationSessionController.prepare(this, after);
 
-  public function cancelSimulationBuild():Void EditorSessionManager.cancelSimulationBuild(this);
+  public function cancelSimulationBuild():Void SimulationSessionController.cancelBuild(this);
 
-  public function stopSimulation():Void EditorSessionManager.stopSimulation(this);
-
-  function pollSimulationStop():Void EditorSessionManager.pollSimulationStop(this);
-
-  function finishSimulationStop():Void EditorSessionManager.finishSimulationStop(this);
-
-  function clearSimulation():Void EditorSessionManager.clearSimulation(this);
-
-  function pollSimulationBuild():Void EditorSessionManager.pollSimulationBuild(this);
+  public function stopSimulation():Void SimulationSessionController.stop(this);
 
   /**
    * Queues a project without changing workspace tabs. Shared editor chrome owns loading feedback;
    * the worker keeps the window responsive and tick() installs the result.
    */
   public function openProjectInBackground(path:String, ?variantId:String):Void
-    queueDocument(ExampleCatalog.launchEntry(path, variantId), false);
+    ExampleLoadController.queueDocument(this, ExampleCatalog.launchEntry(path, variantId), false);
 
   /** Queues a file the user opened. Its tab comes with the finished project, so Cancel leaves the tabs as they are. */
   function openAcceptedInBackground(path:String, manifest:Null<ProjectManifestSnapshot>):Void
-    queueDocument(ExampleCatalog.launchEntry(path), true, manifest);
-
-  function queueDocument(entry:ExampleEntry, inOwnTab:Bool, ?manifest:ProjectManifestSnapshot):Void
-    EditorSessionManager.queueDocument(this, entry, inOwnTab, manifest);
+    ExampleLoadController.queueDocument(this, ExampleCatalog.launchEntry(path), true, manifest);
 
   /** CPU render completion; this measures frame submission, not monitor scan-out. */
-  public function projectFrameRendered():Void EditorSessionManager.projectFrameRendered(this);
+  public function projectFrameRendered():Void ExampleLoadController.projectFrameRendered(this);
 
   /** Opens the Start page beside the 3D view. */
-  public function showStartPage():Void EditorSessionManager.showStartPage(this);
+  public function showStartPage():Void ExampleLoadController.showStartPage(this);
 
   /** Queues the bundled example `id`, as its Start page card does; false when there is no such example. */
-  public function openExampleById(id:String):Bool return EditorSessionManager.openExampleById(this, id);
-
-  /** Queues a bundled example. It gets its tab once it is ready, so cancelling or failing leaves the tabs as they are. */
-  @:allow(app.editor.chrome.StartPanel) function requestExample(entry:ExampleEntry):Void
-    EditorSessionManager.requestExample(this, entry);
-
-  /** Stops a project build that is running for the Start page. */
-  @:allow(app.editor.chrome.StartPanel) function cancelExampleLoad():Void EditorSessionManager.cancelExampleLoad(this);
-
-  @:allow(app.editor.chrome.StartPanel) function projectLoadingStatus():Null<projectkit.scene.ProjectLoadingStatus>
-    return EditorSessionManager.projectLoadingStatus(this);
+  public function openExampleById(id:String):Bool return ExampleLoadController.openExampleById(this, id);
 
   function projectLoadingFailure():Null<String> return startFailure ?? projectVariants.snapshot().error;
-
-  function updateProjectLoadingProgress(job:Null<ExampleLoadJob>):Bool
-    return EditorSessionManager.updateProjectLoadingProgress(this, job);
-
-  function clearProjectLoadingProgress():Void EditorSessionManager.clearProjectLoadingProgress(this);
-
-  function cancelProjectLoading():Void EditorSessionManager.cancelProjectLoading(this);
-
-  function dismissProjectLoadingFailure():Void EditorSessionManager.dismissProjectLoadingFailure(this);
 
   /** Lists files that came with the one being opened, so that each is one click away on the Start page. */
   @:allow(app.MainWeb) function rememberAlso(paths:Array<String>):Void {
@@ -1304,15 +1172,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   public function context():UiContext return ui;
-
-  /** Cancels the running project build without waiting for its worker, which no longer wakes this host. */
-  function abandonStartJob():Void {
-    final job = startJob;
-    if (job == null) return;
-    job.control.cancel();
-    job.control.wakeOn(null);
-    startJob = null;
-  }
 
   public function syncHxonWatcher():Void {
     if (hostContext != null) _ = hxonWatcher.watch(session.watchedHxonDirectories());
@@ -1335,7 +1194,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     drawingSession.dispose();
     closeGeometryPreview();
     settingsPanel?.dispose();
-    abandonStartJob();
+    ExampleLoadController.abandonStartJob(this);
     if (simulationStop != null) {
       try simulationStop.close() catch (error:Exception) log("Simulation stop failed while closing: "
         + '$error');
@@ -1592,28 +1451,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
   public function openInspectionCamera():Void EditorSessionManager.openInspectionCamera(this);
 
-  function configurePresentationViewport():Void EditorSessionManager.configurePresentationViewport(this);
-
-  function editPresentationOffset(viewport:EditorPerspectiveViewport):Void
-    EditorSessionManager.editPresentationOffset(this, viewport);
-
-  function saveViewportView(viewport:EditorPerspectiveViewport,
-      ?sections:Array<materia.presentation.AssemblyPresentation.SectionPlane>):Void
-    EditorSessionManager.saveViewportView(this, viewport, sections);
-
-  function addPresentationStep(viewport:EditorPerspectiveViewport):Void
-    EditorSessionManager.addPresentationStep(this, viewport);
-
   function perspectivePanel(context:BuildContext, availableWidth:Float):View {
     return perspectiveViewport
       == null ? new Text("Perspective rendering requires the desktop GPU host.") : viewportWithControls(context,
       perspectiveViewport,
       availableWidth);
   }
-
-  /** Retained by what it observes; the log's text area observes its document. */
-  function consolePanel(context:BuildContext):View
-    return EditorSessionManager.consolePanel(this, context);
 
   @:allow(app.editor.ObservableInspectorHeading) @:allow(app.editor.InspectorPanel) @:allow(app.editor
     .machine.MachineControlPanel) @:allow(app.editor.RecipeDomain) @:allow(app.workbench.CadWorkbench) @:allow(app.workbench.SimulationWorkbench) function sectionHeading(label:String,
@@ -1650,25 +1493,13 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function printerMirrorBlocked():Null<String>
     return PrinterMirror.blocked(session, simulation.isActive(), kinematicPreview != null);
 
-  public function startPrinterMirror():Void EditorSessionManager.startPrinterMirror(this);
+  public function startPrinterMirror():Void SimulationSessionController.startPrinterMirror(this);
 
-  public function stopPrinterMirror(?why:String):String return EditorSessionManager.stopPrinterMirror(this, why);
-
-  /** The twin follows the machine: each state the machine reports moves the printer in the model there. */
-  function followPrinter(status:processkit.moonraker.MoonrakerStatus):Void
-    EditorSessionManager.followPrinter(this, status);
-
-  function printerReported(text:String, failed:Bool):Void EditorSessionManager.printerReported(this, text, failed);
-
-  /** Registers the commands of the editor itself, then those of the open document's workbenches. */
-  function installCommands():Void EditorSessionManager.installCommands(this);
+  public function stopPrinterMirror(?why:String):String return SimulationSessionController.stopPrinterMirror(this, why);
 
   /** The workbenches whose commands are in `commands`, and the ids of those. */
   var commandWorkbenches:Null<WorkbenchRegistry>;
   var workbenchCommandIds:Array<String> = [];
-
-  /** Offers the commands of the open document's workbenches in place of those of the one before. */
-  function syncWorkbenchCommands():Void EditorSessionManager.syncWorkbenchCommands(this);
 
   public function documentChanged():Void EditorSessionManager.documentChanged(this);
 

@@ -6,6 +6,7 @@ import app.editor.viewport.PresentationControls;
 import app.editor.viewport.SceneControlsCard;
 import app.ui.EditorMode;
 import app.ui.EditorStyles;
+import app.ui.PresentationViewportController;
 import cadkit.scene.CadEdgeModes;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -252,9 +253,9 @@ class EditorToolbar {
       sceneControls.push(new Keyed("presentation",
         PresentationControls.build(controlsViewport,
         () -> app.invalidateView(),
-        () -> app.saveViewportView(controlsViewport),
-        () -> app.addPresentationStep(controlsViewport),
-        () -> app.editPresentationOffset(controlsViewport))));
+        () -> PresentationViewportController.saveView(app, controlsViewport),
+        () -> PresentationViewportController.addStep(app, controlsViewport),
+        () -> PresentationViewportController.editOffset(app, controlsViewport))));
     }
     if (variantState.variants.length > 0 || variantState.error != null) {
       sceneControls.push(new Keyed("project",

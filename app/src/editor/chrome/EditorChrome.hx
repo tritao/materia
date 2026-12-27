@@ -2,6 +2,7 @@ package app.editor.chrome;
 
 import app.Main.ReferenceEditorApp;
 import app.editor.commands.EditorDocumentCommands;
+import app.project.ExampleLoadController;
 import app.ui.EditorMode;
 import app.ui.EditorStyles;
 import app.ui.EditorToolbarLayout.EditorToolbarDensity;
@@ -110,7 +111,7 @@ class EditorChrome {
 
   // The mode strip is tinted while a simulation is active, so the non-editing state is obvious.
   static function contextBar(app:ReferenceEditorApp, context:BuildContext, compact:Bool):View {
-    var loading = app.projectLoadingStatus(), failure = app.projectLoadingFailure();
+    var loading = ExampleLoadController.loadingStatus(app), failure = app.projectLoadingFailure();
     if (loading != null || failure != null) {
       var items:Array<Keyed> = [];
       var text:String;
@@ -142,10 +143,11 @@ class EditorChrome {
           ButtonVariant.Secondary, null, [EditorStyles.ToolbarButton], accessibilityLabel: "Copy failure message")));
       }
       // A failure dismisses with a close icon; a load in progress keeps its Cancel label. Both are flat, like the bar's.
-      var action = loading == null ? new Button("", null, app.dismissProjectLoadingFailure, true,
+      var action = loading == null ? new Button("", null, () -> ExampleLoadController.dismissFailure(app), true,
         ButtonVariant.Secondary,
         null, [EditorStyles.ToolbarButton], IconName.Close, null, null, null, null, null, null, "Dismiss")
-        : new Button(loading.cancelling ? "Cancelling…" : "Cancel", null, app.cancelProjectLoading, !loading.cancelling,
+        : new Button(loading.cancelling ? "Cancelling…" : "Cancel", null,
+        () -> ExampleLoadController.cancelLoading(app), !loading.cancelling,
         ButtonVariant.Secondary, null, [EditorStyles.ToolbarButton]);
       items.push(new Keyed("action", action));
       if (loading != null) return new Row(items, toolbarRowStyle(CONTEXT_BAR_HEIGHT, app.appearance.toolbar));
@@ -434,7 +436,8 @@ class EditorChrome {
 
   /** What clicking the status selection text copies, or null when it names no object (nothing selected, loading, an error). */
   static function statusSelectionCopyText(app:ReferenceEditorApp):Null<String> {
-    if (app.projectLoadingStatus() != null || app.projectLoadingFailure() != null || app.lastFailure != null
+    if (ExampleLoadController.loadingStatus(app) != null || app.projectLoadingFailure() != null
+      || app.lastFailure != null
       || app.simulation.error != null) {
       return null;
     }
@@ -447,7 +450,7 @@ class EditorChrome {
   }
 
   public static function statusSelectionLabel(app:ReferenceEditorApp):String {
-    var loading = app.projectLoadingStatus();
+    var loading = ExampleLoadController.loadingStatus(app);
     if (loading != null) return loading.title + " · " + loading.phase;
     if (app.projectLoadingFailure() != null) return "Project could not be opened";
     if (app.lastFailure != null) return app.lastFailure;

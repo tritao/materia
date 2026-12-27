@@ -4,6 +4,7 @@ import app.Main.ReferenceEditorApp;
 import app.Present;
 import app.editor.chrome.ExampleBrowser;
 import app.editor.chrome.ExampleCatalog;
+import app.project.ExampleLoadController;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -170,7 +171,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     click(editor, frame, openLabel("bench-mill"));
     check(editor.startLoading != null && editor.startLoading.id == "bench-mill",
       "one card click starts the chosen example");
-    editor.cancelExampleLoad();
+    ExampleLoadController.cancelExampleLoad(editor);
     editor.startExamples.search("nothing matches 12345");
     editor.invalidateView();
     check(UiQuery.find(editor.submit(frame), "Clear filters", AccessibilityRole.Button) != null,
@@ -209,7 +210,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       var loadingFrame = new LayoutFrame(width, 768);
       var loadingRoot = editor.submit(loadingFrame);
       var cancel = UiQuery.find(loadingRoot, "Cancel", AccessibilityRole.Button);
-      var status = editor.projectLoadingStatus();
+      var status = ExampleLoadController.loadingStatus(editor);
       if (status == null) throw "Expected pending project status";
       loadingTitle = status.title;
       check(UiQuery.find(loadingRoot, status.title) != null && cancel != null && cancel.resolved != null,

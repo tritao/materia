@@ -11,8 +11,8 @@ import app.project.ProjectDocumentSession;
 import app.project.SceneFileDialogs;
 import app.ui.DraftInput.SizeInput;
 import app.ui.EditorScene;
-import app.workbench.ArchitectureWorkbenchAdapter;
 import app.workbench.BuiltinWorkbenches;
+import app.workbench.Workbench;
 import app.workbench.Workbench.WorkbenchContext;
 import archkit.Plan;
 import bimkit.geometry.LiveModel;
@@ -1090,8 +1090,8 @@ class ArchitectureSession implements Observable implements std.Disposable {
   public final workbenches = BuiltinWorkbenches.standard();
   public final geometry:ArchitectureGeometry;
 
-  public function registerWorkbench(plugin:ArchitectureWorkbench):Void {
-    workbenches.register(new ArchitectureWorkbenchAdapter(plugin, this));
+  public function registerWorkbench(plugin:Workbench):Void {
+    workbenches.register(plugin);
     ObjectKindRegistry.contribute(plugin.objectKindProviders());
   }
 
@@ -1190,7 +1190,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
     draft = source;
     checks = new BuildingChecks(this);
     syncCodeContext();
-    for (plugin in BuiltinWorkbenches.architecture()) registerWorkbench(plugin);
+    for (plugin in BuiltinWorkbenches.architecture(this)) registerWorkbench(plugin);
     chooseAssembly();
     if (plan.levels[0].spaces.length == 0 && plan.levels[0].walls.length == 0
       && plan.levels[0].polygons.length == 0) {

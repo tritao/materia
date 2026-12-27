@@ -12,6 +12,7 @@ import app.project.ProjectPersistence;
 import app.project.ProjectSourceLoader;
 import app.project.SceneFileDialogs;
 import app.simulation.ApplicationSimulation;
+import app.simulation.SimulationSessionController;
 import app.simulation.WorkforceSessionProvider;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.host.UiHost;
@@ -463,7 +464,7 @@ class EditorLauncher {
       for (i in 1...tabs.length) {
         final next = app.createSession();
         others.push(next);
-        next.beforeReplace = app.clearSimulation;
+        next.beforeReplace = () -> SimulationSessionController.clear(app);
         ProjectPersistence.restoreLiveState(next, tabs[i].asText() ?? throw new Exception("Invalid live tab"),
           projects);
       }

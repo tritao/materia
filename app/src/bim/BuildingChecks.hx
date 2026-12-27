@@ -1,7 +1,6 @@
 package app.bim;
 
 import app.plugins.LgsWorkbench;
-import app.workbench.ArchitectureWorkbenchAdapter;
 import bimkit.core.Building;
 import deliverykit.BuildingWarnings;
 import deliverykit.BuildingWarnings.BuildingWarning;
@@ -118,12 +117,10 @@ class BuildingChecks {
     state.simpleMode = false;
     if (state.tool != "Select") state.setTool("Select");
     for (bench in state.workbenches.all()) {
-      if (bench is ArchitectureWorkbenchAdapter) {
-        final lgs = bench.workbench;
-        if (!(lgs is LgsWorkbench)) continue;
-        if (!lgs.active()) lgs.toggle(state, state.session.scene);
-        if (lgs.automatic) lgs.cancelLayout();
-        lgs.inspectFinding(state, state.session.scene, index);
+      if (bench is LgsWorkbench) {
+        if (!bench.active()) bench.toggle(state, state.session.scene);
+        if (bench.automatic) bench.cancelLayout();
+        bench.inspectFinding(state, state.session.scene, index);
       }
     }
   }

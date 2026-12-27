@@ -217,4 +217,8 @@ interface Workbench {
 
   /** The scene object kinds the workbench defines. Documents may hold them while it is inactive. */
   public function objectKindProviders():Array<ObjectKindProvider> return [];
+
+  /** Optional architecture scene projection run on candidate records before a building transaction publishes. */
+  public function projectArchitecture(_geometry:app.bim.ArchitectureGeometry,
+      _records:Array<projectkit.scene.SceneObjectData>):Void {}
 }

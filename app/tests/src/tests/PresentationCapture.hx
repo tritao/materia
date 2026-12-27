@@ -121,7 +121,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
           }));
           if (editOffset != null) {
             editor.scene.select("project:" + editOffset);
-            editor.editPresentationOffset(viewport);
+            app.ui.PresentationViewportController.editOffset(editor, viewport);
           }
           if (dragFrames > 0) {
             var controller = viewport.presentation;

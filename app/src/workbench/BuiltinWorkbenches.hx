@@ -1,6 +1,6 @@
 package app.workbench;
 
-import app.bim.ArchitectureWorkbench;
+import app.bim.ArchitectureSession;
 import app.editor.ObjectKindProvider;
 
 /**
@@ -9,14 +9,14 @@ import app.editor.ObjectKindProvider;
  */
 class BuiltinWorkbenches {
   static final pluginFactories:Array<() -> Workbench> = [];
-  static final architecturePluginFactories:Array<() -> ArchitectureWorkbench> = [];
+  static final architecturePluginFactories:Array<(ArchitectureSession) -> Workbench> = [];
 
   /** Register an additional `Workbench` factory included in every `standard()` registry. */
   public static function registerPluginFactory(@:escaping factory:() -> Workbench):Void
     pluginFactories.push(factory);
 
-  /** Register an additional `ArchitectureWorkbench` factory attached to building documents. */
-  public static function registerArchitecturePluginFactory(@:escaping factory:() -> ArchitectureWorkbench):Void
+  /** Register an additional document-local `Workbench` factory attached to building documents. */
+  public static function registerArchitecturePluginFactory(@:escaping factory:(ArchitectureSession) -> Workbench):Void
     architecturePluginFactories.push(factory);
 
   /** Clear dynamically registered plugin workbench factories (primarily for tests). */
@@ -35,6 +35,7 @@ class BuiltinWorkbenches {
     registry.register(AssemblyWorkbench.create());
     registry.register(CncWorkbench.create());
     registry.register(SimulationWorkbench.create());
+    registry.register(BimWorkbench.create());
     for (factory in pluginFactories) registry.register(factory());
   }
 
@@ -48,10 +49,10 @@ class BuiltinWorkbenches {
   public static function defaultObjectKindProviders():Array<ObjectKindProvider>
     return standard().collectObjectKindProviders();
 
-  /** New instances of the workbenches each building document has. */
-  public static function architecture():Array<ArchitectureWorkbench> {
-    final result:Array<ArchitectureWorkbench> = [new app.plugins.LgsWorkbench()];
-    for (factory in architecturePluginFactories) result.push(factory());
+  /** New instances of the document-local workbenches each building document has. */
+  public static function architecture(state:ArchitectureSession):Array<Workbench> {
+    final result:Array<Workbench> = [new app.plugins.LgsWorkbench(state)];
+    for (factory in architecturePluginFactories) result.push(factory(state));
     return result;
   }
 }
