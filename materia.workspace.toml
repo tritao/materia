@@ -146,7 +146,7 @@ machinekit-guarding = { path = "manufacturing/machinekit/guarding" }
 machinekit-hmi = { path = "manufacturing/machinekit/hmi" }
 machinekit-hobbing = { path = "manufacturing/machinekit/hobbing" }
 machinekit-hydraulic = { path = "manufacturing/machinekit/hydraulic" }
-machinekit-machine-tending-example = { path = "manufacturing/machinekit/examples/machine-tending" }
+machinekit-machine-tending-testing = { path = "manufacturing/machinekit/tests/machine-tending" }
 machinekit-milling = { path = "manufacturing/machinekit/milling" }
 machinekit-motion = { path = "manufacturing/machinekit/motion" }
 machinekit-motor-shaft-example = { path = "manufacturing/machinekit/examples" }
@@ -156,7 +156,7 @@ machinekit-pendant = { path = "manufacturing/machinekit/pendant" }
 machinekit-pendant-native = { path = "manufacturing/machinekit/pendant_virtual" }
 machinekit-pneumatic = { path = "manufacturing/machinekit/pneumatic" }
 machinekit-power = { path = "manufacturing/machinekit/power" }
-machinekit-press-brake-example = { path = "manufacturing/machinekit/examples/press-brake" }
+machinekit-press-brake-testing = { path = "manufacturing/machinekit/tests/press-brake" }
 machinekit-pressbrake = { path = "manufacturing/machinekit/pressbrake" }
 machinekit-printing = { path = "manufacturing/machinekit/printing" }
 machinekit-process = { path = "manufacturing/machinekit/process" }
@@ -586,7 +586,7 @@ tags = ["cadkit"]
 shards = 4
 
 [[projects]]
-path = "manufacturing/machinekit/examples/cabinet-assembly/haxeon.checks.toml"
+path = "manufacturing/machinekit/tests/cabinet-assembly/haxeon.toml"
 name = "machinekit-cabinet-assembly-checks"
 tags = ["cadkit"]
 

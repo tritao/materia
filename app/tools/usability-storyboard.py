@@ -37,7 +37,7 @@ FOAM_CUTTER = ROOT / "machines/foam-cutter/materia.project.hxon"
 EXTRUSION_FRAME = ROOT / "manufacturing/machinekit/examples/extrusion-frame/materia.project.hxon"
 PRINTER = ROOT / "machines/printer/materia.project.hxon"
 ROBOT_ARM = ROOT / "machines/robot-arm/materia.project.hxon"
-MACHINE_TENDING = ROOT / "manufacturing/machinekit/examples/machine-tending/materia.project.hxon"
+MACHINE_TENDING = ROOT / "machines/machine-tending/materia.project.hxon"
 CAPTURED = ("frame.png", "app-state.json", "ui-tree.txt")
 # Everything a run writes to a shot's directory; removed first, so a failed run cannot pass off an old capture.
 WRITTEN = CAPTURED + ("layout.json", "frame-metrics.json", "events.jsonl", "frame-timeline.jsonl", "launch.log")

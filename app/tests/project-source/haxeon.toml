@@ -13,7 +13,7 @@ app = { workspace = true }
 app-tests = { path = ".." }
 casting-shop = { workspace = true }
 flexspline-hobber = { workspace = true }
-machinekit-machine-tending-example = { workspace = true }
+machinekit-machine-tending-testing = { workspace = true }
 machinekit-motion = { workspace = true }
 processkit = { workspace = true }
 processkit-testing = { workspace = true }

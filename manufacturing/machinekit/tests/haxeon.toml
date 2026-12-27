@@ -34,10 +34,10 @@ machinekit-printing = { workspace = true }
 machinekit-routing = { workspace = true }
 machinekit-bench-mill-example = { workspace = true }
 machinekit-box-mold-example = { workspace = true }
-machinekit-machine-tending-example = { workspace = true }
+machinekit-machine-tending-testing = { workspace = true }
 machinekit-motion = { workspace = true }
 machinekit-motor-shaft-example = { workspace = true }
-machinekit-press-brake-example = { workspace = true }
+machinekit-press-brake-testing = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-sheet-router-example = { workspace = true }

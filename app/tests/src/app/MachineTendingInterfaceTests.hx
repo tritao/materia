@@ -104,10 +104,8 @@ class MachineTendingInterfaceTests {
   }
 
   /** One cell assembly produces independent CNC and cobot runtimes. */
-  public static function checkTendingControllers(root:String):Void {
-    final manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/machine-tending/materia.controllers.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkTendingControllers(_root:String):Void {
+    final generated = MachineTendingSceneFixture.loadControllers();
     check(generated.controllers != null
       && generated.controllers.length == 2 && generated.signals != null && generated.signals.length
       == RobotInterfaceChannels.cncOutputs().length + RobotInterfaceChannels.robotRequests().length,
@@ -215,7 +213,7 @@ class MachineTendingInterfaceTests {
     // owns the spindle; the full physical cut is covered by checkTendingRobotInterface.
     generated.cncJob = null;
     final session = ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
@@ -714,7 +712,7 @@ class MachineTendingInterfaceTests {
   }
 
   /** Scripted robot outputs exercise the cabinet bus, interlocks, real valves and one CNC pass. */
-  public static function checkTendingRobotInterface(root:String, stopMidCut:Bool = false):Void {
+  public static function checkTendingRobotInterface(_root:String, stopMidCut:Bool = false):Void {
     final tendingCell = TendingControllers();
     final cell = SceneArtifact.decode(tendingCell.previewArtifact());
     final cellAssembly = cell.assemblyDefinition;
@@ -797,10 +795,8 @@ class MachineTendingInterfaceTests {
       > 1e-9) {
       throw 'Generated tending CNC project changed Y from ${cellState.joint("mill/mill/y")} to ${generatedState.joint("mill/mill/y")}';
     }
-    final manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/machine-tending/materia.controllers.project.hxon").unwrap().toString();
     final session = ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {

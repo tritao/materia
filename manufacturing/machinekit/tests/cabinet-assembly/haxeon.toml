@@ -15,7 +15,7 @@ cadkit = { workspace = true }
 collisionkit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
-machinekit-machine-tending-example = { workspace = true }
+machinekit-machine-tending-testing = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
 motionkit-robot = { workspace = true }

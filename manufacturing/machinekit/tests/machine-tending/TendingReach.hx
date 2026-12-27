@@ -337,7 +337,7 @@ class TendingReach {
 
   static function certificatePath():String {
     var root = std.fs.Files.workingDirectory().toString();
-    while (!std.fs.Files.metadata(root + "/manufacturing/machinekit/examples/machine-tending/TendingReach.hx").isOk()) {
+    while (!std.fs.Files.metadata(root + "/manufacturing/machinekit/tests/machine-tending/TendingReach.hx").isOk()) {
       final parentPath = std.fs.Path.of(root).parent();
       final parent = parentPath?.toString() ?? "";
       if (parent == root
@@ -346,7 +346,7 @@ class TendingReach {
       }
       root = parent;
     }
-    return root + "/manufacturing/machinekit/examples/machine-tending/TendingReachCertificate.hx";
+    return root + "/manufacturing/machinekit/tests/machine-tending/TendingReachCertificate.hx";
   }
 
   public static function toolPose(result:TendingReachResult, pose:TendingPose, channel:String):Array<Float> {

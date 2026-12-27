@@ -51,8 +51,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     final browser = ExampleBrowser();
     browser.selectCategory("Machining");
     var machining = browser.filtered(all);
-    check(machining.length == 4,
-      "mill, bench mills, sheet router and press brake form separate machining families");
+    check(machining.length == 3,
+      "mill, bench mills and sheet router form separate machining families");
     browser.search("  SLIDING door  ");
     final matches = browser.filtered(all);
     check(matches.length == 1 && matches[0].id == "bench-mills", "search finds variants regardless of case");
@@ -80,9 +80,6 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       default:
         throw "Bench mill must open a source project";
     }
-    final presses = [for (family in machining) if (family.id == "press-brake") family];
-    check(presses.length == 1 && presses[0].examples.length == 1 && presses[0].examples[0].id == "press-brake",
-      "the press brake remains directly accessible in its own machining card");
     browser.selectCategory("Gear cutting");
     final gears = browser.filtered(all);
     check(gears.length == 1 && gears[0].examples[0].id == "flexspline-hobber",
@@ -92,12 +89,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       "hobber project exists");
     browser.selectCategory("CAD & design");
     final cad = browser.filtered(all);
-    check([for (family in cad) if (family.id == "cabinet-assembly") family].length == 1,
-      "cabinet assembly is directly accessible under CAD & design");
-    final cabinetEntry = ExampleCatalog.find("cabinet-assembly");
-    check(cabinetEntry != null
-      && std.fs.Files.metadata("manufacturing/machinekit/examples/cabinet-assembly/materia.project.hxon").isOk(),
-      "cabinet assembly project exists");
+    check([for (family in cad) if (family.id == "extrusion-frame") family].length == 1,
+      "extrusion frame is directly accessible under CAD & design");
     browser.selectCategory("Machines");
     final adrMachines = browser.filtered(all);
     check(adrMachines.length == 20, 'all 20 ADR-006 machines appear under Machines (found ${adrMachines.length})');

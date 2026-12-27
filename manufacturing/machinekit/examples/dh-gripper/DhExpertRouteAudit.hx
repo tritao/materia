@@ -70,7 +70,7 @@ class DhExpertRouteAudit {
     final directory = DhGripperPreview.directory() + "/build/expert";
     final viseAccess = std.process.Environment.arguments().contains("--vise-access");
     final currentAccess = viseAccess || std.process.Environment.arguments().contains("--current-access");
-    final sourceReport = DhGripperPreview.directory() + "/../machine-tending/build/" + (viseAccess
+    final sourceReport = DhGripperPreview.directory() + "/../../tests/machine-tending/build/" + (viseAccess
       ? "electric-expert-vise" : currentAccess ? "electric-expert-access" : "electric-access") + "/report.json";
     final armDirectory = viseAccess ? "robot-source-vise" : currentAccess ? "robot-source-current" : "robot-source";
     final text = std.fs.Files.readText(sourceReport).unwrap();

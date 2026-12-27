@@ -116,7 +116,7 @@ class TendingElectricSimScene {
         final rendered = [for (p in toolScene.parts) if (p.id == d.id) p][0];
         final vertices = [for (i in 0...rendered.vertexCount * 3) rendered.vertices.getDouble(i * 8)];
         final indices = [for (i in 0...rendered.indexCount) rendered.indices.getInt32(i * 4)];
-        final cache = "manufacturing/machinekit/examples/machine-tending/build/electric-simulation-inputs/convex-v1-"
+        final cache = "manufacturing/machinekit/tests/machine-tending/build/electric-simulation-inputs/convex-v1-"
           + toolSha256 + "-" + d.id + ".json";
         if (std.fs.Files.metadata(cache).isOk()) {
           final saved = TendingRecordReader.parse(std.fs.Files.readText(cache).unwrap(), "Convex piece cache");

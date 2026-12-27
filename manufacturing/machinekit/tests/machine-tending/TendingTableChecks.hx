@@ -333,14 +333,14 @@ class TendingTableChecks {
       }
     }
     var root = std.fs.Files.workingDirectory().toString();
-    while (!std.fs.Files.metadata(root + "/manufacturing/machinekit/examples/machine-tending").isOk()) {
+    while (!std.fs.Files.metadata(root + "/manufacturing/machinekit/tests/machine-tending").isOk()) {
       final parent = ({final _p = std.fs.Path.of(root).parent();
       _p?.toString() ?? "";
       });
       if (parent == root || parent.length == 0) throw "Could not locate repository";
       root = parent;
     }
-    final output = root + "/manufacturing/machinekit/examples/machine-tending/build/";
+    final output = root + "/manufacturing/machinekit/tests/machine-tending/build/";
     std.fs.Files.write(output + "tslot-tables.mtrg",
       SceneArtifact.encode(AssemblyPreview.scene(banks, "tslot-tray-tables"))).unwrap();
     final sizing = MachineAssembly();

@@ -1,7 +1,6 @@
 package app;
 
 import RobotKitRuntime;
-import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.SheetStockSessionProvider;
@@ -15,8 +14,7 @@ import std.fs.Path;
 class BendingHandlingTests {
   public static function main():Void {
     var root = Files.workingDirectory().toString();
-    while (!Files.metadata(root
-      + "/manufacturing/machinekit/examples/press-brake/materia.handling.project.hxon").isOk()) {
+    while (!Files.metadata(root + "/materia.workspace.toml").isOk()) {
       final parent = ({final _p = Path.of(root).parent();
       _p?.toString() ?? "";
       });
@@ -31,16 +29,15 @@ class BendingHandlingTests {
   }
 
   /** No access overrides: every observation comes from a public application or runtime surface. */
-  public static function run(root:String, check:(Bool, String) -> Void):Void {
-    final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.handling.project.hxon";
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function run(_root:String, check:(Bool, String) -> Void):Void {
+    final generated = PressBrakeSceneFixture.loadHandling();
     final project = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(RobotWorld());
     defer {
       simulation.dispose();
       project.dispose();
     }
-    project.openGeneratedProject(generated, manifest);
+    project.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(project.sensors, project.scene, project),
       'Bending handling builds: ${simulation.error}');

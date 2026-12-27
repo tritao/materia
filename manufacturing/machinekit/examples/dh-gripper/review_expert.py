@@ -22,7 +22,7 @@ for source in poses['sources']:
     assert digest(root/source['id'])==source['sha256'], f"Changed service STEP: {source['id']}"
 for source in poses['armSources']:
     assert digest(root/poses.get('armSourceDirectory','robot-source')/(source['id']+'.step'))==source['sha256'], f"Changed robot STEP: {source['id']}"
-assert digest(root.parents[2]/('machine-tending/build/'+report_dir+'/report.json'))==poses['sourceReportSha256'], 'Saved pose source changed'
+assert digest(root.parents[3]/('tests/machine-tending/build/'+report_dir+'/report.json'))==poses['sourceReportSha256'], 'Saved pose source changed'
 assert layout['sourceSceneSha256']==poses['sourceSceneSha256'], 'Service-pair report has a different scene'
 assert layout['unexpectedInterferences']==0, 'Unexpected service/service overlap'
 assert len(layout['fastenerTrials'])==2 and all(x['overlapMm3']<=.001 for x in layout['fastenerTrials']), 'Fastener trial failed'
@@ -44,7 +44,7 @@ for pair in intended:
 tool_bad=[x for x in tool['checks'] if x['overlapMm3']>.1 or (x['distanceMm']<.5 and (x['service'],x['tool']) not in intended)]
 robot_bad=[x for x in poses['checks'] if x['overlapMm3']>.1 or x['distanceMm']<5]
 nearest=min(poses['checks'],key=lambda x:x['distanceMm'])
-source=json.loads((root.parents[2]/('machine-tending/build/'+report_dir+'/report.json')).read_text())
+source=json.loads((root.parents[3]/('tests/machine-tending/build/'+report_dir+'/report.json')).read_text())
 if current_access:
     assert source['provenance']['toolSha256']==poses['sourceSceneSha256'], 'Access approvals used different tool geometry'
 cases={}
@@ -63,7 +63,7 @@ if args.vise_access:
         assert all(len(q)==6 and all(math.isfinite(v) for v in q) for q in trace), 'Invalid joint trace'
         assert all(max(abs(a-b) for a,b in zip(q0,q1))<=.35 for q0,q1 in zip(trace,trace[1:])), 'Joint branch jump in accepted trace'
         assert all(math.dist([a[k] for k in ['x','y','z']],[b[k] for k in ['x','y','z']])<=source['maximumSampleStepMm']+.000001 for a,b in zip(path,path[1:])), 'Cartesian sample gap exceeds study bound'
-    exact_root=root.parents[2]/'machine-tending/build'/report_dir
+    exact_root=root.parents[3]/'tests/machine-tending/build'/report_dir
     exact=json.loads((exact_root/'exact-vise-checks.json').read_text())
     assert exact['toolSha256']==source['provenance']['toolSha256'], 'Exact query trace uses another tool'
     for item in exact['sources']:

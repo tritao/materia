@@ -25,7 +25,7 @@ class TendingElectricPhysicsPlayback {
   public static function main():Void {
     println("Electric physics playback: locating inputs");
     var repo = std.fs.Files.workingDirectory().toString();
-    while (!std.fs.Files.metadata(repo + "/manufacturing/machinekit/examples/machine-tending").isOk()) {
+    while (!std.fs.Files.metadata(repo + "/manufacturing/machinekit/tests/machine-tending").isOk()) {
       final parent =
         ({final _p = std.fs.Path.of(repo.endsWith("/") ? repo.substr(0, repo.length - 1) : repo).parent();
       _p?.toString() ?? "";
@@ -35,7 +35,7 @@ class TendingElectricPhysicsPlayback {
     }
     std.fs.Files.setWorkingDirectory(repo).unwrap();
     final clearanceFirst = std.process.Environment.arguments().contains("--clearance-first");
-    final root = "manufacturing/machinekit/examples/machine-tending/build/";
+    final root = "manufacturing/machinekit/tests/machine-tending/build/";
     final review =
       TendingElectricReports.cycleReview(TendingRecordReader.parse(std.fs.Files.readText(root + (clearanceFirst
       ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json")).unwrap(),

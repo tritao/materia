@@ -18,7 +18,7 @@ class TendingReachSetupChecks {
     final physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(inputs.millScene);
     require(physical.parts.length == inputs.millScene.parts.length,
       "direct preview data resolves material properties without decoding");
-    final root = "manufacturing/machinekit/examples/machine-tending/build/setup-check-"
+    final root = "manufacturing/machinekit/tests/machine-tending/build/setup-check-"
       + '${Math.random()}'.removePrefix("0.");
     final path = root + "/nested/mill.scene";
     final code = root + "/code";

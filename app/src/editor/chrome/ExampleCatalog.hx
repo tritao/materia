@@ -72,14 +72,6 @@ class ExampleCatalog {
       kind: Project("manufacturing/machinekit/examples/extrusion-frame/materia.project.hxon")
     },
     {
-      id: "cabinet-assembly",
-      title: "CNC cabinet assembly",
-      description: ["Populated control backplate, parts kit", "and finished cabinet concept"],
-      tag: "Editable project",
-      category: ExampleCategory.CadAndDesign,
-      kind: Project("manufacturing/machinekit/examples/cabinet-assembly/materia.project.hxon")
-    },
-    {
       id: "motor-shaft-bearings",
       title: "Motor, shaft and bearings",
       description: ["Standard parts assembled", "from MachineKit generators"],
@@ -136,36 +128,12 @@ class ExampleCatalog {
       kind: Project("manufacturing/machinekit/examples/bench-mill/materia.enclosed.project.hxon")
     },
     {
-      id: "tending-controllers",
-      title: "Machine tending controllers",
-      description: ["A mill and cobot with separate", "wired controllers and cell I/O"],
-      tag: "Simulation · first build ~30 s",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/machine-tending/materia.controllers.project.hxon")
-    },
-    {
-      id: "machine-tending",
-      title: "Machine tending cell",
-      description: ["A cobot loads and unloads the mill", "through four unattended cuts"],
-      tag: "Simulation · first build ~30 s",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/machine-tending/materia.project.hxon")
-    },
-    {
       id: "sheet-router",
       title: "Full-sheet CNC router",
       description: ["1600 × 2600 mm vacuum bed", "Servo gantry and eight-pocket ATC rack"],
       tag: "Editable project",
       category: ExampleCategory.Machining,
       kind: Project("manufacturing/machinekit/examples/sheet-router/materia.project.hxon")
-    },
-    {
-      id: "press-brake",
-      title: "Sheet metal press brake",
-      description: ["A hydraulic press brake", "with a simulated empty stroke"],
-      tag: "Project · first build ~30 s",
-      category: ExampleCategory.Machining,
-      kind: Project("manufacturing/machinekit/examples/press-brake/materia.project.hxon")
     },
     {
       id: "cad-modeling",

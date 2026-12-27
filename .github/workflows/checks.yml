@@ -974,16 +974,15 @@ jobs:
             machines/flexspline-hobber/haxeon.tools.toml
             manufacturing/gearkit/studies/tooth-design/haxeon.toml
             manufacturing/machinekit/examples/bench-mill/haxeon.checks.toml
-            manufacturing/machinekit/examples/cabinet-assembly/haxeon.toml
             manufacturing/machinekit/examples/cable-harness/haxeon.toml
             manufacturing/machinekit/examples/dh-gripper/haxeon.checks.toml
             manufacturing/machinekit/examples/leadshine-servos/haxeon.toml
             manufacturing/machinekit/examples/linear-module/haxeon.toml
             manufacturing/machinekit/examples/linear-rail-reference/haxeon.toml
-            manufacturing/machinekit/examples/machine-tending/haxeon.checks.toml
+            manufacturing/machinekit/tests/machine-tending/haxeon.checks.toml
             manufacturing/machinekit/examples/panel-tooling/haxeon.toml
             manufacturing/machinekit/examples/pendant/haxeon.toml
-            manufacturing/machinekit/examples/press-brake/haxeon.sheet-simulation.toml
+            manufacturing/machinekit/tests/press-brake/haxeon.sheet-simulation.toml
             manufacturing/machinekit/examples/reference-arms/haxeon.checks.toml
             manufacturing/machinekit/examples/reference-arms/haxeon.toml
             manufacturing/machinekit/examples/sheet-router/haxeon.checks.toml

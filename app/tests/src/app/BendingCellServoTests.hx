@@ -2,7 +2,6 @@ package app;
 
 import BendingRobotGeometry;
 import BendingVacuumTool;
-import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import cadkit.modeling.AssemblyState;
@@ -23,9 +22,8 @@ import std.fs.Files;
 class BendingCellServoTests {
   public static function main():Void run(Files.workingDirectory().toString());
 
-  public static function run(root:String):Void {
-    final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon";
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function run(_root:String):Void {
+    final generated = PressBrakeSceneFixture.loadCell();
     final work = generated.missions == null ? null : generated.missions[0];
     if (work == null || work.steps.length != 5) throw "Servo replay needs the current cell mission";
     final at = work.steps[2].at;
@@ -36,7 +34,7 @@ class BendingCellServoTests {
       simulation.dispose();
       project.dispose();
     }
-    project.openGeneratedProject(generated, manifest);
+    project.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     if (!simulation.rebuild(project.sensors, project.scene, project))
       throw 'Servo replay builds: ${simulation.error}';

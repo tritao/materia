@@ -182,9 +182,9 @@ class StartExamplePreview {
         overheadArm(o, d);
       case "machine-mobile-base":
         mobileBase(o, d);
-      case "tending-controllers", "machine-cabinet-assembly":
+      case "machine-cabinet-assembly":
         tendingControllers(o, d);
-      case "machine-tending", "machine-machine-tending":
+      case "machine-machine-tending":
         machineTending(o, d);
       case "machine-robot-screwdriver":
         robotScrewdriving(o, d);
@@ -206,7 +206,7 @@ class StartExamplePreview {
         sheetRouter(o, d);
       case "machine-foam-cutter":
         foamCutter(o, d);
-      case "press-brake", "machine-press-brake":
+      case "machine-press-brake":
         pressBrake(o, d);
       case "machine-printer", "machine-corexy":
         printer(o, d);

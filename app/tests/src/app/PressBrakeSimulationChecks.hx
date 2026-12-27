@@ -2,7 +2,6 @@ package app;
 
 import PressBrake;
 import RobotKitRuntime;
-import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import cadkit.modeling.AssemblyState;
@@ -59,9 +58,8 @@ class PressBrakeSimulationChecks {
   }
 
   /** A scripted robot request uses real registration switches and measured ram feedback. */
-  public static function run(root:String, withSheet:Bool, extraction:Bool = false):Void {
-    final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.controllers.project.hxon";
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function run(_root:String, withSheet:Bool, extraction:Bool = false):Void {
+    final generated = PressBrakeSceneFixture.loadControllers();
     final definition = generated.assemblyDefinition;
     if (definition == null) throw "Controlled press lost its assembly";
     final initial = AssemblyState(definition, generated.assemblyState);
@@ -115,7 +113,7 @@ class PressBrakeSimulationChecks {
       simulation.dispose();
       session.dispose();
     }
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       'controlled press builds: ${simulation.error}');

@@ -58,7 +58,7 @@ sourceRoots = ["."]
 outputDir = "build"
 
 [package]
-name = "machinekit-press-brake-example"
+name = "machinekit-press-brake-testing"
 
 [dependencies]
 "processkit.pressbrake" = { workspace = true }
@@ -72,7 +72,7 @@ machinekit = { workspace = true }
 machinekit-hydraulic = { workspace = true }
 machinekit-milling = { workspace = true }
 machinekit-pressbrake = { workspace = true }
-machinekit-machine-tending-example = { workspace = true }
+machinekit-machine-tending-testing = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-welding = { workspace = true }

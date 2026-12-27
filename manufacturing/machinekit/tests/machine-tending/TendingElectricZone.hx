@@ -84,7 +84,7 @@ class TendingElectricZone implements std.Disposable {
         p.rotation[2],
         p.rotation[3]));
     }
-    for (slot => entry in stock) {
+    for (_ => entry in stock) {
       final value:{object:SimObject, body:Int} = entry;
       final p = simulation.objectPose(value.object);
       world.setBodyPose(value.body, Transform3(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw));

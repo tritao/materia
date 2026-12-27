@@ -3,7 +3,6 @@ package app;
 import BendingCellMotion;
 import RobotKitRuntime;
 import app.blueprint.GeneratedAssemblyScene;
-import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.SheetStockSessionProvider;
@@ -20,7 +19,7 @@ import std.fs.Path;
 class BendingCellTests {
   public static function main():Void {
     var root = Files.workingDirectory().toString();
-    while (!Files.metadata(root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon").isOk()) {
+    while (!Files.metadata(root + "/materia.workspace.toml").isOk()) {
       final parent = ({final _p = Path.of(root).parent();
       _p?.toString() ?? "";
       });
@@ -32,15 +31,13 @@ class BendingCellTests {
   }
 
   public static function run(root:String, ?job:String):Void {
-    final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon";
-    final generated = MateriaProjectRunner.loadProject(manifest, null, null, job);
+    final generated = PressBrakeSceneFixture.loadCell(job);
     BendingPreparedStockTests.run(root, generated);
     runGenerated(root, generated);
   }
 
   /** Replay an immutable generated artifact while authoring the next reference part. */
-  public static function runGenerated(root:String, generated:GeneratedAssemblyScene):Void {
-    final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon";
+  public static function runGenerated(_root:String, generated:GeneratedAssemblyScene):Void {
     final plan = generated.missions == null ? null : generated.missions[0];
     if (plan == null) throw "Bending cell has no generated mission";
     final expectedSteps = plan.steps.length;
@@ -57,7 +54,7 @@ class BendingCellTests {
     var observedTime = 0.0;
     var observedStep = -1;
     try {
-      project.openGeneratedProject(generated, manifest);
+      project.openGeneratedProject(generated, null);
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       if (!simulation.rebuild(project.sensors, project.scene, project))
         throw 'Bending cell builds: ${simulation.error}';

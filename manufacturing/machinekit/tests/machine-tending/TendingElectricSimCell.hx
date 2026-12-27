@@ -111,7 +111,7 @@ class TendingElectricSimCell implements std.Disposable {
   final viseOpenFrame:AssemblyFrame;
   final viseClosedFrame:AssemblyFrame;
   final stockField:spatialkit.Transform3;
-  public var progressPath = "manufacturing/machinekit/examples/machine-tending/build/electric-physics-progress.json";
+  public var progressPath = "manufacturing/machinekit/tests/machine-tending/build/electric-physics-progress.json";
   public final graspObservations:Array<TendingGraspObservation> = [];
   public final seatObservations:Array<TendingSeatObservation> = [];
   public final seatingTrace:Array<TendingSeatObservation> = [];

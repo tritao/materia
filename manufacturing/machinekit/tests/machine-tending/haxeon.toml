@@ -5,7 +5,7 @@ sourceRoots = ["."]
 outputDir = "build"
 
 [package]
-name = "machinekit-machine-tending-example"
+name = "machinekit-machine-tending-testing"
 
 [dependencies]
 "projectkit.presentation" = { workspace = true }

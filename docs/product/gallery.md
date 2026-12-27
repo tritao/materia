@@ -275,10 +275,7 @@ Concepts: [Process vs. robot](../concepts/process/process-and-robots.md),
 [Collision model](../concepts/modelling/collision.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/machine-tending/materia.project.hxon
-./app/run-built.sh --project=./manufacturing/machinekit/examples/machine-tending/materia.controllers.project.hxon
-./app/run-built.sh --project=./manufacturing/machinekit/examples/machine-tending/materia.end-effector.project.hxon
-./app/run-built.sh --project=./manufacturing/machinekit/examples/machine-tending/materia.electric-tool.project.hxon
+./app/run-built.sh --project=./machines/machine-tending/materia.project.hxon
 ```
 
 ### Robot welder
@@ -388,8 +385,7 @@ Concepts: [Specialized models](../concepts/modelling/specialized-models.md),
 [Mechanical truth](../concepts/modelling/mechanical-truth.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/press-brake/materia.project.hxon
-./app/run-built.sh --project=./manufacturing/machinekit/examples/press-brake/materia.controllers.project.hxon
+./app/run-built.sh --project=./machines/press-brake/materia.project.hxon
 ```
 
 ## Components and references

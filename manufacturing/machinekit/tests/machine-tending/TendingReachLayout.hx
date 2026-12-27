@@ -41,7 +41,7 @@ class TendingReachLayout {
   public static inline final STUDY_VERSION:Int = 4;
   public static inline final FORMAT:String = "materia.tending-reach";
   public static inline final REGENERATE:String =
-    "./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/machine-tending/haxeon.toml -- --store";
+    "./haxeon/scripts/haxeon run --project=manufacturing/machinekit/tests/machine-tending/haxeon.toml -- --store";
 
   /** The stored layout for `production`, after checking that the study's inputs are unchanged. */
   public static function certified(production:TendingCyclePlan):TendingReachResult {

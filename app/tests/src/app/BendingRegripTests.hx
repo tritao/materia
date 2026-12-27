@@ -1,7 +1,6 @@
 package app;
 
 import RobotKitRuntime;
-import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.SheetStockSessionProvider;
@@ -21,9 +20,8 @@ class BendingRegripTests {
     run(cwd, {occurrence: "centringTable/top", connector: "seat"});
   }
 
-  public static function run(root:String, ?support:SceneArtifactPlace):Void {
-    final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon";
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function run(_root:String, ?support:SceneArtifactPlace):Void {
+    final generated = PressBrakeSceneFixture.loadCell();
     final original = generated.missions == null ? null : generated.missions[0];
     if (original == null || original.steps.length != 5) throw "Regrip test needs the current generated cell mission";
     final bend = original.steps[2].bend;
@@ -58,7 +56,7 @@ class BendingRegripTests {
       simulation.dispose();
       project.dispose();
     }
-    project.openGeneratedProject(generated, manifest);
+    project.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     if (!simulation.rebuild(project.sensors, project.scene, project)) throw 'Regrip cell builds: ${simulation.error}';
     final mission = MissionSessionProvider.player(simulation);

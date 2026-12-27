@@ -771,11 +771,8 @@ class MachineTendingProjectTests {
   }
 
   /** Play prepares on a worker; UI frames, cancellation and transport remain usable. */
-  public static function checkTendingInteractive(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/machine-tending/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkTendingInteractive(_root:String):Void {
+    final generated = MachineTendingSceneFixture.loadCell();
     final work = "/tmp/materia-tending-interactive-" + std.process.Environment.id();
     std.fs.Files.createDirectory(work).unwrap();
     final fonts = FontCollection.create();
@@ -784,7 +781,7 @@ class MachineTendingProjectTests {
     editor.simulation.backgroundPacing = true;
     var stopGate:Null<std.thread.Semaphore> = null;
     try {
-      editor.session.openGeneratedProject(generated, manifest);
+      editor.session.openGeneratedProject(generated, null);
       editor.documentChanged();
       final queued = std.time.Clock.unixTime();
       editor.commands.execute("sim.play");
@@ -930,7 +927,7 @@ class MachineTendingProjectTests {
   }
 
   /** The playable tending cell on MuJoCo, built from its project with its saved mission checked. */
-  public static function openTendingCell(root:String,
+  public static function openTendingCell(_root:String,
       ?variant:String,
       performance:Bool = false):{
         session:ProjectDocumentSession,
@@ -939,12 +936,9 @@ class MachineTendingProjectTests {
         buildSeconds:Float,
         loadControl:Null<ProjectLoadControl>
       } {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/machine-tending/materia.project.hxon").unwrap().toString();
     final loadStarted = std.time.Clock.unixTime();
     final loadControl = performance ? ProjectLoadControl() : null;
-    final generated = MateriaProjectRunner.loadProject(manifest, null, loadControl, variant);
+    final generated = MachineTendingSceneFixture.loadCell(variant, loadControl);
     final loadSeconds = std.time.Clock.unixTime() - loadStarted;
     final savedMission = Present.of(generated.missions)[0];
     if (savedMission == null
@@ -960,7 +954,7 @@ class MachineTendingProjectTests {
       }
     }
     final session = ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     final buildStarted = std.time.Clock.unixTime();

@@ -1,7 +1,6 @@
 package app;
 
 import app.blueprint.GeneratedAssemblyScene;
-import app.project.MateriaProjectRunner;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
@@ -20,18 +19,16 @@ class BendingPreparedStockTests {
     final args = Environment.arguments();
     final generated = args.length > 0
       ? ProjectArtifactLoader(PreparedSceneCaches.current()).load(Files.read(args[0]).unwrap())
-      : MateriaProjectRunner.loadProject(root
-      + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon");
+      : PressBrakeSceneFixture.loadCell();
     run(root, generated);
   }
 
-  public static function run(root:String, generated:GeneratedAssemblyScene):Void {
+  public static function run(_root:String, generated:GeneratedAssemblyScene):Void {
     final project = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(robotkit.world.RobotWorld());
     var prepared:Null<ApplicationSimulation> = null;
     try {
-      project.openGeneratedProject(generated,
-        root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon");
+      project.openGeneratedProject(generated, null);
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       final job = SimulationBuildJob(simulation, project.sensors, project.scene, project);
       while (!job.isFinished()) Clock.sleep(0.005);

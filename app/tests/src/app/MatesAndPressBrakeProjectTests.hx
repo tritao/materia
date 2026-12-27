@@ -689,9 +689,8 @@ class MatesAndPressBrakeProjectTests {
   }
 
   /** The press preview is a mechanical assembly whose coupled ram and gauges remain editable. */
-  public static function checkPressBrake(root:String):Void {
-    final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.project.hxon";
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkPressBrake(_root:String):Void {
+    final generated = PressBrakeSceneFixture.loadPressBrake();
     final definition = generated.assemblyDefinition;
     if (definition == null) throw "Press preview lost its assembly definition";
     check(generated.objects.length == definition.occurrences.length, "press preview includes every physical member");
@@ -700,7 +699,7 @@ class MatesAndPressBrakeProjectTests {
     {
       defer session.dispose();
       session.openGeneratedScene(generated.objects,
-        manifest,
+        null,
         generated.geometryBySnapshot,
         definition,
         generated.assemblyState,
@@ -724,11 +723,11 @@ class MatesAndPressBrakeProjectTests {
         "editor X/R coordinates move the physical finger contact");
     }
     println("press brake project: coupled ram, independent depth stop and X/R editor axes passed");
-    checkPressBrakePhysics(generated, manifest);
+    checkPressBrakePhysics(generated);
   }
 
   /** The generated CAD hulls, hydraulic circuit and passive contacts run at the normal app tick. */
-  static function checkPressBrakePhysics(generated:app.blueprint.GeneratedAssemblyScene, manifest:String):Void {
+  static function checkPressBrakePhysics(generated:app.blueprint.GeneratedAssemblyScene):Void {
     final definition = generated.assemblyDefinition;
     final physical = generated.physical;
     if (definition == null || physical == null) throw "Press simulation lost its assembly or physical data";
@@ -792,7 +791,7 @@ class MatesAndPressBrakeProjectTests {
       session.dispose();
       generated.objects.pop();
     }
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors,
       session.scene, session), 'press simulation builds: ${simulation.error}');
@@ -947,9 +946,8 @@ class MatesAndPressBrakeProjectTests {
   }
 
   /** Actual source stock uses native wall bodies, live clearance and a stable root across reset. */
-  public static function checkBendingStock(root:String):Void {
-    final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.stock.project.hxon";
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkBendingStock(_root:String):Void {
+    final generated = PressBrakeSceneFixture.loadStock();
     check(generated.sheets != null && generated.sheets.length == 1,
       "The source project retains one authored sheet graph");
     final project = ProjectDocumentSession(false);
@@ -958,7 +956,7 @@ class MatesAndPressBrakeProjectTests {
       simulation.dispose();
       project.dispose();
     }
-    project.openGeneratedProject(generated, manifest);
+    project.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(project.sensors, project.scene, project),
       'Physical stock builds: ${simulation.error}');
@@ -1052,9 +1050,8 @@ class MatesAndPressBrakeProjectTests {
   }
 
   /** Both real controller runtimes receive their own channels and safe startup image. */
-  public static function checkBendingControllers(root:String):Void {
-    final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.controllers.project.hxon";
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkBendingControllers(_root:String):Void {
+    final generated = PressBrakeSceneFixture.loadControllers();
     final session = ProjectDocumentSession(false);
     final world = RobotWorld();
     final simulation = ApplicationSimulation(world);
@@ -1062,7 +1059,7 @@ class MatesAndPressBrakeProjectTests {
       simulation.dispose();
       session.dispose();
     }
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       'Bending controller probe builds both native runtimes: ${simulation.error}');
