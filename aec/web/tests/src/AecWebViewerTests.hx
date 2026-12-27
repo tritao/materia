@@ -1,6 +1,7 @@
 import aec.web.AecWebConfigurator;
 import aec.web.AecWebMain;
 import std.json.Json;
+import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 import std.test.Expect;
@@ -198,12 +199,136 @@ class AecWebViewerTests {
     Expect.that(!getBool(badOp, "ok"));
   }
 
+  static function testHxonAssistCompletionsHoverSymbolsAndDiagnostics():Void {
+    // 1. Canonical Casa Pátio T2: 0 diagnostics + rich #id symbol outline.
+    final t2Eval = asObject(AecWebConfigurator.evaluatePreset("housing-t2"));
+    Expect.that(getBool(t2Eval, "ok"));
+    final t2Source = getString(t2Eval, "source");
+
+    final t2Assist = asObject(AecWebMain.dispatchJson(Json.print(Object(JsonObject.of([
+      new JsonField("op", Text("assist")),
+      new JsonField("presetId", Text("housing-t2")),
+      new JsonField("source", Text(t2Source)),
+      new JsonField("line", Integer(1)),
+      new JsonField("column", Integer(1))
+    ])))));
+    Expect.that(getBool(t2Assist, "ok"));
+    Expect.equal(asList(t2Assist.field("diagnostics") ?? Null).length, 0);
+    final symbols = asList(t2Assist.field("symbols") ?? Null);
+    Expect.that(symbols.length >= 3, "Casa Pátio T2 should expose #id symbols");
+    var foundBuilding = false;
+    for (s in symbols) {
+      final sym = asObject(s);
+      Expect.that(getInt(sym, "line") >= 1);
+      if (getString(sym, "kind") == "Building") foundBuilding = true;
+    }
+    Expect.that(foundBuilding, "Symbol outline should include root Building block");
+
+    // 2. Top-level completion on empty document suggests Building.
+    final rootAssist = asObject(AecWebConfigurator.assist("custom", "", 1, 1));
+    Expect.that(getBool(rootAssist, "ok"));
+    final rootComps = asList(rootAssist.field("completions") ?? Null);
+    Expect.that(rootComps.exists(c -> getString(asObject(c), "label") == "Building"),
+      "Empty document should suggest top-level Building block");
+
+    // 3. Inside a space block: schema completions (width/depth/door/window), hover doc, and symbolAtCursor.
+    final sample = 'Building "Demo" #b1 {\n'
+      + '  level "Ground" #l1 {\n'
+      + '    space "Living" #s1 {\n'
+      + '      use = "living"\n'
+      + '      width = 4000mm\n'
+      + '      \n'
+      + '    }\n'
+      + '  }\n'
+      + '}\n';
+    final insideSpace = asObject(AecWebConfigurator.assist("custom", sample, 6, 7));
+    Expect.that(getBool(insideSpace, "ok"));
+    final spaceComps = asList(insideSpace.field("completions") ?? Null);
+    Expect.that(spaceComps.exists(c -> getString(asObject(c), "label") == "depth"),
+      "Inside space block should suggest depth field");
+    Expect.that(spaceComps.exists(c -> getString(asObject(c), "label") == "door"),
+      "Inside space block should suggest door child block");
+    final symAtCursor = asObject(insideSpace.field("symbolAtCursor") ?? Null);
+    Expect.equal(getString(symAtCursor, "id"), "s1");
+    Expect.equal(getString(symAtCursor, "kind"), "space");
+
+    // 4. Hover doc on `width = 4000mm` (line 5, col 8).
+    final hoverWidth = asObject(AecWebConfigurator.assist("custom", sample, 5, 8));
+    Expect.that(getBool(hoverWidth, "ok"));
+    final hoverObj = asObject(hoverWidth.field("hover") ?? Null);
+    Expect.that(getString(hoverObj, "title").contains("width"), "Hover title should mention width");
+    Expect.that(getString(hoverObj, "doc").trim() != "", "Hover doc should be non-empty");
+
+    // 5. Intentional syntax error and intentional schema error both produce structured diagnostics.
+    final syntaxBad = asObject(AecWebConfigurator.assist("custom", 'Building "Broken" #b1 {\n  invalid\n', 2, 3));
+    Expect.that(getBool(syntaxBad, "ok"));
+    final syntaxDiags = asList(syntaxBad.field("diagnostics") ?? Null);
+    Expect.that(syntaxDiags.length >= 1, "Syntax error must report diagnostic");
+    final d0 = asObject(syntaxDiags[0]);
+    Expect.equal(getString(d0, "severity"), "error");
+    Expect.that(getInt(d0, "line") >= 1);
+    Expect.that(getString(d0, "message").trim() != "");
+
+    final schemaBadSrc = 'Building "BadField" #b1 {\n'
+      + '  level "Ground" #l1 {\n'
+      + '    space "Living" #s1 {\n'
+      + '      bogusField = 123\n'
+      + '    }\n'
+      + '  }\n'
+      + '}\n';
+    final schemaBad = asObject(AecWebConfigurator.assist("custom", schemaBadSrc, 4, 7));
+    Expect.that(getBool(schemaBad, "ok"));
+    final schemaDiags = asList(schemaBad.field("diagnostics") ?? Null);
+    Expect.that(schemaDiags.length >= 1, "Unknown schema field must report diagnostic");
+  }
+
+  static function testExportSheetDxfAndSvgAcrossCanonicalBuildings():Void {
+    for (presetId in ["housing-t2", "housing-two-storey-hip"]) {
+      final eval = asObject(AecWebConfigurator.evaluatePreset(presetId));
+      Expect.that(getBool(eval, "ok"));
+      final drawings = asList(eval.field("drawings") ?? Null);
+      Expect.that(drawings.length >= 2);
+      final firstFloor = asObject(drawings[0]);
+      final sheetId = getString(firstFloor, "id");
+      final sheetNumber = getString(firstFloor, "number");
+
+      // Export DXF R12 via JSON op
+      final dxfRes =
+        asObject(AecWebMain.dispatchJson('{"op":"exportSheet","presetId":"$presetId","sheetId":"$sheetId","format":"dxf"}'));
+      Expect.that(getBool(dxfRes, "ok"), '$presetId DXF export failed: ${dxfRes.string("error") ?? ""}');
+      Expect.equal(getString(dxfRes, "mimeType"), "application/dxf");
+      Expect.that(getString(dxfRes, "filename").endsWith(".dxf"), '$presetId DXF filename');
+      final dxf = getString(dxfRes, "content");
+      Expect.that(dxf.contains("AC1009"), '$presetId DXF AC1009 header');
+      Expect.that(dxf.contains("ENTITIES"), '$presetId DXF ENTITIES section');
+      Expect.that(dxf.contains("\nARC\n") || dxf.contains("\nCIRCLE\n"),
+        '$presetId DXF should contain native ARC/CIRCLE door swings');
+
+      // Export SVG via sheetNumber fallback
+      final svgRes =
+        asObject(AecWebMain.dispatchJson('{"op":"exportSheet","presetId":"$presetId","sheetNumber":"$sheetNumber","format":"svg"}'));
+      Expect.that(getBool(svgRes, "ok"), '$presetId SVG export failed: ${svgRes.string("error") ?? ""}');
+      Expect.equal(getString(svgRes, "mimeType"), "image/svg+xml");
+      Expect.that(getString(svgRes, "filename").endsWith(".svg"), '$presetId SVG filename');
+      final svg = getString(svgRes, "content");
+      Expect.that(svg.startsWith("<svg ") && svg.contains("</svg>"), '$presetId valid SVG');
+    }
+
+    // Unsupported format returns structured ok=false
+    final badFmt =
+      asObject(AecWebMain.dispatchJson('{"op":"exportSheet","presetId":"housing-t2","sheetNumber":"A101","format":"bmp"}'));
+    Expect.that(!getBool(badFmt, "ok"));
+  }
+
   static function main():Int {
     return TestRun.run([
       new TestCase("allFiveCanonicalBuildingsEvaluateCleanly", testAllFiveCanonicalBuildingsEvaluateCleanly),
       new TestCase("liveHxonEditAndQuickControlUpdatesGeometryAndBudget",
         testLiveHxonEditAndQuickControlUpdatesGeometryAndBudget),
-      new TestCase("wasmJsonDispatchProtocol", testWasmJsonDispatchProtocol)
+      new TestCase("wasmJsonDispatchProtocol", testWasmJsonDispatchProtocol),
+      new TestCase("hxonAssistCompletionsHoverSymbolsAndDiagnostics",
+        testHxonAssistCompletionsHoverSymbolsAndDiagnostics),
+      new TestCase("exportSheetDxfAndSvgAcrossCanonicalBuildings", testExportSheetDxfAndSvgAcrossCanonicalBuildings)
     ]);
   }
 }

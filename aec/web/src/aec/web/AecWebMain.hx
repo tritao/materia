@@ -39,6 +39,8 @@ class AecWebMain {
    * - `{"op": "evaluatePreset", "presetId": "..."}`
    * - `{"op": "evaluateSource", "presetId": "...", "source": "..."}`
    * - `{"op": "setControl", "presetId": "...", "source": "...", "blockId": "...", "field": "...", "value": "..."}`
+   * - `{"op": "assist", "presetId": "...", "source": "...", "line": 1, "column": 1}` (1-based line & code-point column)
+   * - `{"op": "exportSheet", "presetId": "...", "source": "...", "sheetId": "...", "sheetNumber": "...", "format": "dxf"|"svg"}`
    *
    * Prints one JSON line to stdout and returns 0 when `ok == true`, else 1.
    */
@@ -86,6 +88,23 @@ class AecWebMain {
         } else {
           AecWebConfigurator.setControl(id, source, blockId, field, value);
         }
+      case "assist":
+        final id = obj.string("presetId") ?? "custom";
+        final source = obj.string("source");
+        final line = obj.int("line") ?? 1;
+        final column = obj.int("column") ?? 1;
+        source == null
+          ? AecWebConfigurator.errorJson('assist requires "source"')
+          : AecWebConfigurator.assist(id, source, line, column);
+      case "exportSheet":
+        final id = obj.string("presetId") ?? "custom";
+        final source = obj.string("source");
+        final sheetId = obj.string("sheetId");
+        final sheetNumber = obj.string("sheetNumber");
+        final format = obj.string("format");
+        format == null || format.trim() == ""
+          ? AecWebConfigurator.errorJson('exportSheet requires "format" ("dxf" or "svg")')
+          : AecWebConfigurator.exportSheet(id, source, sheetId, sheetNumber, format);
       default:
         AecWebConfigurator.errorJson('Unknown op "$op"');
     };

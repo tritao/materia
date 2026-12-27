@@ -136,5 +136,10 @@ export async function loadAecEngine(source) {
     evaluateSource: (presetId, sourceText) => send({ op: "evaluateSource", presetId, source: sourceText }),
     setControl: (presetId, sourceText, blockId, field, value) =>
       send({ op: "setControl", presetId, source: sourceText, blockId, field, value: String(value) }),
+    /** 1-based line and 1-based Unicode code-point column. */
+    assist: (presetId, sourceText, line = 1, column = 1) =>
+      send({ op: "assist", presetId, source: sourceText, line, column }),
+    exportSheet: ({ presetId, source, sheetId, sheetNumber, format }) =>
+      send({ op: "exportSheet", presetId, source, sheetId, sheetNumber, format }),
   };
 }

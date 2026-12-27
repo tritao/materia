@@ -436,6 +436,25 @@ export class AecViewport {
     this.render();
   }
 
+  /** Highlight the first visible 3D element matching an HXON `#id` (without `#`). */
+  selectByBlockId(blockId) {
+    if (!blockId) {
+      this.selectedPickId = 0;
+      this.render();
+      return null;
+    }
+    const needle = String(blockId).replace(/^#/, "");
+    for (const [pickId, info] of this.pickMap.entries()) {
+      const raw = String(info.id || "");
+      if (raw === needle || raw.split(":").includes(needle)) {
+        this.selectedPickId = pickId;
+        this.render();
+        return info;
+      }
+    }
+    return null;
+  }
+
   _isVisible(item) {
     if (!this.layers[item.layer]) return false;
     if (this.cutRoof && item.isRoof) return false;

@@ -1,6 +1,8 @@
 import { loadAecEngine } from "./runtime.js";
 import { AecViewport } from "./viewport.js";
 
+const utf8Encoder = new TextEncoder();
+
 const state = {
   engine: null,
   viewport: null,
@@ -10,6 +12,15 @@ const state = {
   activeStage: "3d",
   activeSheetIndex: 0,
   svgZoom: 1.0,
+  autoEval: true,
+  lastAssist: null,
+  symbols: [],
+  symbolFilter: "",
+  completionOpen: false,
+  completionItems: [],
+  completionIndex: 0,
+  assistTimer: null,
+  evalTimer: null,
 };
 
 const el = (id) => document.getElementById(id);
@@ -28,6 +39,66 @@ function escapeHtml(s) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+/** 1-based line and 1-based Unicode code-point column from a textarea's UTF-16 selectionStart. */
+function getCursorLineCol(text, utf16Offset) {
+  const before = text.slice(0, Math.max(0, utf16Offset));
+  const lines = before.split("\n");
+  const line = lines.length;
+  const currentLine = lines[lines.length - 1] || "";
+  const column = Array.from(currentLine).length + 1;
+  return { line, column };
+}
+
+/** Convert 1-based (line, code-point column) into a JS UTF-16 string offset. */
+function lineColToUtf16(text, line, column = 1) {
+  const targetLine = Math.max(1, line || 1);
+  const targetCol = Math.max(1, column || 1);
+  let curLine = 1;
+  let i = 0;
+  while (curLine < targetLine && i < text.length) {
+    const nl = text.indexOf("\n", i);
+    if (nl < 0) return text.length;
+    i = nl + 1;
+    curLine++;
+  }
+  const lineEnd = text.indexOf("\n", i);
+  const lineText = lineEnd < 0 ? text.slice(i) : text.slice(i, lineEnd);
+  let col = 1;
+  let offset = i;
+  for (const ch of lineText) {
+    if (col >= targetCol) break;
+    offset += ch.length;
+    col++;
+  }
+  return offset;
+}
+
+/** Convert a UTF-8 byte offset (from HxonAssist) into a JS UTF-16 string index. */
+function byteOffsetToUtf16(text, byteOffset) {
+  if (byteOffset <= 0) return 0;
+  let bytes = 0;
+  let utf16 = 0;
+  for (const ch of text) {
+    const chBytes = utf8Encoder.encode(ch).length;
+    if (bytes + chBytes > byteOffset) break;
+    bytes += chBytes;
+    utf16 += ch.length;
+    if (bytes === byteOffset) break;
+  }
+  return utf16;
+}
+
+function resolveBlockIdFrom3d(rawId) {
+  if (!rawId) return null;
+  const known = new Set((state.symbols || []).map((s) => s.id));
+  const text = String(rawId).replace(/^#/, "");
+  if (known.has(text)) return text;
+  for (const part of text.split(":")) {
+    if (known.has(part)) return part;
+  }
+  return null;
 }
 
 async function init() {
@@ -50,20 +121,22 @@ async function init() {
   }
 }
 
+function switchStage(target) {
+  state.activeStage = target;
+  for (const b of document.querySelectorAll(".stage-tab")) {
+    b.classList.toggle("active", b.dataset.stage === target);
+  }
+  el("stage-3d").hidden = target !== "3d";
+  el("stage-2d").hidden = target !== "2d";
+  el("stage-hxon").hidden = target !== "hxon";
+  if (target === "3d") state.viewport.resize();
+  if (target === "hxon") refreshAssist(false);
+}
+
 function bindUiEvents() {
   // Stage tabs (3D / 2D / HXON)
   for (const btn of document.querySelectorAll(".stage-tab")) {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.stage;
-      state.activeStage = target;
-      for (const b of document.querySelectorAll(".stage-tab")) {
-        b.classList.toggle("active", b.dataset.stage === target);
-      }
-      el("stage-3d").hidden = target !== "3d";
-      el("stage-2d").hidden = target !== "2d";
-      el("stage-hxon").hidden = target !== "hxon";
-      if (target === "3d") state.viewport.resize();
-    });
+    btn.addEventListener("click", () => switchStage(btn.dataset.stage));
   }
 
   // Right inspector tabs (Budget / PT Codes / Framing & MEP)
@@ -100,18 +173,84 @@ function bindUiEvents() {
     state.viewport.setWireframe(active);
   });
 
-  // 2D SVG zoom & download
+  // 2D SVG zoom & sheet exports (SVG + DXF R12)
   el("svg-zoom-in").addEventListener("click", () => setSvgZoom(state.svgZoom * 1.2));
   el("svg-zoom-out").addEventListener("click", () => setSvgZoom(state.svgZoom / 1.2));
   el("svg-zoom-reset").addEventListener("click", () => setSvgZoom(1.0));
-  el("download-svg-btn").addEventListener("click", downloadActiveSvg);
+  el("download-svg-btn").addEventListener("click", () => downloadActiveSheet("svg"));
+  el("download-dxf-btn").addEventListener("click", () => downloadActiveSheet("dxf"));
 
-  // HXON live edit
-  el("apply-hxon-btn").addEventListener("click", evaluateEditorSource);
-  el("hxon-editor").addEventListener("keydown", (e) => {
+  // HXON live editing & HxonAssist intelligence
+  const editor = el("hxon-editor");
+  el("apply-hxon-btn").addEventListener("click", () => evaluateEditorSource(true));
+  el("assist-complete-btn").addEventListener("click", () => {
+    editor.focus();
+    refreshAssist(true);
+  });
+  el("auto-eval-toggle").addEventListener("change", (e) => {
+    state.autoEval = e.target.checked;
+  });
+  el("symbol-filter").addEventListener("input", (e) => {
+    state.symbolFilter = e.target.value.trim().toLowerCase();
+    renderSymbolOutline();
+  });
+  el("editor-symbol-pill").addEventListener("click", () => {
+    const sym = state.lastAssist && state.lastAssist.symbolAtCursor;
+    if (!sym || !sym.id) return;
+    focusSymbolIn3d(sym.id);
+  });
+
+  editor.addEventListener("input", () => {
+    updateCursorChip();
+    scheduleAssist(140, state.completionOpen);
+    if (state.autoEval) scheduleLiveEval(450);
+  });
+  editor.addEventListener("click", () => {
+    closeCompletions();
+    updateCursorChip();
+    scheduleAssist(80, false);
+  });
+  editor.addEventListener("keyup", (e) => {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"].includes(e.key)) {
+      if (!state.completionOpen) {
+        updateCursorChip();
+        scheduleAssist(100, false);
+      }
+    }
+  });
+  editor.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       e.preventDefault();
-      evaluateEditorSource();
+      closeCompletions();
+      evaluateEditorSource(true);
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.code === "Space") {
+      e.preventDefault();
+      refreshAssist(true);
+      return;
+    }
+    if (state.completionOpen) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        moveCompletionSelection(1);
+        return;
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        moveCompletionSelection(-1);
+        return;
+      }
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        acceptCompletion(state.completionIndex);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeCompletions();
+        return;
+      }
     }
   });
 
@@ -137,21 +276,43 @@ function renderPresetList() {
 
 function openPreset(presetId) {
   state.currentPresetId = presetId;
+  closeCompletions();
   for (const card of document.querySelectorAll(".preset-card")) {
     card.classList.toggle("active", card.dataset.presetId === presetId);
   }
   const t0 = performance.now();
   const res = state.engine.evaluatePreset(presetId);
   const dt = performance.now() - t0;
-  applyResult(res, dt, true);
+  applyResult(res, dt, true, true);
 }
 
-function evaluateEditorSource() {
+function scheduleLiveEval(delayMs) {
+  if (state.evalTimer) clearTimeout(state.evalTimer);
+  el("editor-status").textContent = "Pending…";
+  state.evalTimer = setTimeout(() => {
+    state.evalTimer = null;
+    evaluateEditorSource(false);
+  }, delayMs);
+}
+
+function scheduleAssist(delayMs, openPopup) {
+  if (state.assistTimer) clearTimeout(state.assistTimer);
+  state.assistTimer = setTimeout(() => {
+    state.assistTimer = null;
+    refreshAssist(openPopup);
+  }, delayMs);
+}
+
+function evaluateEditorSource(syncEditorText = false) {
+  if (state.evalTimer) {
+    clearTimeout(state.evalTimer);
+    state.evalTimer = null;
+  }
   const source = el("hxon-editor").value;
   const t0 = performance.now();
   const res = state.engine.evaluateSource(state.currentPresetId || "custom", source);
   const dt = performance.now() - t0;
-  applyResult(res, dt, false);
+  applyResult(res, dt, false, syncEditorText);
 }
 
 function applyControlEdit(ctrl, nextValue) {
@@ -160,10 +321,10 @@ function applyControlEdit(ctrl, nextValue) {
   const t0 = performance.now();
   const res = state.engine.setControl(state.currentPresetId || "custom", source, ctrl.blockId, ctrl.field, raw);
   const dt = performance.now() - t0;
-  applyResult(res, dt, false);
+  applyResult(res, dt, false, true);
 }
 
-function applyResult(res, elapsedMs, resetCamera) {
+function applyResult(res, elapsedMs, resetCamera, overwriteEditor = true) {
   const errBox = el("editor-error");
   if (!res || !res.ok) {
     errBox.hidden = false;
@@ -179,7 +340,9 @@ function applyResult(res, elapsedMs, resetCamera) {
   el("building-title").textContent = res.label;
   el("building-category").textContent = res.category;
   el("editor-path").textContent = res.sourcePath;
-  el("hxon-editor").value = res.source;
+  if (overwriteEditor || el("hxon-editor").value !== res.source) {
+    if (overwriteEditor) el("hxon-editor").value = res.source;
+  }
 
   // Header status badges
   const clashCount = res.engineering.clashes.count;
@@ -199,7 +362,7 @@ function applyResult(res, elapsedMs, resetCamera) {
   const budget = res.engineering.budget;
   el("status-budget").textContent = `${fmtEur(budget.grandTotalIncVat)} inc. VAT`;
 
-  // Storey filter pills
+  // Storey filter pills & quick controls
   renderStoreyFilters(res.storeys || []);
   renderQuickControls(res.quickControls || []);
 
@@ -210,14 +373,237 @@ function applyResult(res, elapsedMs, resetCamera) {
   el("selection-hud").hidden = true;
 
   // 2D drawings
-  state.activeSheetIndex = 0;
-  renderDrawings(res.drawings || []);
+  const drawings = res.drawings || [];
+  if (state.activeSheetIndex >= drawings.length) state.activeSheetIndex = 0;
+  renderDrawings(drawings);
+  el("export-status").textContent = "";
 
   // Right inspector panels
   renderBudgetPanel(res);
   renderCodesPanel(res);
   renderEngineeringPanel(res);
+
+  // Keep HXON diagnostics, hover, and #id symbol outline fresh
+  refreshAssist(false);
 }
+
+// ---- HxonAssist Language Intelligence ----
+
+function updateCursorChip() {
+  const editor = el("hxon-editor");
+  const pos = getCursorLineCol(editor.value, editor.selectionStart || 0);
+  el("editor-cursor").textContent = `Ln ${pos.line}, Col ${pos.column}`;
+  return pos;
+}
+
+function refreshAssist(openPopup = false) {
+  if (!state.engine) return;
+  const editor = el("hxon-editor");
+  const source = editor.value || (state.snapshot && state.snapshot.source) || "";
+  if (!source) return;
+  const pos = updateCursorChip();
+  const res = state.engine.assist(state.currentPresetId || "custom", source, pos.line, pos.column);
+  if (!res || !res.ok) return;
+
+  state.lastAssist = res;
+  state.symbols = res.symbols || [];
+  renderHoverBar(res.hover, res.symbolAtCursor);
+  renderDiagnostics(res.diagnostics || []);
+  renderSymbolOutline();
+
+  if (openPopup) {
+    const items = res.completions || [];
+    if (items.length > 0) {
+      state.completionItems = items;
+      state.completionIndex = 0;
+      state.completionOpen = true;
+      renderCompletionPopup();
+    } else {
+      closeCompletions();
+    }
+  } else if (state.completionOpen) {
+    const items = res.completions || [];
+    if (items.length > 0) {
+      state.completionItems = items;
+      state.completionIndex = Math.min(state.completionIndex, items.length - 1);
+      renderCompletionPopup();
+    } else {
+      closeCompletions();
+    }
+  }
+}
+
+function renderHoverBar(hover, symbolAtCursor) {
+  const bar = el("editor-hover");
+  const pill = el("editor-symbol-pill");
+  if (symbolAtCursor && symbolAtCursor.id) {
+    pill.hidden = false;
+    pill.textContent = `#${symbolAtCursor.id} · ${symbolAtCursor.kind}${symbolAtCursor.label ? " " + symbolAtCursor.label : ""} → 3D`;
+  } else {
+    pill.hidden = true;
+  }
+
+  if (!hover) {
+    bar.innerHTML = `<span class="muted">Move cursor onto a field, block, or #id for schema docs · Ctrl+Space for completions.</span>`;
+    return;
+  }
+  const summaryDoc = String(hover.doc || "")
+    .replace(/```[a-z]*\n?/g, "")
+    .replaceAll("```", "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0)
+    .slice(0, 3)
+    .join(" · ");
+  bar.innerHTML =
+    `<span class="hover-title">${escapeHtml(hover.title)}</span>` +
+    (hover.detail ? `<span class="hover-detail">${escapeHtml(hover.detail)}</span>` : "") +
+    (summaryDoc ? `<span class="hover-doc">${escapeHtml(summaryDoc)}</span>` : "");
+}
+
+function renderDiagnostics(diagnostics) {
+  const countChip = el("editor-diag-count");
+  const wrap = el("editor-diagnostics");
+  countChip.textContent = String(diagnostics.length);
+  wrap.innerHTML = "";
+  if (diagnostics.length === 0) {
+    wrap.innerHTML = `<div class="badge ok" style="justify-content:center">0 schema diagnostics</div>`;
+    return;
+  }
+  for (const d of diagnostics) {
+    const btn = document.createElement("button");
+    btn.className = `diag-item ${d.severity === "warning" ? "warning" : "error"}`;
+    btn.innerHTML =
+      `<div class="diag-loc">Ln ${d.line}:${d.column} · ${escapeHtml(d.severity)}</div>` +
+      `<div>${escapeHtml(d.message)}</div>`;
+    btn.addEventListener("click", () => jumpToLine(d.line, d.column));
+    wrap.appendChild(btn);
+  }
+}
+
+function renderSymbolOutline() {
+  const wrap = el("editor-symbols");
+  const symbols = state.symbols || [];
+  const activeId = state.lastAssist && state.lastAssist.symbolAtCursor ? state.lastAssist.symbolAtCursor.id : null;
+  const q = state.symbolFilter;
+  const filtered = q
+    ? symbols.filter(
+        (s) =>
+          s.id.toLowerCase().includes(q) ||
+          s.kind.toLowerCase().includes(q) ||
+          (s.label || "").toLowerCase().includes(q)
+      )
+    : symbols;
+  el("editor-symbol-count").textContent = String(filtered.length);
+  wrap.innerHTML = "";
+  if (filtered.length === 0) {
+    wrap.innerHTML = `<div class="muted" style="padding:6px">No matching #id symbols.</div>`;
+    return;
+  }
+  for (const sym of filtered) {
+    const btn = document.createElement("button");
+    btn.className = `symbol-item ${sym.id === activeId ? "active" : ""}`;
+    const indent = Math.min(4, sym.depth || 0) * 10;
+    btn.style.paddingLeft = `${6 + indent}px`;
+    btn.innerHTML =
+      `<span class="symbol-main">` +
+      `<span class="symbol-id">#${escapeHtml(sym.id)}</span>` +
+      `<span class="symbol-kind">${escapeHtml(sym.kind)}</span>` +
+      `${escapeHtml(sym.label || "")}</span>` +
+      `<span class="symbol-line">L${sym.line}</span>`;
+    btn.addEventListener("click", () => {
+      jumpToLine(sym.line, 1);
+      if (state.viewport) state.viewport.selectByBlockId(sym.id);
+    });
+    wrap.appendChild(btn);
+  }
+}
+
+function renderCompletionPopup() {
+  const popup = el("completion-popup");
+  const list = el("completion-list");
+  if (!state.completionOpen || state.completionItems.length === 0) {
+    popup.hidden = true;
+    return;
+  }
+  popup.hidden = false;
+  el("completion-title").textContent = `Schema Completions (${state.completionItems.length})`;
+  list.innerHTML = "";
+  state.completionItems.forEach((item, idx) => {
+    const btn = document.createElement("button");
+    btn.className = `completion-item ${idx === state.completionIndex ? "active" : ""}`;
+    btn.innerHTML =
+      `<span class="completion-left">` +
+      `<span class="completion-kind ${escapeHtml(item.kind)}">${escapeHtml(item.kind)}</span>` +
+      `<span class="mono">${escapeHtml(item.label)}</span>` +
+      `</span>` +
+      (item.detail ? `<span class="completion-detail">${escapeHtml(item.detail)}</span>` : "");
+    btn.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      acceptCompletion(idx);
+    });
+    list.appendChild(btn);
+  });
+  const active = list.children[state.completionIndex];
+  if (active) active.scrollIntoView({ block: "nearest" });
+}
+
+function moveCompletionSelection(delta) {
+  const len = state.completionItems.length;
+  if (len === 0) return;
+  state.completionIndex = (state.completionIndex + delta + len) % len;
+  renderCompletionPopup();
+}
+
+function closeCompletions() {
+  state.completionOpen = false;
+  state.completionItems = [];
+  state.completionIndex = 0;
+  const popup = el("completion-popup");
+  if (popup) popup.hidden = true;
+}
+
+function acceptCompletion(index) {
+  const item = state.completionItems[index];
+  if (!item) return;
+  const editor = el("hxon-editor");
+  const text = editor.value;
+  const start = byteOffsetToUtf16(text, item.replaceStart);
+  const end = byteOffsetToUtf16(text, item.replaceEnd);
+  const nextText = text.slice(0, start) + item.insertText + text.slice(end);
+  const nextCursor = start + item.insertText.length;
+  editor.value = nextText;
+  editor.focus();
+  editor.setSelectionRange(nextCursor, nextCursor);
+  closeCompletions();
+  updateCursorChip();
+  scheduleAssist(80, false);
+  if (state.autoEval) scheduleLiveEval(400);
+}
+
+function jumpToLine(line, column = 1) {
+  if (state.activeStage !== "hxon") switchStage("hxon");
+  const editor = el("hxon-editor");
+  const text = editor.value;
+  const start = lineColToUtf16(text, line, column);
+  const lineEndIdx = text.indexOf("\n", start);
+  const end = lineEndIdx < 0 ? text.length : lineEndIdx;
+  editor.focus();
+  editor.setSelectionRange(start, column > 1 ? start : end);
+  // Scroll textarea smoothly to bring target line into view.
+  const lineHeight = 18;
+  editor.scrollTop = Math.max(0, (line - 6) * lineHeight);
+  updateCursorChip();
+  refreshAssist(false);
+}
+
+function focusSymbolIn3d(blockId) {
+  switchStage("3d");
+  const info = state.viewport ? state.viewport.selectByBlockId(blockId) : null;
+  if (info) onElementSelected(info);
+}
+
+// ---- 3D Viewport & Inspector ----
 
 function updateSceneStats() {
   if (!state.snapshot || !state.viewport) return;
@@ -233,11 +619,20 @@ function onElementSelected(info) {
     hud.hidden = true;
     return;
   }
+  const blockId = resolveBlockIdFrom3d(info.id);
+  const sym = blockId ? state.symbols.find((s) => s.id === blockId) : null;
   hud.hidden = false;
   hud.innerHTML =
     `<div><strong>${escapeHtml(info.label)}</strong></div>` +
     `<div class="muted mono">${escapeHtml(info.id)} · layer=${escapeHtml(info.layer)} · kind=${escapeHtml(info.kind)} · storey=${escapeHtml(info.storey)}</div>` +
-    (info.sizeMm ? `<div class="mono" style="margin-top:2px;color:#38bdf8">${escapeHtml(info.sizeMm)}</div>` : "");
+    (info.sizeMm ? `<div class="mono" style="margin-top:2px;color:#38bdf8">${escapeHtml(info.sizeMm)}</div>` : "") +
+    (sym
+      ? `<div class="selection-hud-actions"><button id="jump-to-hxon-btn" class="btn sm primary">Jump to HXON (#${escapeHtml(sym.id)} · L${sym.line})</button></div>`
+      : "");
+  const jumpBtn = el("jump-to-hxon-btn");
+  if (jumpBtn && sym) {
+    jumpBtn.addEventListener("click", () => jumpToLine(sym.line, 1));
+  }
 }
 
 function renderStoreyFilters(storeys) {
@@ -477,26 +872,51 @@ function renderEngineeringPanel(res) {
   `;
 }
 
-function downloadHxon() {
-  if (!state.snapshot) return;
-  const blob = new Blob([state.snapshot.source], { type: "text/plain;charset=utf-8" });
+// ---- Client-Side Downloads (Zero Server Round-Trip) ----
+
+function triggerDownload(content, mimeType, filename, encoding = "utf-8") {
+  let blob;
+  if (encoding === "base64") {
+    const raw = atob(content);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    blob = new Blob([bytes], { type: mimeType });
+  } else {
+    blob = new Blob([content], { type: `${mimeType};charset=utf-8` });
+  }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `${state.snapshot.presetId || "building"}.hxon`;
+  a.download = filename;
   a.click();
   URL.revokeObjectURL(a.href);
 }
 
-function downloadActiveSvg() {
+function downloadHxon() {
+  if (!state.snapshot) return;
+  triggerDownload(state.snapshot.source, "text/plain", `${state.snapshot.presetId || "building"}.hxon`);
+}
+
+function downloadActiveSheet(format) {
   const drawings = (state.snapshot && state.snapshot.drawings) || [];
   const active = drawings[state.activeSheetIndex];
-  if (!active) return;
-  const blob = new Blob([active.svg], { type: "image/svg+xml;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `${state.snapshot.presetId || "building"}-${active.number}.svg`;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  const statusEl = el("export-status");
+  if (!active || !state.engine) return;
+  const t0 = performance.now();
+  const res = state.engine.exportSheet({
+    presetId: state.currentPresetId || "custom",
+    source: state.snapshot.source,
+    sheetId: active.id,
+    sheetNumber: active.number,
+    format,
+  });
+  const dt = performance.now() - t0;
+  if (!res || !res.ok) {
+    statusEl.textContent = `Export failed: ${(res && res.error) || "unknown error"}`;
+    return;
+  }
+  triggerDownload(res.content, res.mimeType, res.filename, res.encoding || "utf-8");
+  const kb = (res.content.length / 1024).toFixed(1);
+  statusEl.textContent = `Exported ${res.filename} (${kb} KB · ${dt.toFixed(0)} ms)`;
 }
 
 init();

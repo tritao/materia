@@ -134,4 +134,73 @@ console.log(
     `room width +600mm (${base.summary.grossAreaM2.toFixed(1)}->${wider.summary.grossAreaM2.toFixed(1)} m², ` +
     `€${Math.round(baseBudget).toLocaleString("en-US")}->€${Math.round(wider.engineering.budget.grandTotalIncVat).toLocaleString("en-US")})`
 );
-console.log("All 5 canonical buildings + live HXON edits verified in Wasm-GC.");
+
+// Test op: "assist" (HxonAssist diagnostics, completions, hover, symbols)
+const t2Eval = engine.evaluatePreset("housing-t2");
+assert.equal(t2Eval.ok, true);
+const t2Assist = engine.assist("housing-t2", t2Eval.source, 1, 1);
+assert.equal(t2Assist.ok, true, "assist on housing-t2 should succeed");
+assert.equal(t2Assist.diagnostics.length, 0, "housing-t2 should have 0 schema diagnostics");
+assert.ok(t2Assist.symbols.length >= 3, "housing-t2 should expose #id symbols");
+
+const sampleHxon = [
+  'Building "Demo" #b1 {',
+  '  level "Ground" #l1 {',
+  '    space "Living" #s1 {',
+  '      use = "living"',
+  '      width = 4000mm',
+  '      ',
+  '    }',
+  '  }',
+  '}',
+].join("\n");
+const spaceAssist = engine.assist("custom", sampleHxon, 6, 7);
+assert.equal(spaceAssist.ok, true);
+assert.ok(spaceAssist.completions.some((c) => c.label === "depth"), "Expected depth completion inside space");
+assert.ok(spaceAssist.completions.some((c) => c.label === "door"), "Expected door block completion inside space");
+assert.equal(spaceAssist.symbolAtCursor?.id, "s1", "Expected symbolAtCursor=#s1 inside space");
+
+const hoverAssist = engine.assist("custom", sampleHxon, 5, 8);
+assert.equal(hoverAssist.ok, true);
+assert.ok(hoverAssist.hover && hoverAssist.hover.title.includes("width"), "Expected hover doc on width field");
+
+const diagAssist = engine.assist("custom", 'Building "Bad" #b1 {\n  level "G" #l1 {\n    space "S" #s1 {\n      bogus = 1\n    }\n  }\n}\n', 4, 7);
+assert.equal(diagAssist.ok, true);
+assert.ok(diagAssist.diagnostics.length >= 1, "Expected diagnostic for unknown schema field");
+
+console.log(
+  `  [OK] hxon-assist              ${t2Assist.symbols.length} symbols (T2) | ` +
+    `${spaceAssist.completions.length} space completions | hover=${hoverAssist.hover.title} | ` +
+    `error-diag=${diagAssist.diagnostics.length}`
+);
+
+// Test op: "exportSheet" (DXF R12 + SVG across Casa Pátio T2 and Casa Serra T3)
+for (const presetId of ["housing-t2", "housing-two-storey-hip"]) {
+  const ev = engine.evaluatePreset(presetId);
+  assert.equal(ev.ok, true);
+  const firstSheet = ev.drawings[0];
+
+  const dxfRes = engine.exportSheet({ presetId, sheetId: firstSheet.id, format: "dxf" });
+  assert.equal(dxfRes.ok, true, `${presetId} DXF export failed: ${dxfRes.error || ""}`);
+  assert.equal(dxfRes.mimeType, "application/dxf");
+  assert.ok(dxfRes.filename.endsWith(".dxf"), `${presetId} DXF filename`);
+  assert.ok(dxfRes.content.includes("AC1009"), `${presetId} DXF AC1009 header`);
+  assert.ok(dxfRes.content.includes("ENTITIES"), `${presetId} DXF ENTITIES`);
+  assert.ok(
+    dxfRes.content.includes("\nARC\n") || dxfRes.content.includes("\nCIRCLE\n"),
+    `${presetId} DXF native ARC/CIRCLE door swings`
+  );
+
+  const svgRes = engine.exportSheet({ presetId, sheetNumber: firstSheet.number, format: "svg" });
+  assert.equal(svgRes.ok, true, `${presetId} SVG export failed: ${svgRes.error || ""}`);
+  assert.equal(svgRes.mimeType, "image/svg+xml");
+  assert.ok(svgRes.filename.endsWith(".svg"), `${presetId} SVG filename`);
+  assert.ok(svgRes.content.startsWith("<svg ") && svgRes.content.includes("</svg>"), `${presetId} valid SVG`);
+
+  console.log(
+    `  [OK] export-sheet             ${presetId.padEnd(24)} ${dxfRes.filename} (${(dxfRes.content.length / 1024).toFixed(1)} KB DXF R12) | ` +
+      `${svgRes.filename} (${(svgRes.content.length / 1024).toFixed(1)} KB SVG)`
+  );
+}
+
+console.log("All 5 canonical buildings + live HXON edits + HxonAssist + DXF/SVG sheet exports verified in Wasm-GC.");

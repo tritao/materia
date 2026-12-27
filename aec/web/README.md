@@ -1,8 +1,8 @@
-# Materia Pure-Data AEC Wasm-GC Viewer & Configurator
+# Materia Pure-Data AEC Wasm-GC Studio & Configurator
 
-Zero-OCCT, zero-filesystem browser viewer and live HXON configurator built directly on top of
-Materia's pure-data AEC kits (`archkit`, `bimkit.core`, `framingkit`, `framingkit.authoring`,
-`codes-pt`, `deliverykit`, `supplykit`, `drawingkit`).
+Zero-OCCT, zero-filesystem browser AEC studio, live HXON editor, and configurator built directly on
+top of Materia's pure-data AEC kits (`archkit`, `bimkit.core`, `framingkit`, `framingkit.authoring`,
+`codes-pt`, `deliverykit`, `supplykit`, `drawingkit`, and `std.schema.HxonAssist`).
 
 ## Embedded Canonical Buildings
 
@@ -12,6 +12,15 @@ Materia's pure-data AEC kits (`archkit`, `bimkit.core`, `framingkit`, `framingki
 - `housing-two-storey-hip` — **Casa Serra T3 — 2-Storey Hip** (10.2 × 9.3 m L-plan, hip roof + dormer + U-stair)
 - `warehouse-500` — **Warehouse 500** (25 × 20 m, 500 m², 6 m clear height, 3-phase MEP)
 
+## Studio Features
+
+- **In-Browser HXON Intelligence (`op: "assist"`)**: powered by `std.schema.HxonAssist` against
+  `archkit.Plan.schema()` using 1-based `(line, column)` Unicode code-point coordinates. Provides live
+  debounced evaluation, inline schema/syntax diagnostics (click to jump), `Ctrl+Space` schema-aware
+  completions, hover documentation, and `#id` symbol outline linked bidirectionally with 3D picking.
+- **Client-Side Sheet Exports (`op: "exportSheet"`)**: instant zero-server-round-trip **Download SVG**
+  and **Download DXF (R12 / `AC1009`)** sheet downloads with native `ARC`/`CIRCLE` door swings.
+
 ## Build & Verify
 
 ```bash
@@ -20,8 +29,8 @@ bash aec/web/build.sh && node aec/web/check.mjs
 
 `build.sh` compiles `aec/web/haxeon.toml` with `--target wasm-gc --build-mode release` into
 `aec/web/dist/aec-web.wasm` and copies `aec/web/site/` assets into `aec/web/dist/` (gitignored).
-`check.mjs` loads `aec/web/dist/aec-web.wasm` in Node V8 and verifies all 5 canonical buildings
-plus live HXON editing.
+`check.mjs` loads `aec/web/dist/aec-web.wasm` in Node V8 and verifies all 5 canonical buildings,
+live HXON editing, `HxonAssist` completions/hover/diagnostics/symbols, and DXF R12 + SVG sheet exports.
 
 ## Run Locally in a Browser
 

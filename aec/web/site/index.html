@@ -85,10 +85,16 @@
           <div class="drawings-toolbar">
             <div id="sheet-tabs" class="sheet-tabs"></div>
             <div class="drawings-actions">
+              <span id="export-status" class="export-status mono muted"></span>
               <button id="svg-zoom-out" class="btn">−</button>
               <button id="svg-zoom-reset" class="btn">Fit</button>
               <button id="svg-zoom-in" class="btn">+</button>
-              <button id="download-svg-btn" class="btn primary">Download SVG</button>
+              <button id="download-svg-btn" class="btn primary" title="Download active sheet as SVG">
+                Download SVG
+              </button>
+              <button id="download-dxf-btn" class="btn primary" title="Download active sheet as AutoCAD R12 DXF">
+                Download DXF (R12)
+              </button>
             </div>
           </div>
           <div id="svg-stage" class="svg-stage"></div>
@@ -96,14 +102,55 @@
 
         <section id="stage-hxon" class="stage-pane editor-wrap" hidden>
           <div class="editor-toolbar">
-            <span id="editor-path" class="mono muted"></span>
+            <div class="editor-meta">
+              <span id="editor-path" class="mono muted"></span>
+              <span id="editor-cursor" class="editor-cursor-chip mono">Ln 1, Col 1</span>
+              <button id="editor-symbol-pill" class="symbol-pill" hidden title="Highlight block in 3D viewport"></button>
+            </div>
             <div class="editor-actions">
+              <label class="toggle-inline" title="Auto-evaluate HXON edits into 3D, 2D, compliance, and budget">
+                <input type="checkbox" id="auto-eval-toggle" checked /> Live
+              </label>
+              <button id="assist-complete-btn" class="btn" title="Schema-aware completions (Ctrl+Space)">
+                Suggest (Ctrl+Space)
+              </button>
               <span id="editor-status" class="editor-status"></span>
-              <button id="apply-hxon-btn" class="btn primary">Evaluate HXON (Ctrl+Enter)</button>
+              <button id="apply-hxon-btn" class="btn primary">Evaluate (Ctrl+Enter)</button>
             </div>
           </div>
+          <div id="editor-hover" class="editor-hover-bar">
+            <span class="muted">Move cursor or press Ctrl+Space for schema completions &amp; hover docs.</span>
+          </div>
           <div id="editor-error" class="editor-error" hidden></div>
-          <textarea id="hxon-editor" class="hxon-editor" spellcheck="false"></textarea>
+          <div class="editor-split">
+            <div class="editor-main">
+              <textarea id="hxon-editor" class="hxon-editor" spellcheck="false"></textarea>
+              <div id="completion-popup" class="completion-popup" hidden>
+                <div class="completion-header">
+                  <span id="completion-title">Schema Completions</span>
+                  <span class="muted mono">↑/↓ select · Enter insert · Esc close</span>
+                </div>
+                <div id="completion-list" class="completion-list"></div>
+              </div>
+            </div>
+            <aside class="editor-drawer">
+              <div class="drawer-section">
+                <div class="drawer-header">
+                  <span>Diagnostics</span>
+                  <span id="editor-diag-count" class="count-chip">0</span>
+                </div>
+                <div id="editor-diagnostics" class="drawer-list diag-list"></div>
+              </div>
+              <div class="drawer-section grow">
+                <div class="drawer-header">
+                  <span>Symbols (#id)</span>
+                  <span id="editor-symbol-count" class="count-chip">0</span>
+                </div>
+                <input id="symbol-filter" class="symbol-filter" type="search" placeholder="Filter #id, kind, or label…" />
+                <div id="editor-symbols" class="drawer-list symbol-list"></div>
+              </div>
+            </aside>
+          </div>
         </section>
       </main>
 
