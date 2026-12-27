@@ -3048,6 +3048,13 @@
        "doc": "Every member of the walls, floors, ceilings and roofs."
       },
       {
+       "name": "taggedSteel",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming):Array<TaggedOrientedBox>",
+       "static": true,
+       "doc": "Every member of the walls, floors, ceilings and roofs, tagged with storey, semantic kind, and roof flag."
+      },
+      {
        "name": "anchors",
        "kind": "method",
        "signature": "(frame:ResolvedFraming):Array<OrientedBox>",

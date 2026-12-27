@@ -196,67 +196,6 @@
      ]
     },
     {
-     "name": "HostRelationship",
-     "kind": "class",
-     "file": "aec/bimkit/src/bimkit/HostRelationship.hx",
-     "doc": "Authoritative authored coordinates for one opening on one wall baseline.",
-     "fields": [
-      {
-       "name": "unhostPlacement",
-       "kind": "var",
-       "signature": ":Placement",
-       "final": true
-      },
-      {
-       "name": "unhostParent",
-       "kind": "var",
-       "signature": ":Null<ElementReference>",
-       "final": true
-      },
-      {
-       "name": "unhostDepth",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "openingId",
-       "kind": "var",
-       "signature": ":ElementId",
-       "final": true
-      },
-      {
-       "name": "wallId",
-       "kind": "var",
-       "signature": ":ElementId",
-       "final": true
-      },
-      {
-       "name": "along",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "sill",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "outputName",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(openingId:ElementId, wallId:ElementId, along:Float, sill:Float, outputName:String = \"opening\", ?unhostPlacement:Placement, ?unhostParent:ElementReference, ?unhostDepth:Float)"
-      }
-     ]
-    },
-    {
      "name": "IfcCeiling",
      "kind": "class",
      "file": "aec/bimkit/src/bimkit/IfcCeiling.hx",
@@ -289,14 +228,77 @@
       {
        "name": "placement",
        "kind": "var",
-       "signature": ":Plane",
+       "signature": ":IfcPlane",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(storey:String, globalId:String, tag:String, label:String, placement:Plane)",
+       "signature": "(storey:String, globalId:String, tag:String, label:String, placement:IfcPlane)",
        "doc": "A decomposed IfcCovering positioned relative to its building storey."
+      }
+     ]
+    },
+    {
+     "name": "IfcExportOptions",
+     "kind": "class",
+     "file": "aec/bimkit/src/bimkit/IfcExporter.hx",
+     "doc": "Optional overrides supplied by native geometry providers (OCCT B-rep solids & framing).",
+     "fields": [
+      {
+       "name": "timestamp",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Export timestamp in `YYYY-MM-DDTHH:MM:SS` UTC format (defaults to `1970-01-01T00:00:00`)."
+      },
+      {
+       "name": "wallParts",
+       "kind": "var",
+       "signature": ":Null<Map<String, Array<IfcWallPart>>>",
+       "final": true,
+       "doc": "Decomposed parts (framing, sheathing, anchors, fasteners, courses) keyed by host source ID."
+      },
+      {
+       "name": "ceilings",
+       "kind": "var",
+       "signature": ":Null<Map<String, IfcCeiling>>",
+       "final": true,
+       "doc": "Decomposed suspended ceilings keyed by ceiling key (matching an entry in `wallParts`)."
+      },
+      {
+       "name": "solidMeshes",
+       "kind": "var",
+       "signature": ":Null<Map<String, Array<IfcPartGeometry>>>",
+       "final": true,
+       "doc": "Exact tessellated solids keyed by element source ID (e.g. OCCT roofs, stairs, beams, columns)."
+      },
+      {
+       "name": "joineryMeshes",
+       "kind": "var",
+       "signature": ":Null<Map<String, Array<IfcPartGeometry>>>",
+       "final": true,
+       "doc": "Exact tessellated joinery solids for hosted openings, keyed by opening source ID."
+      },
+      {
+       "name": "extraOpenings",
+       "kind": "var",
+       "signature": ":Null<Array<IfcExtraOpening>>",
+       "final": true,
+       "doc": "Extra hosted openings not stored on `Building` (e.g. ad-hoc blueprint instances)."
+      },
+      {
+       "name": "elementProperties",
+       "kind": "var",
+       "signature": ":Null<Map<String, Array<IfcProperty>>>",
+       "final": true,
+       "doc": "Optional extra per-element properties keyed by source ID."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(timestamp:Null<String> = null, wallParts:Null<Map<String, Array<IfcWallPart>>> = null, ceilings:Null<Map<String, IfcCeiling>> = null, solidMeshes:Null<Map<String, Array<IfcPartGeometry>>> = null, joineryMeshes:Null<Map<String, Array<IfcPartGeometry>>> = null, extraOpenings:Null<Array<IfcExtraOpening>> = null, elementProperties:Null<Map<String, Array<IfcProperty>>> = null)",
+       "doc": "Optional overrides supplied by native geometry providers (OCCT B-rep solids & framing)."
       }
      ]
     },
@@ -304,26 +306,139 @@
      "name": "IfcExporter",
      "kind": "class",
      "file": "aec/bimkit/src/bimkit/IfcExporter.hx",
-     "doc": "IFC4 STEP export for the BIM object, type, spatial, containment, and hosting subset.",
+     "doc": "Pure-data, Wasm-safe IFC4 STEP exporter for `bimkit.core.Building`.",
      "fields": [
       {
        "name": "guidFor",
        "kind": "method",
        "signature": "(key:String):String",
        "static": true,
-       "doc": "Stable IFC identity for a caller-owned, globally namespaced object key."
+       "doc": "Stable IFC compressed GUID for a caller-owned, globally namespaced object key."
       },
       {
-       "name": "encode",
+       "name": "exportBuilding",
        "kind": "method",
-       "signature": "(document:Document, ?timestamp:String, ?wallParts:Map<String, Array<IfcWallPart>>, ?ceilings:Map<String, IfcCeiling>):String",
-       "static": true
+       "signature": "(building:Building, ?options:IfcExportOptions):Result<String, String>",
+       "static": true,
+       "doc": "Export a `bimkit.core.Building` directly to IFC4 STEP text (pure-data, Wasm-safe)."
       },
       {
-       "name": "save",
+       "name": "encodeBuilding",
        "kind": "method",
-       "signature": "(document:Document, path:String, ?timestamp:String):Void",
-       "static": true
+       "signature": "(building:Building, ?options:IfcExportOptions):String",
+       "static": true,
+       "doc": "Export a `bimkit.core.Building` to IFC4 STEP text, throwing `BimError` on invalid input."
+      },
+      {
+       "name": "saveBuilding",
+       "kind": "method",
+       "signature": "(building:Building, path:String, ?options:IfcExportOptions):Result<Void, String>",
+       "static": true,
+       "doc": "Write a `bimkit.core.Building`'s IFC4 STEP text atomically to `path`."
+      }
+     ]
+    },
+    {
+     "name": "IfcExtraOpening",
+     "kind": "class",
+     "file": "aec/bimkit/src/bimkit/IfcExporter.hx",
+     "doc": "Extra hosted opening injected outside `bimkit.core.Building` (e.g. ad-hoc CAD blueprint instances).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "wallId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "isDoor",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "along",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sill",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "typeKey",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "typeName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "installationGap",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cutBelow",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "properties",
+       "kind": "var",
+       "signature": ":Array<IfcProperty>",
+       "final": true
+      },
+      {
+       "name": "typeProperties",
+       "kind": "var",
+       "signature": ":Array<IfcProperty>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, wallId:String, label:String, isDoor:Bool, along:Float, sill:Float, width:Float, height:Float, depth:Float, typeKey:String, typeName:String, installationGap:Float = 0.0, cutBelow:Float = 0.0, properties:Array<IfcProperty> = [], typeProperties:Array<IfcProperty> = [])",
+       "doc": "Extra hosted opening injected outside `bimkit.core.Building` (e.g. ad-hoc CAD blueprint instances)."
       }
      ]
     },
@@ -340,12 +455,195 @@
       {
        "name": "Sweep",
        "kind": "case",
-       "signature": "(outline:Array<Vector>, length:Float)"
+       "signature": "(outline:Array<IfcPoint3>, length:Float)"
       },
       {
        "name": "Tessellation",
        "kind": "case",
-       "signature": "(vertices:Array<Vector>, triangles:Array<Int>)"
+       "signature": "(vertices:Array<IfcPoint3>, triangles:Array<Int>)"
+      }
+     ]
+    },
+    {
+     "name": "IfcPlane",
+     "kind": "class",
+     "file": "aec/bimkit/src/bimkit/IfcGeometry.hx",
+     "doc": "Pure-data right-handed local placement frame (origin in mm, X-direction and Z-normal).",
+     "fields": [
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":IfcPoint3",
+       "final": true
+      },
+      {
+       "name": "xDirection",
+       "kind": "var",
+       "signature": ":IfcPoint3",
+       "final": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":IfcPoint3",
+       "final": true
+      },
+      {
+       "name": "xy",
+       "kind": "method",
+       "signature": "():IfcPlane",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(origin:IfcPoint3, xDirection:IfcPoint3, normal:IfcPoint3)",
+       "doc": "Pure-data right-handed local placement frame (origin in mm, X-direction and Z-normal)."
+      }
+     ]
+    },
+    {
+     "name": "IfcPoint3",
+     "kind": "class",
+     "file": "aec/bimkit/src/bimkit/IfcGeometry.hx",
+     "doc": "Pure-data 3D point/direction in millimetres (zero native/OCCT dependencies).",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "zero",
+       "kind": "method",
+       "signature": "():IfcPoint3",
+       "static": true
+      },
+      {
+       "name": "unitX",
+       "kind": "method",
+       "signature": "():IfcPoint3",
+       "static": true
+      },
+      {
+       "name": "unitY",
+       "kind": "method",
+       "signature": "():IfcPoint3",
+       "static": true
+      },
+      {
+       "name": "unitZ",
+       "kind": "method",
+       "signature": "():IfcPoint3",
+       "static": true
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(other:IfcPoint3):IfcPoint3"
+      },
+      {
+       "name": "subtract",
+       "kind": "method",
+       "signature": "(other:IfcPoint3):IfcPoint3"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float = 0.0)",
+       "doc": "Pure-data 3D point/direction in millimetres (zero native/OCCT dependencies)."
+      }
+     ]
+    },
+    {
+     "name": "IfcProperty",
+     "kind": "class",
+     "file": "aec/bimkit/src/bimkit/IfcExporter.hx",
+     "doc": "Named IFC property attached to an entity or type property set.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":IfcPropertyValue",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, value:IfcPropertyValue)",
+       "doc": "Named IFC property attached to an entity or type property set."
+      }
+     ]
+    },
+    {
+     "name": "IfcPropertyValue",
+     "kind": "enum",
+     "file": "aec/bimkit/src/bimkit/IfcExporter.hx",
+     "doc": "Typed property value for IFC4 `IfcPropertySingleValue`.",
+     "fields": [
+      {
+       "name": "Text",
+       "kind": "case",
+       "signature": "(value:String)"
+      },
+      {
+       "name": "Label",
+       "kind": "case",
+       "signature": "(value:String)"
+      },
+      {
+       "name": "Boolean",
+       "kind": "case",
+       "signature": "(value:Bool)"
+      },
+      {
+       "name": "Integer",
+       "kind": "case",
+       "signature": "(value:Int)"
+      },
+      {
+       "name": "Real",
+       "kind": "case",
+       "signature": "(value:Float)"
+      },
+      {
+       "name": "LengthMm",
+       "kind": "case",
+       "signature": "(value:Float)"
+      },
+      {
+       "name": "AngleRad",
+       "kind": "case",
+       "signature": "(value:Float)"
+      },
+      {
+       "name": "AreaMm2",
+       "kind": "case",
+       "signature": "(value:Float)"
+      },
+      {
+       "name": "VolumeMm3",
+       "kind": "case",
+       "signature": "(value:Float)"
       }
      ]
     },
@@ -353,13 +651,21 @@
      "name": "IfcSolidMesh",
      "kind": "class",
      "file": "aec/bimkit/src/bimkit/IfcSolidMesh.hx",
-     "doc": "Join CadKit's face-local tessellation vertices into a closed IFC shell.",
+     "doc": "Join face-local tessellation vertices into a closed manifold IFC shell.",
      "fields": [
       {
-       "name": "geometry",
+       "name": "fromBuffers",
        "kind": "method",
-       "signature": "(mesh:Mesh, source:String):IfcPartGeometry",
-       "static": true
+       "signature": "(verticesBytes:Bytes, vertexCount:Int, indicesBytes:Bytes, indexCount:Int, source:String):IfcPartGeometry",
+       "static": true,
+       "doc": "Weld interleaved little-endian float64 XYZ vertices (`vertexCount * 24` bytes) and\nlittle-endian int32 triangle indices (`indexCount * 4` bytes) into a closed `Tessellation`."
+      },
+      {
+       "name": "fromPoints",
+       "kind": "method",
+       "signature": "(rawVertices:Array<IfcPoint3>, rawIndices:Array<Int>, source:String):IfcPartGeometry",
+       "static": true,
+       "doc": "Weld explicit `IfcPoint3` vertices and triangle indices into a closed manifold `Tessellation`."
       }
      ]
     },
@@ -367,7 +673,7 @@
      "name": "IfcWallPart",
      "kind": "class",
      "file": "aec/bimkit/src/bimkit/IfcWallPart.hx",
-     "doc": "Optional IFC decomposition of a source wall. Placement is relative to that wall.",
+     "doc": "Optional IFC decomposition of a source element. Placement is relative to that host.",
      "fields": [
       {
        "name": "globalId",
@@ -408,7 +714,7 @@
       {
        "name": "placement",
        "kind": "var",
-       "signature": ":Plane",
+       "signature": ":IfcPlane",
        "final": true
       },
       {
@@ -481,8 +787,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(globalId:String, source:String, label:String, role:String, kind:IfcWallPartKind, material:String, placement:Plane, geometry:IfcPartGeometry, profile:Null<String> = null, thickness:Null<Float> = null, length:Null<Float> = null, area:Null<Float> = null, volume:Null<Float> = null, geometryKey:String = \"\", mark:Null<String> = null, panel:String = \"\", trackAngle:Float = 0, headAngle:Float = 0)",
-       "doc": "Optional IFC decomposition of a source wall. Placement is relative to that wall."
+       "signature": "(globalId:String, source:String, label:String, role:String, kind:IfcWallPartKind, material:String, placement:IfcPlane, geometry:IfcPartGeometry, profile:Null<String> = null, thickness:Null<Float> = null, length:Null<Float> = null, area:Null<Float> = null, volume:Null<Float> = null, geometryKey:String = \"\", mark:Null<String> = null, panel:String = \"\", trackAngle:Float = 0, headAngle:Float = 0)",
+       "doc": "Optional IFC decomposition of a source element. Placement is relative to that host."
       }
      ]
     },
@@ -530,102 +836,6 @@
        "name": "Insulation",
        "kind": "case",
        "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "WallLayers",
-     "kind": "class",
-     "file": "aec/bimkit/src/bimkit/WallLayers.hx",
-     "doc": "Partition the finished host after extensions and opening cuts. Only the\nmasks and intersections belong to this projection. The host is shared.",
-     "fields": [
-      {
-       "name": "detach",
-       "kind": "method",
-       "signature": "(cad:Document, wall:Element):Null<ToolCollectionFeature>",
-       "static": true,
-       "doc": "Temporarily expose the cut host when BIM replaces its opening graph."
-      },
-      {
-       "name": "restore",
-       "kind": "method",
-       "signature": "(cad:Document, wall:Element, stack:Null<ToolCollectionFeature>):Void",
-       "static": true
-      },
-      {
-       "name": "clear",
-       "kind": "method",
-       "signature": "(cad:Document, wall:Element):Void",
-       "static": true
-      },
-      {
-       "name": "stage",
-       "kind": "method",
-       "signature": "(cad:Document, wall:Element, span:Float, height:Float, labels:Array<String>, depths:Array<Float>):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "WallRole",
-     "kind": "class",
-     "file": "aec/bimkit/src/bimkit/WallRole.hx",
-     "doc": "BIM metadata for a straight vertical wall; geometry stays in CadKit.",
-     "fields": [
-      {
-       "name": "body",
-       "kind": "var",
-       "signature": ":Null<BlockFeature>",
-       "final": true
-      },
-      {
-       "name": "extension",
-       "kind": "var",
-       "signature": ":Null<Feature>",
-       "final": true
-      },
-      {
-       "name": "levelBody",
-       "kind": "var",
-       "signature": ":Null<LevelBoxFeature>",
-       "final": true
-      },
-      {
-       "name": "elementId",
-       "kind": "var",
-       "signature": ":ElementId",
-       "final": true
-      },
-      {
-       "name": "uncutOutput",
-       "kind": "var",
-       "signature": ":Feature",
-       "final": true
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": "(get, never):Float"
-      },
-      {
-       "name": "thickness",
-       "kind": "var",
-       "signature": "(get, never):Float"
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": "(get, never):Float"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(elementId:ElementId, uncutOutput:Feature, ?profile:{height:Float, length:Float, thickness:Float})"
-      },
-      {
-       "name": "baseElevation",
-       "kind": "method",
-       "signature": "():Float"
       }
      ]
     }
@@ -7522,6 +7732,44 @@
      ]
     },
     {
+     "name": "TaggedOrientedBox",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/OrientedBox.hx",
+     "doc": "An oriented structural or framing box tagged with its building storey, semantic kind, and roof flag.",
+     "fields": [
+      {
+       "name": "box",
+       "kind": "var",
+       "signature": ":OrientedBox",
+       "final": true
+      },
+      {
+       "name": "storey",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "isRoof",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(box:OrientedBox, storey:String, kind:String, isRoof:Bool)",
+       "doc": "An oriented structural or framing box tagged with its building storey, semantic kind, and roof flag."
+      }
+     ]
+    },
+    {
      "name": "ThresholdPocket",
      "kind": "class",
      "file": "aec/bimkit/core/src/Slab.hx",
@@ -8853,6 +9101,67 @@
      ]
     },
     {
+     "name": "HostRelationship",
+     "kind": "class",
+     "file": "aec/bimkit/geometry/src/HostRelationship.hx",
+     "doc": "Authoritative authored coordinates for one opening on one wall baseline.",
+     "fields": [
+      {
+       "name": "unhostPlacement",
+       "kind": "var",
+       "signature": ":Placement",
+       "final": true
+      },
+      {
+       "name": "unhostParent",
+       "kind": "var",
+       "signature": ":Null<ElementReference>",
+       "final": true
+      },
+      {
+       "name": "unhostDepth",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "openingId",
+       "kind": "var",
+       "signature": ":ElementId",
+       "final": true
+      },
+      {
+       "name": "wallId",
+       "kind": "var",
+       "signature": ":ElementId",
+       "final": true
+      },
+      {
+       "name": "along",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sill",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "outputName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(openingId:ElementId, wallId:ElementId, along:Float, sill:Float, outputName:String = \"opening\", ?unhostPlacement:Placement, ?unhostParent:ElementReference, ?unhostDepth:Float)"
+      }
+     ]
+    },
+    {
      "name": "LiveModel",
      "kind": "class",
      "file": "aec/bimkit/geometry/src/LiveModel.hx",
@@ -8898,6 +9207,12 @@
        "name": "saveIfc",
        "kind": "method",
        "signature": "(path:String, ?timestamp:String):Void"
+      },
+      {
+       "name": "ifcExportOptions",
+       "kind": "method",
+       "signature": "(?timestamp:String, ?wallParts:Map<String, Array<IfcWallPart>>, ?ceilings:Map<String, IfcCeiling>):IfcExportOptions",
+       "doc": "Build `IfcExportOptions` attaching OCCT B-rep tessellations, layered joinery solids,\nand any ad-hoc CAD-hosted openings to pure-data `IfcExporter.encodeBuilding`."
       },
       {
        "name": "openingsForWall",
@@ -9164,6 +9479,102 @@
        "kind": "method",
        "signature": "(id:String, mesh:Mesh, bounds:Bounds, volume:Float, triangleCount:Int, watertight:Bool, backend:PreviewBackend, contentKey:String)",
        "doc": "World-space triangle mesh and summary for one AEC element in fast-preview mode."
+      }
+     ]
+    },
+    {
+     "name": "WallLayers",
+     "kind": "class",
+     "file": "aec/bimkit/geometry/src/WallLayers.hx",
+     "doc": "Partition the finished host after extensions and opening cuts. Only the\nmasks and intersections belong to this projection. The host is shared.",
+     "fields": [
+      {
+       "name": "detach",
+       "kind": "method",
+       "signature": "(cad:Document, wall:Element):Null<ToolCollectionFeature>",
+       "static": true,
+       "doc": "Temporarily expose the cut host when BIM replaces its opening graph."
+      },
+      {
+       "name": "restore",
+       "kind": "method",
+       "signature": "(cad:Document, wall:Element, stack:Null<ToolCollectionFeature>):Void",
+       "static": true
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "(cad:Document, wall:Element):Void",
+       "static": true
+      },
+      {
+       "name": "stage",
+       "kind": "method",
+       "signature": "(cad:Document, wall:Element, span:Float, height:Float, labels:Array<String>, depths:Array<Float>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "WallRole",
+     "kind": "class",
+     "file": "aec/bimkit/geometry/src/WallRole.hx",
+     "doc": "BIM metadata for a straight vertical wall; geometry stays in CadKit.",
+     "fields": [
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Null<BlockFeature>",
+       "final": true
+      },
+      {
+       "name": "extension",
+       "kind": "var",
+       "signature": ":Null<Feature>",
+       "final": true
+      },
+      {
+       "name": "levelBody",
+       "kind": "var",
+       "signature": ":Null<LevelBoxFeature>",
+       "final": true
+      },
+      {
+       "name": "elementId",
+       "kind": "var",
+       "signature": ":ElementId",
+       "final": true
+      },
+      {
+       "name": "uncutOutput",
+       "kind": "var",
+       "signature": ":Feature",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(elementId:ElementId, uncutOutput:Feature, ?profile:{height:Float, length:Float, thickness:Float})"
+      },
+      {
+       "name": "baseElevation",
+       "kind": "method",
+       "signature": "():Float"
       }
      ]
     }
@@ -13387,7 +13798,7 @@
      "name": "ServiceRouteGeometry",
      "kind": "class",
      "file": "aec/bimkit/ui/src/ServiceRouteGeometry.hx",
-     "doc": "Shows the service routes of a building in the 3D view: a tube for each segment and a node at each point.",
+     "doc": "Desktop SceneKit adapter for shared pure-data `BuildingSceneMesh` service routes and triangle meshes.",
      "fields": [
       {
        "name": "segmentId",
@@ -13400,6 +13811,13 @@
        "kind": "method",
        "signature": "(point:ServicePoint):String",
        "static": true
+      },
+      {
+       "name": "toGeometryData",
+       "kind": "method",
+       "signature": "(source:CenteredTriangleMesh):GeometryData",
+       "static": true,
+       "doc": "Convert a shared pure-data `CenteredTriangleMesh` (in mm) into SceneKit `GeometryData` (in metres)."
       },
       {
        "name": "add",

@@ -1149,6 +1149,133 @@
      ]
     },
     {
+     "name": "BuildingAppearanceKind",
+     "kind": "enum",
+     "file": "aec/archkit/src/BuildingSceneStyle.hx",
+     "doc": "Material appearance hint shared across desktop and pure-data 3D renderers.",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "WindowGlass",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Aluminium",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Painted",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "MachinedSteel",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "BuildingBoxPlacement",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingSceneStyle.hx",
+     "doc": "Pure-data axis-aligned box center and extents in model millimetres (Z-up).",
+     "fields": [
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(cx:Float, cy:Float, cz:Float, sx:Float, sy:Float, sz:Float)",
+       "doc": "Pure-data axis-aligned box center and extents in model millimetres (Z-up)."
+      }
+     ]
+    },
+    {
+     "name": "BuildingElementSpec",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingSceneStyle.hx",
+     "doc": "Pure-data display descriptor for a selectable building element or derived sub-part.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "color",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "visible",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "appearance",
+       "kind": "var",
+       "signature": ":BuildingAppearanceKind",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, color:Int, visible:Bool, appearance:BuildingAppearanceKind)",
+       "doc": "Pure-data display descriptor for a selectable building element or derived sub-part."
+      }
+     ]
+    },
+    {
      "name": "BuildingExtension",
      "kind": "interface",
      "file": "aec/archkit/src/BuildingExtension.hx",
@@ -1177,6 +1304,44 @@
        "kind": "method",
        "signature": "(plan:Plan, view:ViewportInput):Null<Viewport>",
        "doc": "Produces a custom sheet viewport for `view`, or returns null if not handled by this extension."
+      }
+     ]
+    },
+    {
+     "name": "BuildingFurnitureStyle",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingSceneStyle.hx",
+     "doc": "Pure-data interior fixture/furniture visual style in millimetres.",
+     "fields": [
+      {
+       "name": "color",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "opacity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "worktop",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(color:Int, height:Float, opacity:Float, worktop:Bool)",
+       "doc": "Pure-data interior fixture/furniture visual style in millimetres."
       }
      ]
     },
@@ -1401,6 +1566,777 @@
        "signature": "():Result<Schema, String>",
        "static": true,
        "doc": "Derives the canonical `Building` HXON schema directly from `BuildingInput` and its nested structs."
+      }
+     ]
+    },
+    {
+     "name": "BuildingOpeningPartSpec",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingSceneStyle.hx",
+     "doc": "Pure-data display descriptor for one opening sub-part (infill, trim, frame, casing, or threshold).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "color",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "bucket",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "appearance",
+       "kind": "var",
+       "signature": ":BuildingAppearanceKind",
+       "final": true
+      },
+      {
+       "name": "casingCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, color:Int, bucket:String, appearance:BuildingAppearanceKind, casingCount:Int)",
+       "doc": "Pure-data display descriptor for one opening sub-part (infill, trim, frame, casing, or threshold)."
+      }
+     ]
+    },
+    {
+     "name": "BuildingScene",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingScene.hx",
+     "doc": "Unified pure-data 3D architectural building scene in millimetres (Z-up).\n\nWasm-safe (`host` + `wasm32` + `wasm-gc`) with zero native/UI/CAD kernel dependencies.\nEmits foundations, slabs, floor finishes, columns, beams, walls (segmented around openings),\nsloped/gable wall heads, polygon room shells, openings (frames, glazing/leaves, shade fins),\ndecks, interiors, service hardware, stairs, roofs (surfaces, dormers, penetrations), plus\noptional steel framing (`TaggedOrientedBox`) and MEP service routes (`ServiceRoutes`).",
+     "fields": [
+      {
+       "name": "bounds",
+       "kind": "var",
+       "signature": ":BuildingSceneBounds",
+       "final": true
+      },
+      {
+       "name": "boxes",
+       "kind": "var",
+       "signature": ":Array<BuildingSceneBox>",
+       "final": true
+      },
+      {
+       "name": "meshes",
+       "kind": "var",
+       "signature": ":Array<BuildingSceneMeshItem>",
+       "final": true
+      },
+      {
+       "name": "pipes",
+       "kind": "var",
+       "signature": ":Array<BuildingScenePipe>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "fromPlan",
+       "kind": "method",
+       "signature": "(plan:Plan, ?routes:ServiceRoutes, ?steel:Array<TaggedOrientedBox>):BuildingScene",
+       "static": true,
+       "doc": "Build a complete pure-data 3D scene from a `Plan`, optional MEP routes, and optional tagged steel framing."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(building:Building, ?routes:ServiceRoutes, ?steel:Array<TaggedOrientedBox>):BuildingScene",
+       "static": true,
+       "doc": "Build a complete pure-data 3D scene from a `Building`, optional MEP routes, and optional tagged steel framing."
+      },
+      {
+       "name": "appendFraming",
+       "kind": "method",
+       "signature": "(steel:Array<TaggedOrientedBox>):Void",
+       "doc": "Append tagged steel framing oriented boxes (e.g. from `framingkit.OrientedBox.taggedSteel`)."
+      },
+      {
+       "name": "appendServices",
+       "kind": "method",
+       "signature": "(routes:ServiceRoutes):Void",
+       "doc": "Append MEP service route pipes and device boxes."
+      },
+      {
+       "name": "ensureDefaultBounds",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "BuildingSceneBounds",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingScene.hx",
+     "doc": "World-space 3D axis-aligned bounding box in millimetres (Z-up).",
+     "fields": [
+      {
+       "name": "initialized",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "include",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):Void"
+      },
+      {
+       "name": "includeBox",
+       "kind": "method",
+       "signature": "(cx:Float, cy:Float, cz:Float, hx:Float, hy:Float, hz:Float):Void"
+      },
+      {
+       "name": "includePositions",
+       "kind": "method",
+       "signature": "(positions:Array<Float>):Void"
+      }
+     ]
+    },
+    {
+     "name": "BuildingSceneBox",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingScene.hx",
+     "doc": "Pure-data axis-aligned or oriented 3D box in model millimetres (Z-up).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "layer",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "storey",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "isRoof",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "color",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "opacity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true,
+       "doc": "Optional 9-element flattened `[ax, ay, az]` unit axes for oriented boxes, or `null` when axis-aligned."
+      },
+      {
+       "name": "colorHex",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String, layer:String, storey:String, isRoof:Bool, color:Int, opacity:Float, cx:Float, cy:Float, cz:Float, hx:Float, hy:Float, hz:Float, axes:Null<Array<Float>> = null)",
+       "doc": "Pure-data axis-aligned or oriented 3D box in model millimetres (Z-up)."
+      }
+     ]
+    },
+    {
+     "name": "BuildingSceneMesh",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingSceneMesh.hx",
+     "doc": "Pure-data, Wasm-safe (`host` + `wasm32` + `wasm-gc`) 3D mesh triangulation primitives shared by\nboth the desktop SceneKit renderer and the browser WebGL scene builder.",
+     "fields": [
+      {
+       "name": "TUBE_SIDES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "NODE_RINGS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEVICE_EDGE_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Default cube edge for a service device or unconnected point, in mm."
+      },
+      {
+       "name": "UNUSED_SERVICE_COLOR",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "serviceSegmentId",
+       "kind": "method",
+       "signature": "(segment:ServiceSegment):String",
+       "static": true
+      },
+      {
+       "name": "servicePointId",
+       "kind": "method",
+       "signature": "(point:ServicePoint):String",
+       "static": true
+      },
+      {
+       "name": "verticalExtrusion",
+       "kind": "method",
+       "signature": "(bottomPoly:Array<RoofVertex>, height:Float):Null<IndexedTriangleMesh>",
+       "static": true,
+       "doc": "Extrude a 3D bottom polygon straight upward by `height` (mm) into a closed indexed mesh."
+      },
+      {
+       "name": "profilePrism",
+       "kind": "method",
+       "signature": "(vertical:Bool, low:Float, high:Float, path:Array<ProfilePoint>):Null<IndexedTriangleMesh>",
+       "static": true,
+       "doc": "Extrude a 2D cross-section (`ProfilePoint`: u, z) along the perpendicular axis `[low, high]` (mm)."
+      },
+      {
+       "name": "wedge",
+       "kind": "method",
+       "signature": "(bot:Array<RoofVertex>, top:Array<RoofVertex>):Null<IndexedTriangleMesh>",
+       "static": true,
+       "doc": "Connect two matching 3D polygon rings (`bot`, `top`) into a closed indexed wedge mesh."
+      },
+      {
+       "name": "sleeve",
+       "kind": "method",
+       "signature": "(sl:RoofSleeve, sides:Int = 12):Null<IndexedTriangleMesh>",
+       "static": true,
+       "doc": "Triangulate a round or rectangular sloped-base roof penetration sleeve."
+      },
+      {
+       "name": "terrain",
+       "kind": "method",
+       "signature": "(site:Terrain, work:Null<Earthworks>, walls:Bool = false):CenteredTriangleMesh",
+       "static": true,
+       "doc": "Build a centered flat-shaded triangle mesh (in mm) for terrain soil or earthworks retaining walls."
+      },
+      {
+       "name": "tubeExtent",
+       "kind": "method",
+       "signature": "(dx:Float, dy:Float, dz:Float, radius:Float):Array<Float>",
+       "static": true,
+       "doc": "Axis-aligned bounding box extents (mm) around a flat-ended tube along `(dx, dy, dz)`."
+      },
+      {
+       "name": "tube",
+       "kind": "method",
+       "signature": "(dx:Float, dy:Float, dz:Float, radius:Float, sides:Int = TUBE_SIDES):CenteredTriangleMesh",
+       "static": true,
+       "doc": "Centered closed cylinder mesh (mm) along `(dx, dy, dz)` with radius `radius` and flat end caps."
+      },
+      {
+       "name": "sphere",
+       "kind": "method",
+       "signature": "(radius:Float, sides:Int = TUBE_SIDES, rings:Int = NODE_RINGS):CenteredTriangleMesh",
+       "static": true,
+       "doc": "Centered UV sphere mesh (mm) of radius `radius`, used for service route bends and junctions."
+      },
+      {
+       "name": "serviceTubes",
+       "kind": "method",
+       "signature": "(routes:ServiceRoutes):Array<ServiceTubeSpec>",
+       "static": true,
+       "doc": "Build pure-data tube descriptors for every segment in `routes`."
+      },
+      {
+       "name": "servicePoints",
+       "kind": "method",
+       "signature": "(routes:ServiceRoutes):Array<ServicePointSpec>",
+       "static": true,
+       "doc": "Build pure-data device cube or bend sphere descriptors for every point in `routes`."
+      }
+     ]
+    },
+    {
+     "name": "BuildingSceneMeshItem",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingScene.hx",
+     "doc": "Pure-data indexed triangle mesh in model millimetres (Z-up).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "layer",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "storey",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "isRoof",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "color",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "opacity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "positions",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "indices",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "colorHex",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String, layer:String, storey:String, isRoof:Bool, color:Int, opacity:Float, positions:Array<Float>, indices:Array<Int>)",
+       "doc": "Pure-data indexed triangle mesh in model millimetres (Z-up)."
+      }
+     ]
+    },
+    {
+     "name": "BuildingScenePipe",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingScene.hx",
+     "doc": "Pure-data 3D MEP pipe or conduit segment in model millimetres (Z-up).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "layer",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "storey",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "isRoof",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "color",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "ax",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ay",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "az",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "by",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "colorHex",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String, system:String, layer:String, storey:String, isRoof:Bool, color:Int, diameter:Int, ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float)",
+       "doc": "Pure-data 3D MEP pipe or conduit segment in model millimetres (Z-up)."
+      }
+     ]
+    },
+    {
+     "name": "BuildingSceneStyle",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingSceneStyle.hx",
+     "doc": "Single source of truth for architectural 3D scene naming, IDs, material tint resolution,\nappearance presets, and wall-component world placement across desktop and browser renderers.",
+     "fields": [
+      {
+       "name": "BUCKET_INFILL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BUCKET_TRIM",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BUCKET_FRAME",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BUCKET_CASING",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BUCKET_THRESHOLD",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "sourceId",
+       "kind": "method",
+       "signature": "(sceneId:String):String",
+       "static": true,
+       "doc": "Strip the `hxon:` prefix and any `:derived:...` suffix to recover the authoring block ID."
+      },
+      {
+       "name": "rgbToHex",
+       "kind": "method",
+       "signature": "(rgb:Int):String",
+       "static": true,
+       "doc": "Format a `0xRRGGBB` integer color as a lowercase `#rrggbb` hex string."
+      },
+      {
+       "name": "red",
+       "kind": "method",
+       "signature": "(rgb:Int):Float",
+       "static": true
+      },
+      {
+       "name": "green",
+       "kind": "method",
+       "signature": "(rgb:Int):Float",
+       "static": true
+      },
+      {
+       "name": "blue",
+       "kind": "method",
+       "signature": "(rgb:Int):Float",
+       "static": true
+      },
+      {
+       "name": "materialRgb",
+       "kind": "method",
+       "signature": "(def:Null<MaterialDef>):Null<Int>",
+       "static": true,
+       "doc": "Extract a `0xRRGGBB` tint from a `MaterialDef`, or `null` when unavailable."
+      },
+      {
+       "name": "assemblyFinishRgb",
+       "kind": "method",
+       "signature": "(assembly:Null<Assembly>, top:Bool, fallback:Int):Int",
+       "static": true,
+       "doc": "Outermost finish tint of a layered assembly (`top = true` selects the last layer, else first)."
+      },
+      {
+       "name": "wallColorRgb",
+       "kind": "method",
+       "signature": "(wall:Wall, isExterior:Bool):Int",
+       "static": true,
+       "doc": "Wall surface color for pure-data 3D rendering (exterior face layer or warm plaster fallback)."
+      },
+      {
+       "name": "roofColorRgb",
+       "kind": "method",
+       "signature": "(roof:Roof):Int",
+       "static": true,
+       "doc": "Roof covering color for pure-data 3D rendering."
+      },
+      {
+       "name": "roofTrimSpec",
+       "kind": "method",
+       "signature": "(roof:Roof, part:RoofTrim):BuildingElementSpec",
+       "static": true,
+       "doc": "Display descriptor for one roof trim sub-part (dormer, chimney, skylight, fascia, soffit, parapet)."
+      },
+      {
+       "name": "stairGroupSpec",
+       "kind": "method",
+       "signature": "(stair:Stair, group:String):BuildingElementSpec",
+       "static": true,
+       "doc": "Display descriptor for one stair geometry group (`\"\"`, `\":derived:glass\"`, `\":derived:timber\"`, `\":derived:rail\"`)."
+      },
+      {
+       "name": "openingPartSpecs",
+       "kind": "method",
+       "signature": "(levelLabel:String, opening:Opening, wallDepth:Float):Array<BuildingOpeningPartSpec>",
+       "static": true,
+       "doc": "Display descriptors for every visual sub-part of a door or window opening."
+      },
+      {
+       "name": "polygonPartSpec",
+       "kind": "method",
+       "signature": "(level:Storey, part:PolygonPart):BuildingElementSpec",
+       "static": true,
+       "doc": "Display descriptor for a polygon room or exterior deck part."
+      },
+      {
+       "name": "wallComponentPlacement",
+       "kind": "method",
+       "signature": "(levelElevation:Int, wall:Wall, item:WallComponent):BuildingBoxPlacement",
+       "static": true,
+       "doc": "World-space center and box extents (in mm) of a wall-hosted component (framing, sheathing, cabinetry)."
+      },
+      {
+       "name": "sheathingColorRgb",
+       "kind": "method",
+       "signature": "(materialName:String, def:Null<MaterialDef>):Int",
+       "static": true,
+       "doc": "Sheathing/lining panel color from its source material definition or nominal material name."
+      },
+      {
+       "name": "frameFinishColorRgb",
+       "kind": "method",
+       "signature": "(finish:String):Int",
+       "static": true,
+       "doc": "Opening frame color for pure-data 3D rendering."
+      },
+      {
+       "name": "roomFloorColorRgb",
+       "kind": "method",
+       "signature": "(use:String):Int",
+       "static": true,
+       "doc": "Subtle room floor finish color keyed by space use."
+      },
+      {
+       "name": "steelMemberColorRgb",
+       "kind": "method",
+       "signature": "(kind:String):Int",
+       "static": true,
+       "doc": "Steel framing member color keyed by semantic host kind (`steel_wall`, `steel_floor`, `steel_roof`)."
+      },
+      {
+       "name": "furnitureStyle",
+       "kind": "method",
+       "signature": "(role:String, label:String):BuildingFurnitureStyle",
+       "static": true,
+       "doc": "Pure-data interior furniture/fixture height, color, opacity, and kitchen worktop cap rule."
       }
      ]
     },
@@ -1810,6 +2746,50 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, x:Quantity, y:Quantity, width:Quantity, depth:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "CenteredTriangleMesh",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingSceneMesh.hx",
+     "doc": "Pure-data locally centered triangle mesh with normals and bounds, all in millimetres (Z-up).",
+     "fields": [
+      {
+       "name": "positions",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "normals",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "indices",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "center",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "size",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(positions:Array<Float>, normals:Array<Float>, indices:Array<Int>, center:Array<Float>, size:Array<Float>)",
+       "doc": "Pure-data locally centered triangle mesh with normals and bounds, all in millimetres (Z-up)."
       }
      ]
     },
@@ -5111,6 +6091,32 @@
        "kind": "method",
        "signature": "(kind:String = \"indoor\", capacityBtu:Int = 9000, width:Length = 800mm, height:Length = 295mm, depth:Length = 215mm, mountingHeight:Length = 2200mm, finish:String = \"white\")",
        "doc": "Single-source parameter contract for the ADR-006 architectural HVAC split unit component."
+      }
+     ]
+    },
+    {
+     "name": "IndexedTriangleMesh",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingSceneMesh.hx",
+     "doc": "Pure-data indexed triangle mesh in world millimetres (Z-up).",
+     "fields": [
+      {
+       "name": "positions",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "indices",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(positions:Array<Float>, indices:Array<Int>)",
+       "doc": "Pure-data indexed triangle mesh in world millimetres (Z-up)."
       }
      ]
     },
@@ -11185,6 +12191,74 @@
      ]
     },
     {
+     "name": "ServicePointSpec",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingSceneMesh.hx",
+     "doc": "Pure-data descriptor for one 3D MEP service route node (device cube or bend sphere) in millimetres.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "meshKey",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "isBox",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "color",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, meshKey:Null<String>, label:String, x:Float, y:Float, z:Float, diameter:Float, isBox:Bool, color:Int)",
+       "doc": "Pure-data descriptor for one 3D MEP service route node (device cube or bend sphere) in millimetres."
+      }
+     ]
+    },
+    {
      "name": "ServiceReview",
      "kind": "class",
      "file": "aec/archkit/src/ServiceReview.hx",
@@ -11433,6 +12507,92 @@
        "kind": "method",
        "signature": "(id:String, label:String, system:String, diameter:Int, index:Int, a:ServicePoint, b:ServicePoint)",
        "doc": "Coordination envelopes. A segment never authorizes a machining operation."
+      }
+     ]
+    },
+    {
+     "name": "ServiceTubeSpec",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingSceneMesh.hx",
+     "doc": "Pure-data descriptor for one 3D MEP service route tube segment in millimetres.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "meshKey",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "size",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "color",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, meshKey:String, label:String, cx:Float, cy:Float, cz:Float, dx:Float, dy:Float, dz:Float, radius:Float, size:Array<Float>, color:Int)",
+       "doc": "Pure-data descriptor for one 3D MEP service route tube segment in millimetres."
       }
      ]
     },
