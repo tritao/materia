@@ -105,7 +105,7 @@ bool unpack_profile_loops(
         return false;
     }
     const std::uint64_t avail_verts = static_cast<std::uint64_t>(profile_xy_count) / 2u;
-    if (static_cast<std::uint64_t>(profile_loop_count) > avail_verts / 3u) {
+    if (static_cast<std::uint64_t>(profile_loop_count) > avail_verts / 2u) {
         err_msg = "profile_xy buffer too small for profile_loop_count";
         return false;
     }

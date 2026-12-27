@@ -82,6 +82,10 @@ inline constexpr std::uint32_t kFeatureMirrorValidFlags =
     CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL;
 inline constexpr std::uint32_t kFeatureDraftValidFlags =
     CAD_FEATURE_FACE_SELECT_FEATURE_TAG;
+inline constexpr std::uint32_t kFeatureRibValidFlags =
+    CAD_FEATURE_RIB_FLAG_OPEN_WEB |
+    CAD_FEATURE_RIB_FLAG_SIDE_POSITIVE |
+    CAD_FEATURE_RIB_FLAG_SIDE_NEGATIVE;
 inline constexpr double kMaxFeatureDraftAngleDeg = 85.0;
 
 struct FeatureGraphStatus {
@@ -164,6 +168,29 @@ bool offset_polygon_loop_2d(
     const std::vector<cad_vec2>& loop,
     double signed_offset,
     std::vector<cad_vec2>& out_loop);
+
+// Shared pure-data structural rib helpers so OCCT native, Manifold native, and
+// browser manifold-preview.wasm produce identical 2D thickened strips and
+// extrusion frames for both closed gusset ribs and open-polyline web ribs.
+struct FeatureGraphRibGeometry {
+    std::vector<std::vector<cad_vec2>> loops;
+    cad_vec3 origin;
+    FeatureGraphFrame frame;
+    double height = 0.0;
+    double draft_deg = 0.0;
+};
+
+bool thicken_open_polyline_2d(
+    const std::vector<cad_vec2>& polyline,
+    double left_offset,
+    double right_offset,
+    std::vector<cad_vec2>& out_ccw_loop);
+bool resolve_rib_geometry(
+    const FeatureGraphRequest& request,
+    const cad_feature_op& op,
+    const std::vector<std::uint64_t>& loop_offsets,
+    FeatureGraphRibGeometry& out_geom,
+    std::string& out_error);
 
 // Evaluated mesh output for mesh/CSG FeatureGraph executors (e.g. Manifold).
 struct FeatureGraphMeshOutput {

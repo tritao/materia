@@ -31,11 +31,19 @@ class FeatureGraphOpCode {
   public static inline final SHELL = 19;
   public static inline final MIRROR = 20;
   public static inline final DRAFT = 21;
+  public static inline final RIB = 22;
   public static inline final NO_INPUT = -1;
   public static inline final FLAG_CIRCULAR_NO_ORIENT = 1;
   public static inline final FLAG_LOFT_RULED = 1;
   public static inline final FLAG_SWEEP_CLOSED = 1;
   public static inline final FLAG_MIRROR_KEEP_ORIGINAL = 1;
+  public static inline final RIB_FLAG_NONE = 0;
+  public static inline final RIB_FLAG_OPEN_WEB = 1;
+  public static inline final RIB_FLAG_SIDE_POSITIVE = 2;
+  public static inline final RIB_FLAG_SIDE_NEGATIVE = 4;
+  public static inline final DEFAULT_HELIX_SEGMENTS_PER_TURN = 24;
+  public static inline final MIN_HELIX_SEGMENTS_PER_TURN = 8;
+  public static inline final MAX_HELIX_SEGMENTS_PER_TURN = 128;
   public static inline final EDGE_SELECT_ALL = 0;
   public static inline final EDGE_SELECT_TOP = 1;
   public static inline final EDGE_SELECT_BOTTOM = 2;
@@ -440,6 +448,338 @@ class FeatureGraphProgram {
           ops.push(makeOp(FeatureGraphOpCode.SWEEP, FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT,
             xHint.x, xHint.y, xHint.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, pathOffset, pathPts.length, 0.0, 0.0, loopOffset,
             1 + holeLoops.length, opFlags, tag));
+
+        case "helix", "helix_sweep", "helix-sweep", "helixsweep":
+          final helixOwner = 'helix "${f.id}"';
+          final profileSegs = try resolveCurveSegments(fields, defaultCurveSegs, helixOwner);
+          final radius = try requireLength(fields, [
+            "radius",
+            "majorRadius",
+            "major_radius",
+            "coilRadius",
+            "coil_radius"
+          ], helixOwner);
+          if (!Math.isFinite(radius) || radius <= 1e-6) {
+            return Err('FeatureGraph $helixOwner requires finite positive coil radius');
+          }
+          final endRadius = readOptionalLength(fields, ["endRadius", "end_radius", "topRadius", "top_radius"])
+            ?? radius;
+          if (!Math.isFinite(endRadius) || endRadius <= 1e-6) {
+            return Err('FeatureGraph $helixOwner requires finite positive endRadius');
+          }
+
+          final profSpec = try readHelixProfile(fields, profileSegs, helixOwner);
+          final outerLoop = profSpec.outer;
+          final holeLoops = profSpec.holes;
+          final consumedTopHeight = profSpec.consumedTopHeight;
+
+          final turnsOpt = readOptionalScalar(fields, ["turns", "revolutions"]);
+          final pitchOpt = readOptionalLength(fields, ["pitch", "lead"]);
+          final heightKeys = consumedTopHeight
+            ? ["helixHeight", "helix_height", "axialHeight", "axial_height", "length"]
+            : ["helixHeight", "helix_height", "axialHeight", "axial_height", "height", "length"];
+          final heightOpt = readOptionalLength(fields, heightKeys);
+
+          var turns = 0.0;
+          var pitch = 0.0;
+          var height = 0.0;
+          if (turnsOpt != null && pitchOpt != null && heightOpt != null) {
+            turns = turnsOpt;
+            pitch = pitchOpt;
+            height = heightOpt;
+            if (!Math.isFinite(turns) || !Math.isFinite(pitch) || !Math.isFinite(height) || turns <= 1e-6
+              || pitch <= 1e-6 || height <= 1e-6) {
+              return Err('FeatureGraph $helixOwner requires strictly positive finite turns, pitch, and height');
+            }
+            if (Math.abs(turns * pitch - height) > 1e-4 * Math.max(1.0, height)) {
+              return Err('FeatureGraph $helixOwner inconsistent turns ($turns) * pitch ($pitch) != height ($height)');
+            }
+          } else if (turnsOpt != null && pitchOpt != null) {
+            turns = turnsOpt;
+            pitch = pitchOpt;
+            height = turns * pitch;
+          } else if (heightOpt != null && turnsOpt != null) {
+            height = heightOpt;
+            turns = turnsOpt;
+            pitch = turns > 1e-12 ? height / turns : 0.0;
+          } else if (heightOpt != null && pitchOpt != null) {
+            height = heightOpt;
+            pitch = pitchOpt;
+            turns = pitch > 1e-12 ? height / pitch : 0.0;
+          } else {
+            return Err('FeatureGraph $helixOwner requires at least two of (turns, pitch, height)');
+          }
+          if (!Math.isFinite(turns) || !Math.isFinite(pitch) || !Math.isFinite(height) || turns <= 1e-6
+            || pitch <= 1e-6 || height <= 1e-6) {
+            return Err('FeatureGraph $helixOwner requires strictly positive finite turns, pitch, and height');
+          }
+
+          final helixOrigin:Vec3 = if (fields.exists("origin")) {
+            try readRawVec3(fields, ["origin"], {x: 0.0, y: 0.0, z: 0.0}, '$helixOwner origin');
+          } else {
+            {
+              x: readLength(fields, ["x", "ox", "origin_x"], 0.0),
+              y: readLength(fields, ["y", "oy", "origin_y"], 0.0),
+              z: readLength(fields, ["z", "oz", "origin_z"], 0.0)
+            };
+          };
+          final helixAxis = try readUnitVec3(fields, ["axis", "zAxis", "z_axis"], {x: 0.0, y: 0.0, z: 1.0},
+            '$helixOwner axis');
+          final hasHelixX = fields.exists("xAxis") || fields.exists("x_axis");
+          final helixXOpt:Null<Vec3> = if (hasHelixX) {
+            try readUnitVec3(fields, ["xAxis", "x_axis"], {x: 1.0, y: 0.0, z: 0.0}, '$helixOwner xAxis');
+          } else {
+            null;
+          };
+          final startAngleDeg = try readOptionalAngleDeg(fields, ["startAngle", "start_angle", "start"], 0.0,
+            '$helixOwner startAngle');
+          if (!Math.isFinite(startAngleDeg)) {
+            return Err('FeatureGraph $helixOwner startAngle must be finite');
+          }
+          final handedStr = readString(fields, ["handedness", "hand"]);
+          final leftHanded = if (fields.exists("leftHanded") || fields.exists("left_handed")) {
+            readBool(fields, ["leftHanded", "left_handed"], false);
+          } else if (handedStr != null) {
+            switch handedStr.trim().toLowerCase() {
+              case "right", "rh", "right-handed", "right_handed": false;
+              case "left", "lh", "left-handed", "left_handed": true;
+              case other:
+                return Err('FeatureGraph $helixOwner unknown handedness "$other" (expected right or left)');
+            }
+          } else {
+            false;
+          };
+          final rawSegsPerTurn = readOptionalScalar(fields,
+            ["segmentsPerTurn", "segments_per_turn", "helixSegments", "helix_segments"]);
+          var segsPerTurn = FeatureGraphOpCode.DEFAULT_HELIX_SEGMENTS_PER_TURN;
+          if (rawSegsPerTurn != null) {
+            if (!Math.isFinite(rawSegsPerTurn) || rawSegsPerTurn <= 0.0) {
+              return Err('FeatureGraph $helixOwner segmentsPerTurn must be positive');
+            }
+            segsPerTurn = Math.round(rawSegsPerTurn);
+            if (segsPerTurn < FeatureGraphOpCode.MIN_HELIX_SEGMENTS_PER_TURN)
+              segsPerTurn = FeatureGraphOpCode.MIN_HELIX_SEGMENTS_PER_TURN;
+            if (segsPerTurn > FeatureGraphOpCode.MAX_HELIX_SEGMENTS_PER_TURN)
+              segsPerTurn = FeatureGraphOpCode.MAX_HELIX_SEGMENTS_PER_TURN;
+          }
+
+          final generated = try generateHelixPath(helixOrigin.x, helixOrigin.y, helixOrigin.z, helixAxis.x,
+            helixAxis.y, helixAxis.z, radius, endRadius, height, turns, startAngleDeg, leftHanded, segsPerTurn,
+            helixXOpt?.x, helixXOpt?.y, helixXOpt?.z);
+          final pathPts = generated.points;
+          final xHint = generated.initialXAxis;
+
+          final boolModeStr = readString(fields, ["boolean", "operation"]);
+          final hasTargetField = fields.exists("target") || fields.exists("source") || fields.exists("first");
+          final effectiveBool = if (boolModeStr != null && boolModeStr.trim() != "") {
+            boolModeStr.trim().toLowerCase();
+          } else if (hasTargetField) {
+            "union";
+          } else {
+            "new";
+          };
+          final boolOpcode = switch effectiveBool {
+            case "new", "none", "body": 0;
+            case "union", "fuse", "add": FeatureGraphOpCode.FUSE;
+            case "subtract", "cut": FeatureGraphOpCode.CUT;
+            case "intersect", "common": FeatureGraphOpCode.COMMON;
+            case other:
+              return Err('FeatureGraph $helixOwner unknown boolean mode "$other"');
+          };
+          var targetIdx = FeatureGraphOpCode.NO_INPUT;
+          if (boolOpcode != 0) {
+            final targetId = readString(fields, ["target", "source", "first"]);
+            targetIdx = targetId != null ? (idToOpIndex.get(targetId) ?? -1) : lastSolidIdx;
+            if (targetIdx < 0) {
+              return Err('FeatureGraph $helixOwner boolean "$effectiveBool" requires a valid target feature');
+            }
+          }
+
+          final loopOffset = profileLoopCounts.length;
+          appendProfileLoop(profileXy, profileLoopCounts, profileLoopZ, normalizeLoopWinding(outerLoop, true), 0.0);
+          for (holeLoop in holeLoops)
+            appendProfileLoop(profileXy, profileLoopCounts, profileLoopZ, normalizeLoopWinding(holeLoop, false), 0.0);
+          final pathOffset = totalPathPoints;
+          for (pt in pathPts) {
+            pathXyz.push(pt.x);
+            pathXyz.push(pt.y);
+            pathXyz.push(pt.z);
+          }
+          pathPointCounts.push(pathPts.length);
+          totalPathPoints += pathPts.length;
+          final sweepIdx = ops.length;
+          ops.push(makeOp(FeatureGraphOpCode.SWEEP, FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT,
+            xHint.x, xHint.y, xHint.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, pathOffset, pathPts.length, 0.0, 0.0, loopOffset,
+            1 + holeLoops.length, 0, boolOpcode == 0 ? tag : ""));
+          if (boolOpcode != 0) {
+            consumed.set(targetIdx, true);
+            consumed.set(sweepIdx, true);
+            opIndex = ops.length;
+            ops.push(makeOp(boolOpcode, targetIdx, sweepIdx, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0, 0, 0, tag));
+          } else {
+            opIndex = sweepIdx;
+          }
+
+        case "rib", "gusset", "web_rib", "web-rib":
+          final ribOwner = 'rib "${f.id}"';
+          final ribSegs = try resolveCurveSegments(fields, defaultCurveSegs, ribOwner);
+          final thickness = try requireLength(fields, ["thickness", "wallThickness", "wall_thickness"], ribOwner);
+          if (!Math.isFinite(thickness) || thickness <= 1e-9) {
+            return Err('FeatureGraph $ribOwner thickness must be finite and positive');
+          }
+          final draftDeg = try readOptionalAngleDeg(fields,
+            ["draft", "draftDeg", "draft_deg", "taper", "taperDeg", "taper_deg"], 0.0, '$ribOwner draft');
+          if (!Math.isFinite(draftDeg) || Math.abs(draftDeg) >= 85.0) {
+            return Err('FeatureGraph $ribOwner draft angle must be finite and in (-85, 85) degrees (got $draftDeg)');
+          }
+          final sideFlag = try readRibSideFlag(fields, ribOwner);
+
+          final planeToken = readString(fields, ["plane"]);
+          var defaultX:Vec3 = {x: 1.0, y: 0.0, z: 0.0};
+          var defaultZ:Vec3 = {x: 0.0, y: 0.0, z: 1.0};
+          if (planeToken != null) {
+            switch planeToken.trim().toUpperCase() {
+              case "XY":
+                defaultX = {x: 1.0, y: 0.0, z: 0.0};
+                defaultZ = {x: 0.0, y: 0.0, z: 1.0};
+              case "XZ":
+                defaultX = {x: 1.0, y: 0.0, z: 0.0};
+                defaultZ = {x: 0.0, y: -1.0, z: 0.0};
+              case "YZ":
+                defaultX = {x: 0.0, y: 1.0, z: 0.0};
+                defaultZ = {x: 1.0, y: 0.0, z: 0.0};
+              case other:
+                return Err('FeatureGraph $ribOwner unknown plane "$other" (expected XY, XZ, or YZ)');
+            }
+          }
+          final ribOrigin:Vec3 = if (fields.exists("origin")) {
+            try readRawVec3(fields, ["origin"], {x: 0.0, y: 0.0, z: 0.0}, '$ribOwner origin');
+          } else {
+            {
+              x: readLength(fields, ["x", "ox", "origin_x"], 0.0),
+              y: readLength(fields, ["y", "oy", "origin_y"], 0.0),
+              z: readLength(fields, ["z", "oz", "origin_z"], 0.0)
+            };
+          };
+          final zDir = try readUnitVec3(fields, ["axis", "zAxis", "z_axis", "normal"], defaultZ, '$ribOwner axis');
+          final hasXAxis = fields.exists("xAxis") || fields.exists("x_axis");
+          final xDir = if (hasXAxis) {
+            try readUnitVec3(fields, ["xAxis", "x_axis"], defaultX, '$ribOwner xAxis');
+          } else if (planeToken != null) {
+            defaultX;
+          } else {
+            canonicalPerpendicularX(zDir);
+          };
+
+          final modeStr = readString(fields, ["mode"]);
+          final explicitOpen = readBool(fields, ["open", "openWeb", "open_web", "web"], false)
+            || kind == "web_rib" || kind == "web-rib"
+            || (modeStr != null && (modeStr.trim().toLowerCase() == "web"
+            || modeStr.trim().toLowerCase() == "open"
+            || modeStr.trim().toLowerCase() == "open_web"));
+          final explicitClosed = modeStr != null && (modeStr.trim().toLowerCase() == "gusset"
+            || modeStr.trim().toLowerCase() == "closed"
+            || modeStr.trim().toLowerCase() == "profile");
+          final hasPathField = fields.exists("path");
+          final hasShapeOrProfile = fields.exists("shape") || fields.exists("profile");
+          final depthOpt = readOptionalLength(fields,
+            ["depth", "webHeight", "web_height", "extrudeHeight", "extrude_height", "height", "amount"]);
+          final pointsIsTwoVerts = switch fields.get("points") {
+            case List(arr) if (arr.length == 2): true;
+            default: false;
+          };
+          final isOpenWeb = !explicitClosed
+            && (hasPathField || explicitOpen || (!hasShapeOrProfile && (pointsIsTwoVerts || depthOpt != null)));
+
+          final boolModeStr = readString(fields, ["boolean", "operation"]);
+          final hasTargetField = fields.exists("target") || fields.exists("source") || fields.exists("first");
+          final effectiveBool = if (boolModeStr != null && boolModeStr.trim() != "") {
+            boolModeStr.trim().toLowerCase();
+          } else if (hasTargetField) {
+            "union";
+          } else {
+            "new";
+          };
+          final boolOpcode = switch effectiveBool {
+            case "new", "none", "body": 0;
+            case "union", "fuse", "add": FeatureGraphOpCode.FUSE;
+            case "subtract", "cut": FeatureGraphOpCode.CUT;
+            case "intersect", "common": FeatureGraphOpCode.COMMON;
+            case other:
+              return Err('FeatureGraph $ribOwner unknown boolean mode "$other"');
+          };
+          var targetIdx = FeatureGraphOpCode.NO_INPUT;
+          if (boolOpcode != 0) {
+            final targetId = readString(fields, ["target", "source", "first"]);
+            targetIdx = targetId != null ? (idToOpIndex.get(targetId) ?? -1) : lastSolidIdx;
+            if (targetIdx < 0) {
+              return Err('FeatureGraph $ribOwner boolean "$effectiveBool" requires a valid target feature');
+            }
+          }
+
+          final loopOffset = profileLoopCounts.length;
+          var loopCount = 0;
+          var ribFlags = sideFlag;
+          var depthVal = 0.0;
+
+          if (isOpenWeb) {
+            final depth = depthOpt ?? {
+              return Err('FeatureGraph $ribOwner open-web rib requires nonzero depth');
+            };
+            if (!Math.isFinite(depth) || Math.abs(depth) <= 1e-12) {
+              return Err('FeatureGraph $ribOwner open-web rib depth must be finite and nonzero');
+            }
+            final polyVal = fields.get("path") ?? fields.get("points");
+            if (polyVal == null) {
+              return Err('FeatureGraph $ribOwner open-web rib requires path or points (at least 2 2D points)');
+            }
+            final openPoly = try readOpenPolyline2D(polyVal, '$ribOwner path');
+            appendProfileLoop(profileXy, profileLoopCounts, profileLoopZ, openPoly, 0.0);
+            loopCount = 1;
+            ribFlags = ribFlags | FeatureGraphOpCode.RIB_FLAG_OPEN_WEB;
+            depthVal = depth;
+          } else {
+            final outerLoop = try readProfileLoop(fields, false, ribSegs, ribOwner);
+            final holeLoops:Array<Array<Pt2>> = [];
+            final holesVal = fields.get("holes");
+            if (holesVal != null) {
+              if (holesVal is List(items)) {
+                for (idx in 0...items.length) {
+                  holeLoops.push(try readHoleLoop(items[idx], ribSegs, '$ribOwner holes[$idx]'));
+                }
+              } else {
+                return Err('FeatureGraph $ribOwner holes must be a list of 2D point loops or shape descriptors');
+              }
+            }
+            appendProfileLoop(profileXy, profileLoopCounts, profileLoopZ, normalizeLoopWinding(outerLoop, true), 0.0);
+            for (holeLoop in holeLoops)
+              appendProfileLoop(profileXy, profileLoopCounts, profileLoopZ, normalizeLoopWinding(holeLoop, false), 0.0);
+            loopCount = 1 + holeLoops.length;
+          }
+
+          if (boolOpcode == FeatureGraphOpCode.FUSE && targetIdx >= 0) {
+            consumed.set(targetIdx, true);
+            opIndex = ops.length;
+            ops.push(makeOp(FeatureGraphOpCode.RIB, targetIdx, FeatureGraphOpCode.NO_INPUT,
+              ribOrigin.x, ribOrigin.y, ribOrigin.z, xDir.x, xDir.y, xDir.z, zDir.x, zDir.y, zDir.z,
+              thickness, depthVal, draftDeg, 0.0, loopOffset, loopCount, ribFlags, tag));
+          } else if (boolOpcode != 0 && targetIdx >= 0) {
+            final ribIdx = ops.length;
+            ops.push(makeOp(FeatureGraphOpCode.RIB, FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT,
+              ribOrigin.x, ribOrigin.y, ribOrigin.z, xDir.x, xDir.y, xDir.z, zDir.x, zDir.y, zDir.z,
+              thickness, depthVal, draftDeg, 0.0, loopOffset, loopCount, ribFlags, ""));
+            consumed.set(targetIdx, true);
+            consumed.set(ribIdx, true);
+            opIndex = ops.length;
+            ops.push(makeOp(boolOpcode, targetIdx, ribIdx, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0, 0, 0, tag));
+          } else {
+            opIndex = ops.length;
+            ops.push(makeOp(FeatureGraphOpCode.RIB, FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT,
+              ribOrigin.x, ribOrigin.y, ribOrigin.z, xDir.x, xDir.y, xDir.z, zDir.x, zDir.y, zDir.z,
+              thickness, depthVal, draftDeg, 0.0, loopOffset, loopCount, ribFlags, tag));
+          }
 
         case "shell":
           final srcId = readString(fields, ["source", "target"]);
@@ -1202,6 +1542,71 @@ class FeatureGraphProgram {
             }
           }
 
+        case FeatureGraphOpCode.RIB:
+          var ribBounds:Null<FeatureGraphBounds> = null;
+          if (op.profileLoopCount > 0 && op.profileLoopOffset >= 0
+            && op.profileLoopOffset < program.profileLoopCounts.length) {
+            final vertCount = program.profileLoopCounts[op.profileLoopOffset];
+            final baseVert = loopOffsets[op.profileLoopOffset];
+            final openWeb = (op.flags & FeatureGraphOpCode.RIB_FLAG_OPEN_WEB) != 0;
+            final sidePos = (op.flags & FeatureGraphOpCode.RIB_FLAG_SIDE_POSITIVE) != 0;
+            final sideNeg = (op.flags & FeatureGraphOpCode.RIB_FLAG_SIDE_NEGATIVE) != 0;
+            if (vertCount >= (openWeb ? 2 : 3) && (baseVert + vertCount) * 2 <= program.profileXy.length) {
+              final rawPts:Array<Pt2> = [];
+              for (v in 0...vertCount) {
+                rawPts.push({
+                  x: program.profileXy[(baseVert + v) * 2],
+                  y: program.profileXy[(baseVert + v) * 2 + 1]
+                });
+              }
+              final baseLoop:Null<Array<Pt2>> = if (openWeb) {
+                final leftOff = sidePos ? op.p0 : (sideNeg ? 0.0 : op.p0 * 0.5);
+                final rightOff = sideNeg ? op.p0 : (sidePos ? 0.0 : op.p0 * 0.5);
+                thickenOpenPolyline2D(rawPts, leftOff, rightOff);
+              } else {
+                rawPts;
+              };
+              if (baseLoop != null && baseLoop.length >= 3) {
+                final frame = buildFrame({x: op.cx, y: op.cy, z: op.cz}, {x: op.bx, y: op.by, z: op.bz});
+                final h = if (openWeb) {
+                  op.p1;
+                } else if (sidePos) {
+                  op.p0;
+                } else if (sideNeg) {
+                  -op.p0;
+                } else {
+                  op.p0;
+                };
+                final zShift = (!openWeb && !sidePos && !sideNeg) ? -op.p0 * 0.5 : 0.0;
+                final ox = op.ax + frame.dz.x * zShift;
+                final oy = op.ay + frame.dz.y * zShift;
+                final oz = op.az + frame.dz.z * zShift;
+                final topLoop:Array<Pt2> = if (Math.isFinite(op.p2) && Math.abs(op.p2) > 1e-12
+                  && Math.abs(op.p2) < 85.0) {
+                    final signedOff = -Math.abs(h) * Math.tan(op.p2 * (Math.PI / 180.0));
+                    offsetPolygonLoop2D(baseLoop, signedOff) ?? baseLoop;
+                  } else {
+                  baseLoop;
+                };
+                var acc:Null<FeatureGraphBounds> = null;
+                for (v in 0...baseLoop.length) {
+                  final bu = baseLoop[v].x;
+                  final bw = baseLoop[v].y;
+                  acc = expandPoint(acc, ox + frame.dx.x * bu + frame.dy.x * bw,
+                    oy + frame.dx.y * bu + frame.dy.y * bw, oz + frame.dx.z * bu + frame.dy.z * bw);
+                  final tu = topLoop[v].x;
+                  final tw = topLoop[v].y;
+                  acc = expandPoint(acc, ox + frame.dx.x * tu + frame.dy.x * tw + frame.dz.x * h,
+                    oy + frame.dx.y * tu + frame.dy.y * tw + frame.dz.y * h,
+                    oz + frame.dx.z * tu + frame.dy.z * tw + frame.dz.z * h);
+                }
+                ribBounds = acc;
+              }
+            }
+          }
+          final targetBounds = (op.target >= 0 && op.target < i) ? opBounds[op.target] : null;
+          b = unionBounds(targetBounds, ribBounds);
+
         default:
       }
 
@@ -1350,6 +1755,182 @@ class FeatureGraphProgram {
       i--;
     }
     return out;
+  }
+
+  /**
+   * Generate a deterministic parametric 3D helical polyline spine (constant or tapered conical
+   * radius, right-handed or left-handed, arbitrary 3D axis & start angle) for `CAD_FEATURE_OP_SWEEP`.
+   */
+  public static function generateHelixPath(originX:Float, originY:Float, originZ:Float, axisX:Float, axisY:Float,
+      axisZ:Float, radius:Float, endRadius:Float, height:Float, turns:Float, startAngleDeg:Float = 0.0,
+      leftHanded:Bool = false, segmentsPerTurn:Int = FeatureGraphOpCode.DEFAULT_HELIX_SEGMENTS_PER_TURN,
+      ?xAxisX:Float, ?xAxisY:Float, ?xAxisZ:Float):Result<{
+        points:Array<{x:Float, y:Float, z:Float}>,
+        initialXAxis:{x:Float, y:Float, z:Float}
+      }, String> {
+    if (!Math.isFinite(originX) || !Math.isFinite(originY) || !Math.isFinite(originZ)) {
+      return Err("helix origin must be finite");
+    }
+    if (!Math.isFinite(axisX) || !Math.isFinite(axisY) || !Math.isFinite(axisZ)
+      || (axisX * axisX + axisY * axisY + axisZ * axisZ) <= 1e-24) {
+      return Err("helix axis must be finite and nonzero");
+    }
+    if (!Math.isFinite(radius) || radius <= 1e-6 || !Math.isFinite(endRadius) || endRadius <= 1e-6) {
+      return Err("helix radius and endRadius must be finite and positive");
+    }
+    if (!Math.isFinite(height) || height <= 1e-6 || !Math.isFinite(turns) || turns <= 1e-6) {
+      return Err("helix height and turns must be finite and positive");
+    }
+    if (!Math.isFinite(startAngleDeg)) {
+      return Err("helix startAngleDeg must be finite");
+    }
+    var segs = segmentsPerTurn;
+    if (segs < FeatureGraphOpCode.MIN_HELIX_SEGMENTS_PER_TURN)
+      segs = FeatureGraphOpCode.MIN_HELIX_SEGMENTS_PER_TURN;
+    if (segs > FeatureGraphOpCode.MAX_HELIX_SEGMENTS_PER_TURN)
+      segs = FeatureGraphOpCode.MAX_HELIX_SEGMENTS_PER_TURN;
+
+    var totalSteps = Math.ceil(turns * segs);
+    if (totalSteps < 2) totalSteps = 2;
+    final pointCount = totalSteps + 1;
+    if (pointCount > FeatureGraphOpCode.MAX_SWEEP_PATH_POINTS) {
+      return Err('helix path requires $pointCount points, exceeding maximum ${FeatureGraphOpCode.MAX_SWEEP_PATH_POINTS} (reduce turns or segmentsPerTurn)');
+    }
+
+    final optX:Null<Vec3> = if (xAxisX != null && xAxisY != null && xAxisZ != null) {
+      if (!Math.isFinite(xAxisX) || !Math.isFinite(xAxisY) || !Math.isFinite(xAxisZ)
+        || (xAxisX * xAxisX + xAxisY * xAxisY + xAxisZ * xAxisZ) <= 1e-24) {
+        return Err("helix xAxis must be finite and nonzero");
+      }
+      {x: xAxisX, y: xAxisY, z: xAxisZ};
+    } else {
+      null;
+    };
+    final frame = buildFrame({x: axisX, y: axisY, z: axisZ}, optX);
+    final startRad = startAngleDeg * (Math.PI / 180.0);
+    final handedSign = leftHanded ? -1.0 : 1.0;
+    final totalAngle = handedSign * 2.0 * Math.PI * turns;
+
+    final pts:Array<{x:Float, y:Float, z:Float}> = [];
+    for (k in 0...pointCount) {
+      final u = k / totalSteps;
+      final theta = startRad + totalAngle * u;
+      final r = radius + (endRadius - radius) * u;
+      final z = height * u;
+      final ct = Math.cos(theta);
+      final st = Math.sin(theta);
+      final lx = r * ct;
+      final ly = r * st;
+      pts.push({
+        x: originX + frame.dx.x * lx + frame.dy.x * ly + frame.dz.x * z,
+        y: originY + frame.dx.y * lx + frame.dy.y * ly + frame.dz.y * z,
+        z: originZ + frame.dx.z * lx + frame.dy.z * ly + frame.dz.z * z
+      });
+    }
+
+    final c0 = Math.cos(startRad);
+    final s0 = Math.sin(startRad);
+    final rad0 = norm3({
+      x: frame.dx.x * c0 + frame.dy.x * s0,
+      y: frame.dx.y * c0 + frame.dy.y * s0,
+      z: frame.dx.z * c0 + frame.dy.z * s0
+    });
+    return Ok({points: pts, initialXAxis: {x: rad0.x, y: rad0.y, z: rad0.z}});
+  }
+
+  /**
+   * Thicken an open 2D polyline (`>= 2` vertices) into a closed CCW mitered polygon strip,
+   * matching `cadkit::thicken_open_polyline_2d` in `feature_graph_common.cpp`.
+   */
+  public static function thickenOpenPolyline2D(polyline:Array<{x:Float, y:Float}>, leftOffset:Float,
+      rightOffset:Float):Null<Array<{
+        x:Float,
+        y:Float
+      }>> {
+    final m = polyline.length;
+    if (m < 2 || !Math.isFinite(leftOffset) || !Math.isFinite(rightOffset) || leftOffset < 0.0 || rightOffset < 0.0
+      || (leftOffset + rightOffset) <= 1e-9) {
+      return null;
+    }
+    final segCount = m - 1;
+    final tangents:Array<Pt2> = [];
+    final leftNormals:Array<Pt2> = [];
+    for (k in 0...segCount) {
+      final dx = polyline[k + 1].x - polyline[k].x;
+      final dy = polyline[k + 1].y - polyline[k].y;
+      final len = Math.sqrt(dx * dx + dy * dy);
+      if (!Math.isFinite(len) || len <= 1e-9) return null;
+      final tx = dx / len;
+      final ty = dy / len;
+      tangents.push({x: tx, y: ty});
+      leftNormals.push({x: -ty, y: tx});
+    }
+    for (k in 1...segCount) {
+      final dotT = tangents[k - 1].x * tangents[k].x + tangents[k - 1].y * tangents[k].y;
+      if (!Math.isFinite(dotT) || dotT <= -0.999) return null;
+    }
+
+    final leftRail:Array<Pt2> = [
+      {
+        x: polyline[0].x + leftNormals[0].x * leftOffset,
+        y: polyline[0].y + leftNormals[0].y * leftOffset
+      }
+    ];
+    final rightRail:Array<Pt2> = [
+      {
+        x: polyline[0].x - leftNormals[0].x * rightOffset,
+        y: polyline[0].y - leftNormals[0].y * rightOffset
+      }
+    ];
+
+    for (k in 1...(m - 1)) {
+      final n0 = leftNormals[k - 1];
+      final n1 = leftNormals[k];
+      final dotN = Math.max(-1.0, Math.min(1.0, n0.x * n1.x + n0.y * n1.y));
+      final denom = 1.0 + dotN;
+      if (!Math.isFinite(denom) || denom <= 1e-4) return null;
+      final bx = n0.x + n1.x;
+      final by = n0.y + n1.y;
+      final cosHalf = Math.sqrt(Math.max(0.0, 0.5 * denom));
+      final crossT = tangents[k - 1].x * tangents[k].y - tangents[k - 1].y * tangents[k].x;
+
+      if (leftOffset <= 1e-12) {
+        leftRail.push(polyline[k]);
+      } else if (cosHalf < 0.25 && crossT < 0.0) {
+        leftRail.push({x: polyline[k].x + n0.x * leftOffset, y: polyline[k].y + n0.y * leftOffset});
+        leftRail.push({x: polyline[k].x + n1.x * leftOffset, y: polyline[k].y + n1.y * leftOffset});
+      } else {
+        leftRail.push({x: polyline[k].x + leftOffset * bx / denom, y: polyline[k].y + leftOffset * by / denom});
+      }
+
+      if (rightOffset <= 1e-12) {
+        rightRail.push(polyline[k]);
+      } else if (cosHalf < 0.25 && crossT > 0.0) {
+        rightRail.push({x: polyline[k].x - n0.x * rightOffset, y: polyline[k].y - n0.y * rightOffset});
+        rightRail.push({x: polyline[k].x - n1.x * rightOffset, y: polyline[k].y - n1.y * rightOffset});
+      } else {
+        rightRail.push({x: polyline[k].x - rightOffset * bx / denom, y: polyline[k].y - rightOffset * by / denom});
+      }
+    }
+
+    final nLast = leftNormals[segCount - 1];
+    leftRail.push({
+      x: polyline[m - 1].x + nLast.x * leftOffset,
+      y: polyline[m - 1].y + nLast.y * leftOffset
+    });
+    rightRail.push({
+      x: polyline[m - 1].x - nLast.x * rightOffset,
+      y: polyline[m - 1].y - nLast.y * rightOffset
+    });
+
+    final out:Array<{x:Float, y:Float}> = [];
+    for (pt in rightRail) out.push(pt);
+    var idx = leftRail.length - 1;
+    while (idx >= 0) {
+      out.push(leftRail[idx]);
+      idx--;
+    }
+    return out.length >= 4 && signedArea2D(out) > 1e-12 ? out : null;
   }
 
   static function makeOp(opcode:Int, target:Int, tool:Int, ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float,
@@ -1846,6 +2427,169 @@ class FeatureGraphProgram {
       }
     }
     return null;
+  }
+
+  static function readOptionalScalar(fields:Map<String, Value>, keys:Array<String>):Null<Float> {
+    for (key in keys) {
+      final v = fields.get(key);
+      if (v == null) continue;
+      if (v is Number(n, dim)) {
+        if (dim == "" && Math.isFinite(n)) return n;
+      }
+    }
+    return null;
+  }
+
+  static function readOpenPolyline2D(value:Value, owner:String):Result<Array<Pt2>, String> {
+    final items = switch value {
+      case List(arr): arr;
+      default: return Err('$owner must be a list of [x, y] vertices');
+    };
+    final pts:Array<Pt2> = [];
+    for (i in 0...items.length) {
+      switch items[i] {
+        case List(pair) if (pair.length == 2):
+          final x = switch pair[0] {
+            case Number(n, dim) if (dim == "" || dim == "length"): n;
+            default: return Err('$owner[$i] requires numeric [x, y] coordinates');
+          };
+          final y = switch pair[1] {
+            case Number(n, dim) if (dim == "" || dim == "length"): n;
+            default: return Err('$owner[$i] requires numeric [x, y] coordinates');
+          };
+          if (!Math.isFinite(x) || !Math.isFinite(y)) {
+            return Err('$owner[$i] coordinates must be finite');
+          }
+          pts.push({x: x, y: y});
+        default:
+          return Err('$owner[$i] must be a 2-element [x, y] list');
+      }
+    }
+    if (pts.length < 2) {
+      return Err('$owner requires at least 2 distinct vertices');
+    }
+    for (k in 0...(pts.length - 1)) {
+      final dx = pts[k + 1].x - pts[k].x;
+      final dy = pts[k + 1].y - pts[k].y;
+      if (dx * dx + dy * dy <= 1e-18) {
+        return Err('$owner has zero-length segment at index $k');
+      }
+    }
+    return Ok(pts);
+  }
+
+  static function readRibSideFlag(fields:Map<String, Value>, owner:String):Result<Int, String> {
+    final raw = readString(fields, ["side", "alignment", "align"]);
+    if (raw == null || raw.trim() == "") return Ok(FeatureGraphOpCode.RIB_FLAG_NONE);
+    return switch raw.trim().toLowerCase() {
+      case "midplane", "both", "symmetric", "center", "centre": Ok(FeatureGraphOpCode.RIB_FLAG_NONE);
+      case "positive", "left", "+z", "plus": Ok(FeatureGraphOpCode.RIB_FLAG_SIDE_POSITIVE);
+      case "negative", "right", "-z", "minus": Ok(FeatureGraphOpCode.RIB_FLAG_SIDE_NEGATIVE);
+      case other:
+        Err('$owner unknown side "$other" (expected midplane, positive/left, or negative/right)');
+    };
+  }
+
+  static function readHelixProfile(fields:Map<String, Value>, defaultSegs:Int, owner:String):Result<{
+    outer:Array<Pt2>,
+    holes:Array<Array<Pt2>>,
+    consumedTopHeight:Bool
+  }, String> {
+    final holes:Array<Array<Pt2>> = [];
+    function collectHoles(src:Map<String, Value>, holeOwner:String):Result<Bool, String> {
+      final hv = src.get("holes");
+      if (hv == null) return Ok(true);
+      if (hv is List(items)) {
+        for (idx in 0...items.length) {
+          holes.push(try readHoleLoop(items[idx], defaultSegs, '$holeOwner holes[$idx]'));
+        }
+        return Ok(true);
+      }
+      return Err('$holeOwner holes must be a list of 2D point loops or shape descriptors');
+    }
+
+    final profVal = fields.get("profile");
+    if (profVal != null) {
+      if (profVal is Record(rec)) {
+        final outer = try readProfileLoop(rec, true, defaultSegs, '$owner profile');
+        if (fields.get("holes") != null) {
+          try collectHoles(fields, owner);
+        } else {
+          try collectHoles(rec, '$owner profile');
+        }
+        return Ok({outer: outer, holes: holes, consumedTopHeight: false});
+      }
+      if (profVal is List(_)) {
+        final outer = try readPoint2DList(profVal, '$owner profile', defaultSegs);
+        try collectHoles(fields, owner);
+        return Ok({outer: outer, holes: holes, consumedTopHeight: false});
+      }
+    }
+
+    final ptsVal = fields.get("points");
+    if (ptsVal != null) {
+      final outer = try readPoint2DList(ptsVal, '$owner points', defaultSegs);
+      try collectHoles(fields, owner);
+      return Ok({outer: outer, holes: holes, consumedTopHeight: false});
+    }
+
+    final wireROpt = readOptionalLength(fields,
+      ["wireRadius", "wire_radius", "profileRadius", "profile_radius", "sectionRadius", "section_radius"]);
+    final wireDOpt = readOptionalLength(fields,
+      ["wireDiameter", "wire_diameter", "profileDiameter", "profile_diameter", "sectionDiameter", "section_diameter"]);
+    if (wireROpt != null || wireDOpt != null) {
+      final r = wireROpt ?? ((wireDOpt ?? 0.0) * 0.5);
+      if (!Math.isFinite(r) || r <= 1e-6) {
+        return Err('$owner wire/profile radius must be finite and positive');
+      }
+      try collectHoles(fields, owner);
+      return Ok({outer: tessellateCircle(r, defaultSegs), holes: holes, consumedTopHeight: false});
+    }
+
+    var shapeVal:Null<String> = readString(fields, ["shape"]);
+    if (shapeVal == null && profVal != null) {
+      if (profVal is Text(s)) shapeVal = s;
+    }
+    if (shapeVal != null) {
+      final lower = shapeVal.trim().toLowerCase();
+      if (lower == "circle") {
+        final dOpt = readOptionalLength(fields, ["diameter", "d"]);
+        if (dOpt == null || !Math.isFinite(dOpt) || dOpt <= 1e-6) {
+          return Err('$owner circle profile requires wireRadius/profileRadius/diameter (or profile: { shape: "circle", radius: ... })');
+        }
+        try collectHoles(fields, owner);
+        return Ok({outer: tessellateCircle(dOpt * 0.5, defaultSegs), holes: holes, consumedTopHeight: false});
+      }
+      final outer = try tessellateShape2D(shapeVal, fields, false, defaultSegs, owner);
+      try collectHoles(fields, owner);
+      final usedHeight = lower == "rect" || lower == "rectangle" || lower == "rounded_rect"
+        || lower == "rounded-rect" || lower == "rounded-rectangle" || lower == "rounded_rectangle";
+      return Ok({outer: outer, holes: holes, consumedTopHeight: usedHeight});
+    }
+
+    final pw = readOptionalLength(fields, ["profileWidth", "profile_width", "sectionWidth", "section_width", "width"]);
+    final ph = readOptionalLength(fields, [
+      "profileHeight",
+      "profile_height",
+      "sectionHeight",
+      "section_height",
+      "thickness"
+    ]);
+    if (pw != null && ph != null) {
+      if (!Math.isFinite(pw) || !Math.isFinite(ph) || pw <= 1e-6 || ph <= 1e-6) {
+        return Err('$owner rectangular profile requires positive width and thickness/profileHeight');
+      }
+      final hx = pw * 0.5;
+      final hy = ph * 0.5;
+      try collectHoles(fields, owner);
+      return Ok({
+        outer: [{x: -hx, y: -hy}, {x: hx, y: -hy}, {x: hx, y: hy}, {x: -hx, y: hy}],
+        holes: holes,
+        consumedTopHeight: false
+      });
+    }
+
+    return Err('$owner requires profile (e.g. profile: { shape: "circle", radius: ... }, wireRadius, points, or shape)');
   }
 
   static function readString(fields:Map<String, Value>, keys:Array<String>):Null<String> {

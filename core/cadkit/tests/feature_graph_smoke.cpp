@@ -2027,6 +2027,329 @@ void test_mirror_and_draft() {
     assert_zero_handles();
 }
 
+void test_helix_and_rib() {
+    constexpr double kPi = 3.14159265358979323846;
+
+    // 1. Parametric 3D Helix Sweep (coil spring, tapered conical helix, subtracted helical groove)
+    {
+        auto build_helix_path = [&](double r0, double r1, double height, double turns, int segs_per_turn,
+                                    bool left_handed) {
+            const int total_steps = static_cast<int>(std::ceil(turns * static_cast<double>(segs_per_turn)));
+            std::vector<double> path;
+            path.reserve(static_cast<std::size_t>(total_steps + 1) * 3u);
+            const double sign = left_handed ? -1.0 : 1.0;
+            for (int k = 0; k <= total_steps; ++k) {
+                const double u = static_cast<double>(k) / static_cast<double>(total_steps);
+                const double theta = sign * 2.0 * kPi * turns * u;
+                const double r = r0 + (r1 - r0) * u;
+                const double z = height * u;
+                path.push_back(r * std::cos(theta));
+                path.push_back(r * std::sin(theta));
+                path.push_back(z);
+            }
+            return path;
+        };
+
+        // 1a. 3-turn coil spring (R = 15, wire r = 2, pitch = 10, height = 30, 24 segs/turn)
+        const std::vector<double> spring_path = build_helix_path(15.0, 15.0, 30.0, 3.0, 24, false);
+        const std::uint32_t spring_pts = static_cast<std::uint32_t>(spring_path.size() / 3u);
+        std::vector<double> wire_xy;
+        constexpr std::uint32_t kWireSegs = 16u;
+        for (std::uint32_t k = 0; k < kWireSegs; ++k) {
+            const double ang = 2.0 * kPi * static_cast<double>(k) / static_cast<double>(kWireSegs);
+            wire_xy.push_back(2.0 * std::cos(ang));
+            wire_xy.push_back(2.0 * std::sin(ang));
+        }
+        const auto loops_wire = make_loops({kWireSegs});
+        auto spring_op = make_op(CAD_FEATURE_OP_SWEEP);
+        spring_op.a = {1.0, 0.0, 0.0};
+        spring_op.p0 = 0.0;
+        spring_op.p1 = static_cast<double>(spring_pts);
+        spring_op.profile_loop_offset = 0u;
+        spring_op.profile_loop_count = 1u;
+
+        cad_shape spring = 0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &spring_op, 1u, wire_xy.data(), static_cast<std::uint32_t>(wire_xy.size()),
+            loops_wire.data(), 1u, spring_path.data(), static_cast<std::uint32_t>(spring_path.size()),
+            "bp-spring", -1, 0, &spring) == CAD_OK);
+        double vol = 0.0;
+        cad_bounds b{};
+        assert(cad_shape_volume(spring, &vol) == CAD_OK);
+        assert(cad_shape_bounds(spring, &b) == CAD_OK);
+        const double poly_area = 0.5 * static_cast<double>(kWireSegs) * 4.0 * std::sin(2.0 * kPi / kWireSegs);
+        const double helix_len = 3.0 * std::sqrt(std::pow(2.0 * kPi * 15.0, 2.0) + 10.0 * 10.0);
+        const double expected_spring_vol = poly_area * helix_len;
+        assert(std::abs(vol - expected_spring_vol) / expected_spring_vol < 0.03);
+        assert(near(b.min.x, -17.0, 0.25) && near(b.max.x, 17.0, 0.25));
+        assert(near(b.min.y, -17.0, 0.25) && near(b.max.y, 17.0, 0.25));
+        assert(b.min.z <= 0.1 && b.min.z >= -2.5);
+        assert(b.max.z >= 29.9 && b.max.z <= 32.5);
+        cad_shape_destroy(spring);
+
+        // 1b. 2-turn tapered conical helix (r0 = 18 -> r1 = 8, height = 24, square 3x3 section)
+        const std::vector<double> cone_path = build_helix_path(18.0, 8.0, 24.0, 2.0, 24, true);
+        const std::uint32_t cone_pts = static_cast<std::uint32_t>(cone_path.size() / 3u);
+        std::vector<double> sq3_xy = {-1.5, -1.5, 1.5, -1.5, 1.5, 1.5, -1.5, 1.5};
+        const auto loops_sq = make_loops({4u});
+        auto cone_op = make_op(CAD_FEATURE_OP_SWEEP);
+        cone_op.a = {1.0, 0.0, 0.0};
+        cone_op.p0 = 0.0;
+        cone_op.p1 = static_cast<double>(cone_pts);
+        cone_op.profile_loop_offset = 0u;
+        cone_op.profile_loop_count = 1u;
+
+        cad_shape cone_helix = 0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &cone_op, 1u, sq3_xy.data(), 8u, loops_sq.data(), 1u,
+            cone_path.data(), static_cast<std::uint32_t>(cone_path.size()),
+            "bp-cone-helix", -1, 0, &cone_helix) == CAD_OK);
+        assert(cad_shape_volume(cone_helix, &vol) == CAD_OK);
+        assert(cad_shape_bounds(cone_helix, &b) == CAD_OK);
+        assert(vol > 1000.0 && vol < 2500.0);
+        assert(b.max.x > 17.0 && b.min.x < -15.0);
+        assert(b.max.z > 23.0);
+        cad_shape_destroy(cone_helix);
+
+        // 1c. Subtracted helical groove cut from a cylinder (R_cyl = 12, groove at R = 12, r_wire = 1.5)
+        const std::vector<double> groove_path = build_helix_path(12.0, 12.0, 20.0, 2.0, 24, false);
+        const std::uint32_t groove_pts = static_cast<std::uint32_t>(groove_path.size() / 3u);
+        std::vector<double> groove_xy = {-1.5, -1.5, 1.5, -1.5, 1.5, 1.5, -1.5, 1.5};
+        std::vector<cad_feature_op> thread_ops;
+        auto shaft = make_op(CAD_FEATURE_OP_CYLINDER);
+        shaft.a = {0.0, 0.0, 0.0};
+        shaft.b = {0.0, 0.0, 1.0};
+        shaft.p0 = -3.0;
+        shaft.p1 = 23.0;
+        shaft.p2 = 12.0;
+        thread_ops.push_back(shaft);
+
+        auto groove = make_op(CAD_FEATURE_OP_SWEEP);
+        groove.a = {1.0, 0.0, 0.0};
+        groove.p0 = 0.0;
+        groove.p1 = static_cast<double>(groove_pts);
+        groove.profile_loop_offset = 0u;
+        groove.profile_loop_count = 1u;
+        thread_ops.push_back(groove);
+
+        auto cut = make_op(CAD_FEATURE_OP_CUT);
+        cut.target = 0;
+        cut.tool = 1;
+        thread_ops.push_back(cut);
+
+        cad_shape threaded = 0;
+        assert(cad_feature_graph_execute_with_profiles(
+            thread_ops.data(), 3u, groove_xy.data(), 8u, loops_sq.data(), 1u,
+            groove_path.data(), static_cast<std::uint32_t>(groove_path.size()),
+            "bp-shaft\nbp-groove\nbp-threaded", -1, 0, &threaded) == CAD_OK);
+        assert(cad_shape_volume(threaded, &vol) == CAD_OK);
+        const double full_cyl_vol = kPi * 144.0 * 26.0;
+        assert(vol > full_cyl_vol * 0.85 && vol < full_cyl_vol - 300.0);
+        cad_shape_destroy(threaded);
+    }
+
+    // 2. Structural Rib (CAD_FEATURE_OP_RIB = 22): closed gussets + open-path webs + draft + fusion
+    {
+        // 2a. Standalone closed triangular gusset on XZ plane (midplane symmetric, thickness = 6)
+        std::vector<double> tri_xy = {0.0, 0.0, 30.0, 0.0, 0.0, 30.0};
+        const auto loops_tri = make_loops({3u});
+        auto gusset = make_op(CAD_FEATURE_OP_RIB);
+        gusset.a = {0.0, 0.0, 0.0};
+        gusset.b = {1.0, 0.0, 0.0};
+        gusset.c = {0.0, -1.0, 0.0}; // XZ plane: dx=+X, dy=+Z, dz=-Y
+        gusset.p0 = 6.0;
+        gusset.p1 = 0.0;
+        gusset.p2 = 0.0;
+        gusset.profile_loop_offset = 0u;
+        gusset.profile_loop_count = 1u;
+
+        cad_shape shape = 0;
+        double vol = 0.0;
+        cad_bounds b{};
+        assert(cad_feature_graph_execute_with_profiles(
+            &gusset, 1u, tri_xy.data(), 6u, loops_tri.data(), 1u, nullptr, 0u,
+            "bp-gusset", -1, 0, &shape) == CAD_OK);
+        assert(cad_shape_volume(shape, &vol) == CAD_OK);
+        assert(cad_shape_bounds(shape, &b) == CAD_OK);
+        assert(near(vol, 0.5 * 30.0 * 30.0 * 6.0, 1e-4));
+        assert(near(b.min.x, 0.0, 1e-4) && near(b.max.x, 30.0, 1e-4));
+        assert(near(b.min.y, -3.0, 1e-4) && near(b.max.y, 3.0, 1e-4));
+        assert(near(b.min.z, 0.0, 1e-4) && near(b.max.z, 30.0, 1e-4));
+        cad_shape_destroy(shape);
+
+        // 2b. One-sided closed gusset (SIDE_POSITIVE & SIDE_NEGATIVE along +Z on XY plane)
+        gusset.c = {0.0, 0.0, 1.0};
+        gusset.flags = CAD_FEATURE_RIB_FLAG_SIDE_POSITIVE;
+        assert(cad_feature_graph_execute_with_profiles(
+            &gusset, 1u, tri_xy.data(), 6u, loops_tri.data(), 1u, nullptr, 0u,
+            "bp-gusset-pos", -1, 0, &shape) == CAD_OK);
+        assert(cad_shape_bounds(shape, &b) == CAD_OK);
+        assert(near(b.min.z, 0.0, 1e-4) && near(b.max.z, 6.0, 1e-4));
+        cad_shape_destroy(shape);
+
+        gusset.flags = CAD_FEATURE_RIB_FLAG_SIDE_NEGATIVE;
+        assert(cad_feature_graph_execute_with_profiles(
+            &gusset, 1u, tri_xy.data(), 6u, loops_tri.data(), 1u, nullptr, 0u,
+            "bp-gusset-neg", -1, 0, &shape) == CAD_OK);
+        assert(cad_shape_bounds(shape, &b) == CAD_OK);
+        assert(near(b.min.z, -6.0, 1e-4) && near(b.max.z, 0.0, 1e-4));
+        cad_shape_destroy(shape);
+
+        // 2c. Closed gusset fused directly into an L-bracket target (target >= 0)
+        std::vector<cad_feature_op> bracket_ops;
+        auto base_plate = make_op(CAD_FEATURE_OP_BOX);
+        base_plate.a = {0.0, -15.0, -5.0};
+        base_plate.b = {40.0, 30.0, 5.0};
+        bracket_ops.push_back(base_plate);
+
+        auto wall = make_op(CAD_FEATURE_OP_BOX);
+        wall.a = {-5.0, -15.0, -5.0};
+        wall.b = {5.0, 30.0, 45.0};
+        bracket_ops.push_back(wall);
+
+        auto bracket_fuse = make_op(CAD_FEATURE_OP_FUSE);
+        bracket_fuse.target = 0;
+        bracket_fuse.tool = 1;
+        bracket_ops.push_back(bracket_fuse);
+
+        auto fused_gusset = make_op(CAD_FEATURE_OP_RIB);
+        fused_gusset.target = 2;
+        fused_gusset.a = {0.0, 0.0, 0.0};
+        fused_gusset.b = {1.0, 0.0, 0.0};
+        fused_gusset.c = {0.0, -1.0, 0.0};
+        fused_gusset.p0 = 6.0;
+        fused_gusset.profile_loop_offset = 0u;
+        fused_gusset.profile_loop_count = 1u;
+        bracket_ops.push_back(fused_gusset);
+
+        assert(cad_feature_graph_execute_with_profiles(
+            bracket_ops.data(), 4u, tri_xy.data(), 6u, loops_tri.data(), 1u, nullptr, 0u,
+            "bp-base\nbp-wall\nbp-l\nbp-gusset", -1, 0, &shape) == CAD_OK);
+        assert(cad_shape_volume(shape, &vol) == CAD_OK);
+        const double expected_bracket_vol = 40.0 * 30.0 * 5.0 + 5.0 * 30.0 * 45.0 + 2700.0;
+        assert(near(vol, expected_bracket_vol, 1e-3));
+        cad_shape_destroy(shape);
+
+        // 2d. Open-path straight web rib (2 vertices, thickness = 4, depth = 15, midplane)
+        std::vector<double> straight_xy = {0.0, 0.0, 40.0, 0.0};
+        const auto loops_2 = make_loops({2u});
+        auto web = make_op(CAD_FEATURE_OP_RIB);
+        web.flags = CAD_FEATURE_RIB_FLAG_OPEN_WEB;
+        web.a = {0.0, 0.0, 0.0};
+        web.b = {1.0, 0.0, 0.0};
+        web.c = {0.0, 0.0, 1.0};
+        web.p0 = 4.0;
+        web.p1 = 15.0;
+        web.p2 = 0.0;
+        web.profile_loop_offset = 0u;
+        web.profile_loop_count = 1u;
+
+        assert(cad_feature_graph_execute_with_profiles(
+            &web, 1u, straight_xy.data(), 4u, loops_2.data(), 1u, nullptr, 0u,
+            "bp-web", -1, 0, &shape) == CAD_OK);
+        assert(cad_shape_volume(shape, &vol) == CAD_OK);
+        assert(cad_shape_bounds(shape, &b) == CAD_OK);
+        assert(near(vol, 40.0 * 4.0 * 15.0, 1e-4));
+        assert(near(b.min.x, 0.0, 1e-4) && near(b.max.x, 40.0, 1e-4));
+        assert(near(b.min.y, -2.0, 1e-4) && near(b.max.y, 2.0, 1e-4));
+        assert(near(b.min.z, 0.0, 1e-4) && near(b.max.z, 15.0, 1e-4));
+        cad_shape_destroy(shape);
+
+        // 2e. Open-path L-shaped multi-segment web fused onto base plate + drafted web
+        std::vector<double> lweb_xy = {0.0, 0.0, 30.0, 0.0, 30.0, 25.0};
+        const auto loops_3 = make_loops({3u});
+        std::vector<cad_feature_op> tray_ops;
+        auto floor_box = make_op(CAD_FEATURE_OP_BOX);
+        floor_box.a = {-10.0, -10.0, -5.0};
+        floor_box.b = {60.0, 50.0, 5.0};
+        tray_ops.push_back(floor_box);
+
+        auto lweb = make_op(CAD_FEATURE_OP_RIB);
+        lweb.target = 0;
+        lweb.flags = CAD_FEATURE_RIB_FLAG_OPEN_WEB;
+        lweb.a = {0.0, 0.0, 0.0};
+        lweb.b = {1.0, 0.0, 0.0};
+        lweb.c = {0.0, 0.0, 1.0};
+        lweb.p0 = 4.0;
+        lweb.p1 = 12.0;
+        lweb.p2 = 0.0;
+        lweb.profile_loop_offset = 0u;
+        lweb.profile_loop_count = 1u;
+        tray_ops.push_back(lweb);
+
+        assert(cad_feature_graph_execute_with_profiles(
+            tray_ops.data(), 2u, lweb_xy.data(), 6u, loops_3.data(), 1u, nullptr, 0u,
+            "bp-floor\nbp-lweb", -1, 0, &shape) == CAD_OK);
+        assert(cad_shape_volume(shape, &vol) == CAD_OK);
+        // L-web centerline = 30 + 25 = 55, width = 4 -> exact area = 220, vol = 2640
+        assert(near(vol, 60.0 * 50.0 * 5.0 + 55.0 * 4.0 * 12.0, 1e-3));
+        cad_shape_destroy(shape);
+
+        // Drafted open-path web (3 deg taper on thickness = 4, depth = 12 -> wall narrows cleanly)
+        tray_ops[1].p2 = 3.0;
+        assert(cad_feature_graph_execute_with_profiles(
+            tray_ops.data(), 2u, lweb_xy.data(), 6u, loops_3.data(), 1u, nullptr, 0u,
+            "bp-floor\nbp-lweb-draft", -1, 0, &shape) == CAD_OK);
+        double drafted_vol = 0.0;
+        assert(cad_shape_volume(shape, &drafted_vol) == CAD_OK);
+        assert(drafted_vol > 60.0 * 50.0 * 5.0 + 1500.0 && drafted_vol < 60.0 * 50.0 * 5.0 + 2640.0);
+        cad_shape_destroy(shape);
+    }
+
+    // 3. Rib validation errors -> CAD_ERROR_INVALID_ARGUMENT + 0 leaks
+    {
+        cad_shape out = 0;
+        std::vector<double> seg_xy = {0.0, 0.0, 30.0, 0.0};
+        const auto loops_2 = make_loops({2u});
+
+        auto bad = make_op(CAD_FEATURE_OP_RIB);
+        bad.flags = CAD_FEATURE_RIB_FLAG_OPEN_WEB | CAD_FEATURE_RIB_FLAG_SIDE_POSITIVE |
+                    CAD_FEATURE_RIB_FLAG_SIDE_NEGATIVE;
+        bad.b = {1.0, 0.0, 0.0};
+        bad.c = {0.0, 0.0, 1.0};
+        bad.p0 = 4.0;
+        bad.p1 = 10.0;
+        bad.profile_loop_offset = 0u;
+        bad.profile_loop_count = 1u;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad, 1u, seg_xy.data(), 4u, loops_2.data(), 1u, nullptr, 0u, "", -1, 0, &out) ==
+            CAD_ERROR_INVALID_ARGUMENT);
+
+        // Open web with p1 == 0
+        bad.flags = CAD_FEATURE_RIB_FLAG_OPEN_WEB;
+        bad.p1 = 0.0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad, 1u, seg_xy.data(), 4u, loops_2.data(), 1u, nullptr, 0u, "", -1, 0, &out) ==
+            CAD_ERROR_INVALID_ARGUMENT);
+
+        // Closed gusset with 2-vertex loop -> rejected!
+        bad.flags = CAD_FEATURE_RIB_FLAG_NONE;
+        bad.p1 = 0.0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad, 1u, seg_xy.data(), 4u, loops_2.data(), 1u, nullptr, 0u, "", -1, 0, &out) ==
+            CAD_ERROR_INVALID_ARGUMENT);
+
+        // Open web with excessive draft collapsing thickness (4mm wall, h=20, 15deg -> offset > 5mm)
+        bad.flags = CAD_FEATURE_RIB_FLAG_OPEN_WEB;
+        bad.p1 = 20.0;
+        bad.p2 = 15.0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad, 1u, seg_xy.data(), 4u, loops_2.data(), 1u, nullptr, 0u, "", -1, 0, &out) ==
+            CAD_ERROR_INVALID_ARGUMENT);
+
+        // Open web with 180-deg foldback
+        std::vector<double> fold_xy = {0.0, 0.0, 20.0, 0.0, 0.0, 0.0};
+        const auto loops_3 = make_loops({3u});
+        bad.p2 = 0.0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad, 1u, fold_xy.data(), 6u, loops_3.data(), 1u, nullptr, 0u, "", -1, 0, &out) ==
+            CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -2039,6 +2362,7 @@ int main() {
     test_loft_and_selective_edge_finishes();
     test_sweep_and_shell();
     test_mirror_and_draft();
+    test_helix_and_rib();
     test_error_paths_zero_leaks();
     test_concurrent_batch_execution();
     std::cout << "cadkit-feature-graph-smoke passed\n";

@@ -1183,7 +1183,23 @@ typedef enum cad_feature_opcode {
      * neutral plane. By default (`flags == 0`), selects all faces perpendicular to `pull`
      * (`|dot(n, unit_pull)| <= 0.05`); set CAD_FEATURE_FACE_SELECT_FEATURE_TAG with non-consuming
      * `tool` op index in `[0, i)` to draft only side faces tagged by that feature. */
-    CAD_FEATURE_OP_DRAFT = 21
+    CAD_FEATURE_OP_DRAFT = 21,
+    /* Structural rib / gusset in local right-handed frame (origin `a`, nonzero perpendicular
+     * x_dir `b`, z_dir `c`). Supports two modes via `flags`:
+     *   - Closed planar gusset (`(flags & CAD_FEATURE_RIB_FLAG_OPEN_WEB) == 0`):
+     *     closed 2D profile (outer CCW loop + optional CW holes at
+     *     [profile_loop_offset, profile_loop_offset + profile_loop_count)) extruded along `z_dir`
+     *     by thickness `p0 > 0` (midplane symmetric by default, `+z_dir` with SIDE_POSITIVE,
+     *     `-z_dir` with SIDE_NEGATIVE; `p1 == 0`; optional draft `p2` in (-85, 85) deg).
+     *   - Open 2D stiffening web (`(flags & CAD_FEATURE_RIB_FLAG_OPEN_WEB) != 0`):
+     *     open 2D polyline (`profile_loop_count == 1`, vertex_count >= 2) in `(x_dir, y_dir)`
+     *     thickened in-plane by `thickness = p0 > 0` (midplane symmetric by default, left `+normal`
+     *     with SIDE_POSITIVE, right `-normal` with SIDE_NEGATIVE) into a mitered square-capped
+     *     closed strip, then extruded along `z_dir` by nonzero `depth = p1` with optional draft
+     *     taper `p2` in (-85, 85) degrees.
+     * When `target >= 0`, consumes `target` and fuses the rib solid into `target`; when
+     * `target == CAD_FEATURE_OP_NO_INPUT`, produces a standalone rib solid. */
+    CAD_FEATURE_OP_RIB = 22
 } cad_feature_opcode;
 
 #define CAD_FEATURE_GRAPH_FLAG_NONE 0u
@@ -1200,6 +1216,11 @@ typedef enum cad_feature_opcode {
 #define CAD_FEATURE_OP_FLAG_SWEEP_CLOSED 1u
 /* Per-op flag for CAD_FEATURE_OP_MIRROR: retain and fuse/combine original solid with mirrored copy. */
 #define CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL 1u
+/* Per-op flags for CAD_FEATURE_OP_RIB. */
+#define CAD_FEATURE_RIB_FLAG_NONE 0u
+#define CAD_FEATURE_RIB_FLAG_OPEN_WEB 1u
+#define CAD_FEATURE_RIB_FLAG_SIDE_POSITIVE 2u
+#define CAD_FEATURE_RIB_FLAG_SIDE_NEGATIVE 4u
 /* Per-op edge selector bitflags for CAD_FEATURE_OP_FILLET / CAD_FEATURE_OP_CHAMFER. */
 #define CAD_FEATURE_EDGE_SELECT_ALL 0u
 #define CAD_FEATURE_EDGE_SELECT_TOP 1u
@@ -1218,8 +1239,9 @@ typedef enum cad_feature_opcode {
 #define CAD_FEATURE_OP_FLAG_SHELL_OUTWARD 128u
 #define CAD_FEATURE_OP_NO_INPUT (-1)
 
-/* One closed 2D profile loop descriptor (fixed 16-byte zero-padding POD).
- * `vertex_count` (>= 3) is the number of 2D (x, y) pairs consumed from `profile_xy`;
+/* One 2D profile loop or open polyline descriptor (fixed 16-byte zero-padding POD).
+ * `vertex_count` (>= 3 for closed loops, >= 2 for open CAD_FEATURE_OP_RIB polylines) is the
+ * number of 2D (x, y) pairs consumed from `profile_xy`;
  * `station_z` is the per-section height along +z_dir (used by CAD_FEATURE_OP_LOFT; 0 otherwise). */
 typedef struct cad_feature_profile_loop {
     uint32_t vertex_count;

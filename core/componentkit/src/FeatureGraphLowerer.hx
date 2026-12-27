@@ -118,6 +118,8 @@ private typedef DatumAxisData = {
 }
 
 private typedef LoweredPath3D = {
+  final plane:LoweredPlane3D;
+  final points2d:Array<LoweredPoint2D>;
   final points:Array<Vec3>;
   final closed:Bool;
 }
@@ -371,8 +373,8 @@ class FeatureGraphLowerer {
           registerProfile(prefix, blockPath, node.id, lowered);
           return true;
 
-        case "block", "cylinder", "extrude", "revolve", "loft", "sweep", "shell", "mirror", "draft", "hole", "boolean",
-          "linearPattern", "circularPattern", "fillet", "chamfer":
+        case "block", "cylinder", "extrude", "revolve", "loft", "sweep", "helix", "rib", "shell", "mirror", "draft",
+          "hole", "boolean", "linearPattern", "circularPattern", "fillet", "chamfer":
           final rec = {node: node, prefix: prefix, blockPath: blockPath};
           nodesInOrder.push(rec);
           nodeLookup.set(prefix, rec);
@@ -1182,7 +1184,7 @@ class FeatureGraphLowerer {
                 final pts3:Array<Vec3> = [
                   for (pt in loop2d) add3(add3(pOrig, scale3(pX, pt.x)), scale3(pY, pt.y))
                 ];
-                spine = {points: pts3, closed: true};
+                spine = {plane: pp, points2d: loop2d, points: pts3, closed: true};
               }
             }
           }
@@ -1239,6 +1241,217 @@ class FeatureGraphLowerer {
             sweepFields.set("holes", List([for (h in prof.holes) encodePoint2DList(projectToSweepFrame(h))]));
           }
           loweredFeatures.push(new BlueprintFeature(featId, "sweep", sweepFields));
+
+        case "helix":
+          final radius = resolveOptNum(eval, '$prefix.radius');
+          if (radius == null || !Math.isFinite(radius) || radius <= 1e-6) {
+            failed = true;
+            return null;
+          }
+          final endRadius = eval.hasBinding('$prefix.end_radius')
+            ? resolveOptNum(eval, '$prefix.end_radius')
+            : radius;
+          if (endRadius == null || !Math.isFinite(endRadius) || endRadius <= 1e-6) {
+            failed = true;
+            return null;
+          }
+          final pitchOpt = eval.hasBinding('$prefix.pitch') ? resolveOptNum(eval, '$prefix.pitch') : null;
+          final heightOpt = eval.hasBinding('$prefix.height') ? resolveOptNum(eval, '$prefix.height') : null;
+          final turnsOpt = eval.hasBinding('$prefix.turns') ? resolveOptNum(eval, '$prefix.turns') : null;
+          var givenCount = 0;
+          if (pitchOpt != null) givenCount++;
+          if (heightOpt != null) givenCount++;
+          if (turnsOpt != null) givenCount++;
+          if (givenCount < 2) {
+            failed = true;
+            return null;
+          }
+
+          final daRef = fieldRefId(node, "datum_axis");
+          final da = daRef != null ? resolveDatumAxisRef(daRef) : null;
+          if (node.field("datum_axis") != null && da == null) {
+            failed = true;
+            return null;
+          }
+          final axis = da != null ? da.direction : resolveUnitVec3(eval, '$prefix.axis', {x: 0.0, y: 0.0, z: 1.0});
+          if (axis == null) {
+            failed = true;
+            return null;
+          }
+          final ox = da != null ? da.origin.x : resolveNum(eval, '$prefix.origin_x', 0.0);
+          final oy = da != null ? da.origin.y : resolveNum(eval, '$prefix.origin_y', 0.0);
+          final oz = da != null ? da.origin.z : resolveNum(eval, '$prefix.origin_z', 0.0);
+          if (!Math.isFinite(ox) || !Math.isFinite(oy) || !Math.isFinite(oz)) {
+            failed = true;
+            return null;
+          }
+
+          final startAngleDeg = resolveAngleDeg(eval, '$prefix.start_angle', 0.0);
+          final leftHanded = resolveBool(eval, '$prefix.left_handed', false);
+          final segsPerTurn = resolveNum(eval, '$prefix.segments_per_turn', 24.0);
+          if (!Math.isFinite(startAngleDeg) || !Math.isFinite(segsPerTurn) || segsPerTurn <= 0.0) {
+            failed = true;
+            return null;
+          }
+
+          final helixFields:Map<String, Value> = [
+            "radius" => Number(radius, "length"),
+            "endRadius" => Number(endRadius, "length"),
+            "origin" => List([Number(ox, "length"), Number(oy, "length"), Number(oz, "length")]),
+            "axis" => List([Number(axis.x, ""), Number(axis.y, ""), Number(axis.z, "")]),
+            "startAngle" => Number(startAngleDeg, ""),
+            "leftHanded" => Boolean(leftHanded),
+            "segmentsPerTurn" => Number(segsPerTurn, "")
+          ];
+          if (pitchOpt != null) helixFields.set("pitch", Number(pitchOpt, "length"));
+          if (heightOpt != null) helixFields.set("height", Number(heightOpt, "length"));
+          if (turnsOpt != null) helixFields.set("turns", Number(turnsOpt, ""));
+          if (node.field("x_axis") != null) {
+            final xAx = resolveUnitVec3(eval, '$prefix.x_axis', {x: 1.0, y: 0.0, z: 0.0});
+            if (xAx == null) {
+              failed = true;
+              return null;
+            }
+            helixFields.set("xAxis", List([Number(xAx.x, ""), Number(xAx.y, ""), Number(xAx.z, "")]));
+          }
+
+          final profKey = fieldRefId(node, "profile");
+          if (node.field("profile") != null) {
+            final prof = profKey != null ? profileLookup.get(profKey) : null;
+            if (prof == null) {
+              failed = true;
+              return null;
+            }
+            final outerPts = resolveProfileOuterPoints(prof);
+            if (outerPts.length < 3) {
+              failed = true;
+              return null;
+            }
+            helixFields.set("points", encodePoint2DList(outerPts));
+            if (prof.holes.length > 0) {
+              helixFields.set("holes", List([for (h in prof.holes) encodePoint2DList(h)]));
+            }
+          } else {
+            final wrOpt = eval.hasBinding('$prefix.wire_radius')
+              ? resolveOptNum(eval, '$prefix.wire_radius')
+              : (eval.hasBinding('$prefix.wire_diameter')
+              ? scaleOpt(resolveOptNum(eval, '$prefix.wire_diameter'), 0.5)
+              : null);
+            if (wrOpt == null || !Math.isFinite(wrOpt) || wrOpt <= 1e-6) {
+              failed = true;
+              return null;
+            }
+            helixFields.set("wireRadius", Number(wrOpt, "length"));
+          }
+
+          final opMode = resolveText(eval, '$prefix.operation', "new").trim().toLowerCase();
+          if (opMode != "new") {
+            final targetId = resolveRef(fieldRefId(node, "target"));
+            if (targetId == null) {
+              failed = true;
+              return null;
+            }
+            helixFields.set("target", Text(targetId));
+            helixFields.set("boolean", Text(opMode));
+            consumed.set(targetId, true);
+          }
+          loweredFeatures.push(new BlueprintFeature(featId, "helix", helixFields));
+
+        case "rib":
+          final thickness = resolveOptNum(eval, '$prefix.thickness');
+          if (thickness == null || !Math.isFinite(thickness) || thickness <= 1e-9) {
+            failed = true;
+            return null;
+          }
+          final draftDeg = resolveAngleDeg(eval, '$prefix.draft', 0.0);
+          if (!Math.isFinite(draftDeg) || Math.abs(draftDeg) >= 85.0) {
+            failed = true;
+            return null;
+          }
+          final side = resolveText(eval, '$prefix.side', "midplane");
+          final reversed = resolveBool(eval, '$prefix.reversed', false);
+
+          var targetId:Null<String> = null;
+          if (node.field("target") != null) {
+            targetId = resolveRef(fieldRefId(node, "target"));
+            if (targetId == null) {
+              failed = true;
+              return null;
+            }
+          }
+
+          final pathKey = fieldRefId(node, "path");
+          final profKey = fieldRefId(node, "profile");
+          final srcKey = fieldRefId(node, "source");
+
+          final openPath:Null<LoweredPath3D> = if (pathKey != null) {
+            pathLookup.get(pathKey);
+          } else if (profKey == null && srcKey != null) {
+            pathLookup.get(srcKey);
+          } else {
+            null;
+          };
+
+          final closedProf:Null<LoweredProfile2D> = if (openPath == null) {
+            final key = profKey ?? srcKey;
+            key != null ? profileLookup.get(key) : null;
+          } else {
+            null;
+          };
+
+          if (openPath == null && closedProf == null) {
+            failed = true;
+            return null;
+          }
+
+          final ribFields:Map<String, Value> = [
+            "thickness" => Number(thickness, "length"),
+            "side" => Text(side)
+          ];
+          if (Math.abs(draftDeg) > 1e-12) ribFields.set("draft", Number(draftDeg, ""));
+          if (targetId != null) {
+            ribFields.set("target", Text(targetId));
+            consumed.set(targetId, true);
+          }
+
+          if (openPath != null) {
+            final rawDepth = resolveOptNum(eval, '$prefix.depth');
+            if (rawDepth == null || !Math.isFinite(rawDepth) || Math.abs(rawDepth) <= 1e-12) {
+              failed = true;
+              return null;
+            }
+            final signedDepth = reversed ? -rawDepth : rawDepth;
+            final pl = openPath.plane;
+            ribFields.set("path", encodePoint2DList(openPath.points2d));
+            ribFields.set("depth", Number(signedDepth, "length"));
+            ribFields.set("origin", List([
+              Number(pl.ox, "length"),
+              Number(pl.oy, "length"),
+              Number(pl.oz, "length")
+            ]));
+            ribFields.set("xAxis", List([Number(pl.xx, ""), Number(pl.xy, ""), Number(pl.xz, "")]));
+            ribFields.set("axis", List([Number(pl.nx, ""), Number(pl.ny, ""), Number(pl.nz, "")]));
+          } else if (closedProf != null) {
+            final outerPts = resolveProfileOuterPoints(closedProf);
+            if (outerPts.length < 3) {
+              failed = true;
+              return null;
+            }
+            final pl = closedProf.plane;
+            ribFields.set("points", encodePoint2DList(outerPts));
+            if (closedProf.holes.length > 0) {
+              ribFields.set("holes", List([for (h in closedProf.holes) encodePoint2DList(h)]));
+            }
+            ribFields.set("origin", List([
+              Number(pl.ox, "length"),
+              Number(pl.oy, "length"),
+              Number(pl.oz, "length")
+            ]));
+            ribFields.set("xAxis", List([Number(pl.xx, ""), Number(pl.xy, ""), Number(pl.xz, "")]));
+            ribFields.set("axis", List([Number(pl.nx, ""), Number(pl.ny, ""), Number(pl.nz, "")]));
+          }
+
+          loweredFeatures.push(new BlueprintFeature(featId, "rib", ribFields));
 
         case "shell":
           // Preserve clean Ok(null) fallback to DocumentHxon when explicit persistent face_name is set.
@@ -2076,9 +2289,11 @@ class FeatureGraphLowerer {
 
     final used = new Map<Int, Bool>();
     var usedCount = 0;
+    final outPts2d:Array<LoweredPoint2D> = [];
     final outPts:Array<Vec3> = [];
     final firstPt = ptsById.get(startVertex);
     if (firstPt == null) return null;
+    outPts2d.push(firstPt);
     outPts.push(toWorld(firstPt));
 
     var curr = startVertex;
@@ -2120,9 +2335,12 @@ class FeatureGraphLowerer {
         if (steps > 128) steps = 128;
         for (k in 1...(steps + 1)) {
           final ang = a0 + sweep * (k / steps);
-          outPts.push(toWorld({x: centerPt.x + r0 * Math.cos(ang), y: centerPt.y + r0 * Math.sin(ang)}));
+          final p2d:LoweredPoint2D = {x: centerPt.x + r0 * Math.cos(ang), y: centerPt.y + r0 * Math.sin(ang)};
+          outPts2d.push(p2d);
+          outPts.push(toWorld(p2d));
         }
       } else {
+        outPts2d.push(endPt);
         outPts.push(toWorld(endPt));
       }
       curr = picked.otherId;
@@ -2132,7 +2350,7 @@ class FeatureGraphLowerer {
       || outPts.length > FeatureGraphOpCode.MAX_SWEEP_PATH_POINTS) {
       return null;
     }
-    return {points: outPts, closed: false};
+    return {plane: plane, points2d: outPts2d, points: outPts, closed: false};
   }
 
   /** Validate that a 2D loop has `>= 3` non-degenerate edges and non-zero area. */

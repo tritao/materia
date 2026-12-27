@@ -27,8 +27,15 @@ class FeatureGraphLowerer {
       `FeatureGraph` IR. Returns `Ok(null)` when the document requires full `DocumentHxon` B-Rep. */
   public static function tryLowerSource(source:String, ?solvedProfiles:Map<String, SolvedSketchProfile>,
       ?targetOutputId:String):Result<Null<LoweredFeatureGraph>, String> {
-    final hxon = try DocumentHxonSchema.open(source, Units.metricMm());
-    return Ok(tryLowerDocument(hxon, solvedProfiles, targetOutputId));
+    return switch DocumentHxonSchema.open(source, Units.metricMm()) {
+      case Ok(hxon):
+        Ok(tryLowerDocument(hxon, solvedProfiles, targetOutputId));
+      case Err(schemaErr):
+        switch componentkit.FeatureGraphLowerer.tryLowerSource(source, null, solvedProfiles, targetOutputId) {
+          case Ok(lowered) if (lowered != null): Ok(lowered);
+          default: Err(schemaErr);
+        }
+    };
   }
 
   /** Attempt to lower an already-bound `HxonDocument<HxonPart>` into `FeatureGraph` IR. */

@@ -663,6 +663,7 @@ cadkit::FeatureGraphStatus build_occt_pipe_solid(
     std::uint32_t op_index,
     std::uint32_t opcode,
     const std::vector<cad_vec3>& spine_pts,
+    const std::vector<cadkit::FeatureGraphSweepFrame>& frames,
     bool closed,
     const std::vector<cad_vec2>& loop,
     const cad_vec3& profile_origin,
@@ -753,40 +754,108 @@ cadkit::FeatureGraphStatus build_occt_pipe_solid(
         named_prof.names = map;
     }
 
-    BRepOffsetAPI_MakePipeShell pipe(spine_wire);
-    pipe.SetDiscreteMode();
-    pipe.SetTransitionMode(BRepBuilderAPI_RightCorner);
-    pipe.Add(prof_wire, false, false);
-    pipe.Build();
-    if (!pipe.IsDone() || !pipe.MakeSolid()) {
-        return cadkit::FeatureGraphStatus::error(
-            CAD_ERROR_OPERATION_FAILED,
-            op_prefix(op_index, opcode) + "OCCT MakePipeShell failed to build solid");
-    }
+    auto try_build_pipe = [&](BRepBuilderAPI_TransitionMode mode, TopoDS_Shape& built_shape,
+                              naming::ElementMapPtr& built_names) -> bool {
+        try {
+            BRepOffsetAPI_MakePipeShell pipe(spine_wire);
+            pipe.SetDiscreteMode();
+            pipe.SetTransitionMode(mode);
+            pipe.Add(prof_wire, false, false);
+            pipe.Build();
+            if (!pipe.IsDone() || !pipe.MakeSolid()) {
+                return false;
+            }
+            TopoDS_Shape candidate = pipe.Shape();
+            if (candidate.IsNull()) {
+                return false;
+            }
+            GProp_GProps vol_props;
+            BRepGProp::VolumeProperties(candidate, vol_props);
+            if (vol_props.Mass() < 0.0 && candidate.ShapeType() == TopAbs_SOLID) {
+                TopoDS_Solid solid = TopoDS::Solid(candidate);
+                BRepLib::OrientClosedSolid(solid);
+                candidate = solid;
+                BRepGProp::VolumeProperties(candidate, vol_props);
+            }
+            if (!BRepCheck_Analyzer(candidate).IsValid() ||
+                !std::isfinite(vol_props.Mass()) || vol_props.Mass() <= 0.0) {
+                return false;
+            }
+            built_shape = candidate;
+            built_names = unnamed ? naming::unnamed_marker() : naming::pipe_shell_names(named_prof, pipe, candidate);
+            return true;
+        } catch (const Standard_Failure&) {
+            return false;
+        }
+    };
 
-    TopoDS_Shape shape = pipe.Shape();
-    if (shape.IsNull()) {
+    auto try_build_bishop_ruled_loft = [&](TopoDS_Shape& built_shape,
+                                           naming::ElementMapPtr& built_names) -> bool {
+        if (closed || frames.size() < 2u) {
+            return false;
+        }
+        try {
+            BRepOffsetAPI_ThruSections loft(true, true);
+            loft.CheckCompatibility(false);
+            std::vector<naming::NamedShape> named_wires;
+            named_wires.reserve(frames.size());
+            for (const auto& fr : frames) {
+                BRepBuilderAPI_MakePolygon sec_poly;
+                for (const auto& uv : loop) {
+                    sec_poly.Add(gp_Pnt(
+                        fr.origin.x + uv.x * fr.x_axis.x + uv.y * fr.y_axis.x,
+                        fr.origin.y + uv.x * fr.x_axis.y + uv.y * fr.y_axis.y,
+                        fr.origin.z + uv.x * fr.x_axis.z + uv.y * fr.y_axis.z));
+                }
+                sec_poly.Close();
+                if (!sec_poly.IsDone()) {
+                    return false;
+                }
+                const TopoDS_Wire sec_wire = sec_poly.Wire();
+                loft.AddWire(sec_wire);
+                naming::NamedShape nw;
+                nw.shape = sec_wire;
+                nw.unnamed = unnamed;
+                nw.names = unnamed ? naming::unnamed_marker() : naming::index_names(sec_wire);
+                named_wires.push_back(std::move(nw));
+            }
+            loft.Build();
+            if (!loft.IsDone() || loft.Shape().IsNull()) {
+                return false;
+            }
+            TopoDS_Shape candidate = loft.Shape();
+            GProp_GProps vol_props;
+            BRepGProp::VolumeProperties(candidate, vol_props);
+            if (vol_props.Mass() < 0.0 && candidate.ShapeType() == TopAbs_SOLID) {
+                TopoDS_Solid solid = TopoDS::Solid(candidate);
+                BRepLib::OrientClosedSolid(solid);
+                candidate = solid;
+                BRepGProp::VolumeProperties(candidate, vol_props);
+            }
+            if (!BRepCheck_Analyzer(candidate).IsValid() ||
+                !std::isfinite(vol_props.Mass()) || vol_props.Mass() <= 0.0) {
+                return false;
+            }
+            built_shape = candidate;
+            built_names = unnamed ? naming::unnamed_marker() : naming::loft_names(named_wires, loft);
+            return true;
+        } catch (const Standard_Failure&) {
+            return false;
+        }
+    };
+
+    TopoDS_Shape shape;
+    naming::ElementMapPtr names;
+    if (!try_build_pipe(BRepBuilderAPI_RightCorner, shape, names) &&
+        !try_build_bishop_ruled_loft(shape, names)) {
         return cadkit::FeatureGraphStatus::error(
             CAD_ERROR_OPERATION_FAILED,
-            op_prefix(op_index, opcode) + "OCCT MakePipeShell produced null shape");
-    }
-    GProp_GProps vol_props;
-    BRepGProp::VolumeProperties(shape, vol_props);
-    if (vol_props.Mass() < 0.0 && shape.ShapeType() == TopAbs_SOLID) {
-        TopoDS_Solid solid = TopoDS::Solid(shape);
-        BRepLib::OrientClosedSolid(solid);
-        shape = solid;
-        BRepGProp::VolumeProperties(shape, vol_props);
-    }
-    if (!BRepCheck_Analyzer(shape).IsValid() || !std::isfinite(vol_props.Mass()) || vol_props.Mass() <= 0.0) {
-        return cadkit::FeatureGraphStatus::error(
-            CAD_ERROR_OPERATION_FAILED,
-            op_prefix(op_index, opcode) + "OCCT MakePipeShell produced invalid or zero-volume topology");
+            op_prefix(op_index, opcode) + "OCCT sweep failed to build valid solid");
     }
 
     out_solid.shape = shape;
     out_solid.unnamed = unnamed;
-    out_solid.names = unnamed ? naming::unnamed_marker() : naming::pipe_shell_names(named_prof, pipe, shape);
+    out_solid.names = std::move(names);
     return cadkit::FeatureGraphStatus::success();
 }
 
@@ -1288,6 +1357,99 @@ cadkit::FeatureGraphStatus build_planar_profile_face(
     return cadkit::FeatureGraphStatus::success();
 }
 
+cadkit::FeatureGraphStatus build_occt_extrude_solid(
+    std::uint32_t op_index,
+    const cad_feature_op& op,
+    const cadkit::FeatureGraphFrame& frame,
+    const cad_vec3& origin,
+    const std::vector<std::vector<cad_vec2>>& loops,
+    double height,
+    double draft_deg,
+    bool unnamed,
+    naming::NamedShape& out_produced) {
+    if (std::abs(draft_deg) <= 1e-12) {
+        naming::NamedShape profile_face;
+        auto face_st = build_planar_profile_face(
+            op_index, op.opcode, origin, frame.dx, frame.dy, frame.dz, loops, unnamed, profile_face);
+        if (!face_st.ok()) return face_st;
+
+        const gp_Vec delta(frame.dz.x * height, frame.dz.y * height, frame.dz.z * height);
+        BRepPrimAPI_MakePrism prism(profile_face.shape, delta, true);
+        if (!prism.IsDone() || prism.Shape().IsNull() || !BRepCheck_Analyzer(prism.Shape()).IsValid()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                op_prefix(op_index, op.opcode) + "OCCT extrude produced invalid topology");
+        }
+        out_produced.shape = prism.Shape();
+        out_produced.unnamed = unnamed;
+        out_produced.names = unnamed ? naming::unnamed_marker() : operation_names(profile_face, prism);
+        return cadkit::FeatureGraphStatus::success();
+    }
+
+    const double signed_offset = -std::abs(height) * std::tan(draft_deg * (kPi / 180.0));
+    std::vector<std::vector<cad_vec2>> offset_loops(loops.size());
+    for (std::size_t l = 0; l < loops.size(); ++l) {
+        if (!cadkit::offset_polygon_loop_2d(loops[l], signed_offset, offset_loops[l])) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) + "draft angle collapses profile loop " + std::to_string(l));
+        }
+    }
+
+    cad_feature_op origin_op = op;
+    origin_op.a = origin;
+
+    const bool pos_h = (height > 0.0);
+    const double z_bot = pos_h ? 0.0 : height;
+    const double z_top = pos_h ? height : 0.0;
+    const auto& bot_outer = pos_h ? loops[0] : offset_loops[0];
+    const auto& top_outer = pos_h ? offset_loops[0] : loops[0];
+
+    auto st = build_occt_loft_solid(
+        op_index, origin_op, frame, {z_bot, z_top}, {bot_outer, top_outer}, true, unnamed, out_produced);
+    if (!st.ok()) return st;
+
+    if (loops.size() > 1u) {
+        const double eps_z = std::min(0.05, std::abs(height) * 0.01);
+        for (std::size_t l = 1u; l < loops.size(); ++l) {
+            double hole_z_bot = z_bot;
+            double hole_z_top = z_top;
+            std::vector<cad_vec2> hole_bot_cw = pos_h ? loops[l] : offset_loops[l];
+            std::vector<cad_vec2> hole_top_cw = pos_h ? offset_loops[l] : loops[l];
+
+            const double z_lo_ext = z_bot - eps_z;
+            const double z_hi_ext = z_top + eps_z;
+            const double s_lo = z_lo_ext / height;
+            const double s_hi = z_hi_ext / height;
+            std::vector<cad_vec2> ext_bot_cw;
+            std::vector<cad_vec2> ext_top_cw;
+            if (cadkit::offset_polygon_loop_2d(loops[l], s_lo * signed_offset, ext_bot_cw) &&
+                cadkit::offset_polygon_loop_2d(loops[l], s_hi * signed_offset, ext_top_cw)) {
+                hole_z_bot = z_lo_ext;
+                hole_z_top = z_hi_ext;
+                hole_bot_cw = std::move(ext_bot_cw);
+                hole_top_cw = std::move(ext_top_cw);
+            }
+
+            std::vector<cad_vec2> hole_bot_ccw(hole_bot_cw.rbegin(), hole_bot_cw.rend());
+            std::vector<cad_vec2> hole_top_ccw(hole_top_cw.rbegin(), hole_top_cw.rend());
+            naming::NamedShape hole_solid;
+            st = build_occt_loft_solid(
+                op_index, origin_op, frame, {hole_z_bot, hole_z_top}, {hole_bot_ccw, hole_top_ccw},
+                true, unnamed, hole_solid);
+            if (!st.ok()) return st;
+
+            naming::NamedShape cut_res;
+            st = run_boolean_op<BRepAlgoAPI_Cut>(
+                op_index, op.opcode, out_produced, hole_solid, unnamed, cut_res);
+            if (!st.ok()) return st;
+            out_produced = std::move(cut_res);
+        }
+    }
+
+    return cadkit::FeatureGraphStatus::success();
+}
+
 } // namespace
 
 namespace cadkit_internal::feature_graph_ops {
@@ -1460,84 +1622,9 @@ cadkit::FeatureGraphStatus execute_occt_op(
     case CAD_FEATURE_OP_EXTRUDE: {
         const auto loops = cadkit::extract_oriented_profile_loops(request, op, loop_offsets);
         const auto frame = cadkit::build_feature_graph_frame(op.c, &op.b);
-        if (std::abs(op.p1) <= 1e-12) {
-            naming::NamedShape profile_face;
-            auto face_st = build_planar_profile_face(
-                op_index, op.opcode, op.a, frame.dx, frame.dy, frame.dz, loops, unnamed, profile_face);
-            if (!face_st.ok()) return face_st;
-
-            const gp_Vec delta(frame.dz.x * op.p0, frame.dz.y * op.p0, frame.dz.z * op.p0);
-            BRepPrimAPI_MakePrism prism(profile_face.shape, delta, true);
-            if (!prism.IsDone() || prism.Shape().IsNull() || !BRepCheck_Analyzer(prism.Shape()).IsValid()) {
-                return cadkit::FeatureGraphStatus::error(
-                    CAD_ERROR_OPERATION_FAILED,
-                    op_prefix(op_index, op.opcode) + "OCCT extrude produced invalid topology");
-            }
-            out_produced.shape = prism.Shape();
-            out_produced.unnamed = unnamed;
-            out_produced.names = unnamed ? naming::unnamed_marker() : operation_names(profile_face, prism);
-            maybe_stamp(out_produced, tag, {}, unnamed);
-            return cadkit::FeatureGraphStatus::success();
-        }
-
-        const double signed_offset = -std::abs(op.p0) * std::tan(op.p1 * (kPi / 180.0));
-        std::vector<std::vector<cad_vec2>> offset_loops(loops.size());
-        for (std::size_t l = 0; l < loops.size(); ++l) {
-            if (!cadkit::offset_polygon_loop_2d(loops[l], signed_offset, offset_loops[l])) {
-                return cadkit::FeatureGraphStatus::error(
-                    CAD_ERROR_INVALID_ARGUMENT,
-                    op_prefix(op_index, op.opcode) + "extrude draft angle collapses profile loop " + std::to_string(l));
-            }
-        }
-
-        const bool pos_h = (op.p0 > 0.0);
-        const double z_bot = pos_h ? 0.0 : op.p0;
-        const double z_top = pos_h ? op.p0 : 0.0;
-        const auto& bot_outer = pos_h ? loops[0] : offset_loops[0];
-        const auto& top_outer = pos_h ? offset_loops[0] : loops[0];
-
-        auto st = build_occt_loft_solid(
-            op_index, op, frame, {z_bot, z_top}, {bot_outer, top_outer}, true, unnamed, out_produced);
+        auto st = build_occt_extrude_solid(
+            op_index, op, frame, op.a, loops, op.p0, op.p1, unnamed, out_produced);
         if (!st.ok()) return st;
-
-        if (loops.size() > 1u) {
-            const double eps_z = std::min(0.05, std::abs(op.p0) * 0.01);
-            for (std::size_t l = 1u; l < loops.size(); ++l) {
-                double hole_z_bot = z_bot;
-                double hole_z_top = z_top;
-                std::vector<cad_vec2> hole_bot_cw = pos_h ? loops[l] : offset_loops[l];
-                std::vector<cad_vec2> hole_top_cw = pos_h ? offset_loops[l] : loops[l];
-
-                const double z_lo_ext = z_bot - eps_z;
-                const double z_hi_ext = z_top + eps_z;
-                const double s_lo = z_lo_ext / op.p0;
-                const double s_hi = z_hi_ext / op.p0;
-                std::vector<cad_vec2> ext_bot_cw;
-                std::vector<cad_vec2> ext_top_cw;
-                if (cadkit::offset_polygon_loop_2d(loops[l], s_lo * signed_offset, ext_bot_cw) &&
-                    cadkit::offset_polygon_loop_2d(loops[l], s_hi * signed_offset, ext_top_cw)) {
-                    hole_z_bot = z_lo_ext;
-                    hole_z_top = z_hi_ext;
-                    hole_bot_cw = std::move(ext_bot_cw);
-                    hole_top_cw = std::move(ext_top_cw);
-                }
-
-                std::vector<cad_vec2> hole_bot_ccw(hole_bot_cw.rbegin(), hole_bot_cw.rend());
-                std::vector<cad_vec2> hole_top_ccw(hole_top_cw.rbegin(), hole_top_cw.rend());
-                naming::NamedShape hole_solid;
-                st = build_occt_loft_solid(
-                    op_index, op, frame, {hole_z_bot, hole_z_top}, {hole_bot_ccw, hole_top_ccw},
-                    true, unnamed, hole_solid);
-                if (!st.ok()) return st;
-
-                naming::NamedShape cut_res;
-                st = run_boolean_op<BRepAlgoAPI_Cut>(
-                    op_index, op.opcode, out_produced, hole_solid, unnamed, cut_res);
-                if (!st.ok()) return st;
-                out_produced = std::move(cut_res);
-            }
-        }
-
         maybe_stamp(out_produced, tag, {}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
@@ -1694,7 +1781,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
             : pts[0];
 
         auto st = build_occt_pipe_solid(
-            op_index, op.opcode, pts, closed, loops[0],
+            op_index, op.opcode, pts, frames, closed, loops[0],
             start_origin, frames[0].ortho_x, frames[0].ortho_y, "", unnamed, out_produced);
         if (!st.ok()) return st;
 
@@ -1717,13 +1804,14 @@ cadkit::FeatureGraphStatus execute_occt_op(
                 };
                 hole_origin = hole_pts.front();
             }
+            const auto hole_frames = closed ? frames : cadkit::compute_sweep_frames(hole_pts, opt_x, false);
 
             for (std::size_t l = 1u; l < loops.size(); ++l) {
                 // Reverse CW inner hole loop to CCW for solid pipe construction before subtracting.
                 std::vector<cad_vec2> hole_ccw(loops[l].rbegin(), loops[l].rend());
                 naming::NamedShape hole_solid;
                 st = build_occt_pipe_solid(
-                    op_index, op.opcode, hole_pts, closed, hole_ccw,
+                    op_index, op.opcode, hole_pts, hole_frames, closed, hole_ccw,
                     hole_origin, frames[0].ortho_x, frames[0].ortho_y,
                     "hole" + std::to_string(l) + ".", unnamed, hole_solid);
                 if (!st.ok()) return st;
@@ -1791,6 +1879,33 @@ cadkit::FeatureGraphStatus execute_occt_op(
         if (!st.ok()) return st;
         consumed[target_idx] = true;
         maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+        return cadkit::FeatureGraphStatus::success();
+    }
+
+    case CAD_FEATURE_OP_RIB: {
+        cadkit::FeatureGraphRibGeometry geom;
+        std::string rib_err;
+        if (!cadkit::resolve_rib_geometry(request, op, loop_offsets, geom, rib_err)) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) + rib_err);
+        }
+        naming::NamedShape rib_solid;
+        auto st = build_occt_extrude_solid(
+            op_index, op, geom.frame, geom.origin, geom.loops, geom.height, geom.draft_deg, unnamed, rib_solid);
+        if (!st.ok()) return st;
+
+        if (op.target >= 0) {
+            const auto target_idx = static_cast<std::size_t>(op.target);
+            st = run_boolean_op<BRepAlgoAPI_Fuse>(
+                op_index, op.opcode, results[target_idx], rib_solid, unnamed, out_produced);
+            if (!st.ok()) return st;
+            consumed[target_idx] = true;
+            maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+        } else {
+            out_produced = std::move(rib_solid);
+            maybe_stamp(out_produced, tag, {}, unnamed);
+        }
         return cadkit::FeatureGraphStatus::success();
     }
 

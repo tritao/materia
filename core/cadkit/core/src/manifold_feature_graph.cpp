@@ -50,6 +50,7 @@ bool op_uses_target(std::uint32_t opcode) {
     case CAD_FEATURE_OP_SHELL:
     case CAD_FEATURE_OP_MIRROR:
     case CAD_FEATURE_OP_DRAFT:
+    case CAD_FEATURE_OP_RIB:
         return true;
     default:
         return false;
@@ -126,6 +127,168 @@ cadkit::FeatureGraphStatus check_manifold_status(
             context + "manifold failed: " + manifold_error_label(status));
     }
     return cadkit::FeatureGraphStatus::success();
+}
+
+cadkit::FeatureGraphStatus build_manifold_extrude_solid(
+    std::uint32_t op_index,
+    std::uint32_t opcode,
+    const cadkit::FeatureGraphFrame& frame,
+    const cad_vec3& origin,
+    const std::vector<std::vector<cad_vec2>>& loops,
+    double height,
+    double draft_deg,
+    manifold::Manifold& out_solid) {
+    if (std::abs(draft_deg) <= 1e-12) {
+        const manifold::Polygons polys = to_manifold_polygons(loops);
+        const double abs_height = std::abs(height);
+        manifold::Manifold solid = manifold::Manifold::Extrude(polys, abs_height);
+        const auto st = check_manifold_status(solid, op_prefix(op_index, opcode));
+        if (!st.ok()) return st;
+
+        const double z_shift = (height < 0.0) ? height : 0.0;
+        const manifold::vec3 shifted_origin(
+            origin.x + frame.dz.x * z_shift,
+            origin.y + frame.dz.y * z_shift,
+            origin.z + frame.dz.z * z_shift);
+        const manifold::mat3x4 xform(
+            to_mvec3(frame.dx), to_mvec3(frame.dy), to_mvec3(frame.dz), shifted_origin);
+        out_solid = solid.Transform(xform);
+        return check_manifold_status(out_solid, op_prefix(op_index, opcode));
+    }
+
+    constexpr double kPi = 3.14159265358979323846;
+    const double signed_offset = -std::abs(height) * std::tan(draft_deg * (kPi / 180.0));
+    std::vector<std::vector<cad_vec2>> offset_loops(loops.size());
+    for (std::size_t l = 0; l < loops.size(); ++l) {
+        if (!cadkit::offset_polygon_loop_2d(loops[l], signed_offset, offset_loops[l])) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, opcode) + "draft angle collapses profile loop " + std::to_string(l));
+        }
+    }
+
+    const bool pos_h = (height > 0.0);
+    const double z_bot = pos_h ? 0.0 : height;
+    const double z_top = pos_h ? height : 0.0;
+    const auto& bot_loops = pos_h ? loops : offset_loops;
+    const auto& top_loops = pos_h ? offset_loops : loops;
+
+    std::vector<std::size_t> loop_vert_starts;
+    loop_vert_starts.reserve(loops.size());
+    std::size_t verts_per_cap = 0u;
+    for (const auto& lp : loops) {
+        loop_vert_starts.push_back(verts_per_cap);
+        verts_per_cap += lp.size();
+    }
+
+    manifold::MeshGL64 mesh_gl;
+    mesh_gl.numProp = 3;
+    mesh_gl.vertProperties.reserve(verts_per_cap * 2u * 3u);
+    for (const auto& lp : bot_loops) {
+        for (const auto& pt : lp) {
+            mesh_gl.vertProperties.push_back(pt.x);
+            mesh_gl.vertProperties.push_back(pt.y);
+            mesh_gl.vertProperties.push_back(z_bot);
+        }
+    }
+    for (const auto& lp : top_loops) {
+        for (const auto& pt : lp) {
+            mesh_gl.vertProperties.push_back(pt.x);
+            mesh_gl.vertProperties.push_back(pt.y);
+            mesh_gl.vertProperties.push_back(z_top);
+        }
+    }
+
+    auto bot_idx = [](std::size_t local_v) -> std::uint64_t {
+        return static_cast<std::uint64_t>(local_v);
+    };
+    auto top_idx = [verts_per_cap](std::size_t local_v) -> std::uint64_t {
+        return static_cast<std::uint64_t>(verts_per_cap + local_v);
+    };
+
+    auto build_polys_idx = [&](const std::vector<std::vector<cad_vec2>>& cap_loops) {
+        manifold::PolygonsIdx polys_idx;
+        polys_idx.reserve(cap_loops.size());
+        for (std::size_t l = 0; l < cap_loops.size(); ++l) {
+            manifold::SimplePolygonIdx poly;
+            poly.reserve(cap_loops[l].size());
+            const std::size_t off = loop_vert_starts[l];
+            for (std::size_t j = 0; j < cap_loops[l].size(); ++j) {
+                poly.push_back({{cap_loops[l][j].x, cap_loops[l][j].y}, static_cast<int>(off + j)});
+            }
+            polys_idx.push_back(std::move(poly));
+        }
+        return polys_idx;
+    };
+
+    const auto bot_tris = manifold::TriangulateIdx(build_polys_idx(bot_loops));
+    const auto top_tris = manifold::TriangulateIdx(build_polys_idx(top_loops));
+    if (bot_tris.empty() || top_tris.empty()) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, opcode) + "drafted extrude cap triangulation produced no triangles");
+    }
+
+    mesh_gl.triVerts.reserve((bot_tris.size() + top_tris.size() + verts_per_cap * 2u) * 3u);
+    for (const auto& tri : bot_tris) {
+        mesh_gl.triVerts.push_back(bot_idx(static_cast<std::size_t>(tri[0])));
+        mesh_gl.triVerts.push_back(bot_idx(static_cast<std::size_t>(tri[2])));
+        mesh_gl.triVerts.push_back(bot_idx(static_cast<std::size_t>(tri[1])));
+    }
+    for (const auto& tri : top_tris) {
+        mesh_gl.triVerts.push_back(top_idx(static_cast<std::size_t>(tri[0])));
+        mesh_gl.triVerts.push_back(top_idx(static_cast<std::size_t>(tri[1])));
+        mesh_gl.triVerts.push_back(top_idx(static_cast<std::size_t>(tri[2])));
+    }
+
+    auto vtx_dist_sq = [&](std::uint64_t ia, std::uint64_t ib) -> double {
+        const std::size_t pa = static_cast<std::size_t>(ia) * 3u;
+        const std::size_t pb = static_cast<std::size_t>(ib) * 3u;
+        const double dx = mesh_gl.vertProperties[pb + 0u] - mesh_gl.vertProperties[pa + 0u];
+        const double dy = mesh_gl.vertProperties[pb + 1u] - mesh_gl.vertProperties[pa + 1u];
+        const double dz = mesh_gl.vertProperties[pb + 2u] - mesh_gl.vertProperties[pa + 2u];
+        return dx * dx + dy * dy + dz * dz;
+    };
+
+    for (std::size_t l = 0; l < loops.size(); ++l) {
+        const std::size_t n_l = loops[l].size();
+        const std::size_t off = loop_vert_starts[l];
+        for (std::size_t j = 0; j < n_l; ++j) {
+            const std::size_t jn = (j + 1u == n_l) ? 0u : (j + 1u);
+            const std::uint64_t a = bot_idx(off + j);
+            const std::uint64_t b = bot_idx(off + jn);
+            const std::uint64_t c = top_idx(off + jn);
+            const std::uint64_t d = top_idx(off + j);
+            if (vtx_dist_sq(a, c) <= vtx_dist_sq(b, d)) {
+                mesh_gl.triVerts.push_back(a);
+                mesh_gl.triVerts.push_back(b);
+                mesh_gl.triVerts.push_back(c);
+                mesh_gl.triVerts.push_back(a);
+                mesh_gl.triVerts.push_back(c);
+                mesh_gl.triVerts.push_back(d);
+            } else {
+                mesh_gl.triVerts.push_back(a);
+                mesh_gl.triVerts.push_back(b);
+                mesh_gl.triVerts.push_back(d);
+                mesh_gl.triVerts.push_back(b);
+                mesh_gl.triVerts.push_back(c);
+                mesh_gl.triVerts.push_back(d);
+            }
+        }
+    }
+
+    manifold::Manifold solid(mesh_gl);
+    const auto st = check_manifold_status(solid, op_prefix(op_index, opcode));
+    if (!st.ok()) return st;
+    if (solid.IsEmpty() || !(solid.Volume() > 0.0)) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, opcode) + "drafted extrude produced an empty or non-positive-volume solid");
+    }
+    const manifold::mat3x4 xform(
+        to_mvec3(frame.dx), to_mvec3(frame.dy), to_mvec3(frame.dz), to_mvec3(origin));
+    out_solid = solid.Transform(xform);
+    return check_manifold_status(out_solid, op_prefix(op_index, opcode));
 }
 
 } // namespace
@@ -332,156 +495,9 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
             case CAD_FEATURE_OP_EXTRUDE: {
                 const auto loops = extract_oriented_profile_loops(request, op, loop_offsets);
                 const auto frame = build_feature_graph_frame(op.c, &op.b);
-                if (std::abs(op.p1) <= 1e-12) {
-                    const manifold::Polygons polys = to_manifold_polygons(loops);
-                    const double abs_height = std::abs(op.p0);
-                    manifold::Manifold solid = manifold::Manifold::Extrude(polys, abs_height);
-                    const auto st = check_manifold_status(solid, op_prefix(i, op.opcode));
-                    if (!st.ok()) return st;
-
-                    const double z_shift = (op.p0 < 0.0) ? op.p0 : 0.0;
-                    const manifold::vec3 origin(
-                        op.a.x + frame.dz.x * z_shift,
-                        op.a.y + frame.dz.y * z_shift,
-                        op.a.z + frame.dz.z * z_shift);
-                    const manifold::mat3x4 xform(
-                        to_mvec3(frame.dx), to_mvec3(frame.dy), to_mvec3(frame.dz), origin);
-                    produced.solid = solid.Transform(xform);
-                    break;
-                }
-
-                constexpr double kPi = 3.14159265358979323846;
-                const double signed_offset = -std::abs(op.p0) * std::tan(op.p1 * (kPi / 180.0));
-                std::vector<std::vector<cad_vec2>> offset_loops(loops.size());
-                for (std::size_t l = 0; l < loops.size(); ++l) {
-                    if (!offset_polygon_loop_2d(loops[l], signed_offset, offset_loops[l])) {
-                        return FeatureGraphStatus::error(
-                            CAD_ERROR_INVALID_ARGUMENT,
-                            op_prefix(i, op.opcode) + "extrude draft angle collapses profile loop " + std::to_string(l));
-                    }
-                }
-
-                const bool pos_h = (op.p0 > 0.0);
-                const double z_bot = pos_h ? 0.0 : op.p0;
-                const double z_top = pos_h ? op.p0 : 0.0;
-                const auto& bot_loops = pos_h ? loops : offset_loops;
-                const auto& top_loops = pos_h ? offset_loops : loops;
-
-                std::vector<std::size_t> loop_vert_starts;
-                loop_vert_starts.reserve(loops.size());
-                std::size_t verts_per_cap = 0u;
-                for (const auto& lp : loops) {
-                    loop_vert_starts.push_back(verts_per_cap);
-                    verts_per_cap += lp.size();
-                }
-
-                manifold::MeshGL64 mesh_gl;
-                mesh_gl.numProp = 3;
-                mesh_gl.vertProperties.reserve(verts_per_cap * 2u * 3u);
-                for (const auto& lp : bot_loops) {
-                    for (const auto& pt : lp) {
-                        mesh_gl.vertProperties.push_back(pt.x);
-                        mesh_gl.vertProperties.push_back(pt.y);
-                        mesh_gl.vertProperties.push_back(z_bot);
-                    }
-                }
-                for (const auto& lp : top_loops) {
-                    for (const auto& pt : lp) {
-                        mesh_gl.vertProperties.push_back(pt.x);
-                        mesh_gl.vertProperties.push_back(pt.y);
-                        mesh_gl.vertProperties.push_back(z_top);
-                    }
-                }
-
-                auto bot_idx = [](std::size_t local_v) -> std::uint64_t {
-                    return static_cast<std::uint64_t>(local_v);
-                };
-                auto top_idx = [verts_per_cap](std::size_t local_v) -> std::uint64_t {
-                    return static_cast<std::uint64_t>(verts_per_cap + local_v);
-                };
-
-                auto build_polys_idx = [&](const std::vector<std::vector<cad_vec2>>& cap_loops) {
-                    manifold::PolygonsIdx polys_idx;
-                    polys_idx.reserve(cap_loops.size());
-                    for (std::size_t l = 0; l < cap_loops.size(); ++l) {
-                        manifold::SimplePolygonIdx poly;
-                        poly.reserve(cap_loops[l].size());
-                        const std::size_t off = loop_vert_starts[l];
-                        for (std::size_t j = 0; j < cap_loops[l].size(); ++j) {
-                            poly.push_back({{cap_loops[l][j].x, cap_loops[l][j].y}, static_cast<int>(off + j)});
-                        }
-                        polys_idx.push_back(std::move(poly));
-                    }
-                    return polys_idx;
-                };
-
-                const auto bot_tris = manifold::TriangulateIdx(build_polys_idx(bot_loops));
-                const auto top_tris = manifold::TriangulateIdx(build_polys_idx(top_loops));
-                if (bot_tris.empty() || top_tris.empty()) {
-                    return FeatureGraphStatus::error(
-                        CAD_ERROR_OPERATION_FAILED,
-                        op_prefix(i, op.opcode) + "drafted extrude cap triangulation produced no triangles");
-                }
-
-                mesh_gl.triVerts.reserve((bot_tris.size() + top_tris.size() + verts_per_cap * 2u) * 3u);
-                for (const auto& tri : bot_tris) {
-                    mesh_gl.triVerts.push_back(bot_idx(static_cast<std::size_t>(tri[0])));
-                    mesh_gl.triVerts.push_back(bot_idx(static_cast<std::size_t>(tri[2])));
-                    mesh_gl.triVerts.push_back(bot_idx(static_cast<std::size_t>(tri[1])));
-                }
-                for (const auto& tri : top_tris) {
-                    mesh_gl.triVerts.push_back(top_idx(static_cast<std::size_t>(tri[0])));
-                    mesh_gl.triVerts.push_back(top_idx(static_cast<std::size_t>(tri[1])));
-                    mesh_gl.triVerts.push_back(top_idx(static_cast<std::size_t>(tri[2])));
-                }
-
-                auto vtx_dist_sq = [&](std::uint64_t ia, std::uint64_t ib) -> double {
-                    const std::size_t pa = static_cast<std::size_t>(ia) * 3u;
-                    const std::size_t pb = static_cast<std::size_t>(ib) * 3u;
-                    const double dx = mesh_gl.vertProperties[pb + 0u] - mesh_gl.vertProperties[pa + 0u];
-                    const double dy = mesh_gl.vertProperties[pb + 1u] - mesh_gl.vertProperties[pa + 1u];
-                    const double dz = mesh_gl.vertProperties[pb + 2u] - mesh_gl.vertProperties[pa + 2u];
-                    return dx * dx + dy * dy + dz * dz;
-                };
-
-                for (std::size_t l = 0; l < loops.size(); ++l) {
-                    const std::size_t n_l = loops[l].size();
-                    const std::size_t off = loop_vert_starts[l];
-                    for (std::size_t j = 0; j < n_l; ++j) {
-                        const std::size_t jn = (j + 1u == n_l) ? 0u : (j + 1u);
-                        const std::uint64_t a = bot_idx(off + j);
-                        const std::uint64_t b = bot_idx(off + jn);
-                        const std::uint64_t c = top_idx(off + jn);
-                        const std::uint64_t d = top_idx(off + j);
-                        if (vtx_dist_sq(a, c) <= vtx_dist_sq(b, d)) {
-                            mesh_gl.triVerts.push_back(a);
-                            mesh_gl.triVerts.push_back(b);
-                            mesh_gl.triVerts.push_back(c);
-                            mesh_gl.triVerts.push_back(a);
-                            mesh_gl.triVerts.push_back(c);
-                            mesh_gl.triVerts.push_back(d);
-                        } else {
-                            mesh_gl.triVerts.push_back(a);
-                            mesh_gl.triVerts.push_back(b);
-                            mesh_gl.triVerts.push_back(d);
-                            mesh_gl.triVerts.push_back(b);
-                            mesh_gl.triVerts.push_back(c);
-                            mesh_gl.triVerts.push_back(d);
-                        }
-                    }
-                }
-
-                manifold::Manifold solid(mesh_gl);
-                const auto st = check_manifold_status(solid, op_prefix(i, op.opcode));
+                const auto st = build_manifold_extrude_solid(
+                    i, op.opcode, frame, op.a, loops, op.p0, op.p1, produced.solid);
                 if (!st.ok()) return st;
-                if (solid.IsEmpty() || !(solid.Volume() > 0.0)) {
-                    return FeatureGraphStatus::error(
-                        CAD_ERROR_OPERATION_FAILED,
-                        op_prefix(i, op.opcode) + "drafted extrude produced an empty or non-positive-volume solid");
-                }
-                const manifold::mat3x4 xform(
-                    to_mvec3(frame.dx), to_mvec3(frame.dy), to_mvec3(frame.dz), to_mvec3(op.a));
-                produced.solid = solid.Transform(xform);
                 break;
             }
 
@@ -829,6 +845,31 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                 break;
             }
 
+            case CAD_FEATURE_OP_RIB: {
+                FeatureGraphRibGeometry geom;
+                std::string rib_err;
+                if (!resolve_rib_geometry(request, op, loop_offsets, geom, rib_err)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + rib_err);
+                }
+                manifold::Manifold rib_solid;
+                const auto st = build_manifold_extrude_solid(
+                    i, op.opcode, geom.frame, geom.origin, geom.loops, geom.height, geom.draft_deg, rib_solid);
+                if (!st.ok()) return st;
+
+                if (op.target >= 0) {
+                    const auto target_idx = static_cast<std::size_t>(op.target);
+                    produced.solid = materialize(target_idx) + rib_solid;
+                    const auto fuse_st = check_manifold_status(produced.solid, op_prefix(i, op.opcode));
+                    if (!fuse_st.ok()) return fuse_st;
+                    consumed[target_idx] = true;
+                } else {
+                    produced.solid = std::move(rib_solid);
+                }
+                break;
+            }
+
             default:
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
@@ -1002,7 +1043,7 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_in
                 return fail(CAD_ERROR_INVALID_ARGUMENT, "profile_loops must not be null when profile_loop_count > 0");
             }
             const std::uint64_t avail_verts = static_cast<std::uint64_t>(profile_xy_count) / 2u;
-            if (static_cast<std::uint64_t>(profile_loop_count) > avail_verts / 3u) {
+            if (static_cast<std::uint64_t>(profile_loop_count) > avail_verts / 2u) {
                 return fail(CAD_ERROR_INVALID_ARGUMENT, "profile_xy buffer too small for profile_loop_count");
             }
             loop_counts.reserve(profile_loop_count);

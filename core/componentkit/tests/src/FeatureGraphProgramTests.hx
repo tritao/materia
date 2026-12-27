@@ -822,3 +822,257 @@ part "Single Wall Draft" #swd1 {
 ';
   Expect.that(FeatureGraphLowerer.tryLowerSource(namedDraftHxon).unwrap() == null);
 }
+
+function expectOk<T>(res:Result<T, String>):T {
+  return switch res {
+    case Ok(v): v;
+    case Err(e): throw new Exception('Expected Ok, got Err($e)');
+  };
+}
+
+@:test function featureGraphProgramHelixAndRibEncodingAndLowering():Void {
+  // 1. Helix resolution modes: (turns + pitch), (height + turns), (height + pitch), and 3-of-3 consistency
+  final springProg = expectOk(FeatureGraphProgram.fromFeatures([
+    new BlueprintFeature("coil", "helix", [
+      "radius" => Units.lengthMm(15.0),
+      "turns" => Number(3.0, ""),
+      "pitch" => Units.lengthMm(10.0),
+      "profile" => Record([
+        "shape" => Text("circle"),
+        "radius" => Units.lengthMm(2.0),
+        "segments" => Number(16.0, "")
+      ]),
+      "segmentsPerTurn" => Number(24.0, "")
+    ])
+  ], 32, "test-"));
+  Expect.equal(springProg.ops.length, 1);
+  Expect.equal(springProg.ops[0].opcode, FeatureGraphOpCode.SWEEP);
+  Expect.equal(springProg.ops[0].flags, 0);
+  Expect.equal(springProg.ops[0].profileLoopCount, 1);
+  Expect.equal(Math.round(springProg.ops[0].p1), 73); // 3 * 24 + 1
+  Expect.equal(springProg.pathXyz.length, 73 * 3);
+  final sb = FeatureGraphProgram.estimateBounds(springProg);
+  Expect.that(sb != null);
+  if (sb != null) {
+    Expect.that(approx(sb.minX, -17.0, 0.25));
+    Expect.that(approx(sb.maxX, 17.0, 0.25));
+    Expect.that(approx(sb.minY, -17.0, 0.25));
+    Expect.that(approx(sb.maxY, 17.0, 0.25));
+    Expect.that(sb.maxZ >= 29.5 && sb.maxZ <= 32.5);
+  }
+
+  // Tapered conical left-handed helix with height + turns + startAngle + arbitrary axis + clamped segmentsPerTurn
+  final coneProg = expectOk(FeatureGraphProgram.fromFeatures([
+    new BlueprintFeature("cone", "helix_sweep", [
+      "radius" => Units.lengthMm(20.0),
+      "endRadius" => Units.lengthMm(8.0),
+      "height" => Units.lengthMm(24.0),
+      "turns" => Number(2.0, ""),
+      "startAngle" => Number(90.0, ""),
+      "leftHanded" => Boolean(true),
+      "axis" => List([Number(1.0, ""), Number(0.0, ""), Number(0.0, "")]),
+      "wireRadius" => Units.lengthMm(1.5),
+      "segmentsPerTurn" => Number(4.0, "") // clamped up to 8
+    ])
+  ], 16, "test-"));
+  Expect.equal(coneProg.ops.length, 1);
+  Expect.equal(coneProg.ops[0].opcode, FeatureGraphOpCode.SWEEP);
+  Expect.equal(Math.round(coneProg.ops[0].p1), 17); // 2 * 8 + 1
+
+  // Helix boolean subtract on cylinder target (emits CYLINDER + SWEEP + CUT)
+  final threadProg = expectOk(FeatureGraphProgram.fromFeatures([
+    new BlueprintFeature("shaft", "cylinder", [
+      "radius" => Units.lengthMm(12.0),
+      "from" => Units.lengthMm(-2.0),
+      "to" => Units.lengthMm(22.0)
+    ]),
+    new BlueprintFeature("thread", "helix", [
+      "target" => Text("shaft"),
+      "boolean" => Text("subtract"),
+      "radius" => Units.lengthMm(12.0),
+      "height" => Units.lengthMm(20.0),
+      "pitch" => Units.lengthMm(10.0),
+      "profile" => Record([
+        "shape" => Text("rect"),
+        "width" => Units.lengthMm(3.0),
+        "height" => Units.lengthMm(3.0)
+      ])
+    ])
+  ], 16, "test-"));
+  Expect.equal(threadProg.ops.length, 3);
+  Expect.equal(threadProg.ops[1].opcode, FeatureGraphOpCode.SWEEP);
+  Expect.equal(threadProg.ops[2].opcode, FeatureGraphOpCode.CUT);
+  Expect.equal(threadProg.ops[2].target, 0);
+  Expect.equal(threadProg.ops[2].tool, 1);
+
+  // Inconsistent 3-of-3 (turns * pitch != height) & missing params fail cleanly
+  Expect.that(FeatureGraphProgram.fromFeatures([
+    new BlueprintFeature("bad", "helix", [
+      "radius" => Units.lengthMm(10.0),
+      "turns" => Number(3.0, ""),
+      "pitch" => Units.lengthMm(10.0),
+      "height" => Units.lengthMm(50.0),
+      "wireRadius" => Units.lengthMm(1.0)
+    ])
+  ]).isErr());
+  Expect.that(FeatureGraphProgram.fromFeatures([
+    new BlueprintFeature("bad2", "helix", [
+      "radius" => Units.lengthMm(10.0),
+      "turns" => Number(3.0, ""),
+      "wireRadius" => Units.lengthMm(1.0)
+    ])
+  ]).isErr());
+
+  // 2. Structural Rib encoding: closed gusset (midplane + positive + negative) & open web (straight + L-web + draft)
+  final gussetProg = expectOk(FeatureGraphProgram.fromFeatures([
+    new BlueprintFeature("base", "box", [
+      "x" => Units.lengthMm(40.0),
+      "y" => Units.lengthMm(30.0),
+      "z" => Units.lengthMm(5.0),
+      "oz" => Units.lengthMm(-5.0)
+    ]),
+    new BlueprintFeature("gusset", "rib", [
+      "target" => Text("base"),
+      "plane" => Text("XZ"),
+      "points" => List([
+        List([Number(0.0, "length"), Number(0.0, "length")]),
+        List([Number(20.0, "length"), Number(0.0, "length")]),
+        List([Number(0.0, "length"), Number(20.0, "length")])
+      ]),
+      "thickness" => Units.lengthMm(6.0)
+    ])
+  ], 32, "test-"));
+  Expect.equal(gussetProg.ops.length, 2);
+  Expect.equal(gussetProg.ops[1].opcode, FeatureGraphOpCode.RIB);
+  Expect.equal(gussetProg.ops[1].target, 0);
+  Expect.equal(gussetProg.ops[1].flags, FeatureGraphOpCode.RIB_FLAG_NONE);
+  Expect.that(approx(gussetProg.ops[1].p0, 6.0));
+  Expect.that(approx(gussetProg.ops[1].p1, 0.0));
+  final gb = FeatureGraphProgram.estimateBounds(gussetProg);
+  Expect.that(gb != null);
+  if (gb != null) {
+    Expect.that(approx(gb.minZ, -5.0, 1e-4));
+    Expect.that(approx(gb.maxZ, 20.0, 1e-4));
+  }
+
+  final webProg = expectOk(FeatureGraphProgram.fromFeatures([
+    new BlueprintFeature("plate", "box", [
+      "x" => Units.lengthMm(60.0),
+      "y" => Units.lengthMm(50.0),
+      "z" => Units.lengthMm(5.0),
+      "oz" => Units.lengthMm(-5.0)
+    ]),
+    new BlueprintFeature("web", "rib", [
+      "target" => Text("plate"),
+      "path" => List([
+        List([Number(-20.0, "length"), Number(0.0, "length")]),
+        List([Number(10.0, "length"), Number(0.0, "length")]),
+        List([Number(10.0, "length"), Number(18.0, "length")])
+      ]),
+      "thickness" => Units.lengthMm(4.0),
+      "depth" => Units.lengthMm(12.0),
+      "draft" => Number(3.0 * (Math.PI / 180.0), "angle"),
+      "side" => Text("positive")
+    ])
+  ], 32, "test-"));
+  Expect.equal(webProg.ops.length, 2);
+  Expect.equal(webProg.ops[1].opcode, FeatureGraphOpCode.RIB);
+  Expect.equal(webProg.ops[1].target, 0);
+  Expect.equal(webProg.ops[1].flags, FeatureGraphOpCode.RIB_FLAG_OPEN_WEB | FeatureGraphOpCode.RIB_FLAG_SIDE_POSITIVE);
+  Expect.that(approx(webProg.ops[1].p0, 4.0));
+  Expect.that(approx(webProg.ops[1].p1, 12.0));
+  Expect.that(approx(webProg.ops[1].p2, 3.0, 1e-6));
+  final wb = FeatureGraphProgram.estimateBounds(webProg);
+  Expect.that(wb != null);
+  if (wb != null) {
+    Expect.that(approx(wb.maxZ, 12.0, 1e-4));
+  }
+
+  // 3. `.part.hxon` lowering for helix (wire_radius, referenced sketch profile, datum_axis, subtract) and rib (gusset & open web)
+  final helixHxon =
+    '
+part "Coil Spring" #cs1 {
+  length_unit = "mm"
+  datumAxis "SpringAxis" #ax1 { origin_x = 0mm origin_y = 0mm origin_z = 5mm direction = [0, 0, 1] }
+  helix "Spring" #h1 {
+    datum_axis = #ax1
+    radius = 15mm
+    end_radius = 12mm
+    turns = 3
+    pitch = 10mm
+    wire_radius = 2mm
+    segments_per_turn = 24
+  }
+}
+';
+  final helixHxonProg = expectOk(FeatureGraphLowerer.lowerHxonPart(helixHxon));
+  Expect.that(helixHxonProg != null);
+  if (helixHxonProg != null) {
+    Expect.equal(helixHxonProg.ops.length, 1);
+    Expect.equal(helixHxonProg.ops[0].opcode, FeatureGraphOpCode.SWEEP);
+    Expect.equal(Math.round(helixHxonProg.ops[0].p1), 73);
+  }
+
+  final ribHxon =
+    '
+part "Stiffened Plate" #sp1 {
+  length_unit = "mm"
+  block "Plate" #b1 { x = 80mm y = 60mm z = 6mm align = ["centre", "centre", "max"] }
+  constrained "WebPath" #wp1 {
+    open_path = true
+    plane = "XY"
+    point #p0 { x = -30mm y = 0mm }
+    point #p1 { x = 10mm y = 0mm }
+    point #p2 { x = 10mm y = 20mm }
+    line #l0 { start = "p0" end = "p1" }
+    line #l1 { start = "p1" end = "p2" }
+  }
+  rib "Web" #r1 {
+    target = #b1
+    path = #wp1
+    thickness = 4mm
+    depth = 14mm
+    draft = 2deg
+  }
+}
+';
+  final ribHxonProg = expectOk(FeatureGraphLowerer.lowerHxonPart(ribHxon));
+  Expect.that(ribHxonProg != null);
+  if (ribHxonProg != null) {
+    Expect.equal(ribHxonProg.ops.length, 2);
+    Expect.equal(ribHxonProg.ops[1].opcode, FeatureGraphOpCode.RIB);
+    Expect.equal(ribHxonProg.ops[1].target, 0);
+    Expect.equal(ribHxonProg.ops[1].flags, FeatureGraphOpCode.RIB_FLAG_OPEN_WEB);
+    Expect.that(approx(ribHxonProg.ops[1].p0, 4.0));
+    Expect.that(approx(ribHxonProg.ops[1].p1, 14.0));
+    Expect.that(approx(ribHxonProg.ops[1].p2, 2.0, 1e-6));
+  }
+
+  final gussetHxon =
+    '
+part "Gusset Bracket" #gb1 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 50mm y = 30mm z = 5mm align = ["min", "centre", "max"] }
+  profile "Tri" #pr1 {
+    plane = "XZ"
+    vertex "v0" { u = 0mm v = 0mm }
+    vertex "v1" { u = 25mm v = 0mm }
+    vertex "v2" { u = 0mm v = 25mm }
+  }
+  rib "Gusset" #g1 {
+    target = #b1
+    profile = #pr1
+    thickness = 6mm
+    side = "midplane"
+  }
+}
+';
+  final gussetHxonProg = expectOk(FeatureGraphLowerer.lowerHxonPart(gussetHxon));
+  Expect.that(gussetHxonProg != null);
+  if (gussetHxonProg != null) {
+    Expect.equal(gussetHxonProg.ops.length, 2);
+    Expect.equal(gussetHxonProg.ops[1].opcode, FeatureGraphOpCode.RIB);
+    Expect.equal(gussetHxonProg.ops[1].target, 0);
+    Expect.equal(gussetHxonProg.ops[1].flags, FeatureGraphOpCode.RIB_FLAG_NONE);
+  }
+}

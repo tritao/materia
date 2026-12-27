@@ -113,7 +113,8 @@
       "CAD_FEATURE_OP_SWEEP": "Sweep",
       "CAD_FEATURE_OP_SHELL": "Shell",
       "CAD_FEATURE_OP_MIRROR": "Mirror",
-      "CAD_FEATURE_OP_DRAFT": "Draft"
+      "CAD_FEATURE_OP_DRAFT": "Draft",
+      "CAD_FEATURE_OP_RIB": "Rib"
     }
   },
   "resultPolicies": {

@@ -278,6 +278,15 @@ class PreviewSceneBuilder {
       case FeatureGraphOpCode.SWEEP:
         emitSweepOp(occPath, featureId, program, loopOffsets, op, pose, color, opacity, primitives);
 
+      case FeatureGraphOpCode.RIB:
+        var ribCount = 0;
+        if (op.target >= 0) {
+          ribCount += emitProgramOp(occPath, program, loopOffsets, op.target, pose, color, opacity, primitives,
+            depth + 1);
+        }
+        ribCount += emitRibOp(occPath, featureId, program, loopOffsets, op, pose, color, opacity, primitives);
+        ribCount;
+
       case FeatureGraphOpCode.LINEAR_PATTERN:
         final r1 = Math.round(op.p0);
         final r2 = Math.round(op.p1);
@@ -493,6 +502,70 @@ class PreviewSceneBuilder {
       k = kEnd;
     }
     return emitted;
+  }
+
+  static function emitRibOp(occPath:String, featureId:String, program:FeatureGraphProgramData,
+      loopOffsets:Array<Int>, op:FeatureGraphOpData, pose:BlueprintPose, color:String, opacity:Float,
+      primitives:Array<JsonValue>):Int {
+    if (op.profileLoopCount <= 0 || op.profileLoopOffset < 0
+      || op.profileLoopOffset >= program.profileLoopCounts.length) {
+      return 0;
+    }
+    final vertCount = program.profileLoopCounts[op.profileLoopOffset];
+    final baseVert = loopOffsets[op.profileLoopOffset];
+    final openWeb = (op.flags & FeatureGraphOpCode.RIB_FLAG_OPEN_WEB) != 0;
+    final sidePos = (op.flags & FeatureGraphOpCode.RIB_FLAG_SIDE_POSITIVE) != 0;
+    final sideNeg = (op.flags & FeatureGraphOpCode.RIB_FLAG_SIDE_NEGATIVE) != 0;
+    if (vertCount < (openWeb ? 2 : 3) || (baseVert + vertCount) * 2 > program.profileXy.length) return 0;
+
+    final rawPts:Array<{x:Float, y:Float}> = [];
+    for (v in 0...vertCount) {
+      rawPts.push({
+        x: program.profileXy[(baseVert + v) * 2],
+        y: program.profileXy[(baseVert + v) * 2 + 1]
+      });
+    }
+    final loopPts = if (openWeb) {
+      final leftOff = sidePos ? op.p0 : (sideNeg ? 0.0 : op.p0 * 0.5);
+      final rightOff = sideNeg ? op.p0 : (sidePos ? 0.0 : op.p0 * 0.5);
+      FeatureGraphProgram.thickenOpenPolyline2D(rawPts, leftOff, rightOff) ?? rawPts;
+    } else {
+      rawPts;
+    };
+    if (loopPts.length < 2) return 0;
+
+    var minU = loopPts[0].x;
+    var maxU = minU;
+    var minW = loopPts[0].y;
+    var maxW = minW;
+    for (i in 1...loopPts.length) {
+      final u = loopPts[i].x;
+      final w = loopPts[i].y;
+      if (u < minU) minU = u;
+      if (u > maxU) maxU = u;
+      if (w < minW) minW = w;
+      if (w > maxW) maxW = w;
+    }
+    final sx = maxU - minU;
+    final sy = maxW - minW;
+    final zStart = if (openWeb) {
+      0.0;
+    } else if (sidePos) {
+      0.0;
+    } else if (sideNeg) {
+      -op.p0;
+    } else {
+      -op.p0 * 0.5;
+    };
+    final height = openWeb ? op.p1 : op.p0;
+    final sz = Math.abs(height);
+    if (sx <= 1e-6 || sy <= 1e-6 || sz <= 1e-6) return 0;
+
+    final localXf = framePose(op.ax, op.ay, op.az, op.bx, op.by, op.bz, op.cx, op.cy, op.cz);
+    final zMid = openWeb ? (height * 0.5) : (zStart + op.p0 * 0.5);
+    emitBox(occPath, featureId, sx, sy, sz, (minU + maxU) * 0.5, (minW + maxW) * 0.5, zMid,
+      pose.compose(localXf), color, opacity, primitives);
+    return 1;
   }
 
   static function partProgramJson(occId:String, partName:String, componentId:String, worldPose:BlueprintPose,

@@ -44,6 +44,13 @@ class FeatureGraphBatchTests {
     if (!condition) throw new Exception("FeatureGraphBatchTests failed: " + message);
   }
 
+  static function expectOk<T>(res:std.Result<T, String>, label:String):T {
+    return switch res {
+      case Ok(v): v;
+      case Err(e): throw new Exception('FeatureGraphBatchTests failed ($label): $e');
+    };
+  }
+
   static function near(actual:Float, expected:Float, message:String, tolerance:Float = 0.05):Void {
     if (Math.abs(actual - expected) > tolerance)
       throw new Exception('FeatureGraphBatchTests failed ($message): expected $expected, got $actual');
@@ -2076,5 +2083,219 @@ part "Drafted Housing" #dh01 {
     testLoftAndSelectiveFinishesParity();
     testSweepAndShellParity();
     testMirrorAndDraftParity();
+    testHelixAndRibParity();
+  }
+
+  /** Wave 4: Parametric Helix Sweep + Structural Rib (OCCT vs Manifold strict parity + .part.hxon). */
+  static function testHelixAndRibParity():Void {
+    final before = CadKit.resourceCountsGetChecked();
+
+    // 1. Multi-turn coil spring, tapered conical helix, left-handed helix, arbitrary-axis helix
+    {
+      final springBp = new Blueprint("test/helix-spring", "1.0.0", FeatureGraph([
+        new BlueprintFeature("coil", "helix", [
+          "radius" => Units.lengthMm(15.0),
+          "turns" => Number(3.0, ""),
+          "pitch" => Units.lengthMm(10.0),
+          "profile" => Record([
+            "shape" => Text("circle"),
+            "radius" => Units.lengthMm(2.0),
+            "segments" => Number(16.0, "")
+          ]),
+          "segmentsPerTurn" => Number(24.0, "")
+        ])
+      ]), [], [], []);
+      final occt = expectOk(BlueprintCompiler.compile(springBp), "helix spring OCCT");
+      defer occt.close();
+      final preview = expectOk(BlueprintCompiler.compileFastPreviewMesh(springBp, 32, true),
+        "helix spring Manifold strict");
+      check(preview.watertight && preview.skippedBrepOps == 0 && preview.triangleCount > 0,
+        "helix spring Manifold watertight");
+      near(preview.volume, occt.part.volume(), "helix spring OCCT vs Manifold volume", occt.part.volume() * 1e-2);
+      final ob = occt.part.shape.bounds();
+      near(ob.get_min().get_x(), -17.0, "helix spring min X", 0.25);
+      near(ob.get_max().get_x(), 17.0, "helix spring max X", 0.25);
+      near(preview.bounds.get_max().get_z(), ob.get_max().get_z(), "helix spring max Z parity", 0.15);
+
+      // Tapered left-handed arbitrary-axis helix
+      final taperedBp = new Blueprint("test/helix-tapered", "1.0.0", FeatureGraph([
+        new BlueprintFeature("cone", "helix", [
+          "radius" => Units.lengthMm(18.0),
+          "endRadius" => Units.lengthMm(8.0),
+          "height" => Units.lengthMm(24.0),
+          "turns" => Number(2.0, ""),
+          "axis" => List([Number(1.0, ""), Number(0.0, ""), Number(0.0, "")]),
+          "leftHanded" => Boolean(true),
+          "profile" => Record([
+            "shape" => Text("rect"),
+            "width" => Units.lengthMm(3.0),
+            "height" => Units.lengthMm(3.0)
+          ]),
+          "segmentsPerTurn" => Number(24.0, "")
+        ])
+      ]), [], [], []);
+      final occtT = expectOk(BlueprintCompiler.compile(taperedBp), "tapered helix OCCT");
+      defer occtT.close();
+      final prevT = expectOk(BlueprintCompiler.compileFastPreviewMesh(taperedBp, 32, true),
+        "tapered helix Manifold strict");
+      check(prevT.watertight && prevT.skippedBrepOps == 0, "tapered helix watertight");
+      near(prevT.volume, occtT.part.volume(), "tapered helix OCCT vs Manifold volume", occtT.part.volume() * 1.5e-2);
+
+      // Subtracted helical thread groove on cylinder
+      final threadBp = new Blueprint("test/helix-thread", "1.0.0", FeatureGraph([
+        new BlueprintFeature("shaft", "cylinder", [
+          "radius" => Units.lengthMm(12.0),
+          "from" => Units.lengthMm(-3.0),
+          "to" => Units.lengthMm(23.0)
+        ]),
+        new BlueprintFeature("groove", "helix", [
+          "target" => Text("shaft"),
+          "boolean" => Text("subtract"),
+          "radius" => Units.lengthMm(12.0),
+          "turns" => Number(2.0, ""),
+          "pitch" => Units.lengthMm(10.0),
+          "profile" => Record([
+            "shape" => Text("rect"),
+            "width" => Units.lengthMm(3.0),
+            "height" => Units.lengthMm(3.0)
+          ]),
+          "segmentsPerTurn" => Number(24.0, "")
+        ])
+      ]), [], [], []);
+      final occtTh = expectOk(BlueprintCompiler.compile(threadBp), "threaded shaft OCCT");
+      defer occtTh.close();
+      final prevTh = expectOk(BlueprintCompiler.compileFastPreviewMesh(threadBp, 64, true),
+        "threaded shaft Manifold strict");
+      check(prevTh.watertight && prevTh.skippedBrepOps == 0, "threaded shaft watertight");
+      near(prevTh.volume, occtTh.part.volume(), "threaded shaft OCCT vs Manifold volume",
+        occtTh.part.volume() * 1.5e-2);
+    }
+
+    // 2. Structural Rib: closed triangular gusset (midplane & one-sided) + open-path straight & L-web with draft
+    {
+      final gussetBp = new Blueprint("test/rib-gusset", "1.0.0", FeatureGraph([
+        new BlueprintFeature("base", "box", [
+          "x" => Units.lengthMm(40.0),
+          "y" => Units.lengthMm(30.0),
+          "z" => Units.lengthMm(5.0),
+          "align" => List([Text("min"), Text("centre"), Text("max")])
+        ]),
+        new BlueprintFeature("wall", "box", [
+          "x" => Units.lengthMm(5.0),
+          "y" => Units.lengthMm(30.0),
+          "z" => Units.lengthMm(45.0),
+          "oz" => Units.lengthMm(-5.0),
+          "align" => List([Text("max"), Text("centre"), Text("min")])
+        ]),
+        new BlueprintFeature("bracket", "fuse", ["first" => Text("base"), "second" => Text("wall")]),
+        new BlueprintFeature("gusset", "rib", [
+          "target" => Text("bracket"),
+          "plane" => Text("XZ"),
+          "points" => List([
+            List([Number(0.0, "length"), Number(0.0, "length")]),
+            List([Number(30.0, "length"), Number(0.0, "length")]),
+            List([Number(0.0, "length"), Number(30.0, "length")])
+          ]),
+          "thickness" => Units.lengthMm(6.0)
+        ])
+      ]), [], [], []);
+      final occtG = expectOk(BlueprintCompiler.compile(gussetBp), "gusset rib OCCT");
+      defer occtG.close();
+      final prevG = expectOk(BlueprintCompiler.compileFastPreviewMesh(gussetBp, 32, true),
+        "gusset rib Manifold strict");
+      final expectedG = 40.0 * 30.0 * 5.0 + 5.0 * 30.0 * 45.0 + 0.5 * 30.0 * 30.0 * 6.0;
+      check(prevG.watertight && prevG.skippedBrepOps == 0, "gusset rib watertight");
+      near(occtG.part.volume(), expectedG, "gusset rib OCCT analytical volume", 1e-3);
+      near(prevG.volume, occtG.part.volume(), "gusset rib OCCT vs Manifold parity", occtG.part.volume() * 1e-4);
+
+      // Open-path L-web rib with 3 deg draft fused to base plate
+      final webBp = new Blueprint("test/rib-lweb-draft", "1.0.0", FeatureGraph([
+        new BlueprintFeature("plate", "box", [
+          "x" => Units.lengthMm(60.0),
+          "y" => Units.lengthMm(50.0),
+          "z" => Units.lengthMm(5.0),
+          "ox" => Units.lengthMm(20.0),
+          "oy" => Units.lengthMm(15.0),
+          "align" => List([Text("centre"), Text("centre"), Text("max")])
+        ]),
+        new BlueprintFeature("web", "rib", [
+          "target" => Text("plate"),
+          "path" => List([
+            List([Number(0.0, "length"), Number(0.0, "length")]),
+            List([Number(30.0, "length"), Number(0.0, "length")]),
+            List([Number(30.0, "length"), Number(25.0, "length")])
+          ]),
+          "thickness" => Units.lengthMm(4.0),
+          "depth" => Units.lengthMm(12.0),
+          "draft" => Number(3.0 * (Math.PI / 180.0), "angle")
+        ])
+      ]), [], [], []);
+      final occtW = expectOk(BlueprintCompiler.compile(webBp), "drafted L-web rib OCCT");
+      defer occtW.close();
+      final prevW = expectOk(BlueprintCompiler.compileFastPreviewMesh(webBp, 32, true),
+        "drafted L-web rib Manifold strict");
+      check(prevW.watertight && prevW.skippedBrepOps == 0, "drafted L-web rib watertight");
+      near(prevW.volume, occtW.part.volume(), "drafted L-web rib OCCT vs Manifold parity", occtW.part.volume() * 1e-3);
+    }
+
+    // 3. `.part.hxon` helix & rib lowering -> OCCT & Manifold strict parity
+    {
+      final hxonHelix =
+        '
+part "Helical Spring" #hs01 {
+  length_unit = "mm"
+  helix "Spring" #h1 {
+    radius = 14mm
+    turns = 2.5
+    pitch = 8mm
+    wire_radius = 1.8mm
+    segments_per_turn = 24
+  }
+}
+';
+      final bpH = new Blueprint("test/hxon-helix", "1.0.0", HxonPart("test/hxon-helix", hxonHelix, new Map()), [], [],
+        []);
+      final occtH = expectOk(BlueprintCompiler.compile(bpH), "compile hxon helix OCCT");
+      defer occtH.close();
+      check(occtH.document == null, "lowered .part.hxon helix executes via native batch");
+      final prevH = expectOk(BlueprintCompiler.compileFastPreviewMesh(bpH, 32, true),
+        "compile hxon helix Manifold strict");
+      check(prevH.watertight && prevH.skippedBrepOps == 0, "hxon helix watertight");
+      near(prevH.volume, occtH.part.volume(), "hxon helix OCCT vs Manifold parity", occtH.part.volume() * 1e-2);
+
+      final hxonRib =
+        '
+part "Ribbed Housing Floor" #rhf01 {
+  length_unit = "mm"
+  block "Floor" #f1 { x = 80mm y = 60mm z = 5mm align = ["centre", "centre", "max"] }
+  constrained "WebSpine" #ws1 {
+    open_path = true
+    plane = "XY"
+    point #p0 { x = -30mm y = 0mm }
+    point #p1 { x = 15mm y = 0mm }
+    point #p2 { x = 15mm y = 20mm }
+    line #l0 { start = "p0" end = "p1" }
+    line #l1 { start = "p1" end = "p2" }
+  }
+  rib "Stiffener" #r1 {
+    target = #f1
+    path = #ws1
+    thickness = 4mm
+    depth = 12mm
+    draft = 2deg
+  }
+}
+';
+      final bpR = new Blueprint("test/hxon-rib", "1.0.0", HxonPart("test/hxon-rib", hxonRib, new Map()), [], [], []);
+      final occtR = expectOk(BlueprintCompiler.compile(bpR), "compile hxon rib OCCT");
+      defer occtR.close();
+      check(occtR.document == null, "lowered .part.hxon rib executes via native batch");
+      final prevR = expectOk(BlueprintCompiler.compileFastPreviewMesh(bpR, 32, true),
+        "compile hxon rib Manifold strict");
+      check(prevR.watertight && prevR.skippedBrepOps == 0, "hxon rib watertight");
+      near(prevR.volume, occtR.part.volume(), "hxon rib OCCT vs Manifold parity", occtR.part.volume() * 1e-3);
+    }
+
+    checkNoHandleLeaks(before, "testHelixAndRibParity");
   }
 }

@@ -17,10 +17,12 @@ import {
   CAD_FEATURE_OP_LOFT,
   CAD_FEATURE_OP_MIRROR,
   CAD_FEATURE_OP_REVOLVE,
+  CAD_FEATURE_OP_RIB,
   CAD_FEATURE_OP_SHELL,
   CAD_FEATURE_OP_SWEEP,
   CAD_FEATURE_FACE_SELECT_TOP,
   CAD_FEATURE_OP_FLAG_SWEEP_CLOSED,
+  CAD_FEATURE_RIB_FLAG_OPEN_WEB,
   loadConfigurator,
   loadManifoldEngine,
 } from "./site/runtime.js";
@@ -1141,6 +1143,107 @@ const draftPassRes = manifold.executeFeatureGraph(
 assert(
   draftPassRes.geometry.watertight === true && draftPassRes.geometry.skippedBrepOps === 1,
   `expected watertight Draft pass-through with skippedBrepOps=1, got ${JSON.stringify(draftPassRes.geometry)}`
+);
+
+// 5h. Wave 4: Parametric 3D Helix Sweep + Structural Rib (closed gusset & drafted open L-web) in Manifold-WASM
+const helixPath = [];
+const helixTurns = 3;
+const helixSteps = helixTurns * 24;
+for (let k = 0; k <= helixSteps; k++) {
+  const u = k / helixSteps;
+  const th = 2 * Math.PI * helixTurns * u;
+  helixPath.push(15 * Math.cos(th), 15 * Math.sin(th), 30 * u);
+}
+const wireXy = [];
+for (let k = 0; k < 16; k++) {
+  const ang = (2 * Math.PI * k) / 16;
+  wireXy.push(2 * Math.cos(ang), 2 * Math.sin(ang));
+}
+const helixRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_SWEEP,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [1, 0, 0],
+        b: [0, 0, 0],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: helixSteps + 1,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 1,
+      },
+    ],
+    profileXy: wireXy,
+    profileLoopCounts: [16],
+    profileLoopZ: [0],
+    pathXyz: helixPath,
+    pathPointCounts: [helixSteps + 1],
+  },
+  32
+);
+const expectedWireArea = 0.5 * 16 * 4 * Math.sin((2 * Math.PI) / 16);
+const expectedHelixVol = expectedWireArea * 3 * Math.hypot(2 * Math.PI * 15, 10);
+assert(
+  helixRes.geometry.watertight === true &&
+    Math.abs(helixRes.geometry.volume - expectedHelixVol) / expectedHelixVol < 0.03,
+  `unexpected Manifold-WASM helix volume ${helixRes.geometry.volume} (expected ~${expectedHelixVol})`
+);
+
+const ribRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_BOX,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [-10, -10, -5],
+        b: [60, 50, 5],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_RIB,
+        flags: CAD_FEATURE_RIB_FLAG_OPEN_WEB,
+        target: 0,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [1, 0, 0],
+        c: [0, 0, 1],
+        p0: 4,
+        p1: 12,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 1,
+      },
+    ],
+    profileXy: [0, 0, 30, 0, 30, 25],
+    profileLoopCounts: [3],
+    profileLoopZ: [0],
+    pathXyz: [],
+    pathPointCounts: [],
+  },
+  32
+);
+const expectedRibTotalVol = 60 * 50 * 5 + (30 + 25) * 4 * 12;
+assert(
+  ribRes.geometry.watertight === true &&
+    ribRes.geometry.skippedBrepOps === 0 &&
+    Math.abs(ribRes.geometry.volume - expectedRibTotalVol) < 1e-2,
+  `unexpected Manifold-WASM open-web Rib volume ${ribRes.geometry.volume} (expected ${expectedRibTotalVol})`
 );
 }
 

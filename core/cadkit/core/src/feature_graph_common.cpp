@@ -199,6 +199,7 @@ const char* feature_graph_opcode_label(std::uint32_t opcode) {
     case CAD_FEATURE_OP_SHELL: return "shell";
     case CAD_FEATURE_OP_MIRROR: return "mirror";
     case CAD_FEATURE_OP_DRAFT: return "draft";
+    case CAD_FEATURE_OP_RIB: return "rib";
     default: return "unknown";
     }
 }
@@ -869,6 +870,207 @@ bool offset_polygon_loop_2d(
     return true;
 }
 
+bool thicken_open_polyline_2d(
+    const std::vector<cad_vec2>& polyline,
+    double left_offset,
+    double right_offset,
+    std::vector<cad_vec2>& out_ccw_loop) {
+    const std::size_t m = polyline.size();
+    if (m < 2u || !std::isfinite(left_offset) || !std::isfinite(right_offset) ||
+        left_offset < 0.0 || right_offset < 0.0 || (left_offset + right_offset) <= 1e-9) {
+        return false;
+    }
+
+    const std::size_t seg_count = m - 1u;
+    std::vector<cad_vec2> tangents(seg_count);
+    std::vector<cad_vec2> left_normals(seg_count);
+    for (std::size_t k = 0; k < seg_count; ++k) {
+        const double dx = polyline[k + 1u].x - polyline[k].x;
+        const double dy = polyline[k + 1u].y - polyline[k].y;
+        const double len = std::sqrt(dx * dx + dy * dy);
+        if (!std::isfinite(len) || len <= 1e-9) {
+            return false;
+        }
+        const double tx = dx / len;
+        const double ty = dy / len;
+        tangents[k] = {tx, ty};
+        left_normals[k] = {-ty, tx};
+    }
+
+    for (std::size_t k = 1u; k < seg_count; ++k) {
+        const double dot_t = tangents[k - 1u].x * tangents[k].x + tangents[k - 1u].y * tangents[k].y;
+        if (!std::isfinite(dot_t) || dot_t <= -0.999) {
+            return false;
+        }
+    }
+
+    std::vector<cad_vec2> left_rail;
+    std::vector<cad_vec2> right_rail;
+    left_rail.reserve(m + 4u);
+    right_rail.reserve(m + 4u);
+
+    left_rail.push_back({
+        polyline[0].x + left_normals[0].x * left_offset,
+        polyline[0].y + left_normals[0].y * left_offset
+    });
+    right_rail.push_back({
+        polyline[0].x - left_normals[0].x * right_offset,
+        polyline[0].y - left_normals[0].y * right_offset
+    });
+
+    for (std::size_t k = 1u; k + 1u < m; ++k) {
+        const auto& n0 = left_normals[k - 1u];
+        const auto& n1 = left_normals[k];
+        const double dot_n = std::clamp(n0.x * n1.x + n0.y * n1.y, -1.0, 1.0);
+        const double denom = 1.0 + dot_n;
+        if (!std::isfinite(denom) || denom <= 1e-4) {
+            return false;
+        }
+        const cad_vec2 bis{n0.x + n1.x, n0.y + n1.y};
+        const double cos_half = std::sqrt(std::max(0.0, 0.5 * denom));
+        const double cross_t =
+            tangents[k - 1u].x * tangents[k].y - tangents[k - 1u].y * tangents[k].x;
+
+        if (left_offset <= 1e-12) {
+            left_rail.push_back(polyline[k]);
+        } else if (cos_half < 0.25 && cross_t < 0.0) {
+            left_rail.push_back({polyline[k].x + n0.x * left_offset, polyline[k].y + n0.y * left_offset});
+            left_rail.push_back({polyline[k].x + n1.x * left_offset, polyline[k].y + n1.y * left_offset});
+        } else {
+            left_rail.push_back({
+                polyline[k].x + left_offset * bis.x / denom,
+                polyline[k].y + left_offset * bis.y / denom
+            });
+        }
+
+        if (right_offset <= 1e-12) {
+            right_rail.push_back(polyline[k]);
+        } else if (cos_half < 0.25 && cross_t > 0.0) {
+            right_rail.push_back({polyline[k].x - n0.x * right_offset, polyline[k].y - n0.y * right_offset});
+            right_rail.push_back({polyline[k].x - n1.x * right_offset, polyline[k].y - n1.y * right_offset});
+        } else {
+            right_rail.push_back({
+                polyline[k].x - right_offset * bis.x / denom,
+                polyline[k].y - right_offset * bis.y / denom
+            });
+        }
+    }
+
+    const auto& n_last = left_normals[seg_count - 1u];
+    left_rail.push_back({
+        polyline[m - 1u].x + n_last.x * left_offset,
+        polyline[m - 1u].y + n_last.y * left_offset
+    });
+    right_rail.push_back({
+        polyline[m - 1u].x - n_last.x * right_offset,
+        polyline[m - 1u].y - n_last.y * right_offset
+    });
+
+    out_ccw_loop.clear();
+    out_ccw_loop.reserve(right_rail.size() + left_rail.size());
+    for (const auto& pt : right_rail) {
+        if (!std::isfinite(pt.x) || !std::isfinite(pt.y)) return false;
+        out_ccw_loop.push_back(pt);
+    }
+    for (std::size_t idx = left_rail.size(); idx > 0u; --idx) {
+        const auto& pt = left_rail[idx - 1u];
+        if (!std::isfinite(pt.x) || !std::isfinite(pt.y)) return false;
+        out_ccw_loop.push_back(pt);
+    }
+
+    const std::size_t n = out_ccw_loop.size();
+    if (n < 4u) return false;
+
+    double area_2 = 0.0;
+    for (std::size_t i = 0; i < n; ++i) {
+        const std::size_t next = (i + 1u == n) ? 0u : (i + 1u);
+        const double ex = out_ccw_loop[next].x - out_ccw_loop[i].x;
+        const double ey = out_ccw_loop[next].y - out_ccw_loop[i].y;
+        const double seg_len_sq = ex * ex + ey * ey;
+        if (!std::isfinite(seg_len_sq) || seg_len_sq <= 1e-18) {
+            return false;
+        }
+        area_2 += out_ccw_loop[i].x * out_ccw_loop[next].y - out_ccw_loop[next].x * out_ccw_loop[i].y;
+    }
+    if (!std::isfinite(area_2) || area_2 <= 2e-12) {
+        return false;
+    }
+
+    for (std::size_t i = 0; i < n; ++i) {
+        const std::size_t inext = (i + 1u == n) ? 0u : (i + 1u);
+        for (std::size_t j = i + 2u; j < n; ++j) {
+            if (i == 0u && j + 1u == n) continue;
+            const std::size_t jnext = (j + 1u == n) ? 0u : (j + 1u);
+            if (segments_touch_or_intersect_2d(
+                    out_ccw_loop[i].x, out_ccw_loop[i].y,
+                    out_ccw_loop[inext].x, out_ccw_loop[inext].y,
+                    out_ccw_loop[j].x, out_ccw_loop[j].y,
+                    out_ccw_loop[jnext].x, out_ccw_loop[jnext].y,
+                    1e-9)) {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
+bool resolve_rib_geometry(
+    const FeatureGraphRequest& request,
+    const cad_feature_op& op,
+    const std::vector<std::uint64_t>& loop_offsets,
+    FeatureGraphRibGeometry& out_geom,
+    std::string& out_error) {
+    const bool open_web = (op.flags & CAD_FEATURE_RIB_FLAG_OPEN_WEB) != 0u;
+    const bool side_pos = (op.flags & CAD_FEATURE_RIB_FLAG_SIDE_POSITIVE) != 0u;
+    const bool side_neg = (op.flags & CAD_FEATURE_RIB_FLAG_SIDE_NEGATIVE) != 0u;
+
+    out_geom.frame = build_feature_graph_frame(op.c, &op.b);
+    out_geom.draft_deg = op.p2;
+    out_geom.loops.clear();
+
+    if (open_web) {
+        const std::uint32_t loop_idx = op.profile_loop_offset;
+        const std::uint32_t vert_count = request.profile_loop_counts[loop_idx];
+        const double* xy = request.profile_xy + loop_offsets[loop_idx] * 2u;
+        std::vector<cad_vec2> polyline;
+        polyline.reserve(vert_count);
+        for (std::uint32_t v = 0; v < vert_count; ++v) {
+            polyline.push_back({
+                xy[static_cast<std::size_t>(v) * 2u + 0u],
+                xy[static_cast<std::size_t>(v) * 2u + 1u]
+            });
+        }
+        const double left_off = side_pos ? op.p0 : (side_neg ? 0.0 : 0.5 * op.p0);
+        const double right_off = side_neg ? op.p0 : (side_pos ? 0.0 : 0.5 * op.p0);
+        std::vector<cad_vec2> thickened;
+        if (!thicken_open_polyline_2d(polyline, left_off, right_off, thickened)) {
+            out_error = "open-web rib polyline thickening failed (self-intersection or collapsed corner)";
+            return false;
+        }
+        out_geom.loops.push_back(std::move(thickened));
+        out_geom.origin = op.a;
+        out_geom.height = op.p1;
+    } else {
+        out_geom.loops = extract_oriented_profile_loops(request, op, loop_offsets);
+        if (side_pos) {
+            out_geom.origin = op.a;
+            out_geom.height = op.p0;
+        } else if (side_neg) {
+            out_geom.origin = op.a;
+            out_geom.height = -op.p0;
+        } else {
+            out_geom.origin = {
+                op.a.x - out_geom.frame.dz.x * (0.5 * op.p0),
+                op.a.y - out_geom.frame.dz.y * (0.5 * op.p0),
+                op.a.z - out_geom.frame.dz.z * (0.5 * op.p0)
+            };
+            out_geom.height = op.p0;
+        }
+    }
+    return true;
+}
+
 FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& request) {
     if (request.ops == nullptr || request.op_count == 0) {
         return FeatureGraphStatus::error(
@@ -912,7 +1114,7 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
     }
 
     const std::uint64_t available_verts = static_cast<std::uint64_t>(request.profile_xy_count) / 2u;
-    if (static_cast<std::uint64_t>(request.profile_loop_count) > available_verts / 3u) {
+    if (static_cast<std::uint64_t>(request.profile_loop_count) > available_verts / 2u) {
         return FeatureGraphStatus::error(
             CAD_ERROR_INVALID_ARGUMENT,
             "profile_xy buffer too small for profile_loop_count");
@@ -923,10 +1125,10 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
     std::uint64_t total_profile_verts = 0;
     for (std::uint32_t k = 0; k < request.profile_loop_count; ++k) {
         const std::uint32_t n = request.profile_loop_counts[k];
-        if (n < 3u) {
+        if (n < 2u) {
             return FeatureGraphStatus::error(
                 CAD_ERROR_INVALID_ARGUMENT,
-                "profile loop " + std::to_string(k) + " requires at least 3 vertices (got " +
+                "profile loop " + std::to_string(k) + " requires at least 2 vertices (got " +
                     std::to_string(n) + ")");
         }
         if (n > available_verts || total_profile_verts > available_verts - n) {
@@ -957,6 +1159,12 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
 
         const std::uint32_t outer_idx = op.profile_loop_offset;
         const std::uint32_t outer_count = request.profile_loop_counts[outer_idx];
+        if (outer_count < 3u) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(i, op.opcode) + "closed profile loop 0 requires at least 3 vertices (got " +
+                    std::to_string(outer_count) + ")");
+        }
         const double* outer_xy = request.profile_xy + loop_offsets[outer_idx] * 2u;
         double outer_abs_area = 0.0;
         double total_hole_abs_area = 0.0;
@@ -964,6 +1172,12 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
         for (std::uint32_t l = 0; l < op.profile_loop_count; ++l) {
             const std::uint32_t loop_idx = op.profile_loop_offset + l;
             const std::uint32_t count = request.profile_loop_counts[loop_idx];
+            if (count < 3u) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "closed profile loop " + std::to_string(l) +
+                        " requires at least 3 vertices (got " + std::to_string(count) + ")");
+            }
             const double* xy = request.profile_xy + loop_offsets[loop_idx] * 2u;
 
             for (std::uint32_t v = 0; v < count; ++v) {
@@ -1687,6 +1901,12 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
             for (std::uint32_t l = 0; l < op.profile_loop_count; ++l) {
                 const std::uint32_t loop_idx = op.profile_loop_offset + l;
                 const std::uint32_t count = request.profile_loop_counts[loop_idx];
+                if (count < 3u) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "loft section " + std::to_string(l) +
+                            " requires at least 3 vertices (got " + std::to_string(count) + ")");
+                }
                 const double* xy = request.profile_xy + loop_offsets[loop_idx] * 2u;
                 for (std::uint32_t v = 0; v < count; ++v) {
                     const double u = xy[static_cast<std::size_t>(v) * 2u + 0u];
@@ -1968,6 +2188,219 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                             op_prefix(i, op.opcode) + "feature_tag op " + std::to_string(op.tool) +
                                 " has an empty feature tag");
                     }
+                }
+            }
+            break;
+        }
+
+        case CAD_FEATURE_OP_RIB: {
+            if ((op.flags & ~kFeatureRibValidFlags) != 0u) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "unknown rib flags " + std::to_string(op.flags));
+            }
+            const bool open_web = (op.flags & CAD_FEATURE_RIB_FLAG_OPEN_WEB) != 0u;
+            const bool side_pos = (op.flags & CAD_FEATURE_RIB_FLAG_SIDE_POSITIVE) != 0u;
+            const bool side_neg = (op.flags & CAD_FEATURE_RIB_FLAG_SIDE_NEGATIVE) != 0u;
+            if (side_pos && side_neg) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "rib cannot set both SIDE_POSITIVE and SIDE_NEGATIVE");
+            }
+            if (op.target != CAD_FEATURE_OP_NO_INPUT) {
+                auto st = require_input(i, op.opcode, op.target, "target");
+                if (!st.ok()) return st;
+            }
+            const double len_sq_b = vec3_len_sq(op.b);
+            const double len_sq_c = vec3_len_sq(op.c);
+            if (!vec3_finite(op.a) || !vec3_finite(op.b) || !vec3_finite(op.c) ||
+                !std::isfinite(len_sq_b) || len_sq_b <= 1e-24 ||
+                !std::isfinite(len_sq_c) || len_sq_c <= 1e-24) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "rib requires finite origin and nonzero x/z axes");
+            }
+            const double dot = vec3_dot(op.b, op.c) / (std::sqrt(len_sq_b) * std::sqrt(len_sq_c));
+            if (!std::isfinite(dot) || std::abs(dot) >= 1e-6) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "rib x and z axes must be perpendicular");
+            }
+            if (!std::isfinite(op.p0) || op.p0 <= 1e-9) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "rib thickness must be finite and positive");
+            }
+            if (!std::isfinite(op.p1)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "rib depth must be finite");
+            }
+            if (!std::isfinite(op.p2) || std::abs(op.p2) >= kMaxFeatureDraftAngleDeg) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "rib draft angle must be finite and in (-85, 85) degrees");
+            }
+            if (open_web) {
+                if (std::abs(op.p1) <= 1e-12) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "open-web rib requires finite nonzero depth p1");
+                }
+                if (op.profile_loop_count != 1u) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "open-web rib requires exactly 1 open polyline loop");
+                }
+                const std::uint64_t end_loop =
+                    static_cast<std::uint64_t>(op.profile_loop_offset) + 1ull;
+                if (end_loop > static_cast<std::uint64_t>(request.profile_loop_count)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "rib polyline loop index exceeds profile_loop_count");
+                }
+                const std::uint32_t loop_idx = op.profile_loop_offset;
+                const std::uint32_t count = request.profile_loop_counts[loop_idx];
+                if (count < 2u) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "open-web rib polyline requires at least 2 vertices");
+                }
+                const double* xy = request.profile_xy + loop_offsets[loop_idx] * 2u;
+                for (std::uint32_t v = 0; v < count; ++v) {
+                    const double x = xy[static_cast<std::size_t>(v) * 2u + 0u];
+                    const double y = xy[static_cast<std::size_t>(v) * 2u + 1u];
+                    if (!std::isfinite(x) || !std::isfinite(y)) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "open-web rib polyline contains non-finite coordinates");
+                    }
+                }
+            } else {
+                if (std::abs(op.p1) > 1e-12) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "closed gusset rib expects p1 == 0 (set CAD_FEATURE_RIB_FLAG_OPEN_WEB for open web)");
+                }
+                auto st = validate_profile_loops(i, op, false);
+                if (!st.ok()) return st;
+            }
+
+            FeatureGraphRibGeometry geom;
+            std::string rib_err;
+            if (!resolve_rib_geometry(request, op, loop_offsets, geom, rib_err)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + rib_err);
+            }
+            const cad_vec3 extrude_end{
+                geom.origin.x + geom.frame.dz.x * geom.height,
+                geom.origin.y + geom.frame.dz.y * geom.height,
+                geom.origin.z + geom.frame.dz.z * geom.height
+            };
+            if (!vec3_finite(geom.origin) || !vec3_finite(extrude_end)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "rib coordinates overflow finite bounds");
+            }
+            for (const auto& lp : geom.loops) {
+                for (const auto& pt : lp) {
+                    const cad_vec3 p0_3d{
+                        geom.origin.x + pt.x * geom.frame.dx.x + pt.y * geom.frame.dy.x,
+                        geom.origin.y + pt.x * geom.frame.dx.y + pt.y * geom.frame.dy.y,
+                        geom.origin.z + pt.x * geom.frame.dx.z + pt.y * geom.frame.dy.z
+                    };
+                    const cad_vec3 p1_3d{
+                        p0_3d.x + geom.frame.dz.x * geom.height,
+                        p0_3d.y + geom.frame.dz.y * geom.height,
+                        p0_3d.z + geom.frame.dz.z * geom.height
+                    };
+                    if (!vec3_finite(p0_3d) || !vec3_finite(p1_3d)) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "rib profile coordinates overflow finite bounds");
+                    }
+                }
+            }
+            if (std::abs(geom.draft_deg) > 1e-12) {
+                constexpr double kPi = 3.14159265358979323846;
+                const double signed_offset = -std::abs(geom.height) * std::tan(geom.draft_deg * (kPi / 180.0));
+                if (!std::isfinite(signed_offset)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "rib draft offset overflow");
+                }
+                std::vector<std::vector<double>> flat_top_loops;
+                flat_top_loops.reserve(geom.loops.size());
+                double top_outer_abs_area = 0.0;
+                double top_holes_abs_area = 0.0;
+                for (std::size_t l = 0; l < geom.loops.size(); ++l) {
+                    std::vector<cad_vec2> top_loop;
+                    if (!offset_polygon_loop_2d(geom.loops[l], signed_offset, top_loop)) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "rib draft angle collapses or self-intersects profile loop " +
+                                std::to_string(l));
+                    }
+                    std::vector<double> flat;
+                    flat.reserve(top_loop.size() * 2u);
+                    for (const auto& pt : top_loop) {
+                        flat.push_back(pt.x);
+                        flat.push_back(pt.y);
+                        const cad_vec3 p1_3d{
+                            geom.origin.x + pt.x * geom.frame.dx.x + pt.y * geom.frame.dy.x +
+                                geom.height * geom.frame.dz.x,
+                            geom.origin.y + pt.x * geom.frame.dx.y + pt.y * geom.frame.dy.y +
+                                geom.height * geom.frame.dz.y,
+                            geom.origin.z + pt.x * geom.frame.dx.z + pt.y * geom.frame.dy.z +
+                                geom.height * geom.frame.dz.z
+                        };
+                        if (!vec3_finite(p1_3d)) {
+                            return FeatureGraphStatus::error(
+                                CAD_ERROR_INVALID_ARGUMENT,
+                                op_prefix(i, op.opcode) + "drafted rib coordinates overflow finite bounds");
+                        }
+                    }
+                    const double area = signed_area_2d(flat.data(), static_cast<std::uint32_t>(top_loop.size()));
+                    if (l == 0u) {
+                        top_outer_abs_area = std::abs(area);
+                    } else {
+                        top_holes_abs_area += std::abs(area);
+                        const auto outer_cnt = static_cast<std::uint32_t>(flat_top_loops[0].size() / 2u);
+                        const auto hole_cnt = static_cast<std::uint32_t>(top_loop.size());
+                        for (const auto& hpt : top_loop) {
+                            if (!point_strictly_inside_polygon_2d(
+                                    hpt.x, hpt.y, flat_top_loops[0].data(), outer_cnt)) {
+                                return FeatureGraphStatus::error(
+                                    CAD_ERROR_INVALID_ARGUMENT,
+                                    op_prefix(i, op.opcode) + "rib draft causes hole loop " + std::to_string(l) +
+                                        " to exit outer profile");
+                            }
+                        }
+                        if (loops_touch_or_intersect_2d(
+                                flat.data(), hole_cnt, flat_top_loops[0].data(), outer_cnt, 1e-9)) {
+                            return FeatureGraphStatus::error(
+                                CAD_ERROR_INVALID_ARGUMENT,
+                                op_prefix(i, op.opcode) + "rib draft causes hole loop " + std::to_string(l) +
+                                    " to touch or intersect outer profile");
+                        }
+                        for (std::size_t prev = 1u; prev < l; ++prev) {
+                            const auto prev_cnt = static_cast<std::uint32_t>(flat_top_loops[prev].size() / 2u);
+                            if (loops_touch_or_intersect_2d(
+                                    flat.data(), hole_cnt, flat_top_loops[prev].data(), prev_cnt, 1e-9)) {
+                                return FeatureGraphStatus::error(
+                                    CAD_ERROR_INVALID_ARGUMENT,
+                                    op_prefix(i, op.opcode) + "rib draft causes hole loops " +
+                                        std::to_string(prev) + " and " + std::to_string(l) + " to overlap");
+                            }
+                        }
+                    }
+                    flat_top_loops.push_back(std::move(flat));
+                }
+                if (geom.loops.size() > 1u && top_holes_abs_area >= top_outer_abs_area - 1e-12) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "rib draft causes hole loops to exceed outer profile area");
                 }
             }
             break;

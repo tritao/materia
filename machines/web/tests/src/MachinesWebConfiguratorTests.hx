@@ -676,6 +676,45 @@ class MachinesWebConfiguratorTests {
       Expect.equal(mirDraftProg.ops[2].opcode, FeatureGraphOpCode.DRAFT);
       Expect.that(Math.abs(mirDraftProg.ops[2].p0 - 5.0) < 1e-6);
     }
+
+    // 8. Parametric Helix Sweep + Structural Rib (closed gusset + open L-web) encoding!
+    final helixRibProg = FeatureGraphProgramEncoder.encodeFeatures([
+      new BlueprintFeature("spring", "helix", [
+        "radius" => Number(15.0, "length"),
+        "turns" => Number(2.0, ""),
+        "pitch" => Number(10.0, "length"),
+        "wireRadius" => Number(2.0, "length"),
+        "segmentsPerTurn" => Number(24.0, "")
+      ]),
+      new BlueprintFeature("plate", "box", [
+        "x" => Number(60.0, "length"),
+        "y" => Number(40.0, "length"),
+        "z" => Number(5.0, "length")
+      ]),
+      new BlueprintFeature("web", "rib", [
+        "target" => Text("plate"),
+        "path" => List([
+          List([Number(-20.0, "length"), Number(0.0, "length")]),
+          List([Number(10.0, "length"), Number(0.0, "length")]),
+          List([Number(10.0, "length"), Number(15.0, "length")])
+        ]),
+        "thickness" => Number(4.0, "length"),
+        "depth" => Number(12.0, "length"),
+        "draft" => Number(3.0 * (Math.PI / 180.0), "angle")
+      ])
+    ]);
+    Expect.that(helixRibProg != null);
+    if (helixRibProg != null) {
+      Expect.equal(helixRibProg.ops.length, 3);
+      Expect.equal(helixRibProg.ops[0].opcode, FeatureGraphOpCode.SWEEP);
+      Expect.equal(Math.round(helixRibProg.ops[0].p1), 49);
+      Expect.equal(helixRibProg.ops[2].opcode, FeatureGraphOpCode.RIB);
+      Expect.equal(helixRibProg.ops[2].target, 1);
+      Expect.equal(helixRibProg.ops[2].flags, FeatureGraphOpCode.RIB_FLAG_OPEN_WEB);
+      Expect.that(Math.abs(helixRibProg.ops[2].p0 - 4.0) < 1e-6);
+      Expect.that(Math.abs(helixRibProg.ops[2].p1 - 12.0) < 1e-6);
+      Expect.that(Math.abs(helixRibProg.ops[2].p2 - 3.0) < 1e-6);
+    }
   }
 
   static function main():Int {

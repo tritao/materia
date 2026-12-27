@@ -28,6 +28,9 @@ class PreparedManifoldGraph {
   public static inline final OP_LOFT = 17;
   public static inline final OP_SWEEP = 18;
   public static inline final OP_SHELL = 19;
+  public static inline final OP_MIRROR = 20;
+  public static inline final OP_DRAFT = 21;
+  public static inline final OP_RIB = 22;
   public static inline final NO_INPUT = -1;
 
   public final componentId:String;

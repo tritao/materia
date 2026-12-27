@@ -1547,6 +1547,183 @@ void test_mirror_drafted_extrude_and_draft_passthrough() {
     assert_zero_handles();
 }
 
+void test_helix_and_rib_parity() {
+    constexpr double kPi = 3.14159265358979323846;
+
+    // 1. Helical Sweep parity (coil spring, tapered conical helix, subtracted helical groove)
+    {
+        auto build_helix_path = [&](double r0, double r1, double height, double turns, int segs_per_turn,
+                                    bool left_handed) {
+            const int total_steps = static_cast<int>(std::ceil(turns * static_cast<double>(segs_per_turn)));
+            std::vector<double> path;
+            path.reserve(static_cast<std::size_t>(total_steps + 1) * 3u);
+            const double sign = left_handed ? -1.0 : 1.0;
+            for (int k = 0; k <= total_steps; ++k) {
+                const double u = static_cast<double>(k) / static_cast<double>(total_steps);
+                const double theta = sign * 2.0 * kPi * turns * u;
+                const double r = r0 + (r1 - r0) * u;
+                const double z = height * u;
+                path.push_back(r * std::cos(theta));
+                path.push_back(r * std::sin(theta));
+                path.push_back(z);
+            }
+            return path;
+        };
+
+        // 1a. 3-turn circular-section coil spring
+        const std::vector<double> spring_path = build_helix_path(15.0, 15.0, 30.0, 3.0, 24, false);
+        const std::uint32_t spring_pts = static_cast<std::uint32_t>(spring_path.size() / 3u);
+        std::vector<double> wire_xy;
+        constexpr std::uint32_t kWireSegs = 16u;
+        for (std::uint32_t k = 0; k < kWireSegs; ++k) {
+            const double ang = 2.0 * kPi * static_cast<double>(k) / static_cast<double>(kWireSegs);
+            wire_xy.push_back(2.0 * std::cos(ang));
+            wire_xy.push_back(2.0 * std::sin(ang));
+        }
+        auto spring = make_op(CAD_FEATURE_OP_SWEEP);
+        spring.a = {1.0, 0.0, 0.0};
+        spring.p0 = 0.0;
+        spring.p1 = static_cast<double>(spring_pts);
+        spring.profile_loop_offset = 0u;
+        spring.profile_loop_count = 1u;
+        assert_parity_with_occt_profiles({spring}, wire_xy, {kWireSegs}, -1, 1e-2, 0.1, 64u, {}, spring_path);
+
+        // 1b. 2-turn tapered conical helix (left-handed, square 3x3 cross-section)
+        const std::vector<double> cone_path = build_helix_path(18.0, 8.0, 24.0, 2.0, 24, true);
+        const std::uint32_t cone_pts = static_cast<std::uint32_t>(cone_path.size() / 3u);
+        std::vector<double> sq3_xy = {-1.5, -1.5, 1.5, -1.5, 1.5, 1.5, -1.5, 1.5};
+        auto cone = make_op(CAD_FEATURE_OP_SWEEP);
+        cone.a = {1.0, 0.0, 0.0};
+        cone.p0 = 0.0;
+        cone.p1 = static_cast<double>(cone_pts);
+        cone.profile_loop_offset = 0u;
+        cone.profile_loop_count = 1u;
+        assert_parity_with_occt_profiles({cone}, sq3_xy, {4u}, -1, 1.5e-2, 0.25, 64u, {}, cone_path);
+
+        // 1c. Cylinder with subtracted helical thread-like groove
+        const std::vector<double> groove_path = build_helix_path(12.0, 12.0, 20.0, 2.0, 24, false);
+        const std::uint32_t groove_pts = static_cast<std::uint32_t>(groove_path.size() / 3u);
+        std::vector<cad_feature_op> thread_ops;
+        auto shaft = make_op(CAD_FEATURE_OP_CYLINDER);
+        shaft.a = {0.0, 0.0, 0.0};
+        shaft.b = {0.0, 0.0, 1.0};
+        shaft.p0 = -3.0;
+        shaft.p1 = 23.0;
+        shaft.p2 = 12.0;
+        thread_ops.push_back(shaft);
+
+        auto groove = make_op(CAD_FEATURE_OP_SWEEP);
+        groove.a = {1.0, 0.0, 0.0};
+        groove.p0 = 0.0;
+        groove.p1 = static_cast<double>(groove_pts);
+        groove.profile_loop_offset = 0u;
+        groove.profile_loop_count = 1u;
+        thread_ops.push_back(groove);
+
+        auto cut = make_op(CAD_FEATURE_OP_CUT);
+        cut.target = 0;
+        cut.tool = 1;
+        thread_ops.push_back(cut);
+        assert_parity_with_occt_profiles(thread_ops, sq3_xy, {4u}, -1, 1.5e-2, 0.1, 64u, {}, groove_path);
+    }
+
+    // 2. Structural Rib (CAD_FEATURE_OP_RIB = 22) exact OCCT vs Manifold parity
+    {
+        // 2a. Closed triangular gusset fused into L-bracket (midplane)
+        std::vector<double> tri_xy = {0.0, 0.0, 30.0, 0.0, 0.0, 30.0};
+        std::vector<cad_feature_op> bracket_ops;
+        auto base = make_op(CAD_FEATURE_OP_BOX);
+        base.a = {0.0, -15.0, -5.0};
+        base.b = {40.0, 30.0, 5.0};
+        bracket_ops.push_back(base);
+
+        auto wall = make_op(CAD_FEATURE_OP_BOX);
+        wall.a = {-5.0, -15.0, -5.0};
+        wall.b = {5.0, 30.0, 45.0};
+        bracket_ops.push_back(wall);
+
+        auto fused = make_op(CAD_FEATURE_OP_FUSE);
+        fused.target = 0;
+        fused.tool = 1;
+        bracket_ops.push_back(fused);
+
+        auto gusset = make_op(CAD_FEATURE_OP_RIB);
+        gusset.target = 2;
+        gusset.a = {0.0, 0.0, 0.0};
+        gusset.b = {1.0, 0.0, 0.0};
+        gusset.c = {0.0, -1.0, 0.0};
+        gusset.p0 = 6.0;
+        gusset.profile_loop_offset = 0u;
+        gusset.profile_loop_count = 1u;
+        bracket_ops.push_back(gusset);
+        assert_parity_with_occt_profiles(bracket_ops, tri_xy, {3u}, -1, 1e-4, 1e-4, 64u);
+
+        // 2b. One-sided closed gusset (SIDE_POSITIVE & SIDE_NEGATIVE)
+        bracket_ops[3].flags = CAD_FEATURE_RIB_FLAG_SIDE_POSITIVE;
+        assert_parity_with_occt_profiles(bracket_ops, tri_xy, {3u}, -1, 1e-4, 1e-4, 64u);
+        bracket_ops[3].flags = CAD_FEATURE_RIB_FLAG_SIDE_NEGATIVE;
+        assert_parity_with_occt_profiles(bracket_ops, tri_xy, {3u}, -1, 1e-4, 1e-4, 64u);
+
+        // 2c. Open-path straight web rib (2 vertices)
+        std::vector<double> straight_xy = {0.0, 0.0, 40.0, 0.0};
+        auto web = make_op(CAD_FEATURE_OP_RIB);
+        web.flags = CAD_FEATURE_RIB_FLAG_OPEN_WEB;
+        web.a = {0.0, 0.0, 0.0};
+        web.b = {1.0, 0.0, 0.0};
+        web.c = {0.0, 0.0, 1.0};
+        web.p0 = 4.0;
+        web.p1 = 15.0;
+        web.profile_loop_offset = 0u;
+        web.profile_loop_count = 1u;
+        assert_parity_with_occt_profiles({web}, straight_xy, {2u}, -1, 1e-4, 1e-4, 64u);
+
+        // 2d. Open-path L-shaped web rib (midplane, SIDE_POSITIVE, SIDE_NEGATIVE, and drafted) fused onto base plate
+        std::vector<double> lweb_xy = {0.0, 0.0, 30.0, 0.0, 30.0, 25.0};
+        std::vector<cad_feature_op> tray_ops;
+        auto floor_box = make_op(CAD_FEATURE_OP_BOX);
+        floor_box.a = {-10.0, -10.0, -5.0};
+        floor_box.b = {60.0, 50.0, 5.0};
+        tray_ops.push_back(floor_box);
+
+        auto lweb = make_op(CAD_FEATURE_OP_RIB);
+        lweb.target = 0;
+        lweb.flags = CAD_FEATURE_RIB_FLAG_OPEN_WEB;
+        lweb.a = {0.0, 0.0, 0.0};
+        lweb.b = {1.0, 0.0, 0.0};
+        lweb.c = {0.0, 0.0, 1.0};
+        lweb.p0 = 4.0;
+        lweb.p1 = 12.0;
+        lweb.p2 = 0.0;
+        lweb.profile_loop_offset = 0u;
+        lweb.profile_loop_count = 1u;
+        tray_ops.push_back(lweb);
+
+        assert_parity_with_occt_profiles(tray_ops, lweb_xy, {3u}, -1, 1e-4, 1e-4, 64u);
+
+        tray_ops[1].flags = CAD_FEATURE_RIB_FLAG_OPEN_WEB | CAD_FEATURE_RIB_FLAG_SIDE_POSITIVE;
+        assert_parity_with_occt_profiles(tray_ops, lweb_xy, {3u}, -1, 1e-4, 1e-4, 64u);
+
+        tray_ops[1].flags = CAD_FEATURE_RIB_FLAG_OPEN_WEB | CAD_FEATURE_RIB_FLAG_SIDE_NEGATIVE;
+        assert_parity_with_occt_profiles(tray_ops, lweb_xy, {3u}, -1, 1e-4, 1e-4, 64u);
+
+        // Drafted open-path L-web rib (3 deg taper) + verify STRICT_BREP_OPS succeeds with 0 skipped ops!
+        tray_ops[1].flags = CAD_FEATURE_RIB_FLAG_OPEN_WEB;
+        tray_ops[1].p2 = 3.0;
+        assert_parity_with_occt_profiles(tray_ops, lweb_xy, {3u}, -1, 1e-3, 1e-4, 64u);
+
+        const auto loops_3 = make_loops({3u});
+        cad_mesh strict_mesh = 0;
+        cad_feature_mesh_summary strict_summary{};
+        assert(cad_feature_graph_execute_manifold_mesh_with_profiles(
+            tray_ops.data(), 2u, lweb_xy.data(), 6u, loops_3.data(), 1u, nullptr, 0u,
+            -1, CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS, 64u, &strict_mesh, &strict_summary) == CAD_OK);
+        assert(strict_summary.watertight == 1u && strict_summary.skipped_brep_ops == 0u);
+        cad_mesh_destroy(strict_mesh);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -1558,6 +1735,7 @@ int main() {
     test_loft_parity_and_selective_passthrough();
     test_sweep_parity_and_shell_passthrough();
     test_mirror_drafted_extrude_and_draft_passthrough();
+    test_helix_and_rib_parity();
     test_brep_ops_passthrough_and_strict_mode();
     test_error_paths_and_concurrency();
     benchmark_occt_vs_manifold();
