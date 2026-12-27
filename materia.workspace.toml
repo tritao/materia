@@ -224,21 +224,21 @@ layers = [
   # L3: Solid CAD kernel, native collision, runtime cores, headless AEC peers & L2 command packages
   ["aec/*", "collisionkit-native", "cadkit", "manufacturingkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
   # L4: CAD-backed & runtime-backed domain extensions
-  ["robotics/robotkit/*", "archkit.commands", "cadkit.commands", "cadkit.sheetmetal", "codes-pt", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],
+  ["robotics/robotkit/*", "archkit.commands", "cadkit.commands", "cadkit.sheetmetal", "codes-pt", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-actuator", "machinekit-catalog", "machinekit-core", "machinekit-guarding", "machinekit-operator", "machinekit-panels"],
   # L5: Domain delivery, autonomy & MachineKit component/drive base
-  ["bimkit.geometry", "deliverykit", "robotkit-autonomy", "robotkit-recording", "machinekit-component", "machinekit-actuator", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-sizing"],
-  # L6: AEC export/web, Robotics runtime/sim & MachineKit assembly core
-  ["archkit-ifc", "aec-web", "robotkit-sim", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
-  # L7: Process skills, robot umbrella & MachineKit domain subsystems
-  ["manufacturing/machinekit/*", "robotkit", "robotkit-inference", "processkit", "humankit-facility"],
+  ["bimkit.geometry", "deliverykit", "robotkit-autonomy", "robotkit-recording", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-sizing"],
+  # L6: AEC export, Robotics runtime/sim & MachineKit assembly core
+  ["archkit-ifc", "robotkit-sim", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
+  # L7: Process skills, robot umbrella, sourcing & MachineKit domain subsystems
+  ["manufacturing/machinekit/*", "robotkit", "robotkit-inference", "processkit", "humankit-facility", "materia-sourcing"],
   # L8: Session & CAD bridges
   ["processkit-session", "cadbridge", "cadbridge-process", "machinekit-motion"],
   # L9: Cell/motion/human simulation integration
   ["humankit-sim", "toolpathkit-motion", "cadbridge-bim", "machinekit-process"],
-  # L10: Concrete machines (above all libraries and bridges)
-  ["machines/**", "flexspline-hobber-session"],
+  # L10: Concrete machines, web apps & examples (above all libraries and bridges)
+  ["machines/**", "flexspline-hobber-session", "aec-web", "aec/bimkit/examples", "core/cadkit/examples/**", "manufacturing/machinekit/examples", "manufacturing/machinekit/examples/**"],
   # L11: Shared test & scenario harnesses
-  ["machinekit-testing", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-scenarios", "robotkit-testing"],
+  ["gearkit-tests", "machinekit-testing", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-scenarios", "robotkit-testing"],
 ]
 applicationOnly = ["robotkit"]
 
