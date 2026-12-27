@@ -11176,6 +11176,114 @@
      ]
     },
     {
+     "name": "SheetAssocDimInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "x1",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y1",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "x2",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y2",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, x1:Quantity, y1:Quantity, x2:Quantity, y2:Quantity, offset:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "SheetDetailInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "parent",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "r",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "mag",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dx",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "dy",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, parent:String, cx:Quantity, cy:Quantity, r:Quantity, mag:Float = 2.5, dx:Quantity, dy:Quantity)"
+      }
+     ]
+    },
+    {
      "name": "SheetDimensions",
      "kind": "class",
      "file": "aec/archkit/src/SheetDimensions.hx",
@@ -11257,6 +11365,34 @@
        "kind": "method",
        "signature": "(plan:Plan, id:String, view:String, scale:Int):Result<Plan, String>",
        "static": true
+      },
+      {
+       "name": "addAssocDim",
+       "kind": "method",
+       "signature": "(plan:Plan, sheetId:String, viewId:String, x1ModelMm:Float, y1ModelMm:Float, x2ModelMm:Float, y2ModelMm:Float, offsetMm:Float = 8.0):Result<Plan, String>",
+       "static": true,
+       "doc": "Add a model-space associative linear dimension anchored to `viewId` on `sheetId`."
+      },
+      {
+       "name": "addDetailCallout",
+       "kind": "method",
+       "signature": "(plan:Plan, sheetId:String, parentViewId:String, cxModelMm:Float, cyModelMm:Float, radiusModelMm:Float = 1200.0, magnification:Float = 2.5, ?label:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Add a magnified circular detail callout cropped from `parentViewId` on `sheetId`."
+      },
+      {
+       "name": "addSectionCut",
+       "kind": "method",
+       "signature": "(plan:Plan, sheetId:String, viewId:String, x1ModelMm:Float, y1ModelMm:Float, x2ModelMm:Float, y2ModelMm:Float, lookX:Float = 0.0, lookY:Float = 1.0, ?label:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Add an ISO 128-40 cutting-plane callout on `viewId` inside `sheetId`."
+      },
+      {
+       "name": "clearAnnotations",
+       "kind": "method",
+       "signature": "(plan:Plan, sheetId:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Remove all `assoc_dim`, `detail`, and `section_cut` annotations from `sheetId`."
       }
      ]
     },
@@ -11361,9 +11497,27 @@
        "final": true
       },
       {
+       "name": "assocDim",
+       "kind": "var",
+       "signature": ":Array<SheetAssocDimInput>",
+       "final": true
+      },
+      {
+       "name": "detail",
+       "kind": "var",
+       "signature": ":Array<SheetDetailInput>",
+       "final": true
+      },
+      {
+       "name": "sectionCut",
+       "kind": "var",
+       "signature": ":Array<SheetSectionCutInput>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(revision:Array<RevisionInput>, drawnBy:String = \"\", checkedBy:String = \"\", status:String = \"\", header:BlockHeader, paper:String = \"A3\", portrait:Bool = false, number:String, discipline:String = \"\", viewport:Array<ViewportInput>)"
+       "signature": "(revision:Array<RevisionInput>, drawnBy:String = \"\", checkedBy:String = \"\", status:String = \"\", header:BlockHeader, paper:String = \"A3\", portrait:Bool = false, number:String, discipline:String = \"\", viewport:Array<ViewportInput>, assocDim:Array<SheetAssocDimInput>, detail:Array<SheetDetailInput>, sectionCut:Array<SheetSectionCutInput>)"
       }
      ]
     },
@@ -11418,6 +11572,66 @@
        "name": "write",
        "kind": "method",
        "signature": "(path:String):Result<Void, String>"
+      }
+     ]
+    },
+    {
+     "name": "SheetSectionCutInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "view",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x1",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y1",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "x2",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y2",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "lookX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lookY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, view:String, x1:Quantity, y1:Quantity, x2:Quantity, y2:Quantity, lookX:Float = 0.0, lookY:Float = 1.0)"
       }
      ]
     },
