@@ -2,10 +2,11 @@ package app.workbench;
 
 import app.editor.ObjectKindProvider;
 import app.editor.viewport.ViewportOverlayLayer;
-import app.ui.EditorScene.EditorSceneObject;
+import app.ui.SceneSurface.SceneItemView;
 import app.ui.ViewportParameters;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchCapabilities.ObjectKindContributor;
 import app.workbench.WorkbenchCapabilities.SessionProviderContributor;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;
@@ -24,7 +25,7 @@ import std.collections.ReadonlyArray;
  * `WorkbenchDescriptor`, command registration, dock panels, viewport chrome/overlays/handles,
  * inspector sections, frame/dispose lifecycle hooks, object kinds, and simulation `SessionProvider`s.
  */
-class DeclaredWorkbench implements Workbench implements SessionProviderContributor implements Observable {
+class DeclaredWorkbench implements Workbench implements ObjectKindContributor implements SessionProviderContributor implements Observable {
   final register:(CommandRegistry, WorkbenchHost) -> Void;
   final kinds:Array<ObjectKindProvider>;
   final providers:Array<SessionProvider>;
@@ -36,7 +37,7 @@ class DeclaredWorkbench implements Workbench implements SessionProviderContribut
   final viewportHudLayersFn:Null<(WorkbenchHost, Float) -> Array<StackChild>>;
   final inspectorViewFn:Null<(WorkbenchHost, BuildContext) -> Null<View>>;
   final inspectorFooterSectionsFn:Null<(WorkbenchHost) -> Array<{key:String, view:View}>>;
-  final inspectorSelectedObjectRowsFn:Null<(WorkbenchHost, EditorSceneObject) -> Array<Keyed>>;
+  final inspectorSelectedObjectRowsFn:Null<(WorkbenchHost, SceneItemView) -> Array<Keyed>>;
   final viewportHandlesFn:Null<(WorkbenchContext) -> Null<ViewportParameters>>;
   final onWorkspaceChangedFn:Null<(DockWorkspaceModel, WorkbenchHost) -> Void>;
   final onFrameUpdateFn:Null<(WorkbenchHost) -> Void>;
@@ -53,7 +54,7 @@ class DeclaredWorkbench implements Workbench implements SessionProviderContribut
       ?viewportHudLayersFn:(WorkbenchHost, Float) -> Array<StackChild>,
       ?inspectorViewFn:(WorkbenchHost, BuildContext) -> Null<View>,
       ?inspectorFooterSectionsFn:(WorkbenchHost) -> Array<{key:String, view:View}>,
-      ?inspectorSelectedObjectRowsFn:(WorkbenchHost, EditorSceneObject) -> Array<Keyed>,
+      ?inspectorSelectedObjectRowsFn:(WorkbenchHost, SceneItemView) -> Array<Keyed>,
       ?viewportHandlesFn:(WorkbenchContext) -> Null<ViewportParameters>,
       ?onWorkspaceChangedFn:(DockWorkspaceModel, WorkbenchHost) -> Void,
       ?onFrameUpdateFn:(WorkbenchHost) -> Void,
@@ -103,7 +104,7 @@ class DeclaredWorkbench implements Workbench implements SessionProviderContribut
     return fn == null ? null : fn(host, context);
   }
 
-  public function inspectorSelectedObjectRows(host:WorkbenchHost, selected:EditorSceneObject):Array<Keyed> {
+  public function inspectorSelectedObjectRows(host:WorkbenchHost, selected:SceneItemView):Array<Keyed> {
     final fn = inspectorSelectedObjectRowsFn;
     return fn == null ? [] : fn(host, selected);
   }

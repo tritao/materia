@@ -2,6 +2,7 @@ package app.editor.commands;
 
 import app.editor.machine.HumanWorkerKind;
 import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.SimulationWorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
@@ -15,30 +16,32 @@ import haxeon.ui.core.UiKey;
  */
 class SimulationCommands {
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
-    commands.register(Command("scene.create-worker", "Add worker", () -> {
-      host.runSceneEdit("Could not add worker", () -> host.scene.createWorker());
-    }, null, () -> host.canEditObjects() && host.scene.canCreate()));
-    for (command in [
-      "scene.worker-add-step",
-      "scene.worker-remove-step",
-      "scene.worker-step-up",
-      "scene.worker-step-down"
-    ]) {
-      final selected = command;
-      commands.register(Command(selected, switch selected {
-        case "scene.worker-add-step":
-          "Add job step";
-        case "scene.worker-remove-step":
-          "Remove job step";
-        case "scene.worker-step-up":
-          "Move job step up";
-        default:
-          "Move job step down";
-      }, () -> host.runSceneEdit("Could not edit worker job",
-        () -> HumanWorkerKind.command(host.scene, selected)), null, () -> {
-          final selectedObject = host.scene.object(host.scene.selectedId);
-          return host.canEditObjects() && selectedObject != null && selectedObject.kind == HumanWorkerKind.KIND;
-        }));
+    if (host is EditorWorkbenchHost) {
+      commands.register(Command("scene.create-worker", "Add worker", () -> {
+        host.runSceneEdit("Could not add worker", () -> host.scene.createWorker());
+      }, null, () -> host.canEditObjects() && host.scene.canCreate()));
+      for (command in [
+        "scene.worker-add-step",
+        "scene.worker-remove-step",
+        "scene.worker-step-up",
+        "scene.worker-step-down"
+      ]) {
+        final selected = command;
+        commands.register(Command(selected, switch selected {
+          case "scene.worker-add-step":
+            "Add job step";
+          case "scene.worker-remove-step":
+            "Remove job step";
+          case "scene.worker-step-up":
+            "Move job step up";
+          default:
+            "Move job step down";
+        }, () -> host.runSceneEdit("Could not edit worker job",
+          () -> HumanWorkerKind.command(host.scene, selected)), null, () -> {
+            final selectedObject = host.scene.object(host.scene.selectedId);
+            return host.canEditObjects() && selectedObject != null && selectedObject.kind == HumanWorkerKind.KIND;
+          }));
+      }
     }
     if (!(host is SimulationWorkbenchHost)) return;
     registerSimulationTransport(commands, host);

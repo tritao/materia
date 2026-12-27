@@ -15,6 +15,9 @@ import app.editor.cad.SheetBendOverlayLayer;
 import app.editor.cad.SheetWorkflowPanel;
 import app.editor.commands.CadCommands;
 import app.hxon.HxonSchemaInspector;
+import app.ui.EditorScene;
+import app.ui.EditorScene.EditorSceneObject;
+import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
@@ -57,8 +60,9 @@ class CadWorkbench {
         }
       }, context -> {
       final scene = context.scene;
-      return scene == null ? [] : [SheetBendOverlayLayer(scene)];
+      return scene is EditorScene ? [SheetBendOverlayLayer(scene)] : [];
     }, null, host -> {
+      if (!(host is EditorWorkbenchHost)) return null;
       final part = host.scene.part;
       if (part != null && (!part.editingSketch || part.historyStep != null) && part.timeline.length > 0) {
         return PartTimeline.build(part,
@@ -84,11 +88,13 @@ class CadWorkbench {
       if (!(host is ReferenceEditorApp)) return [];
       final sheetWorkflow = SheetWorkflowPanel.inspectorSection(host);
       return sheetWorkflow == null ? [] : [{key: "sheet-workflow", view: sheetWorkflow}];
-    }, (host, selected) -> host is ReferenceEditorApp ? CadInspectorSections.selectedObjectRows(host, selected) : [],
+    }, (host, selected) -> host is ReferenceEditorApp && selected is EditorSceneObject
+      ? CadInspectorSections.selectedObjectRows(host, selected) : [],
       context -> {
       final scene = context.scene;
-      final part = scene?.part;
-      return scene != null && part != null ? PartHandles(part, scene) : null;
+      if (!(scene is EditorScene)) return null;
+      final part = scene.part;
+      return part != null ? PartHandles(part, scene) : null;
     }, null, host -> {
       if (host is ReferenceEditorApp) MechanicalDrawingPanel.update(host);
     });

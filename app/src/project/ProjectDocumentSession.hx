@@ -20,8 +20,10 @@ import app.project.ProjectSceneRecord.ProjectFieldOverride;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.simulation.SensorConfiguration;
 import app.ui.EditorScene;
+import app.ui.SceneSurface;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.Workbench.WorkbenchContext;
+import app.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.workbench.WorkbenchRegistry;
 import cadkit.modeling.AssemblyMateJoints.AssemblyMateJoint;
 import cadkit.modeling.AssemblyMateSolver.AssemblyMateSolveResult;
@@ -72,9 +74,16 @@ enum AssemblyAuthority {
 }
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements Observable implements std.Disposable {
+class ProjectDocumentSession implements DocumentSessionSurface implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
+
+  public var sceneSurface:SceneSurface {
+    get return scene;
+  }
+  public var documentOwner:Null<WorkbenchDocumentOwner> {
+    get return architecture;
+  }
 
   public private(set) var document:EditorDocument;
   public private(set) var edits:ProjectEditCoordinator;
@@ -278,7 +287,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     this.demoContent = demoContent;
     document = createDocument();
     edits = ProjectEditCoordinator(document);
-    ObjectKindRegistry.contribute(standardWorkbenches.collectObjectKindProviders());
+    ObjectKindRegistry.contribute(app.workbench.WorkbenchCapabilities.WorkbenchObjectKinds
+      .collect(standardWorkbenches));
     scene = EditorScene(demoContent ? null : [], document);
     sensors = SensorConfiguration(null, document);
   }

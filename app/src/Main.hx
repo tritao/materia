@@ -3,6 +3,7 @@ package app;
 import app.project.SceneCollision.SceneCollisionPair;
 import app.project.DesignProject.DesignSelection;
 import app.project.DesignProject.ProjectStart;
+import app.project.DocumentSessionSurface;
 import app.ui.AppPreferences;
 import app.ui.AppSettings;
 import app.simulation.ApplicationPresentationSnapshot;
@@ -23,6 +24,7 @@ import app.project.TabSessionController;
 import app.simulation.SimulationSessionController;
 import app.ui.EditorWorkspaceLayout;
 import app.ui.PresentationViewportController;
+import app.ui.SceneSurface;
 import projectkit.scene.HxonFileWatcher;
 import app.simulation.MachineControlModel;
 import app.simulation.MissionController;
@@ -56,6 +58,7 @@ import app.editor.machine.FidelityPanel.GeometryPreviewTransport;
 import app.editor.ProjectUiExtension;
 import app.editor.ReadScope;
 import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.ExtrusionWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.PrinterWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.SimulationWorkbenchHost;
@@ -252,7 +255,7 @@ class EditorSession {
 @:allow(tests.MachineControlRetention)
 @:allow(tests.CncRetention)
 @:allow(app.PrinterPreviewAcceptanceTests)
-class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements WorkbenchHost implements ExtrusionWorkbenchHost implements PrinterWorkbenchHost implements SimulationWorkbenchHost implements Observable implements std.Disposable {
+class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements EditorWorkbenchHost implements ExtrusionWorkbenchHost implements PrinterWorkbenchHost implements SimulationWorkbenchHost implements Observable implements std.Disposable {
   @:processWide("always empty: the answer without collisions, which its readers only list")
   static final NoCollisionPairs:Array<SceneCollisionPair> = [];
   public static inline final WORKSPACE_KEY:String = "reference-editor";
@@ -413,6 +416,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var reportedPrinterSummary:String = "";
 
   public private(set) var documents:SceneDocumentController;
+  public var documentSession:DocumentSessionSurface {
+    get return session;
+  }
+  public var sceneSurface:SceneSurface {
+    get return session.scene;
+  }
   @:borrowed public var scene:EditorScene {
     get return session.scene;
   }

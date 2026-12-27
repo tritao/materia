@@ -2,6 +2,9 @@ package app.workbench;
 
 import app.bim.ArchitectureSession;
 import app.editor.ObjectKindProvider;
+import app.editor.ObjectKindRegistry;
+import app.workbench.WorkbenchCapabilities.ObjectKindContributor;
+import app.workbench.WorkbenchCapabilities.WorkbenchObjectKinds;
 
 /**
  * Composes the workbenches each document ships with (same on desktop and browser), plus any
@@ -12,6 +15,19 @@ class BuiltinWorkbenches {
   static final pluginFactories:Array<() -> Workbench> = [];
   @:processWide("registered architecture workbench plugin factories, configured at startup or in tests")
   static final architecturePluginFactories:Array<(ArchitectureSession) -> Workbench> = [];
+  @:processWide("idempotent startup guard for wiring app-core WorkbenchFactories")
+  static var factoriesInstalled:Bool = false;
+
+  /** Wire `WorkbenchFactories` in `app-core` to the built-in workbenches and `ObjectKindRegistry`. */
+  public static function ensureFactoriesInstalled():Void {
+    if (factoriesInstalled) return;
+    factoriesInstalled = true;
+    WorkbenchFactories.setStandardFactory(standard);
+    WorkbenchFactories.registerOwnerFactory(owner -> owner is ArchitectureSession ? architecture(owner) : []);
+    WorkbenchFactories.setRegistrationListener(bench -> {
+      if (bench is ObjectKindContributor) ObjectKindRegistry.contribute(bench.objectKindProviders());
+    });
+  }
 
   /** Register an additional `Workbench` factory included in every `standard()` registry. */
   public static function registerPluginFactory(escaping factory:() -> Workbench):Void
@@ -42,6 +58,7 @@ class BuiltinWorkbenches {
   }
 
   public static function standard():WorkbenchRegistry {
+    ensureFactoriesInstalled();
     final registry = WorkbenchRegistry();
     registerDefaults(registry);
     return registry;
@@ -49,7 +66,7 @@ class BuiltinWorkbenches {
 
   /** Object kinds contributed by the built-in workbenches (used to prime `ObjectKindRegistry`). */
   public static function defaultObjectKindProviders():Array<ObjectKindProvider>
-    return standard().collectObjectKindProviders();
+    return WorkbenchObjectKinds.collect(standard());
 
   /** New instances of the document-local workbenches each building document has. */
   public static function architecture(state:ArchitectureSession):Array<Workbench> {

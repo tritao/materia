@@ -2,6 +2,7 @@ package app.editor.commands;
 
 import app.ui.AppSettings;
 import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.PrinterWorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
@@ -15,13 +16,15 @@ import materia.project.FileAccess;
  */
 class MachiningCommands {
   /** The name a print goes to the printer under: the printer assembly's own. */
-  static function printFileName(host:WorkbenchHost):String
+  static function printFileName(host:EditorWorkbenchHost):String
     return (host.session.projectAssemblyDefinition?.id ?? "materia") + ".gcode";
 
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
-    commands.register(Command("scene.create-stock-simulation", "Add stock simulation", () -> {
-      host.runSceneEdit("Could not add stock simulation", () -> host.scene.createStockSimulation());
-    }, null, () -> host.canEditObjects() && host.scene.canCreate()));
+    if (host is EditorWorkbenchHost) {
+      commands.register(Command("scene.create-stock-simulation", "Add stock simulation", () -> {
+        host.runSceneEdit("Could not add stock simulation", () -> host.scene.createStockSimulation());
+      }, null, () -> host.canEditObjects() && host.scene.canCreate()));
+    }
     if (!(host is PrinterWorkbenchHost)) return;
     registerPrinterCommands(commands, host);
   }

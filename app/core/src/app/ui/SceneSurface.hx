@@ -1,0 +1,55 @@
+package app.ui;
+
+import nativekit.scene.GeometryData;
+import projectkit.scene.SceneObjectData;
+
+/** Visibility state snapshot entry for a single scene item. */
+typedef SceneVisibilityState = {
+  final id:String;
+  final visible:Bool;
+  final hiddenBy:Array<String>;
+}
+
+/** Read-only view of a scene item exposed to domain-independent workbenches and overlays. */
+interface SceneItemView {
+  public final id:String;
+  public var label:String;
+  public var kind:String;
+  public var x:Float;
+  public var y:Float;
+  public var z:Float;
+  public var width:Float;
+  public var height:Float;
+  public var depth:Float;
+  public var visible:Bool;
+  public var hiddenBy:Array<String>;
+}
+
+/**
+ * Minimal domain-free scene contract exposed by `app-core` to workbenches and UI extensions.
+ * Implemented directly by `app.ui.EditorScene` without adapter wrappers.
+ */
+interface SceneSurface {
+  public var selectedId:String {
+    get;
+  }
+
+  public function select(id:String):Bool;
+  public function treeSelectionKey():String;
+  public function isVisible(id:String):Bool;
+  public function sceneObject(id:String):Null<SceneItemView>;
+  public function sceneItems():Array<SceneItemView>;
+  public function records():Array<SceneObjectData>;
+  public function highlightObjects(ids:Null<Array<String>>):Void;
+  public function replaceGeneratedGeometry(data:Array<SceneObjectData>, geometry:Map<String, GeometryData>):Void;
+}
+
+/** Reusable visibility helpers operating directly on `SceneSurface`. */
+class SceneSurfaceTools {
+  public static function snapshotVisibility(scene:SceneSurface):Array<SceneVisibilityState>
+    return [for (item in scene.sceneItems()) {
+      id: item.id,
+      visible: item.visible,
+      hiddenBy: item.hiddenBy.copy()
+    }];
+}

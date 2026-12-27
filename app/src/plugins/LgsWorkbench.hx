@@ -277,12 +277,12 @@ class LgsWorkbench implements Workbench implements ArchitectureProjector impleme
 
   public function ribbonTabs(context:WorkbenchContext):Array<RibbonTab> {
     final scene = context.scene;
-    return scene == null || context.documentOwner != owner ? [] : [tab(owner, scene)];
+    return !(scene is EditorScene) || context.documentOwner != owner ? [] : [tab(owner, scene)];
   }
 
   public function ribbonControls(context:WorkbenchContext):Array<Array<Keyed>> {
     final scene = context.scene;
-    return scene == null || context.documentOwner != owner ? [] : controls(owner, scene, context.files);
+    return !(scene is EditorScene) || context.documentOwner != owner ? [] : controls(owner, scene, context.files);
   }
 
   public function inspectorProperties(context:WorkbenchContext, selectedId:String,
@@ -292,7 +292,7 @@ class LgsWorkbench implements Workbench implements ArchitectureProjector impleme
 
   public function viewportHandles(context:WorkbenchContext):Null<ViewportParameters> {
     final scene = context.scene;
-    return scene == null || context.documentOwner != owner ? null : handles(owner, scene);
+    return !(scene is EditorScene) || context.documentOwner != owner ? null : handles(owner, scene);
   }
 
   public function projectArchitecture(geometry:ArchitectureGeometry, records:Array<SceneObjectData>):Void

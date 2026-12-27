@@ -1,9 +1,8 @@
 package app.workbench;
 
-import app.editor.ObjectKindProvider;
 import app.editor.chrome.RibbonBar.RibbonTab;
 import app.editor.viewport.ViewportOverlayLayer;
-import app.ui.EditorScene.EditorSceneObject;
+import app.ui.SceneSurface.SceneItemView;
 import app.ui.ViewportParameters;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.Workbench.WorkbenchHost;
@@ -77,7 +76,7 @@ class WorkbenchRegistry {
 
   /** Collects optional domain rows inserted above the generic property inspector for `selected`. */
   public function collectInspectorSelectedObjectRows(host:WorkbenchHost,
-      selected:EditorSceneObject):Array<Keyed>
+      selected:SceneItemView):Array<Keyed>
     return [
       for (w in workbenches)
         if (w.active())
@@ -160,8 +159,4 @@ class WorkbenchRegistry {
     }
     return result;
   }
-
-  /** The kinds of every workbench: a document that holds one must open whether or not its workbench is active. */
-  public function collectObjectKindProviders():Array<ObjectKindProvider>
-    return [for (w in workbenches) for (provider in w.objectKindProviders()) provider];
 }

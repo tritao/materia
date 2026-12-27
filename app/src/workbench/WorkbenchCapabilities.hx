@@ -1,14 +1,48 @@
 package app.workbench;
 
+import app.editor.ObjectKindProvider;
 import app.editor.extrusion.ExtrusionBrowser;
 import app.editor.machine.FidelityPanel.GeometryPreviewTransport;
+import app.project.ProjectDocumentSession;
+import app.project.SceneDocumentController;
 import app.simulation.ApplicationSimulation;
 import app.simulation.ProjectKinematicPreview;
+import app.ui.EditorPerspectiveViewport;
+import app.ui.EditorScene;
 import app.workbench.Workbench.WorkbenchHost;
 import nativekit.sim.SimulationFidelity;
 import processkit.moonraker.PrinterLink;
 import processkit.session.SessionProvider;
 import std.collections.ReadonlyArray;
+
+/** App-shell host capability exposing concrete `EditorScene`, `ProjectDocumentSession`, and `EditorPerspectiveViewport`. */
+interface EditorWorkbenchHost extends WorkbenchHost {
+  public private(set) var session:ProjectDocumentSession;
+  public var scene:EditorScene {
+    get;
+  }
+  public private(set) var documents:SceneDocumentController;
+  /** Null without a window. */
+  public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport>;
+}
+
+/** Optional capability implemented by workbenches that contribute `ObjectKindProvider`s. */
+interface ObjectKindContributor {
+  public function objectKindProviders():Array<ObjectKindProvider>;
+}
+
+/** Collects `ObjectKindProvider`s across a `WorkbenchRegistry` without coupling `app-core` to `ObjectKindProvider`. */
+class WorkbenchObjectKinds {
+  public static function collect(registry:WorkbenchRegistry):Array<ObjectKindProvider> {
+    final result:Array<ObjectKindProvider> = [];
+    for (w in registry.all()) {
+      if (w is ObjectKindContributor) {
+        for (provider in w.objectKindProviders()) result.push(provider);
+      }
+    }
+    return result;
+  }
+}
 
 /** Optional capability implemented by workbenches that contribute simulation `SessionProvider`s. */
 interface SessionProviderContributor {
@@ -29,12 +63,12 @@ class WorkbenchSessionProviders {
 }
 
 /** Host capability exposing the extrusion library browser to assembly workbenches. */
-interface ExtrusionWorkbenchHost extends WorkbenchHost {
+interface ExtrusionWorkbenchHost extends EditorWorkbenchHost {
   public final extrusionBrowser:ExtrusionBrowser;
 }
 
 /** Host capability exposing live printer link and mirroring controls to CNC/printing workbenches. */
-interface PrinterWorkbenchHost extends WorkbenchHost {
+interface PrinterWorkbenchHost extends EditorWorkbenchHost {
   public final printerLink:PrinterLink;
   /** Whether a printer model follows the machine `printerLink` is connected to. */
   public var mirrorPrinter:Bool {
@@ -55,7 +89,7 @@ interface PrinterWorkbenchHost extends WorkbenchHost {
 }
 
 /** Host capability exposing simulation transport and kinematic preview controls to simulation workbenches. */
-interface SimulationWorkbenchHost extends WorkbenchHost {
+interface SimulationWorkbenchHost extends EditorWorkbenchHost {
   public final simulation:ApplicationSimulation;
   public var previewFidelity:SimulationFidelity {
     get;

@@ -13,6 +13,7 @@ import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import app.ui.EditorWorkspaceLayout;
 import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
@@ -336,6 +337,7 @@ class ArchitectureDomain implements EditorDomain {
       ? "This document is a building. Extrusions can be added to scene documents." : null;
 
   public function canDeleteSelection(host:WorkbenchHost):Bool {
+    if (!(host is EditorWorkbenchHost)) return false;
     final editing = host.session.architecture;
     final viewport = host.perspectiveViewport;
     if (editing == null || host.documents.blocked() || (viewport != null && viewport.dragging())) return false;
@@ -344,6 +346,7 @@ class ArchitectureDomain implements EditorDomain {
   }
 
   public function deleteSelection(host:WorkbenchHost):Bool {
+    if (!(host is EditorWorkbenchHost)) return false;
     final editing = host.session.architecture;
     if (editing == null) return false;
     final before = editing.plan;
@@ -355,6 +358,7 @@ class ArchitectureDomain implements EditorDomain {
   }
 
   public function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void {
+    if (!(host is EditorWorkbenchHost)) return;
     commands.register(Command("scene.toggle-services", "Pipes and cables", () -> {
       host.session.architecture?.toggleServices();
       host.invalidateView();

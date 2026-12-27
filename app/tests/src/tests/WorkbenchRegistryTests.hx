@@ -19,7 +19,9 @@ import app.workbench.BuiltinWorkbenches;
 import app.workbench.Workbench;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchCapabilities.ObjectKindContributor;
 import app.workbench.WorkbenchCapabilities.SessionProviderContributor;
+import app.workbench.WorkbenchCapabilities.WorkbenchObjectKinds;
 import app.workbench.WorkbenchCapabilities.WorkbenchSessionProviders;
 import app.workbench.WorkbenchDescriptor;
 import app.workbench.WorkbenchDescriptor.WorkbenchDomain;
@@ -141,7 +143,7 @@ class WorkbenchRegistryTests {
     final both = WorkbenchSessionProviders.collect(registry);
     check(both.length == 2 && both[0] == first.provider && both[1] == second.provider, "Session provider order");
     first.setActive(false);
-    check([for (kind in registry.collectObjectKindProviders()) kind.id()].join(",") == "rectangle,rectangle",
+    check([for (kind in WorkbenchObjectKinds.collect(registry)) kind.id()].join(",") == "rectangle,rectangle",
       "Object kinds depend on the active state");
   }
 
@@ -284,7 +286,7 @@ class WorkbenchRegistryTests {
       }
     }
 
-    final kinds = [for (kind in registry.collectObjectKindProviders()) kind];
+    final kinds = [for (kind in WorkbenchObjectKinds.collect(registry)) kind];
     check([for (kind in kinds) kind.id()].join(",")
       == "cad-part,cad-plate,cad-bracket,cad-step,cad-preview,cad-extrusion-library,stock-simulation,human-worker",
       'Built-in object kinds: ${[for (kind in kinds) kind.id()]}');
@@ -433,7 +435,7 @@ private class PlainWorkbench implements Workbench {
 }
 
 /** Contributes through every hook. */
-private class FullWorkbench implements Workbench implements SessionProviderContributor {
+private class FullWorkbench implements Workbench implements ObjectKindContributor implements SessionProviderContributor {
   public var provider:SessionProvider = SimulatedToolsSessionProvider();
   var enabled = false;
 
@@ -453,7 +455,7 @@ private class FullWorkbench implements Workbench implements SessionProviderContr
   public function objectKindProviders():Array<ObjectKindProvider> return [ObjectKindRegistry.require("rectangle")];
 }
 
-private class StubArchitectureWorkbench implements Workbench implements ArchitectureProjector implements SessionProviderContributor {
+private class StubArchitectureWorkbench implements Workbench implements ArchitectureProjector implements ObjectKindContributor implements SessionProviderContributor {
   final description:WorkbenchDescriptor;
   public var enabled = false;
   public var projections = 0;

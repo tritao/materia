@@ -1,6 +1,7 @@
 package app.editor.sketch;
 
 import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import cadkit.sketch.edit.SketchConstrainer;
 import cadkit.sketch.edit.SketchKeymap;
 import haxeon.ui.core.Command;
@@ -86,6 +87,11 @@ class SketchCommands {
   }
 
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
+    if (!(host is EditorWorkbenchHost)) return;
+    registerEditor(commands, host);
+  }
+
+  static function registerEditor(commands:CommandRegistry, host:EditorWorkbenchHost):Void {
     commands.register(Command("scene.create-sketch", "Create constrained sketch", () -> {
       host.runSceneEdit("Could not create sketch", () -> host.scene.createSketch());
     }, null, () -> host.canEditObjects() && host.scene.canCreateSketch()));

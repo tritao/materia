@@ -3,7 +3,7 @@ package app.bim;
 import app.hxon.HxonCodeState;
 import app.hxon.HxonSourceLinks;
 import app.hxon.HxonSourceLinks.HxonSourceLocation;
-import app.workbench.BuiltinWorkbenches;
+import app.workbench.WorkbenchFactories;
 import app.workbench.WorkbenchRegistry;
 import bimkit.core.Site;
 import bimkit.core.Site.PlacedBuilding;
@@ -62,7 +62,7 @@ class SiteSession implements Observable implements std.Disposable {
   @:unobservable public final sharedBlueprintPreviews:FastPreviewCache = FastPreviewCache();
   @:unobservable public final blueprintCache:CompiledBlueprintCache;
   @:unobservable final ownsBlueprintCache:Bool;
-  @:unobservable final workbenches:WorkbenchRegistry = BuiltinWorkbenches.standard();
+  @:unobservable final workbenches:WorkbenchRegistry = WorkbenchFactories.createStandard();
 
   public function new(public private(set) var source:String, ?sourcePath:String,
       ?blueprintCache:CompiledBlueprintCache) {

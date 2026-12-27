@@ -5,6 +5,7 @@ import app.bim.SheetSettings.BackgroundExport;
 import app.editor.cad.SheetWorkflowPanel;
 import app.model.SceneCadFeatures;
 import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 
@@ -17,7 +18,7 @@ class CadCommands {
   }
 
   /** A file name for exporting the selected part: its own name, without what file systems refuse in one. */
-  static function exportName(host:WorkbenchHost, suffix:String):String {
+  static function exportName(host:EditorWorkbenchHost, suffix:String):String {
     final selected = host.scene.object(host.scene.selectedId);
     var name = selected == null ? "" : selected.label;
     for (refused in ["/", "\\", ":", "*", "?", "\"", "<", ">", "|"]) name = name.replace(refused, "-");
@@ -26,6 +27,11 @@ class CadCommands {
   }
 
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
+    if (!(host is EditorWorkbenchHost)) return;
+    registerEditor(commands, host);
+  }
+
+  static function registerEditor(commands:CommandRegistry, host:EditorWorkbenchHost):Void {
     commands.register(Command("scene.create-part", "Add empty CAD part", () -> {
       host.runSceneEdit("Could not add CAD part", () -> host.scene.createCadPart());
     }, null, () -> host.canEditObjects() && host.scene.canCreate()));

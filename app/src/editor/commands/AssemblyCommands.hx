@@ -5,6 +5,7 @@ import app.blueprint.BlueprintAssemblyExporter.BlueprintExportKind;
 import app.blueprint.MatePickTool;
 import app.editor.cad.InterferenceResults;
 import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.ExtrusionWorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
@@ -17,6 +18,11 @@ import std.fs.Path;
  */
 class AssemblyCommands {
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
+    if (!(host is EditorWorkbenchHost)) return;
+    registerEditor(commands, host);
+  }
+
+  static function registerEditor(commands:CommandRegistry, host:EditorWorkbenchHost):Void {
     final extrusionHost:Null<ExtrusionWorkbenchHost> = host is ExtrusionWorkbenchHost ? host : null;
     commands.register(Command("extrusion.mount-selected", "Mount selected extrusion accessory…", () -> {
       if (extrusionHost == null) return;
@@ -133,7 +139,7 @@ class AssemblyCommands {
   }
 
   /** Export the active ADR-006 blueprint assembly via the desktop file chooser (or sibling `exports/` fallback). */
-  public static function exportBlueprint(host:WorkbenchHost, kind:BlueprintExportKind):Void {
+  public static function exportBlueprint(host:EditorWorkbenchHost, kind:BlueprintExportKind):Void {
     final bp = host.session.blueprintAssembly;
     if (bp == null || bp.closed || bp.assembly == null) return;
 
@@ -186,7 +192,7 @@ class AssemblyCommands {
     });
   }
 
-  static function registerBlueprintExport(commands:CommandRegistry, host:WorkbenchHost, id:String, label:String,
+  static function registerBlueprintExport(commands:CommandRegistry, host:EditorWorkbenchHost, id:String, label:String,
       kind:BlueprintExportKind):Void {
     commands.register(Command(id, label, () -> exportBlueprint(host, kind), null, () -> {
       if (host.documents.blocked()) return false;
@@ -196,7 +202,7 @@ class AssemblyCommands {
     }));
   }
 
-  static function registerMate(commands:CommandRegistry, host:WorkbenchHost, id:String, label:String,
+  static function registerMate(commands:CommandRegistry, host:EditorWorkbenchHost, id:String, label:String,
       kind:AssemblyMateKind):Void {
     function available():Bool {
       if (host.perspectiveViewport == null || host.documents.blocked() || host.session.activeInsertion() != null)

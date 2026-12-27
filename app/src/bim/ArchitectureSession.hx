@@ -1,6 +1,5 @@
 package app.bim;
 
-import app.editor.ObjectKindRegistry;
 import app.editor.bim.RoomPresets;
 import app.editor.bim.RoomPresets.RoomPreset;
 import app.hxon.HxonCodeState;
@@ -9,10 +8,11 @@ import app.hxon.HxonSourceLinks.HxonSourceLocation;
 import app.project.ProjectDocumentSession;
 import app.project.SceneFileDialogs;
 import app.ui.EditorScene;
-import app.workbench.BuiltinWorkbenches;
 import app.workbench.Workbench;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
+import app.workbench.WorkbenchFactories;
+import app.workbench.WorkbenchRegistry;
 import archkit.Plan;
 import bimkit.geometry.LiveModel;
 import cadkit.parametric.CompiledBlueprintCache;
@@ -1088,12 +1088,12 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
   var draftToken:Int = -1;
   /** The draft came back through undo or redo, so it is checked but not applied by itself. */
   internal var restored:Bool = false;
-  public final workbenches = BuiltinWorkbenches.standard();
+  public final workbenches:WorkbenchRegistry = WorkbenchFactories.createStandard();
   public final geometry:ArchitectureGeometry;
 
   public function registerWorkbench(plugin:Workbench):Void {
     workbenches.register(plugin);
-    ObjectKindRegistry.contribute(plugin.objectKindProviders());
+    WorkbenchFactories.notifyRegistered(plugin);
   }
 
   public function currentScene():EditorScene return session.scene;
@@ -1190,7 +1190,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     draft = source;
     checks = BuildingChecks(this);
     syncCodeContext();
-    for (plugin in BuiltinWorkbenches.architecture(this)) registerWorkbench(plugin);
+    for (plugin in WorkbenchFactories.createForOwner(this)) registerWorkbench(plugin);
     chooseAssembly();
     if (plan.levels[0].spaces.length == 0 && plan.levels[0].walls.length == 0
       && plan.levels[0].polygons.length == 0) {

@@ -57,7 +57,9 @@ class AssemblyWorkbench {
       }
       return [];
     }, null, null, null, null, (workspace, host) -> {
-      if (!workspace.isOpen("extrusions")) host.perspectiveViewport?.cancelPointPick();
+      if (!workspace.isOpen("extrusions") && host is app.workbench.WorkbenchCapabilities.EditorWorkbenchHost) {
+        host.perspectiveViewport?.cancelPointPick();
+      }
     });
   }
 }

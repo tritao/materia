@@ -23,6 +23,8 @@ import app.project.SceneCollision.SceneCollisionPair;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.simulation.PrintedPatternTextures.PatternTexture;
 import app.simulation.StockSimulationSession;
+import app.ui.SceneSurface;
+import app.ui.SceneSurface.SceneItemView;
 import cadkit.Shape;
 import cadkit.modeling.Plane;
 import cadkit.parametric.Feature;
@@ -84,7 +86,7 @@ typedef CadReferenceIssue = {
   var pickable:Bool;
 }
 
-class EditorScene implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
+class EditorScene implements SceneSurface implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
   internal static function sameFinish(left:Null<Appearance>, right:Null<Appearance>):Bool {
     return Appearances.same(left, right);
   }
@@ -946,6 +948,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** The scene's objects in document order: a view, which later edits change. */
   public function items():ReadonlyArray<EditorSceneObject> return objects;
 
+  public function sceneItems():Array<SceneItemView> return [for (o in objects) o];
+
   /** Marks generated occurrences as pose-driven and supplies their joint properties. */
   public function configureAssemblyOccurrences(occurrenceIds:Array<String>,
       propertyProvider:Null<(String) -> Array<PropertyDescriptor>>,
@@ -1037,6 +1041,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     _ = objectMembershipRevision;
     return objectIndex.get(id);
   }
+
+  public function sceneObject(id:String):Null<SceneItemView> return object(id);
 
   @:allow(tests.DepthCapture) internal function runtimeFor(id:String):EditorSceneRuntimeObject {
     final value = bridge.runtime(id);
@@ -1725,7 +1731,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
 }
 
-class EditorSceneObject implements Observable {
+class EditorSceneObject implements SceneItemView implements Observable {
   public var appearance:Null<Appearance>;
   public var materialId:Null<String>;
   public var cadGraph:Null<String>;
