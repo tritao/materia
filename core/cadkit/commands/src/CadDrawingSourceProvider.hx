@@ -8,6 +8,7 @@ import projectkit.commands.DrawingCommandHandler.DrawingAssemblyInput;
 import projectkit.commands.DrawingCommandHandler.DrawingPartInput;
 import projectkit.commands.DrawingCommandHandler.DrawingSourceProvider;
 import projectkit.commands.ProjectCommandHandler;
+import projectkit.drawing.HoleCalloutExtractor;
 
 /**
  * Adapter bridging `CadCommandHandler` and `ProjectCommandHandler` into the generic
@@ -46,7 +47,8 @@ class CadDrawingSourceProvider implements DrawingSourceProvider {
       metresPerUnit: doc.metresPerUnit,
       boundsCenter: extracted.boundsCenter,
       artifact: extracted.part,
-      analyticalCircles: CadExportHelpers.extractAnalyticalCircles(shape)
+      analyticalCircles: CadExportHelpers.extractAnalyticalCircles(shape),
+      features: hxon != null ? HoleCalloutExtractor.extractFromHxonPart(hxon.source) : null
     };
   }
 

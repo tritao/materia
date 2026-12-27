@@ -6,6 +6,7 @@ import cadkit.commands.CadExportHelpers;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.PlacementFrames;
+import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import componentkit.commands.ExtensionCatalog.ExtensionCapability;
@@ -17,6 +18,8 @@ import projectkit.drawing.AssemblyDrawingMerge;
 import projectkit.drawing.AssemblyDrawingMerge.AutoComposedDrawingSheet;
 import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
+import projectkit.drawing.HoleCalloutExtractor;
+import projectkit.drawing.HoleCalloutExtractor.DrawingFeatureMetadata;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
@@ -41,6 +44,7 @@ typedef BlueprintDrawingArtifact = {
   final slug:String;
   final part:SceneArtifactPart;
   final analyticalCircles:Array<DrawingAnalyticalCircle>;
+  final features:DrawingFeatureMetadata;
   final metresPerUnit:Float;
   final boundsCenter:Array<Float>;
   final title:String;
@@ -51,6 +55,7 @@ private typedef CachedDrawingPart = {
   final mesh:Mesh;
   final maxLocalEdgeId:Int;
   final circles:Array<DrawingAnalyticalCircle>;
+  final features:DrawingFeatureMetadata;
 }
 
 /**
@@ -441,6 +446,7 @@ class BlueprintAssemblyExport {
       zz:Float
     }> = [];
     final analyticalCircles:Array<DrawingAnalyticalCircle> = [];
+    final worldFeatureGroups:Array<DrawingFeatureMetadata> = [];
     var edgeIdBase = 0;
     try {
       for (occ in assembly.resolved) {
@@ -459,7 +465,8 @@ class BlueprintAssemblyExport {
             if (localId > maxLocalEdgeId) maxLocalEdgeId = localId;
           }
           final localCircles = extractAnalyticalCircles(compiled.part.shape);
-          cached = {mesh: mesh, maxLocalEdgeId: maxLocalEdgeId, circles: localCircles};
+          final localFeatures = extractOccurrenceFeatures(occ);
+          cached = {mesh: mesh, maxLocalEdgeId: maxLocalEdgeId, circles: localCircles, features: localFeatures};
           cachedByHash.set(compiled.blueprintHash, cached);
         }
         final p = poseOf != null ? poseOf(occ) : occ.pose;
@@ -481,6 +488,10 @@ class BlueprintAssemblyExport {
         for (c in cached.circles) {
           analyticalCircles.push(transformAnalyticalCircle(c, p, edgeIdBase));
         }
+        if (HoleCalloutExtractor.hasFeatures(cached.features)) {
+          worldFeatureGroups.push(HoleCalloutExtractor.transformMetadata(cached.features, p.ox, p.oy, p.oz,
+            p.xx, p.xy, p.xz, p.yx, p.yy, p.yz, p.zx, p.zy, p.zz));
+        }
         if (cached.maxLocalEdgeId >= 0) edgeIdBase += cached.maxLocalEdgeId + 1;
       }
       if (items.length == 0) {
@@ -498,6 +509,7 @@ class BlueprintAssemblyExport {
         slug: slug,
         part: CadExportHelpers.meshToSceneArtifactPart(slug, assembly.name, merged.mesh),
         analyticalCircles: analyticalCircles,
+        features: HoleCalloutExtractor.merge(worldFeatureGroups),
         metresPerUnit: 0.001,
         boundsCenter: center,
         title: assembly.name,
@@ -514,7 +526,18 @@ class BlueprintAssemblyExport {
       ?poseOf:(ResolvedOccurrence) -> BlueprintPose):Result<AutoComposedDrawingSheet, String> {
     final extracted = try extractDrawingSource(assembly, slug, compiledOf, poseOf);
     return AssemblyDrawingMerge.composeAutoSheet(extracted.part, extracted.metresPerUnit, extracted.boundsCenter,
-      assembly.name, extracted.bomRows, null, null, extracted.analyticalCircles);
+      assembly.name, extracted.bomRows, null, null, extracted.analyticalCircles, extracted.features);
+  }
+
+  static function extractOccurrenceFeatures(occ:ResolvedOccurrence):DrawingFeatureMetadata {
+    final bp = occ.blueprint;
+    if (bp == null) return HoleCalloutExtractor.empty();
+    return switch bp.body {
+      case BlueprintBody.HxonPart(_, source, params):
+        HoleCalloutExtractor.extractFromHxonPart(source, params);
+      default:
+        HoleCalloutExtractor.empty();
+    };
   }
 
   static function transformAnalyticalCircle(c:DrawingAnalyticalCircle, p:BlueprintPose,

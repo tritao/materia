@@ -14,6 +14,7 @@ import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import projectkit.drawing.DrawingSvgExporter;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
+import projectkit.drawing.HoleCalloutExtractor.DrawingFeatureMetadata;
 import projectkit.drawing.MechanicalDrawingDocument;
 import projectkit.drawing.MechanicalDrawingDocument.MechanicalDrawingState;
 import std.fs.Files;
@@ -28,6 +29,7 @@ typedef DrawingPartInput = {
   final boundsCenter:Array<Float>;
   final artifact:SceneArtifactPart;
   final ?analyticalCircles:Array<DrawingAnalyticalCircle>;
+  final ?features:DrawingFeatureMetadata;
 }
 
 /** Prepared multi-part assembly payload for generic `DrawingCommandHandler`. */
@@ -152,6 +154,7 @@ class DrawingCommandHandler implements DrawingCommandService {
     var title = "Part";
     var bomRows:Array<DrawingBomRow> = [];
     var analyticalCircles:Null<Array<DrawingAnalyticalCircle>> = null;
+    var features:Null<DrawingFeatureMetadata> = null;
 
     final partInput = reqSource == "assembly" ? null : provider.resolvePart();
     if (partInput != null) {
@@ -162,6 +165,7 @@ class DrawingCommandHandler implements DrawingCommandService {
       title = partInput.title;
       bomRows = [DrawingBomRow("1", partInput.id, partInput.title, "1", partInput.material)];
       analyticalCircles = partInput.analyticalCircles;
+      features = partInput.features;
     } else if (reqSource != "part") {
       final asm = provider.resolveAssembly();
       if (asm != null && asm.items.length > 0) {
@@ -186,7 +190,7 @@ class DrawingCommandHandler implements DrawingCommandService {
     final views:Array<ProjectedDrawingView> = [];
     for (spec in specs) {
       try {
-        views.push(DrawingProjection.project(artifact, metresPerUnit, spec, analyticalCircles));
+        views.push(DrawingProjection.project(artifact, metresPerUnit, spec, analyticalCircles, features));
       } catch (failure:Exception) {
         return Err(CommandError("projection_failed", failure.message));
       }

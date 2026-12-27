@@ -13,6 +13,7 @@ import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSvg;
 import drawingkit.Table;
+import projectkit.drawing.DrawingAnnotationGenerator.DrawingLinearDimension;
 import projectkit.drawing.DrawingProjection.DrawingCallout;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import std.bytes.Bytes;
@@ -41,6 +42,8 @@ struct MechanicalSheetOptions {
   public final bomTitle:String = "PARTS LIST";
   public final bomRows:Null<Array<DrawingBomRow>> = null;
   public final showDimensions:Bool = false;
+  public final showCenterlines:Bool = true;
+  public final showCallouts:Bool = true;
 }
 
 private typedef GeometryFrame = {
@@ -60,19 +63,23 @@ private typedef LineAppearance = {
 
 /** Composes projected mechanical drawing views onto DrawingKit sheets and exports SVG / PDF via SheetSvg and SheetPdf. */
 class DrawingSvgExporter {
-  static inline final CALLOUT_GAP_MM:Float = 7.0;
+  static inline final CALLOUT_GAP_MM:Float = 7.5;
+  static inline final CALLOUT_SHOULDER_MM:Float = 2.6;
   static inline final CALLOUT_CHAR_WIDTH_MM:Float = 1.65;
-  static inline final CALLOUT_PITCH_MM:Float = 4.0;
+  static inline final CALLOUT_PITCH_MM:Float = 4.6;
   static inline final CAPTION_HEIGHT_MM:Float = 10.0;
   static inline final PAD_X_MM:Float = 6.0;
   static inline final PAD_TOP_MM:Float = 4.0;
   static inline final PAD_BOTTOM_MM:Float = 4.0;
-  static inline final DIM_TOP_EXTRA_MM:Float = 7.0;
-  static inline final DIM_LEFT_EXTRA_MM:Float = 8.0;
+  static inline final DIM_TOP_EXTRA_MM:Float = 7.5;
+  static inline final DIM_TOP_PITCH_EXTRA_MM:Float = 13.5;
+  static inline final DIM_LEFT_EXTRA_MM:Float = 8.5;
+  static inline final DIM_LEFT_PITCH_EXTRA_MM:Float = 14.5;
 
   /** Converts a projected mechanical view into a DrawingKit Viewport in paper millimetres. */
   public static function toViewport(drawing:ProjectedDrawingView, x:Float, y:Float, scaleFactor:Float = 1.0,
-      ?title:String, showDimensions:Bool = false, ?viewportId:String):Result<Viewport, String> {
+      ?title:String, showDimensions:Bool = false, ?viewportId:String, showCenterlines:Bool = true,
+      showCallouts:Bool = true):Result<Viewport, String> {
     final invalid = validateView(drawing);
     if (invalid != "") return Err(invalid);
     if (!Math.isFinite(scaleFactor)
@@ -81,19 +88,26 @@ class DrawingSvgExporter {
     }
     if (!Math.isFinite(x) || !Math.isFinite(y)) return Err("Drawing viewport coordinates must be finite");
 
+    final isOrtho = !isIsometricView(drawing.viewId);
+    final emitDims = showDimensions && isOrtho;
+    final annotations = drawing.annotations;
+    final pitchDims = emitDims && annotations != null ? annotations.pitchDimensions : [];
+    final hPitches = [for (d in pitchDims) if (d.horizontal) d];
+    final vPitches = [for (d in pitchDims) if (!d.horizontal) d];
+
     final frame = geometryFrame(drawing);
-    final padLeft = PAD_X_MM + (showDimensions ? DIM_LEFT_EXTRA_MM : 0.0);
-    final padTop = PAD_TOP_MM + (showDimensions ? DIM_TOP_EXTRA_MM : 0.0);
+    final padLeft = PAD_X_MM + (emitDims ? (vPitches.length > 0 ? DIM_LEFT_PITCH_EXTRA_MM : DIM_LEFT_EXTRA_MM) : 0.0);
+    final padTop = PAD_TOP_MM + (emitDims ? (hPitches.length > 0 ? DIM_TOP_PITCH_EXTRA_MM : DIM_TOP_EXTRA_MM) : 0.0);
     final drawnWidth = frame.spanX * scaleFactor;
     final drawnHeight = frame.spanY * scaleFactor;
 
-    final callouts = drawing.callouts;
+    final callouts = collectCallouts(drawing, showCallouts);
     final hasCallouts = callouts.length > 0;
     var maxCalloutWidth = 0.0;
     for (callout in callouts) {
       maxCalloutWidth = Math.max(maxCalloutWidth, callout.text.codePointCount() * CALLOUT_CHAR_WIDTH_MM);
     }
-    final calloutMinHeight = hasCallouts ? (callouts.length - 1) * CALLOUT_PITCH_MM + 4.0 : 0.0;
+    final calloutMinHeight = hasCallouts ? (callouts.length - 1) * CALLOUT_PITCH_MM + 5.0 : 0.0;
     final bodyHeight = Math.max(drawnHeight, calloutMinHeight);
     final geomOffsetY = (bodyHeight - drawnHeight) / 2.0;
 
@@ -139,27 +153,51 @@ class DrawingSvgExporter {
       }
     }
 
+    if (showCenterlines && annotations != null) {
+      for (cm in annotations.centermarks) {
+        final appearance = styleForLine(cm.style);
+        push(Line(px(cm.x1), py(cm.y1), px(cm.x2), py(cm.y2), appearance.ink, appearance.stroke),
+          MarkStyle(dashArray: appearance.dashArray, lineCap: "round", styleName: cm.style));
+      }
+      for (pc in annotations.pitchCircles) {
+        final appearance = styleForLine(pc.style);
+        final paperR = round3(pc.radius * scaleFactor);
+        if (paperR > 0.1) {
+          push(Circle(px(pc.cx), py(pc.cy), paperR, appearance.ink, appearance.stroke),
+            MarkStyle(dashArray: appearance.dashArray, lineCap: "round", styleName: pc.style));
+        }
+      }
+    }
+
     if (hasCallouts) {
       final calloutX = round3(padLeft + geomOffsetX + drawnWidth + CALLOUT_GAP_MM);
-      final calloutYs = layoutCalloutPaperY(callouts, py, padTop + 2.0, padTop + bodyHeight - 2.0);
+      final shoulderStartX = round3(calloutX - CALLOUT_SHOULDER_MM);
+      final shoulderEndX = round3(calloutX - 0.6);
+      final calloutYs = layoutCalloutPaperY(callouts, py, padTop + 2.2, padTop + bodyHeight - 2.2);
       for (index in 0...callouts.length) {
         final callout = callouts[index];
         final leaderX = px(callout.leaderX);
         final leaderY = py(callout.leaderY);
         final cy = round3(calloutYs[index]);
-        final elbowX = round3(calloutX - 2.0);
         final leaderStyle = MarkStyle(lineCap: "round",
           styleName: "callout-leader",
           faceName: callout.faceName);
-        push(Line(leaderX, leaderY, elbowX, leaderY, "#59636e", 0.18), leaderStyle);
-        push(Line(elbowX, leaderY, round3(calloutX - 0.8), cy, "#59636e", 0.18), leaderStyle);
-        push(Label(calloutX, cy, callout.text, 2.6, "#17202a"),
+        final arrowStyle = MarkStyle(lineCap: "round",
+          styleName: "callout-arrow",
+          faceName: callout.faceName);
+        push(Line(leaderX, leaderY, shoulderStartX, cy, "#59636e", 0.16), leaderStyle);
+        push(Line(shoulderStartX, cy, shoulderEndX, cy, "#59636e", 0.16), leaderStyle);
+        appendLeaderArrow(push, leaderX, leaderY, shoulderStartX, cy, "#59636e", arrowStyle);
+        push(Label(calloutX, cy, callout.text, 2.5, "#17202a"),
           MarkStyle(styleName: "callout-label", faceName: callout.faceName, textAnchor: "start"));
       }
     }
 
-    if (showDimensions) {
-      appendOverallDimensions(push, frame, px, py, drawing.lengthUnit);
+    if (emitDims) {
+      appendOverallDimensions(push, frame, px, py, drawing.lengthUnit, hPitches.length > 0, vPitches.length > 0);
+      if (hPitches.length > 0 || vPitches.length > 0) {
+        appendPitchDimensions(push, frame, hPitches, vPitches, px, py);
+      }
     }
 
     final captionTop = round3(vpHeight - CAPTION_HEIGHT_MM);
@@ -322,7 +360,8 @@ class DrawingSvgExporter {
       }
       explicitScale;
     } else {
-      try fitScale(views, sheetWidth, sheetHeight, bomContent, opts.showDimensions);
+      try fitScale(views, sheetWidth, sheetHeight, bomContent, opts.showDimensions, opts.showCenterlines,
+        opts.showCallouts);
     };
 
     final sheet = createSheetShell(views, opts, format, customSize, chosenScale);
@@ -336,22 +375,24 @@ class DrawingSvgExporter {
     final usedIds = Map<String, Int>();
     if (views.length == 1 && bom == null) {
       final view = views[0];
-      final probe = try toViewport(view, 10.0, 10.0, chosenScale, showDimensions: opts.showDimensions);
+      final probe = try toViewport(view, 10.0, 10.0, chosenScale, showDimensions: opts.showDimensions,
+        showCenterlines: opts.showCenterlines, showCallouts: opts.showCallouts);
       final cx = round3(9.0 + Math.max(0.0, (sheetWidth - 18.0 - probe.width) / 2.0));
       final cy = round3(9.0 + Math.max(0.0, (sheetHeight - 39.0 - probe.height) / 2.0));
-      final placed = try toViewport(view, cx, cy, chosenScale, showDimensions: opts.showDimensions);
+      final placed = try toViewport(view, cx, cy, chosenScale, showDimensions: opts.showDimensions,
+        showCenterlines: opts.showCenterlines, showCallouts: opts.showCallouts);
       sheet.views.push(placed);
     } else {
       for (view in views) {
         final vpId = uniqueViewportId(view, usedIds);
         final probe = try toViewport(view, 12.0, 12.0, chosenScale, showDimensions: opts.showDimensions,
-          viewportId: vpId);
+          viewportId: vpId, showCenterlines: opts.showCenterlines, showCallouts: opts.showCallouts);
         final pos = sheet.available(probe.width, probe.height);
         if (pos == null) {
           return Err('Viewport #${vpId} does not fit on ${format} at Scale ${formatScale(chosenScale)}');
         }
         final placed = try toViewport(view, pos.x, pos.y, chosenScale, showDimensions: opts.showDimensions,
-          viewportId: vpId);
+          viewportId: vpId, showCenterlines: opts.showCenterlines, showCallouts: opts.showCallouts);
         sheet.views.push(placed);
       }
     }
@@ -394,7 +435,8 @@ class DrawingSvgExporter {
   }
 
   static function fitScale(views:Array<ProjectedDrawingView>, sheetWidth:Int, sheetHeight:Int,
-      bom:Null<PaperContent>, showDimensions:Bool):Result<Float, String> {
+      bom:Null<PaperContent>, showDimensions:Bool, showCenterlines:Bool,
+      showCallouts:Bool):Result<Float, String> {
     final availW = sheetWidth - 18.0;
     final availH = sheetHeight - 39.0;
     if (availW <= 10 || availH <= 10) return Err("Drawing sheet area is too small for its margins");
@@ -418,19 +460,21 @@ class DrawingSvgExporter {
         test.views.push(Viewport.paper("bom", bomX, bomY, bom));
       }
       if (views.length == 1 && bom == null) {
-        final probe = switch toViewport(views[0], 10.0, 10.0, scale, showDimensions:) {
-          case Ok(v): v;
-          case Err(_): return false;
-        };
+        final probe = switch toViewport(views[0], 10.0, 10.0, scale, showDimensions:,
+          showCenterlines:, showCallouts:) {
+            case Ok(v): v;
+            case Err(_): return false;
+          };
         return probe.width <= availW - 0.5 && probe.height <= availH - 0.5;
       }
       final ids = Map<String, Int>();
       for (view in views) {
         final vpId = uniqueViewportId(view, ids);
-        final probe = switch toViewport(view, 12.0, 12.0, scale, showDimensions:, viewportId: vpId) {
-          case Ok(v): v;
-          case Err(_): return false;
-        };
+        final probe = switch toViewport(view, 12.0, 12.0, scale, showDimensions:, viewportId: vpId,
+          showCenterlines:, showCallouts:) {
+            case Ok(v): v;
+            case Err(_): return false;
+          };
         final pos = test.available(probe.width, probe.height);
         if (pos == null) return false;
         test.views.push(Viewport.paper(vpId, pos.x, pos.y, PaperContent(probe.width, probe.height, [])));
@@ -455,53 +499,186 @@ class DrawingSvgExporter {
   }
 
   static function appendOverallDimensions(push:(Mark, ?MarkStyle) -> Void, frame:GeometryFrame,
-      px:(Float) -> Float, py:(Float) -> Float, unit:String):Void {
+      px:(Float) -> Float, py:(Float) -> Float, unit:String, hasHPitch:Bool, hasVPitch:Bool):Void {
     final dimStyle = MarkStyle(lineCap: "round", styleName: "dimension");
+    final arrowStyle = MarkStyle(lineCap: "round", styleName: "dimension-arrow");
     final x0 = px(frame.minX);
     final x1 = px(frame.maxX);
     final yTop = py(frame.maxY);
     final yBot = py(frame.minY);
     final ink = "#3b4856";
 
-    // Horizontal overall width dimension above geometry.
-    final dimY = round3(yTop - 4.0);
-    push(Line(x0, round3(yTop - 1.0), x0, round3(dimY - 1.0), ink, 0.14), dimStyle);
-    push(Line(x1, round3(yTop - 1.0), x1, round3(dimY - 1.0), ink, 0.14), dimStyle);
+    // Horizontal overall width dimension above geometry (offset outside any inner pitch band).
+    final dimY = round3(yTop - (hasHPitch ? 9.6 : 4.2));
+    push(Line(x0, round3(yTop - 1.0), x0, round3(dimY - 1.2), ink, 0.14), dimStyle);
+    push(Line(x1, round3(yTop - 1.0), x1, round3(dimY - 1.2), ink, 0.14), dimStyle);
     push(Line(x0, dimY, x1, dimY, ink, 0.15), dimStyle);
-    push(Line(round3(x0 - 0.8), round3(dimY + 0.8), round3(x0 + 0.8), round3(dimY - 0.8), ink, 0.2), dimStyle);
-    push(Line(round3(x1 - 0.8), round3(dimY + 0.8), round3(x1 + 0.8), round3(dimY - 0.8), ink, 0.2), dimStyle);
-    push(Label(round3((x0 + x1) / 2.0), round3(dimY - 1.8), '${fmt(frame.spanX)} $unit', 2.2, ink), dimStyle);
+    appendDimArrowheads(push, x0, dimY, x1, dimY, ink, arrowStyle);
+    push(Label(round3((x0 + x1) / 2.0), round3(dimY - 1.9), '${fmt(frame.spanX)} $unit', 2.2, ink), dimStyle);
 
-    // Vertical overall height dimension on the left side (clear of right-hand thread callouts).
-    final dimX = round3(x0 - 4.5);
-    push(Line(round3(x0 - 1.0), yTop, round3(dimX - 1.0), yTop, ink, 0.14), dimStyle);
-    push(Line(round3(x0 - 1.0), yBot, round3(dimX - 1.0), yBot, ink, 0.14), dimStyle);
+    // Vertical overall height dimension on the left side (clear of right-hand callouts).
+    final dimX = round3(x0 - (hasVPitch ? 10.6 : 4.8));
+    push(Line(round3(x0 - 1.0), yTop, round3(dimX - 1.2), yTop, ink, 0.14), dimStyle);
+    push(Line(round3(x0 - 1.0), yBot, round3(dimX - 1.2), yBot, ink, 0.14), dimStyle);
     push(Line(dimX, yTop, dimX, yBot, ink, 0.15), dimStyle);
-    push(Line(round3(dimX - 0.8), round3(yTop + 0.8), round3(dimX + 0.8), round3(yTop - 0.8), ink, 0.2), dimStyle);
-    push(Line(round3(dimX - 0.8), round3(yBot + 0.8), round3(dimX + 0.8), round3(yBot - 0.8), ink, 0.2), dimStyle);
-    push(VerticalLabel(round3(dimX - 2.0), round3((yTop + yBot) / 2.0), '${fmt(frame.spanY)} $unit', 2.2, ink),
+    appendDimArrowheads(push, dimX, yTop, dimX, yBot, ink, arrowStyle);
+    push(VerticalLabel(round3(dimX - 2.1), round3((yTop + yBot) / 2.0), '${fmt(frame.spanY)} $unit', 2.2, ink),
       dimStyle);
+  }
+
+  static function appendPitchDimensions(push:(Mark, ?MarkStyle) -> Void, frame:GeometryFrame,
+      hPitches:Array<DrawingLinearDimension>, vPitches:Array<DrawingLinearDimension>,
+      px:(Float) -> Float, py:(Float) -> Float):Void {
+    final pitchStyle = MarkStyle(lineCap: "round", styleName: "pitch-dimension");
+    final arrowStyle = MarkStyle(lineCap: "round", styleName: "dimension-arrow");
+    final ink = "#3b4856";
+    final yTop = py(frame.maxY);
+    final x0 = px(frame.minX);
+
+    if (hPitches.length > 0) {
+      final pitchY = round3(yTop - 4.2);
+      var lastLabelRight = Math.NEGATIVE_INFINITY;
+      for (dim in hPitches) {
+        final ax = px(dim.x1);
+        final bx = px(dim.x2);
+        final span = Math.abs(bx - ax);
+        if (span < 1.5) continue;
+        push(Line(ax, round3(yTop - 1.0), ax, round3(pitchY - 1.0), ink, 0.12), pitchStyle);
+        push(Line(bx, round3(yTop - 1.0), bx, round3(pitchY - 1.0), ink, 0.12), pitchStyle);
+        push(Line(ax, pitchY, bx, pitchY, ink, 0.14), pitchStyle);
+        appendDimArrowheads(push, ax, pitchY, bx, pitchY, ink, arrowStyle);
+        final midX = round3((ax + bx) * 0.5);
+        final halfLabelW = dim.label.codePointCount() * 0.72;
+        if (midX - halfLabelW > lastLabelRight + 0.6) {
+          push(Label(midX, round3(pitchY - 1.7), dim.label, 2.0, ink), pitchStyle);
+          lastLabelRight = midX + halfLabelW;
+        }
+      }
+    }
+
+    if (vPitches.length > 0) {
+      final pitchX = round3(x0 - 4.8);
+      var lastLabelBottom = Math.NEGATIVE_INFINITY;
+      // Sort top-to-bottom in paper Y so collision guard stays monotonic.
+      final sortedV = vPitches.copy();
+      sortedV.sort((a, b) -> std.Comparison.compare(py(a.y2), py(b.y2)));
+      for (dim in sortedV) {
+        final ay = py(dim.y1);
+        final by = py(dim.y2);
+        final span = Math.abs(by - ay);
+        if (span < 1.5) continue;
+        push(Line(round3(x0 - 1.0), ay, round3(pitchX - 1.0), ay, ink, 0.12), pitchStyle);
+        push(Line(round3(x0 - 1.0), by, round3(pitchX - 1.0), by, ink, 0.12), pitchStyle);
+        push(Line(pitchX, ay, pitchX, by, ink, 0.14), pitchStyle);
+        appendDimArrowheads(push, pitchX, ay, pitchX, by, ink, arrowStyle);
+        final midY = round3((ay + by) * 0.5);
+        final halfLabelH = dim.label.codePointCount() * 0.72;
+        if (midY - halfLabelH > lastLabelBottom + 0.6) {
+          push(VerticalLabel(round3(pitchX - 1.8), midY, dim.label, 2.0, ink), pitchStyle);
+          lastLabelBottom = midY + halfLabelH;
+        }
+      }
+    }
+  }
+
+  static function appendDimArrowheads(push:(Mark, ?MarkStyle) -> Void, x1:Float, y1:Float, x2:Float, y2:Float,
+      ink:String, style:MarkStyle):Void {
+    final dx = x2 - x1;
+    final dy = y2 - y1;
+    final len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 0.8) return;
+    final ux = dx / len;
+    final uy = dy / len;
+    final nx = -uy;
+    final ny = ux;
+    final arrowLen = Math.min(1.8, len * 0.28);
+    final arrowHalfW = arrowLen * 0.34;
+    push(Line(x1, y1, round3(x1 + ux * arrowLen + nx * arrowHalfW), round3(y1 + uy * arrowLen + ny * arrowHalfW),
+      ink, 0.18), style);
+    push(Line(x1, y1, round3(x1 + ux * arrowLen - nx * arrowHalfW), round3(y1 + uy * arrowLen - ny * arrowHalfW),
+      ink, 0.18), style);
+    push(Line(x2, y2, round3(x2 - ux * arrowLen + nx * arrowHalfW), round3(y2 - uy * arrowLen + ny * arrowHalfW),
+      ink, 0.18), style);
+    push(Line(x2, y2, round3(x2 - ux * arrowLen - nx * arrowHalfW), round3(y2 - uy * arrowLen - ny * arrowHalfW),
+      ink, 0.18), style);
+  }
+
+  static function appendLeaderArrow(push:(Mark, ?MarkStyle) -> Void, tipX:Float, tipY:Float, fromX:Float,
+      fromY:Float, ink:String, style:MarkStyle):Void {
+    final dx = fromX - tipX;
+    final dy = fromY - tipY;
+    final len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 1.2) return;
+    final ux = dx / len;
+    final uy = dy / len;
+    final nx = -uy;
+    final ny = ux;
+    final arrowLen = Math.min(1.6, len * 0.3);
+    final arrowHalfW = arrowLen * 0.34;
+    push(Line(tipX, tipY, round3(tipX + ux * arrowLen + nx * arrowHalfW),
+      round3(tipY + uy * arrowLen + ny * arrowHalfW), ink, 0.18), style);
+    push(Line(tipX, tipY, round3(tipX + ux * arrowLen - nx * arrowHalfW),
+      round3(tipY + uy * arrowLen - ny * arrowHalfW), ink, 0.18), style);
+  }
+
+  static function collectCallouts(drawing:ProjectedDrawingView, showCallouts:Bool):Array<DrawingCallout> {
+    final out:Array<DrawingCallout> = [];
+    for (c in drawing.callouts) out.push(c);
+    if (!showCallouts) return out;
+    final ann = drawing.annotations;
+    if (ann != null) {
+      for (hc in ann.holeCallouts) out.push(hc);
+    }
+    return out;
+  }
+
+  static function isIsometricView(viewId:String):Bool {
+    final lower = viewId.toLowerCase();
+    return lower == "isometric" || lower == "iso" || lower.contains("iso");
   }
 
   static function layoutCalloutPaperY(callouts:Array<DrawingCallout>, py:(Float) -> Float,
       minY:Float, maxY:Float):Array<Float> {
-    final ys = [for (c in callouts) py(c.y)];
+    final ys = [for (c in callouts) py(c.leaderY)];
     if (ys.length <= 1) return ys;
     final order = [for (i in 0...ys.length) i];
-    order.sort((a, b) -> ys[a] < ys[b] ? -1 : ys[a] > ys[b] ? 1 : 0);
-    var overlaps = false;
-    for (k in 1...order.length) {
-      if (ys[order[k]] - ys[order[k - 1]] < CALLOUT_PITCH_MM) {
-        overlaps = true;
-        break;
+    order.sort((a, b) -> {
+      final dy = std.Comparison.compare(ys[a], ys[b]);
+      if (dy != 0) return dy;
+      return std.Comparison.compare(callouts[a].text, callouts[b].text);
+    });
+    // Clamp initial positions inside [minY, maxY] and iteratively relax overlaps without crossing leaders.
+    final sorted = [for (idx in order) Math.max(minY, Math.min(maxY, ys[idx]))];
+    for (_ in 0...12) {
+      var moved = false;
+      for (k in 1...sorted.length) {
+        final needed = sorted[k - 1] + CALLOUT_PITCH_MM;
+        if (sorted[k] < needed) {
+          final shift = (needed - sorted[k]) * 0.5;
+          sorted[k - 1] -= shift;
+          sorted[k] += shift;
+          moved = true;
+        }
+      }
+      if (sorted[0] < minY) {
+        final delta = minY - sorted[0];
+        for (k in 0...sorted.length) sorted[k] += delta;
+      }
+      final last = sorted.length - 1;
+      if (sorted[last] > maxY) {
+        final delta = sorted[last] - maxY;
+        for (k in 0...sorted.length) sorted[k] -= delta;
+      }
+      if (!moved) break;
+    }
+    // Final strict forward sweep if tightly packed.
+    if (sorted[0] < minY) sorted[0] = minY;
+    for (k in 1...sorted.length) {
+      if (sorted[k] < sorted[k - 1] + CALLOUT_PITCH_MM) {
+        sorted[k] = sorted[k - 1] + CALLOUT_PITCH_MM;
       }
     }
-    if (!overlaps) return ys;
-    final centre = (minY + maxY) / 2.0;
-    final step = Math.max(CALLOUT_PITCH_MM, (maxY - minY) / Math.max(1, order.length));
-    for (k in 0...order.length) {
-      ys[order[k]] = centre + (k - (order.length - 1) / 2.0) * step;
-    }
+    for (k in 0...order.length) ys[order[k]] = sorted[k];
     return ys;
   }
 
@@ -565,9 +742,13 @@ class DrawingSvgExporter {
     case "thread-major": {ink: "#17202a", stroke: 0.35, dashArray: null};
     case "thread-minor": {ink: "#17202a", stroke: 0.18, dashArray: null};
     case "hidden": {ink: "#17202a", stroke: 0.18, dashArray: "1.5 1.0"};
-    case "centre" | "center" | "centreline" | "centerline": {ink: "#59636e", stroke: 0.15,
-      dashArray: "4.0 1.0 0.8 1.0"};
-    case "dimension": {ink: "#3b4856", stroke: 0.15, dashArray: null};
+    case "centermark": {ink: "#59636e", stroke: 0.14, dashArray: null};
+    case "centre" | "center" | "centreline" | "centerline" | "pitch-circle": {
+      ink: "#59636e",
+      stroke: 0.15,
+      dashArray: "4.0 1.0 0.8 1.0"
+    };
+    case "dimension" | "pitch-dimension": {ink: "#3b4856", stroke: 0.15, dashArray: null};
     default: {ink: "#17202a", stroke: 0.3, dashArray: null};
   };
 

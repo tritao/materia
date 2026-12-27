@@ -4,6 +4,8 @@ import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.project.ThreadRenderData;
 import materia.project.ThreadRenderData.ThreadRenderDataValues;
 import materia.project.ThreadSpecData.ThreadProfile;
+import projectkit.drawing.DrawingAnnotationGenerator.DrawingViewAnnotations;
+import projectkit.drawing.HoleCalloutExtractor.DrawingFeatureMetadata;
 
 /** Orthographic view inputs use the part's model units; direction points toward the viewer. */
 typedef DrawingViewSpec = {
@@ -88,6 +90,7 @@ typedef ProjectedDrawingView = {
   @:optional var arcs:Array<DrawingArc>;
   var callouts:Array<DrawingCallout>;
   var bounds:DrawingBounds;
+  @:optional var annotations:DrawingViewAnnotations;
 }
 
 private typedef Point3 = {
@@ -278,7 +281,8 @@ class DrawingProjection {
 
   public static function project(part:SceneArtifactPart,
       metresPerUnit:Float, view:DrawingViewSpec,
-      ?analyticalCircles:Array<DrawingAnalyticalCircle>):ProjectedDrawingView {
+      ?analyticalCircles:Array<DrawingAnalyticalCircle>,
+      ?features:DrawingFeatureMetadata):ProjectedDrawingView {
     if (part == null || view == null
       || part.id == null || part.id == "") {
       throw "Drawing projection needs a named CAD part and view";
@@ -499,6 +503,9 @@ class DrawingProjection {
       maxX = Math.max(maxX, ab.maxX);
       maxY = Math.max(maxY, ab.maxY);
     }
+    final geomBounds = DrawingBounds(minX:, minY:, maxX:, maxY:);
+    final viewAnnotations = DrawingAnnotationGenerator.generate(view.id, finalArcs, callouts, geomBounds,
+      direction.x, direction.y, direction.z, right.x, right.y, right.z, up.x, up.y, up.z, unitScale, features);
     layoutCallouts(callouts, maxX, minY, maxY);
     for (callout in callouts) {
       minX = Math.min(minX, callout.x);
@@ -513,7 +520,8 @@ class DrawingProjection {
       lines: consolidatedLines,
       arcs: finalArcs,
       callouts: callouts,
-      bounds: DrawingBounds(minX:, minY:, maxX:, maxY:)
+      bounds: DrawingBounds(minX:, minY:, maxX:, maxY:),
+      annotations: viewAnnotations
     };
   }
 

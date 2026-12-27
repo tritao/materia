@@ -6,12 +6,17 @@ import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSnap;
 import drawingkit.SheetSvg;
+import drawingkit.dxf.DxfReader;
+import projectkit.drawing.DrawingAnnotationGenerator;
 import projectkit.drawing.DrawingProjection;
+import projectkit.drawing.DrawingProjection.DrawingArc;
+import projectkit.drawing.DrawingProjection.DrawingBounds;
 import projectkit.drawing.DrawingProjection.DrawingViewSpec;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import projectkit.drawing.DrawingSvgExporter;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
 import projectkit.drawing.DrawingSvgExporter.MechanicalSheetOptions;
+import projectkit.drawing.HoleCalloutExtractor;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.project.ThreadRenderData;
 import materia.project.ThreadSpecData.ThreadHand;
@@ -850,6 +855,81 @@ class DrawingProjectionTests {
       [DrawingBomRow("1", "plate-1", "Plate", "1", "Steel")]).unwrap();
     check(fallbackComposed.sheet.views.length >= 4 && fallbackComposed.sheet.problem() == "",
       "MechanicalDrawingDocument.composeSheetWithFallback composes valid sheet");
+
+    // Wave 2: HoleCalloutExtractor + DrawingAnnotationGenerator (centermarks, BCD pitch circle,
+    // concentric counterbore/countersink grouping, thread callouts, pitch dimensions, SVG/DXF/PDF).
+    final flangeHxon =
+      'part "Flange" #fl1 {\n'
+      + '  param "bore_d" #p_b { value = 6.6mm export = true }\n'
+      + '  hole "Center" #h0 { target = #c1 diameter = 20mm through_all = true }\n'
+      + '  hole "BoltCircle" #h1 {\n'
+      + '    target = #h0\n'
+      + '    diameter = param.bore_d.value\n'
+      + '    counterbore_diameter = 11mm\n'
+      + '    counterbore_depth = 6.5mm\n'
+      + '    through_all = true\n'
+      + '    bolt_circle_diameter = 80mm\n'
+      + '    count = 6\n'
+      + '  }\n'
+      + '  thread "M8Tap" #t1 { target = #h1 diameter = 8mm pitch = 1.25mm length = 16mm side = "internal" cosmetic = true }\n'
+      + '}\n';
+    final extractedMeta = HoleCalloutExtractor.extractFromHxonPart(flangeHxon);
+    check(extractedMeta.holes.length == 7 && extractedMeta.threads.length == 1,
+      'HoleCalloutExtractor extracts 1 center bore + 6 expanded BCD holes + 1 thread (holes=${extractedMeta.holes.length}, threads=${extractedMeta.threads.length})');
+
+    final flangeArcs:Array<DrawingArc> = [
+      {cx: 0.0, cy: 0.0, radius: 55.0, startDeg: 0.0, sweepDeg: 360.0, style: "visible"},
+      {cx: 0.0, cy: 0.0, radius: 10.0, startDeg: 0.0, sweepDeg: 360.0, style: "visible"}
+    ];
+    for (k in 0...6) {
+      final rad = k * 60.0 * Math.PI / 180.0;
+      final hx = 40.0 * Math.cos(rad);
+      final hy = 40.0 * Math.sin(rad);
+      flangeArcs.push({cx: hx, cy: hy, radius: 3.3, startDeg: 0.0, sweepDeg: 360.0, style: "visible"});
+      flangeArcs.push({cx: hx, cy: hy, radius: 5.5, startDeg: 0.0, sweepDeg: 360.0, style: "visible"});
+    }
+    final flangeBounds = DrawingBounds(-55.0, -55.0, 55.0, 55.0);
+    final flangeAnn = DrawingAnnotationGenerator.generate("Top", flangeArcs, [], flangeBounds,
+      0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, extractedMeta);
+    check(flangeAnn.pitchCircles.length == 1 && Math.abs(flangeAnn.pitchCircles[0].radius - 40.0) < 0.05,
+      "DrawingAnnotationGenerator detects 80 mm BCD pitch circle on 6 counterbored holes");
+    check(flangeAnn.centermarks.length >= 14,
+      "DrawingAnnotationGenerator emits merged centermarks and radial BCD ticks");
+    check(flangeAnn.holeCallouts.exists(c -> c.text == "6× Ø6.6 THRU / CBORE Ø11.0 × 6.5 ON Ø80.0 BCD"),
+      "DrawingAnnotationGenerator formats counterbored BCD callout");
+    check(flangeAnn.holeCallouts.exists(c -> c.text == "Ø20.0 THRU"),
+      "DrawingAnnotationGenerator formats center bore callout");
+    check(flangeAnn.holeCallouts.exists(c -> c.text == "M8×1.25 × 16.0"),
+      "DrawingAnnotationGenerator formats ISO metric thread callout");
+
+    final flangeView:ProjectedDrawingView = {
+      partId: "flange",
+      viewId: "Top",
+      lengthUnit: "mm",
+      lines: [],
+      arcs: flangeArcs,
+      callouts: [],
+      bounds: flangeBounds,
+      annotations: flangeAnn
+    };
+    final flangeSheet = DrawingSvgExporter.toSheet([flangeView], MechanicalSheetOptions(sheetId: "M301",
+      title: "Mounting Flange", number: "M301", format: "A4", showDimensions: true)).unwrap();
+    check(flangeSheet.problem() == "", "Annotated flange sheet validates cleanly");
+    final flangeSvg = SheetSvg.render(flangeSheet).unwrap();
+    check(flangeSvg.contains('<g class="centerlines">') && flangeSvg.contains('<g class="dimensions">')
+      && flangeSvg.contains('<g class="callouts">') && flangeSvg.contains('data-style="pitch-circle"')
+      && flangeSvg.contains("6× Ø6.6 THRU / CBORE Ø11.0 × 6.5 ON Ø80.0 BCD"),
+      "Flange SVG emits semantic centerlines/dimensions/callouts groups and BCD callout");
+    final flangeDxf = SheetDxf.render(flangeSheet).unwrap();
+    final flangeDxfParsed = DxfReader.tryRead(flangeDxf).unwrap();
+    check(flangeDxfParsed.warnings.length == 0
+      && flangeDxf.contains("6x %%C6.6 THRU / CBORE %%C11.0 x 6.5 ON %%C80.0 BCD")
+      && flangeDxfParsed.curves.exists(c -> c.layer == "CENTER" && c.entity.startsWith("CIRCLE:"))
+      && flangeDxfParsed.curves.exists(c -> c.layer == "CALLOUTS"),
+      "Flange DXF emits CENTER pitch circle, CALLOUTS leaders, and R12 ASCII callout text with 0 DxfReader warnings");
+    final flangePdf = SheetPdf.render([flangeSheet], "Mounting Flange").unwrap();
+    check(flangePdf.length > 2000 && flangePdf.sub(0, 8).toString() == "%PDF-1.7",
+      "Flange PDF renders valid PDF/A-2b bytes");
 
     return assertions;
   }

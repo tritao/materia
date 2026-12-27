@@ -45,6 +45,19 @@ class SheetSvg {
     return out.toString();
   }
 
+  static function svgGroupClass(style:Null<MarkStyle>):Null<String> {
+    final name = style?.styleName;
+    if (name == null) return null;
+    return switch name {
+      case "center" | "centre" | "centerline" | "centreline" | "centermark" | "pitch-circle"
+        | "section-cut": "centerlines";
+      case "dimension" | "dimension-arrow" | "dimension-text" | "pitch-dimension" | "dim-dot": "dimensions";
+      case "callout-leader" | "callout-arrow" | "callout-label" | "balloon" | "gdt" | "detail-leader"
+        | "detail-ring": "callouts";
+      default: null;
+    };
+  }
+
   public static function render(sheet:Sheet):Result<String, String> {
     final issue = sheet.problem();
     if (issue != "") return Err(issue);
@@ -52,47 +65,73 @@ class SheetSvg {
     final w = sheet.width;
     final h = sheet.height;
     out.append('<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 $w $h" font-family="Liberation Sans, Helvetica, Arial" text-anchor="middle">\n');
+    function drawOne(mark:Mark, style:Null<MarkStyle>):Void {
+      switch mark {
+        case Polygon(points, ink, stroke):
+          final path = [for (p in points) '${p.x},${p.y}'].join(" ");
+          out.append('<polygon points="$path" fill="$ink" stroke="${Sheet.dark}" stroke-width="$stroke"${shapeAttrs(style)}/>\n');
+        case Box(x, y, a, b, ink, stroke):
+          out.append('<rect x="$x" y="$y" width="$a" height="$b" fill="$ink" stroke="${Sheet.dark}" stroke-width="$stroke"${shapeAttrs(style)}/>\n');
+        case Line(x, y, u, v, ink, stroke):
+          out.append('<line x1="$x" y1="$y" x2="$u" y2="$v" stroke="$ink" stroke-width="$stroke"${lineAttrs(style)}/>\n');
+        case Circle(cx, cy, r, ink, stroke):
+          final fillColor = style?.fill;
+          final hasFill = fillColor != null && fillColor != "";
+          if (Math.isFinite(r) && r > 1e-6 && (stroke > 0 || hasFill)) {
+            final fillAttr = hasFill && fillColor != null ? xml(fillColor) : "none";
+            final strokeAttr = stroke > 0 ? ink : "none";
+            out.append('<circle cx="$cx" cy="$cy" r="$r" fill="$fillAttr" stroke="$strokeAttr" stroke-width="$stroke"${lineAttrs(style)}/>\n');
+          }
+        case Arc(cx, cy, r, startDeg, sweepDeg, ink, stroke):
+          if (Math.isFinite(r) && r > 1e-6 && Math.isFinite(startDeg) && Math.isFinite(sweepDeg) && stroke > 0) {
+            final absSweep = Math.abs(sweepDeg);
+            if (absSweep >= 359.999) {
+              out.append('<circle cx="$cx" cy="$cy" r="$r" fill="none" stroke="$ink" stroke-width="$stroke"${lineAttrs(style)}/>\n');
+            } else if (absSweep > 1e-5) {
+              final a0 = startDeg * Math.PI / 180.0;
+              final a1 = (startDeg + sweepDeg) * Math.PI / 180.0;
+              final x1 = cx + Math.cos(a0) * r;
+              final y1 = cy + Math.sin(a0) * r;
+              final x2 = cx + Math.cos(a1) * r;
+              final y2 = cy + Math.sin(a1) * r;
+              final largeArc = absSweep > 180.0 ? 1 : 0;
+              final sweepFlag = sweepDeg > 0.0 ? 1 : 0;
+              out.append('<path d="M $x1 $y1 A $r $r 0 $largeArc $sweepFlag $x2 $y2" fill="none" stroke="$ink" stroke-width="$stroke"${lineAttrs(style)}/>\n');
+            }
+          }
+        case VerticalLabel(x, y, text, size, ink):
+          out.append('<text transform="translate($x $y) rotate(-90)" x="0" y="${size*0.34}" font-size="$size" fill="$ink"${textAttrs(style)}>${xml(text)}</text>\n');
+        case Label(x, y, text, size, ink):
+          out.append('<text x="$x" y="${y+size*0.34}" font-size="$size" fill="$ink"${textAttrs(style)}>${xml(text)}</text>\n');
+      }
+    }
     function draw(marks:Array<Mark>, styles:Map<Int, MarkStyle>):Void {
+      final centerIdxs:Array<Int> = [];
+      final dimIdxs:Array<Int> = [];
+      final calloutIdxs:Array<Int> = [];
       for (index in 0...marks.length) {
         final style = styles.get(index);
-        switch marks[index] {
-          case Polygon(points, ink, stroke):
-            final path = [for (p in points) '${p.x},${p.y}'].join(" ");
-            out.append('<polygon points="$path" fill="$ink" stroke="${Sheet.dark}" stroke-width="$stroke"${shapeAttrs(style)}/>\n');
-          case Box(x, y, a, b, ink, stroke):
-            out.append('<rect x="$x" y="$y" width="$a" height="$b" fill="$ink" stroke="${Sheet.dark}" stroke-width="$stroke"${shapeAttrs(style)}/>\n');
-          case Line(x, y, u, v, ink, stroke):
-            out.append('<line x1="$x" y1="$y" x2="$u" y2="$v" stroke="$ink" stroke-width="$stroke"${lineAttrs(style)}/>\n');
-          case Circle(cx, cy, r, ink, stroke):
-            final fillColor = style?.fill;
-            final hasFill = fillColor != null && fillColor != "";
-            if (Math.isFinite(r) && r > 1e-6 && (stroke > 0 || hasFill)) {
-              final fillAttr = hasFill && fillColor != null ? xml(fillColor) : "none";
-              final strokeAttr = stroke > 0 ? ink : "none";
-              out.append('<circle cx="$cx" cy="$cy" r="$r" fill="$fillAttr" stroke="$strokeAttr" stroke-width="$stroke"${lineAttrs(style)}/>\n');
-            }
-          case Arc(cx, cy, r, startDeg, sweepDeg, ink, stroke):
-            if (Math.isFinite(r) && r > 1e-6 && Math.isFinite(startDeg) && Math.isFinite(sweepDeg) && stroke > 0) {
-              final absSweep = Math.abs(sweepDeg);
-              if (absSweep >= 359.999) {
-                out.append('<circle cx="$cx" cy="$cy" r="$r" fill="none" stroke="$ink" stroke-width="$stroke"${lineAttrs(style)}/>\n');
-              } else if (absSweep > 1e-5) {
-                final a0 = startDeg * Math.PI / 180.0;
-                final a1 = (startDeg + sweepDeg) * Math.PI / 180.0;
-                final x1 = cx + Math.cos(a0) * r;
-                final y1 = cy + Math.sin(a0) * r;
-                final x2 = cx + Math.cos(a1) * r;
-                final y2 = cy + Math.sin(a1) * r;
-                final largeArc = absSweep > 180.0 ? 1 : 0;
-                final sweepFlag = sweepDeg > 0.0 ? 1 : 0;
-                out.append('<path d="M $x1 $y1 A $r $r 0 $largeArc $sweepFlag $x2 $y2" fill="none" stroke="$ink" stroke-width="$stroke"${lineAttrs(style)}/>\n');
-              }
-            }
-          case VerticalLabel(x, y, text, size, ink):
-            out.append('<text transform="translate($x $y) rotate(-90)" x="0" y="${size*0.34}" font-size="$size" fill="$ink"${textAttrs(style)}>${xml(text)}</text>\n');
-          case Label(x, y, text, size, ink):
-            out.append('<text x="$x" y="${y+size*0.34}" font-size="$size" fill="$ink"${textAttrs(style)}>${xml(text)}</text>\n');
+        switch svgGroupClass(style) {
+          case "centerlines": centerIdxs.push(index);
+          case "dimensions": dimIdxs.push(index);
+          case "callouts": calloutIdxs.push(index);
+          default: drawOne(marks[index], style);
         }
+      }
+      if (centerIdxs.length > 0) {
+        out.append('<g class="centerlines">\n');
+        for (idx in centerIdxs) drawOne(marks[idx], styles.get(idx));
+        out.append('</g>\n');
+      }
+      if (dimIdxs.length > 0) {
+        out.append('<g class="dimensions">\n');
+        for (idx in dimIdxs) drawOne(marks[idx], styles.get(idx));
+        out.append('</g>\n');
+      }
+      if (calloutIdxs.length > 0) {
+        out.append('<g class="callouts">\n');
+        for (idx in calloutIdxs) drawOne(marks[idx], styles.get(idx));
+        out.append('</g>\n');
       }
     }
     draw(sheet.marks, sheet.markStyles);

@@ -534,8 +534,9 @@ class SheetAnnotations {
     if (name == null) return false;
     return switch name {
       case "caption-rule" | "view-title" | "view-scale" | "detail-ring" | "detail-leader" | "section-cut"
-        | "callout-leader" | "callout-label" | "balloon" | "gdt"
-        | "dimension" | "dimension-arrow" | "dimension-text" | "dim-dot":
+        | "callout-leader" | "callout-arrow" | "callout-label" | "balloon" | "gdt"
+        | "dimension" | "dimension-arrow" | "dimension-text" | "pitch-dimension" | "dim-dot"
+        | "centermark" | "pitch-circle":
         true;
       default:
         false;

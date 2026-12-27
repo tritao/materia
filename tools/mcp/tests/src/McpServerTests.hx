@@ -2219,3 +2219,66 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
   Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
 }
+
+@:test function blueprintDrawingAnnotationsWave2():Void {
+  final beforeCounts = CadKit.resourceCountsGetChecked();
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final session = McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+
+  final targets = [
+    {slug: "cnc-router", path: repoFile("machines/cnc-router/cnc-router.assembly.hxon"), expectCbore: true},
+    {slug: "xyz-stage", path: repoFile("machines/xyz-stage/xyz-stage.assembly.hxon"), expectCbore: false},
+    {
+      slug: "picking-station",
+      path: repoFile("machines/picking-station/picking-station.assembly.hxon"),
+      expectCbore: false
+    }
+  ];
+
+  for (t in targets) {
+    final svgPath = '${directory.path}/${t.slug}.drawing.svg';
+    final dxfPath = '${directory.path}/${t.slug}.drawing.dxf';
+    final pdfPath = '${directory.path}/${t.slug}.drawing.pdf';
+
+    _ = call(server, "blueprint.export",
+      '{"path":${jsonText(t.path)},"format":"svg","output_path":${jsonText(svgPath)}}');
+    _ = call(server, "blueprint.export",
+      '{"path":${jsonText(t.path)},"format":"dxf","output_path":${jsonText(dxfPath)}}');
+    _ = call(server, "blueprint.export",
+      '{"path":${jsonText(t.path)},"format":"pdf","output_path":${jsonText(pdfPath)}}');
+
+    final svg = Files.readText(svgPath).unwrap();
+    final dxf = Files.readText(dxfPath).unwrap();
+    final pdf = Files.read(pdfPath).unwrap();
+
+    final centermarks = svg.split('data-style="centermark"').length - 1;
+    final calloutLabels = svg.split('data-style="callout-label"').length - 1;
+    final circles = svg.split("<circle ").length - 1;
+    final arcs = svg.split('<path d="M ').length - 1;
+
+    Expect.that(svg.contains('<g class="dimensions">'), '${t.slug} SVG has dimensions group');
+    Expect.that(svg.contains('<g class="centerlines">') && centermarks > 0,
+      '${t.slug} SVG emits centermarks (got $centermarks)');
+    Expect.that(svg.contains('<g class="callouts">') && calloutLabels > 0,
+      '${t.slug} SVG emits hole callouts (got $calloutLabels)');
+    Expect.that(circles > 0 || arcs > 0, '${t.slug} SVG retains native B-Rep circles/arcs');
+    Expect.that(dxf.contains("CENTER") && dxf.contains("DIMENSION") && dxf.contains("CALLOUTS")
+      && dxf.contains("EOF"), '${t.slug} DXF contains CENTER, DIMENSION, CALLOUTS layers');
+    Expect.that(pdf.length > 2000 && pdf.sub(0, 7).toString() == "%PDF-1.",
+      '${t.slug} PDF is valid PDF/A-2b (${pdf.length} B)');
+    if (t.expectCbore) {
+      Expect.that(svg.contains("CBORE Ø9.5 × 5.4"), '${t.slug} SVG emits NEMA 23 counterbore callout');
+      Expect.that(dxf.contains("CBORE %%C9.5 x 5.4"), '${t.slug} DXF emits R12 counterbore callout');
+    }
+    println('MCP Wave 2 ${t.slug}: centermarks=$centermarks, callouts=$calloutLabels, '
+      + 'circles=$circles, arcs=$arcs, SVG=${svg.byteLength()} B, DXF=${dxf.byteLength()} B, PDF=${pdf.length} B');
+  }
+
+  final afterCounts = CadKit.resourceCountsGetChecked();
+  Expect.equal(afterCounts.get_shapeCount(), beforeCounts.get_shapeCount());
+  Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
+  Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
+}

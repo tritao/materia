@@ -19,6 +19,7 @@ class SheetDxf {
   static inline final LAYER_SECTION = "SECTION";
   static inline final LAYER_HATCH = "HATCH";
   static inline final LAYER_DIMENSION = "DIMENSION";
+  static inline final LAYER_CALLOUTS = "CALLOUTS";
   static inline final LAYER_TEXT = "TEXT";
 
   /** Render a validated `drawingkit.Sheet` to R12 ASCII DXF text. */
@@ -51,13 +52,14 @@ class SheetDxf {
 
     DxfR12.pair(out, 0, "TABLE");
     DxfR12.pair(out, 2, "LAYER");
-    DxfR12.pair(out, 70, "7");
+    DxfR12.pair(out, 70, "8");
     DxfR12.layer(out, LAYER_VISIBLE, 7, "CONTINUOUS");
     DxfR12.layer(out, LAYER_HIDDEN, 8, "DASHED");
     DxfR12.layer(out, LAYER_CENTER, 4, "CENTER");
     DxfR12.layer(out, LAYER_SECTION, 7, "CONTINUOUS");
     DxfR12.layer(out, LAYER_HATCH, 8, "CONTINUOUS");
     DxfR12.layer(out, LAYER_DIMENSION, 3, "CONTINUOUS");
+    DxfR12.layer(out, LAYER_CALLOUTS, 2, "CONTINUOUS");
     DxfR12.layer(out, LAYER_TEXT, 7, "CONTINUOUS");
     DxfR12.pair(out, 0, "ENDTAB");
 
@@ -230,11 +232,13 @@ class SheetDxf {
     if (style == null) return LAYER_VISIBLE;
     return switch style.styleName {
       case "hidden" | "thread-minor" | "detail-ring": LAYER_HIDDEN;
-      case "centre" | "center" | "section-cut": LAYER_CENTER;
+      case "centre" | "center" | "centreline" | "centerline" | "centermark" | "pitch-circle"
+        | "section-cut": LAYER_CENTER;
       case "section": LAYER_SECTION;
       case "section-hatch" | "hatch": LAYER_HATCH;
-      case "dimension" | "dimension-arrow" | "dim-dot" | "note-dot" | "elevation-marker"
-        | "callout-leader" | "detail-leader" | "balloon" | "gdt": LAYER_DIMENSION;
+      case "dimension" | "dimension-arrow" | "pitch-dimension" | "dim-dot" | "note-dot" | "elevation-marker"
+        | "detail-leader": LAYER_DIMENSION;
+      case "callout-leader" | "callout-arrow" | "balloon" | "gdt": LAYER_CALLOUTS;
       case "callout-label" | "dimension-text" | "view-title" | "view-scale": LAYER_TEXT;
       case "door-swing" | "roof-penetration": LAYER_VISIBLE;
       default: style.dashArray != null && style.dashArray != "" ? LAYER_HIDDEN : LAYER_VISIBLE;

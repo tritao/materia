@@ -8,6 +8,7 @@ import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
 import projectkit.drawing.DrawingSvgExporter.MechanicalSheetOptions;
+import projectkit.drawing.HoleCalloutExtractor.DrawingFeatureMetadata;
 import std.bytes.Bytes;
 
 /** One posed component part fed into `AssemblyDrawingMerge.mergeSceneParts`. */
@@ -217,14 +218,15 @@ class AssemblyDrawingMerge {
   public static function composeAutoSheet(part:SceneArtifactPart, metresPerUnit:Float, boundsCenter:Array<Float>,
       title:String, bomRows:Array<DrawingBomRow>, ?project:String,
       ?sheetNumber:String,
-      ?analyticalCircles:Array<DrawingAnalyticalCircle>):Result<AutoComposedDrawingSheet, String> {
+      ?analyticalCircles:Array<DrawingAnalyticalCircle>,
+      ?features:DrawingFeatureMetadata):Result<AutoComposedDrawingSheet, String> {
     final specs = DrawingProjection.standardViewSpecs(boundsCenter, true, true, true, true, false, 1, true);
     final orthoViews:Array<ProjectedDrawingView> = [];
     final allViews:Array<ProjectedDrawingView> = [];
     var firstError:Null<String> = null;
     for (spec in specs) {
       try {
-        final projected = DrawingProjection.project(part, metresPerUnit, spec, analyticalCircles);
+        final projected = DrawingProjection.project(part, metresPerUnit, spec, analyticalCircles, features);
         allViews.push(projected);
         if (spec.id != "Isometric") orthoViews.push(projected);
       } catch (error:Exception) {

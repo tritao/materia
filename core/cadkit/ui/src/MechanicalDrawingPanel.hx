@@ -83,6 +83,8 @@ class MechanicalDrawingPanel {
       pill("sec-z", "Sec Z", drawing.sectionAxis == 2, () -> drawing.setSectionAxis(2), drawing.includeSection),
       pill("opt-hid", "Hidden", drawing.showHiddenLines, () -> drawing.toggleOption("hidden")),
       pill("opt-dim", "Auto dims", drawing.showDimensions, () -> drawing.toggleOption("dims")),
+      pill("opt-ctr", "Centerlines", drawing.showCenterlines, () -> drawing.toggleOption("centerlines")),
+      pill("opt-cal", "Callouts", drawing.showCallouts, () -> drawing.toggleOption("callouts")),
       pill("opt-bom", "BOM", drawing.showBom, () -> drawing.toggleOption("bom")),
       pill("opt-bal", "Auto balloons", drawing.showBalloons, () -> drawing.toggleOption("balloons")),
       pill("act-undo", "Undo", false, () -> drawing.undo(), drawing.canUndo),

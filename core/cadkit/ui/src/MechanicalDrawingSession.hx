@@ -30,6 +30,7 @@ import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import projectkit.drawing.DrawingSvgExporter;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
 import projectkit.drawing.DrawingSvgExporter.MechanicalSheetOptions;
+import projectkit.drawing.HoleCalloutExtractor.DrawingFeatureMetadata;
 import projectkit.drawing.MechanicalDrawingDocument;
 import projectkit.drawing.MechanicalDrawingDocument.MechanicalDrawingState;
 import std.Observable;
@@ -52,6 +53,7 @@ typedef DrawingSourceSnapshot = {
   final key:String;
   final part:SceneArtifactPart;
   final analyticalCircles:Array<DrawingAnalyticalCircle>;
+  final ?features:DrawingFeatureMetadata;
   final metresPerUnit:Float;
   final boundsCenter:Array<Float>;
   final title:String;
@@ -67,6 +69,7 @@ typedef DrawingPartInput = {
   final shape:Shape;
   final metresPerUnit:Float;
   final material:String;
+  final ?features:DrawingFeatureMetadata;
 }
 
 /** Per-component detail sheet input supplied by a multi-part assembly source. */
@@ -141,6 +144,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   public var sectionAxis:Int = 1;
   public var showHiddenLines:Bool = true;
   public var showDimensions:Bool = true;
+  public var showCenterlines:Bool = true;
+  public var showCallouts:Bool = true;
   public var showBom:Bool = true;
   public var showBalloons:Bool = false;
 
@@ -264,6 +269,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     switch which {
       case "hidden": showHiddenLines = !showHiddenLines;
       case "dims": showDimensions = !showDimensions;
+      case "centerlines": showCenterlines = !showCenterlines;
+      case "callouts": showCallouts = !showCallouts;
       case "bom": showBom = !showBom;
       case "balloons": showBalloons = !showBalloons;
       default:
@@ -415,7 +422,9 @@ class MechanicalDrawingSession implements Observable implements Disposable {
           revision: DrawingRevision(revisionCode, "Current", 'Part sheet for ${detail.componentId}'),
           bomTitle: "PART INFO",
           bomRows: [DrawingBomRow("1", detail.componentId, detail.label, "1", "")],
-          showDimensions:);
+          showDimensions:,
+          showCenterlines:,
+          showCallouts:);
         if (DrawingSvgExporter.toSheet(partViews, opts) is Ok(partSheet)) pages.push(partSheet);
       }
     }
@@ -664,7 +673,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       }
       try {
         projectionRunCount++;
-        final proj = DrawingProjection.project(source.part, source.metresPerUnit, spec, source.analyticalCircles);
+        final proj = DrawingProjection.project(source.part, source.metresPerUnit, spec, source.analyticalCircles,
+          source.features);
         projectedViewCache.set(vKey, proj);
         views.push(proj);
       } catch (failure:Exception) {
@@ -716,13 +726,14 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     projecting = true;
     final snapPart = source.part;
     final snapCircles = source.analyticalCircles;
+    final snapFeatures = source.features;
     final snapScale = source.metresPerUnit;
     final snapSourceKey = source.key;
     projectionWorker.submit(scheduler, () -> {
       final outcomes:Array<AsyncProjectionOutcome> = [];
       for (item in missing) {
         try {
-          final proj = DrawingProjection.project(snapPart, snapScale, item.spec, snapCircles);
+          final proj = DrawingProjection.project(snapPart, snapScale, item.spec, snapCircles, snapFeatures);
           outcomes.push({sourceKey: snapSourceKey, viewKey: item.viewKey, projected: Ok(proj)});
         } catch (failure:Exception) {
           outcomes.push({sourceKey: snapSourceKey, viewKey: item.viewKey, projected: Err(failure.message)});
@@ -860,6 +871,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       includeSection: includeSection,
       showHiddenLines: showHiddenLines,
       showDimensions: showDimensions,
+      showCenterlines: showCenterlines,
+      showCallouts: showCallouts,
       showBom: showBom,
       showBalloons: showBalloons,
       drawnBy: drawnBy,
@@ -890,6 +903,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     includeSection = s.includeSection;
     showHiddenLines = s.showHiddenLines;
     showDimensions = s.showDimensions;
+    showCenterlines = s.showCenterlines ?? true;
+    showCallouts = s.showCallouts ?? true;
     showBom = s.showBom;
     showBalloons = s.showBalloons;
     drawnBy = s.drawnBy;
@@ -918,7 +933,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     var offKey = "";
     for (k => v in viewportOffsets) offKey += '$k:${Math.fround(v.dx * 100.0)},${Math.fround(v.dy * 100.0)};';
     return '$sourceKey|$includeFront:$includeTop:$includeRight:$includeIso:$includeSection:$sectionAxis'
-      + '|$showHiddenLines:$showDimensions:$showBom:$showBalloons'
+      + '|$showHiddenLines:$showDimensions:$showCenterlines:$showCallouts:$showBom:$showBalloons'
       + '|$format:$portrait:$scaleFactor:$sheetNumber:$drawnBy:$checkedBy:$revisionCode'
       + '|$offKey|b${balloons.length}:g${gdtFrames.length}:d${dimensions.length}'
       + ':ad${assocDimensions.length}:dd${diameterDims.length}:dv${detailViews.length}:$revision';
@@ -972,6 +987,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
         key: part.key,
         part: extracted.part,
         analyticalCircles: BlueprintAssemblyExport.extractAnalyticalCircles(part.shape),
+        features: part.features,
         metresPerUnit: part.metresPerUnit,
         boundsCenter: extracted.boundsCenter,
         title: part.label,

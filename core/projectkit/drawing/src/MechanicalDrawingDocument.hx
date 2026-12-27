@@ -190,6 +190,10 @@ struct MechanicalDrawingInput {
   public final hiddenLines:Bool = true;
   @:Doc("Render automatic overall view dimensions.")
   public final dimensions:Bool = true;
+  @:Doc("Render automatic centermarks and bolt-circle pitch circles.")
+  public final centerlines:Bool = true;
+  @:Doc("Render automatic engineering hole and thread callouts.")
+  public final callouts:Bool = true;
   @:Doc("Include PARTS LIST bill of materials table.")
   public final bom:Bool = true;
   @:rename("auto_balloons")
@@ -230,6 +234,8 @@ typedef MechanicalDrawingState = {
   final includeSection:Bool;
   final showHiddenLines:Bool;
   final showDimensions:Bool;
+  @:optional final showCenterlines:Bool;
+  @:optional final showCallouts:Bool;
   final showBom:Bool;
   final showBalloons:Bool;
   final drawnBy:String;
@@ -301,6 +307,8 @@ class MechanicalDrawingDocument {
     out.append('  section = ${s.includeSection}\n');
     out.append('  hidden_lines = ${s.showHiddenLines}\n');
     out.append('  dimensions = ${s.showDimensions}\n');
+    if (s.showCenterlines == false) out.append('  centerlines = false\n');
+    if (s.showCallouts == false) out.append('  callouts = false\n');
     out.append('  bom = ${s.showBom}\n');
     out.append('  auto_balloons = ${s.showBalloons}\n');
     out.append('  drawn_by = ${quote(s.drawnBy)}\n');
@@ -426,6 +434,8 @@ class MechanicalDrawingDocument {
       includeSection: input.section,
       showHiddenLines: input.hiddenLines,
       showDimensions: input.dimensions,
+      showCenterlines: input.centerlines,
+      showCallouts: input.callouts,
       showBom: input.bom,
       showBalloons: input.autoBalloons,
       drawnBy: input.drawnBy,
@@ -458,6 +468,8 @@ class MechanicalDrawingDocument {
       includeSection: state.includeSection,
       showHiddenLines: state.showHiddenLines,
       showDimensions: state.showDimensions,
+      showCenterlines: state.showCenterlines ?? true,
+      showCallouts: state.showCallouts ?? true,
       showBom: state.showBom,
       showBalloons: state.showBalloons,
       drawnBy: state.drawnBy,
@@ -515,7 +527,9 @@ class MechanicalDrawingDocument {
       revision: DrawingRevision(state.revisionCode, "Current", revisionNote ?? "Associative 2D drawing"),
       bomTitle: "PARTS LIST",
       bomRows: state.showBom ? bomRows : null,
-      showDimensions: state.showDimensions);
+      showDimensions: state.showDimensions,
+      showCenterlines: state.showCenterlines ?? true,
+      showCallouts: state.showCallouts ?? true);
 
     final built = try DrawingSvgExporter.toSheetWithScale(views, opts);
     final sheet = built.sheet;
