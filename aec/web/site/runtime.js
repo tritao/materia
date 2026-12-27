@@ -141,5 +141,6 @@ export async function loadAecEngine(source) {
       send({ op: "assist", presetId, source: sourceText, line, column }),
     exportSheet: ({ presetId, source, sheetId, sheetNumber, format }) =>
       send({ op: "exportSheet", presetId, source, sheetId, sheetNumber, format }),
+    exportIfc: ({ presetId, source } = {}) => send({ op: "exportIfc", presetId, source }),
   };
 }

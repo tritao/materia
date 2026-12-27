@@ -4,6 +4,7 @@ import archkit.DrawingSet;
 import archkit.Plan;
 import archkit.SheetExport;
 import archkit.Sheets;
+import bimkit.IfcExporter;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
 import codes.pt.ServiceRules;
@@ -452,6 +453,45 @@ class AecWebConfigurator {
       default:
         errorJson('Unsupported exportSheet format "$format" (expected "dxf", "svg", or "pdf")');
     };
+  }
+
+  /**
+   * Export a preset or custom HXON building as a pure-data Wasm-safe IFC4 STEP (`ISO-10303-21`) file.
+   */
+  public static function exportIfc(presetId:String, source:Null<String>):JsonValue {
+    final preset = AecBuildingCatalog.find(presetId);
+    final sourcePath = preset != null ? preset.sourcePath : "aec/framingkit/examples/custom.hxon";
+    final effectiveSource = if (source != null && source != "") source
+      else if (preset != null) preset.source
+      else null;
+    if (effectiveSource == null) {
+      return errorJson('exportIfc requires "source" or a valid "presetId"');
+    }
+
+    final plan = switch FramingPipeline.loadWithImports(effectiveSource, AecBuildingCatalog.importResolver(),
+      sourcePath) {
+        case Ok(p): p;
+        case Err(e): return errorJson('HXON parse/validation failed: $e');
+      };
+
+    final ifcText = switch IfcExporter.exportBuilding(plan.building) {
+      case Ok(text): text;
+      case Err(e): return errorJson('IFC4 export failed: $e');
+    };
+
+    final slug = slugify(plan.building.label);
+    final stem = if (preset != null) sanitizeFilenamePart(preset.id)
+      else if (slug != "") slug
+      else sanitizeFilenamePart(plan.building.id);
+
+    return Object(JsonObject.of([
+      JsonField("ok", Bool(true)),
+      JsonField("format", Text("ifc")),
+      JsonField("filename", Text('$stem.ifc')),
+      JsonField("mimeType", Text("application/x-step")),
+      JsonField("encoding", Text("utf-8")),
+      JsonField("content", Text(ifcText))
+    ]));
   }
 
   static function exportSheetSuccess(format:String, sheetId:String, sheetNumber:String, sheetTitle:String,

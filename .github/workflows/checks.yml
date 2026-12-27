@@ -1054,6 +1054,12 @@ jobs:
         run: haxeon/scripts/haxeon test --project core/drawingkit/tests/haxeon.toml --target wasm32
       - name: Run core/drawingkit tests (Wasm-GC)
         run: haxeon/scripts/haxeon test --project core/drawingkit/tests/haxeon.toml --target wasm-gc
+      - name: Run aec/bimkit tests (Host)
+        run: haxeon/scripts/haxeon test --project aec/bimkit/tests/haxeon.toml
+      - name: Run aec/bimkit tests (Wasm32)
+        run: haxeon/scripts/haxeon test --project aec/bimkit/tests/haxeon.toml --target wasm32
+      - name: Run aec/bimkit tests (Wasm-GC)
+        run: haxeon/scripts/haxeon test --project aec/bimkit/tests/haxeon.toml --target wasm-gc
       - name: Run aec/web tests (Host)
         run: haxeon/scripts/haxeon test --project aec/web/tests/haxeon.toml
       # Release mode strips unreachable `archkit.SurveyImport` reactive hooks that fail IR verification on Wasm development builds.

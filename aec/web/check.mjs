@@ -215,6 +215,24 @@ for (const presetId of ["housing-t2", "housing-two-storey-hip"]) {
       `${svgRes.filename} (${(svgRes.content.length / 1024).toFixed(1)} KB SVG) | ` +
       `${pdfRes.filename} (${(pdfBuf.length / 1024).toFixed(1)} KB PDF/A-2b)`
   );
+
+  const ifcRes = engine.exportIfc({ presetId });
+  assert.equal(ifcRes.ok, true, `${presetId} IFC4 export failed: ${ifcRes.error || ""}`);
+  assert.equal(ifcRes.format, "ifc");
+  assert.equal(ifcRes.mimeType, "application/x-step");
+  assert.equal(ifcRes.encoding, "utf-8");
+  assert.ok(ifcRes.filename.endsWith(".ifc"), `${presetId} IFC4 filename`);
+  assert.ok(ifcRes.content.includes("ISO-10303-21;"), `${presetId} IFC4 header`);
+  assert.ok(ifcRes.content.includes("FILE_SCHEMA(('IFC4'))"), `${presetId} IFC4 FILE_SCHEMA`);
+  assert.ok(ifcRes.content.includes("IFCBUILDINGSTOREY"), `${presetId} IFCBUILDINGSTOREY`);
+  assert.ok(ifcRes.content.includes("IFCWALL"), `${presetId} IFCWALL`);
+  assert.ok(ifcRes.content.includes("IFCROOF"), `${presetId} IFCROOF`);
+  assert.ok(ifcRes.content.includes("IFCSLAB"), `${presetId} IFCSLAB`);
+  assert.ok(ifcRes.content.includes("END-ISO-10303-21;"), `${presetId} IFC4 footer`);
+
+  console.log(
+    `  [OK] export-ifc               ${presetId.padEnd(24)} ${ifcRes.filename} (${(ifcRes.content.length / 1024).toFixed(1)} KB IFC4 STEP)`
+  );
 }
 
-console.log("All 5 canonical buildings + live HXON edits + HxonAssist + DXF/SVG/PDF-A sheet exports verified in Wasm-GC.");
+console.log("All 5 canonical buildings + live HXON edits + HxonAssist + SVG/DXF/PDF-A/IFC4 exports verified in Wasm-GC.");

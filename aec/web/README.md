@@ -1,7 +1,7 @@
 # Materia Pure-Data AEC Wasm-GC Studio & Configurator
 
 Zero-OCCT, zero-filesystem browser AEC studio, live HXON editor, and configurator built directly on
-top of Materia's pure-data AEC kits (`archkit`, `bimkit.core`, `framingkit`, `framingkit.authoring`,
+top of Materia's pure-data AEC kits (`archkit`, `bimkit`, `bimkit.core`, `framingkit`, `framingkit.authoring`,
 `codes-pt`, `deliverykit`, `supplykit`, `drawingkit`, and `std.schema.HxonAssist`).
 
 ## Embedded Canonical Buildings
@@ -18,9 +18,10 @@ top of Materia's pure-data AEC kits (`archkit`, `bimkit.core`, `framingkit`, `fr
   `archkit.Plan.schema()` using 1-based `(line, column)` Unicode code-point coordinates. Provides live
   debounced evaluation, inline schema/syntax diagnostics (click to jump), `Ctrl+Space` schema-aware
   completions, hover documentation, and `#id` symbol outline linked bidirectionally with 3D picking.
-- **Client-Side Sheet Exports (`op: "exportSheet"`)**: instant zero-server-round-trip **Download SVG**,
-  **Download DXF (R12 / `AC1009`)** with native `ARC`/`CIRCLE` door swings, and **Download PDF/A-2b**
-  rendered purely in-browser by `drawingkit.SheetPdf`.
+- **4 Pure-Data Client-Side Exports (`op: "exportSheet"` & `op: "exportIfc"`)**: instant zero-server-round-trip
+  **Download SVG**, **Download DXF (R12 / `AC1009`)** with native `ARC`/`CIRCLE` door swings,
+  **Download PDF/A-2b** rendered purely in-browser by `drawingkit.SheetPdf`, and **Download IFC4**
+  (`ISO-10303-21`) generated directly in Wasm-GC by `bimkit.IfcExporter`.
 
 ## Build & Verify
 
@@ -31,7 +32,7 @@ bash aec/web/build.sh && node aec/web/check.mjs
 `build.sh` compiles `aec/web/haxeon.toml` with `--target wasm-gc --build-mode release` into
 `aec/web/dist/aec-web.wasm` and copies `aec/web/site/` assets into `aec/web/dist/` (gitignored).
 `check.mjs` loads `aec/web/dist/aec-web.wasm` in Node V8 and verifies all 5 canonical buildings,
-live HXON editing, `HxonAssist` completions/hover/diagnostics/symbols, and DXF R12 + SVG + PDF/A-2b sheet exports.
+live HXON editing, `HxonAssist` completions/hover/diagnostics/symbols, and SVG + DXF R12 + PDF/A-2b + IFC4 exports.
 
 ## Run Locally in a Browser
 

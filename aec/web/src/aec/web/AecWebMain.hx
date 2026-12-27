@@ -40,7 +40,8 @@ class AecWebMain {
    * - `{"op": "evaluateSource", "presetId": "...", "source": "..."}`
    * - `{"op": "setControl", "presetId": "...", "source": "...", "blockId": "...", "field": "...", "value": "..."}`
    * - `{"op": "assist", "presetId": "...", "source": "...", "line": 1, "column": 1}` (1-based line & code-point column)
-   * - `{"op": "exportSheet", "presetId": "...", "source": "...", "sheetId": "...", "sheetNumber": "...", "format": "dxf"|"svg"}`
+   * - `{"op": "exportSheet", "presetId": "...", "source": "...", "sheetId": "...", "sheetNumber": "...", "format": "dxf"|"svg"|"pdf"}`
+   * - `{"op": "exportIfc", "presetId": "...", "source": "..."}`
    *
    * Prints one JSON line to stdout and returns 0 when `ok == true`, else 1.
    */
@@ -103,8 +104,12 @@ class AecWebMain {
         final sheetNumber = obj.string("sheetNumber");
         final format = obj.string("format");
         format == null || format.trim() == ""
-          ? AecWebConfigurator.errorJson('exportSheet requires "format" ("dxf" or "svg")')
+          ? AecWebConfigurator.errorJson('exportSheet requires "format" ("dxf", "svg", or "pdf")')
           : AecWebConfigurator.exportSheet(id, source, sheetId, sheetNumber, format);
+      case "exportIfc":
+        final id = obj.string("presetId") ?? "custom";
+        final source = obj.string("source");
+        AecWebConfigurator.exportIfc(id, source);
       default:
         AecWebConfigurator.errorJson('Unknown op "$op"');
     };

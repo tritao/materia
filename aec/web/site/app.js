@@ -255,10 +255,11 @@ function bindUiEvents() {
     }
   });
 
-  // Reset & Download HXON
+  // Reset & Download HXON / IFC4
   el("reset-btn").addEventListener("click", () => {
     if (state.currentPresetId) openPreset(state.currentPresetId);
   });
+  el("download-ifc-btn").addEventListener("click", downloadIfc);
   el("download-hxon-btn").addEventListener("click", downloadHxon);
 }
 
@@ -896,6 +897,23 @@ function triggerDownload(content, mimeType, filename, encoding = "utf-8") {
 function downloadHxon() {
   if (!state.snapshot) return;
   triggerDownload(state.snapshot.source, "text/plain", `${state.snapshot.presetId || "building"}.hxon`);
+}
+
+function downloadIfc() {
+  if (!state.snapshot || !state.engine) return;
+  const t0 = performance.now();
+  const res = state.engine.exportIfc({
+    presetId: state.currentPresetId || "custom",
+    source: state.snapshot.source,
+  });
+  const dt = performance.now() - t0;
+  if (!res || !res.ok) {
+    el("eval-timing").textContent = `IFC4 export failed: ${(res && res.error) || "unknown error"}`;
+    return;
+  }
+  const byteSize = triggerDownload(res.content, res.mimeType, res.filename, res.encoding || "utf-8");
+  const kb = (byteSize / 1024).toFixed(1);
+  el("eval-timing").textContent = `Exported ${res.filename} (${kb} KB · ${dt.toFixed(0)} ms)`;
 }
 
 function downloadActiveSheet(format) {

@@ -339,6 +339,29 @@ class AecWebViewerTests {
     Expect.that(!getBool(badFmt, "ok"));
   }
 
+  static function testExportIfcAcrossCanonicalBuildings():Void {
+    for (presetId in ["housing-t2", "housing-two-storey-hip"]) {
+      final ifcRes = asObject(AecWebMain.dispatchJson('{"op":"exportIfc","presetId":"$presetId"}'));
+      Expect.that(getBool(ifcRes, "ok"), '$presetId IFC4 export failed: ${ifcRes.string("error") ?? ""}');
+      Expect.equal(getString(ifcRes, "format"), "ifc");
+      Expect.equal(getString(ifcRes, "mimeType"), "application/x-step");
+      Expect.equal(getString(ifcRes, "encoding"), "utf-8");
+      Expect.that(getString(ifcRes, "filename").endsWith(".ifc"), '$presetId IFC4 filename');
+      final ifc = getString(ifcRes, "content");
+      Expect.that(ifc.contains("ISO-10303-21;"), '$presetId IFC4 ISO-10303-21 header');
+      Expect.that(ifc.contains("FILE_SCHEMA(('IFC4'))"), '$presetId IFC4 schema');
+      Expect.that(ifc.contains("IFCBUILDINGSTOREY"), '$presetId IFCBUILDINGSTOREY');
+      Expect.that(ifc.contains("IFCWALL"), '$presetId IFCWALL');
+      Expect.that(ifc.contains("IFCROOF"), '$presetId IFCROOF');
+      Expect.that(ifc.contains("IFCSLAB"), '$presetId IFCSLAB');
+      Expect.that(ifc.contains("END-ISO-10303-21;"), '$presetId IFC4 footer');
+    }
+
+    // Unknown preset without source returns structured ok=false
+    final badIfc = asObject(AecWebMain.dispatchJson('{"op":"exportIfc","presetId":"does-not-exist"}'));
+    Expect.that(!getBool(badIfc, "ok"));
+  }
+
   static function bytesToLatin1(bytes:std.bytes.Bytes):String {
     final buf = std.text.StringBuilder();
     for (i in 0...bytes.length) {
@@ -356,7 +379,8 @@ class AecWebViewerTests {
       TestCase("wasmJsonDispatchProtocol", testWasmJsonDispatchProtocol),
       TestCase("hxonAssistCompletionsHoverSymbolsAndDiagnostics",
         testHxonAssistCompletionsHoverSymbolsAndDiagnostics),
-      TestCase("exportSheetDxfAndSvgAcrossCanonicalBuildings", testExportSheetDxfAndSvgAcrossCanonicalBuildings)
+      TestCase("exportSheetDxfAndSvgAcrossCanonicalBuildings", testExportSheetDxfAndSvgAcrossCanonicalBuildings),
+      TestCase("exportIfcAcrossCanonicalBuildings", testExportIfcAcrossCanonicalBuildings)
     ]);
   }
 }

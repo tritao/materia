@@ -9,6 +9,7 @@ name = "aec-web"
 
 [dependencies]
 archkit = { workspace = true }
+bimkit = { workspace = true }
 "bimkit.core" = { workspace = true }
 codes-pt = { workspace = true }
 deliverykit = { workspace = true }
