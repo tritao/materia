@@ -1,9 +1,5 @@
-package app.editor.cad;
+package app.recipe;
 
-import app.recipe.PartInsertion;
-import app.recipe.PlacementGizmo;
-import app.recipe.RecipeProject;
-import app.recipe.RecipeScene;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorPerspectiveViewport;
 import haxeon.ui.LayoutAxis;

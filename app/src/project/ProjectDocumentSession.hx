@@ -13,7 +13,7 @@ import app.recipe.RecipeInspector;
 import app.recipe.RecipeProject;
 import app.cad.FamilyDraft;
 import app.cad.HxonPartProject;
-import app.cad.PatternDraft;
+import app.recipe.PatternDraft;
 import app.core.ui.SceneSurface;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;

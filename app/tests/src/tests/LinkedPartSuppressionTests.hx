@@ -1,7 +1,7 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.editor.cad.AssemblyLinkInspector;
+import app.recipe.AssemblyLinkInspector;
 import haxeon.ui.LayoutFrame;
 import std.fs.Files;
 import std.fs.TempDir;

@@ -1,7 +1,7 @@
 package tests;
 
 import app.recipe.RecipeScene;
-import app.editor.cad.InterferenceResults;
+import app.recipe.InterferenceResults;
 import app.project.ProjectDocumentSession;
 import cadkit.Shape;
 import cadkit.modeling.Part;

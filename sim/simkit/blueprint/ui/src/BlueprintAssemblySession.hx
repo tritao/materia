@@ -12,6 +12,9 @@ import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
 import cadkit.parametric.BlueprintIntegrity.BlueprintSweepReport;
 import cadkit.parametric.CompiledBlueprintCache;
+import cadkit.ui.MechanicalDrawingSession.DrawingAssemblySource;
+import cadkit.ui.MechanicalDrawingSession.DrawingDetailPartInput;
+import cadkit.ui.MechanicalDrawingSession.DrawingSourceSnapshot;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
@@ -73,7 +76,7 @@ private typedef SessionSnapshot = {
  * and compiles its candidate before swapping state and atomically disposing the previous OCCT
  * handles, leaving accepted state, geometry, and redo history untouched on rejection.
  */
-class BlueprintAssemblySession implements BlueprintSceneSource implements Observable implements std.Disposable {
+class BlueprintAssemblySession implements BlueprintSceneSource implements DrawingAssemblySource implements Observable implements std.Disposable {
   public private(set) var source:String = "";
   public private(set) var path:Null<String>;
   public private(set) var lockfilePath:Null<String> = null;
@@ -216,6 +219,47 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Observ
   public function availableComponents():Array<ComponentDescriptor> {
     _ = revision;
     return registry.list();
+  }
+
+  public function drawingAssemblyKey():Null<String> {
+    final eval = committedAssembly();
+    return eval != null && eval.resolved.length > 0 ? "bp:" + drawingRevision + ":" + eval.name : null;
+  }
+
+  public function extractMainDrawingSource():Result<Null<DrawingSourceSnapshot>, String> {
+    final eval = committedAssembly();
+    if (eval == null || eval.resolved.length == 0) return Ok(null);
+    final extracted = try BlueprintAssemblyExporter.extractDrawingSource(this, eval, true);
+    return Ok({
+      key: "bp:" + drawingRevision + ":" + extracted.title,
+      part: extracted.part,
+      analyticalCircles: extracted.analyticalCircles,
+      metresPerUnit: extracted.metresPerUnit,
+      boundsCenter: extracted.boundsCenter,
+      title: extracted.title,
+      bomRows: extracted.bomRows,
+      blueprintDrawingRevision: drawingRevision
+    });
+  }
+
+  public function extractDetailPartSources():Array<DrawingDetailPartInput> {
+    final eval = committedAssembly();
+    if (eval == null || eval.resolved.length == 0) return [];
+    final seenComponents = Map<String, Bool>();
+    final out:Array<DrawingDetailPartInput> = [];
+    for (occ in eval.resolved) {
+      if (seenComponents.exists(occ.componentId)) continue;
+      final compiled = committedCompiled(occ.id);
+      if (compiled == null) continue;
+      seenComponents.set(occ.componentId, true);
+      out.push({
+        projectName: eval.name,
+        componentId: occ.componentId,
+        label: occ.label,
+        shape: compiled.part.shape
+      });
+    }
+    return out;
   }
 
   /** Build a fresh scoped `ComponentRegistry` combining explicit descriptors with auto-discovered `.part.hxon` files. */

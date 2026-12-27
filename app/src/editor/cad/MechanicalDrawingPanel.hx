@@ -1,10 +1,12 @@
 package app.editor.cad;
 
+import cadkit.ui.MechanicalDrawingSession;
+
 import app.Main.ReferenceEditorApp;
 import app.core.drawing.PaperSheetCanvas;
 import app.core.project.BackgroundExport;
 import app.core.ui.ViewportAnnotations;
-import app.editor.cad.MechanicalDrawingSession.DrawingTool;
+import cadkit.ui.MechanicalDrawingSession.DrawingTool;
 import drawingkit.SheetPdf;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;

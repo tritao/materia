@@ -1,4 +1,4 @@
-package app.cad;
+package app.recipe;
 
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;

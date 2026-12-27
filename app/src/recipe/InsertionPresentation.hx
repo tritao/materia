@@ -1,7 +1,5 @@
-package app.editor.cad;
+package app.recipe;
 
-import app.recipe.PartInsertion;
-import app.recipe.RecipeScene;
 import app.ui.EditorScene;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import nativekit.scene.Geometry;

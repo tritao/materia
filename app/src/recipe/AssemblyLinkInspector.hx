@@ -1,9 +1,6 @@
-package app.editor.cad;
+package app.recipe;
 
 import app.project.ProjectDocumentSession;
-import app.recipe.RecipeProject;
-import app.recipe.RecipeScene;
-import app.recipe.SubassemblyEdit;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.widgets.Keyed;

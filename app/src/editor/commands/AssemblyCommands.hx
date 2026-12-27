@@ -1,7 +1,7 @@
 package app.editor.commands;
 
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.editor.cad.InterferenceResults;
+import app.recipe.InterferenceResults;
 import app.recipe.MatePickTool;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.ExtrusionWorkbenchHost;

@@ -1,6 +1,5 @@
-package app.cad;
+package app.recipe;
 
-import app.recipe.RecipeProject;
 import app.project.ProjectDocumentSession;
 import machinekit.authoring.OccurrencePattern;
 import machinekit.authoring.PatternEdit;

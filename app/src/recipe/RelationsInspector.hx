@@ -1,8 +1,6 @@
-package app.editor.cad;
+package app.recipe;
 
 import app.project.ProjectDocumentSession;
-import app.recipe.RecipeProject;
-import app.recipe.RecipeScene;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.widgets.Keyed;

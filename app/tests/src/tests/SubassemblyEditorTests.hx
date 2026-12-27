@@ -1,8 +1,8 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.editor.cad.AssemblyLinkInspector;
 import app.project.ProjectDocumentSession;
+import app.recipe.AssemblyLinkInspector;
 import app.recipe.RecipeScene;
 import app.recipe.SubassemblyEdit;
 import haxeon.ui.FontCollection;
@@ -744,7 +744,7 @@ class SubassemblyEditorTests {
     check(session.tryOpenDesign(manifest), "Mixed project failed to open");
     final project = session.mechanical ?? throw Exception("Missing project");
     session.scene.select("recipe:c1");
-    function draft():app.cad.PatternDraft return app.cad.PatternDraft.create(session,
+    function draft():app.recipe.PatternDraft return app.recipe.PatternDraft.create(session,
       machinekit.authoring.OccurrencePattern.LINEAR, "c1", "");
     final old = draft();
     session.patternDraft = old;

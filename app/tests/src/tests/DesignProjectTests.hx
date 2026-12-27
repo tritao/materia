@@ -294,7 +294,7 @@ class DesignProjectTests {
     check(current().current.placementOrigin("c2")[0] == 60, "Refresh missed the saved base");
 
     // An open pattern edit is not unsaved source, but a refresh would drop it.
-    final draft = app.cad.PatternDraft.create(tab, "linearPattern", "c1", "recipe:c1");
+    final draft = app.recipe.PatternDraft.create(tab, "linearPattern", "c1", "recipe:c1");
     tab.patternDraft = draft;
     savePart(24);
     check(!tab.isDirty() && tab.patternDraft == draft && draft.live(tab) && tab.assemblyRefreshError != null,

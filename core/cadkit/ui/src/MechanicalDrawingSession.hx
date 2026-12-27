@@ -1,14 +1,11 @@
-package app.editor.cad;
+package cadkit.ui;
 
-import simkit.blueprint.ui.BlueprintAssemblyExporter;
-import simkit.blueprint.ui.BlueprintAssemblySession;
 import app.core.drawing.PaperSheetCanvas.PaperSnapReticle;
 import app.core.drawing.SheetToolController;
 import app.core.drawing.SheetToolController.SheetAnnotationTool;
-import cadkit.ui.FastPreviewController.LatestWinsAsyncWorker;
-import app.ui.EditorScene;
+import cadkit.Shape;
 import cadkit.commands.CadExportHelpers;
-import cadkit.sheetmetal.SheetHxon;
+import cadkit.ui.FastPreviewController.LatestWinsAsyncWorker;
 import componentkit.commands.BlueprintAssemblyExport;
 import drawingkit.Sheet;
 import drawingkit.Sheet.DrawingRevision;
@@ -51,7 +48,7 @@ enum DrawingTool {
 }
 
 /** Evaluated geometry + BOM snapshot fed into `DrawingProjection` and `DrawingSvgExporter`. */
-private typedef DrawingSourceSnapshot = {
+typedef DrawingSourceSnapshot = {
   final key:String;
   final part:SceneArtifactPart;
   final analyticalCircles:Array<DrawingAnalyticalCircle>;
@@ -60,6 +57,43 @@ private typedef DrawingSourceSnapshot = {
   final title:String;
   final bomRows:Array<DrawingBomRow>;
   final blueprintDrawingRevision:Int;
+}
+
+/** Single-part geometry extracted from a host CAD scene for 2D drawing projection. */
+typedef DrawingPartInput = {
+  final key:String;
+  final id:String;
+  final label:String;
+  final shape:Shape;
+  final metresPerUnit:Float;
+  final material:String;
+}
+
+/** Per-component detail sheet input supplied by a multi-part assembly source. */
+typedef DrawingDetailPartInput = {
+  final projectName:String;
+  final componentId:String;
+  final label:String;
+  final shape:Shape;
+}
+
+/** Minimal CAD scene contract read by `MechanicalDrawingSession` without coupling `cadkit.ui` to `app`. */
+interface DrawingSceneSource {
+  public function drawingPartKey():Null<String>;
+  public function drawingPartExtract():Result<Null<DrawingPartInput>, String>;
+  public function drawingSelectedCadKey():Null<String>;
+  public function drawingSelectedCadExtract():Null<DrawingPartInput>;
+}
+
+/** Minimal assembly session contract read by `MechanicalDrawingSession` without coupling `cadkit.ui` to `simkit-blueprint-ui`. */
+interface DrawingAssemblySource {
+  public private(set) var closed:Bool;
+  public private(set) var drawingRevision:Int;
+  public private(set) var fastPreviewActive:Bool;
+
+  public function drawingAssemblyKey():Null<String>;
+  public function extractMainDrawingSource():Result<Null<DrawingSourceSnapshot>, String>;
+  public function extractDetailPartSources():Array<DrawingDetailPartInput>;
 }
 
 private typedef AsyncProjectionOutcome = {
@@ -150,7 +184,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   // Two-level caches + composed sheet cache
   @:unobservable var cachedSourceKey:String = "";
   @:unobservable var cachedSource:Null<DrawingSourceSnapshot> = null;
-  @:unobservable var lastBlueprintSession:Null<BlueprintAssemblySession> = null;
+  @:unobservable var lastBlueprintSession:Null<DrawingAssemblySource> = null;
   @:unobservable final projectedViewCache:Map<String, ProjectedDrawingView> = [];
   @:unobservable var cachedKey:String = "";
   @:unobservable var cachedSheet:Null<Sheet> = null;
@@ -342,55 +376,47 @@ class MechanicalDrawingSession implements Observable implements Disposable {
    * - Sheet 1: main drawing (assembly multi-view + optional exploded Iso + BOM, or single part).
    * - Sheets 2..N (for `.assembly.hxon` assemblies): individual detail sheets for each unique component.
    */
-  public function composePack(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<Array<Sheet>, String> {
+  public function composePack(scene:DrawingSceneSource, ?blueprint:DrawingAssemblySource):Result<Array<Sheet>, String> {
     final mainSheet = try compose(scene, blueprint);
     final pages:Array<Sheet> = [mainSheet];
 
     if (blueprint != null && !blueprint.closed) {
-      final eval = blueprint.committedAssembly();
-      if (eval != null && eval.resolved.length > 0) {
-        final seenComponents = Map<String, Bool>();
-        var pageIndex = 1;
-        for (occ in eval.resolved) {
-          if (seenComponents.exists(occ.componentId)) continue;
-          final compiled = blueprint.committedCompiled(occ.id);
-          if (compiled == null) continue;
-          seenComponents.set(occ.componentId, true);
-          pageIndex++;
-          final partSheetNum = sheetNumber + '-P$pageIndex';
-          final extracted = CadExportHelpers.shapeToSceneArtifactPart(occ.componentId, occ.label, compiled.part.shape);
-          final partCircles = BlueprintAssemblyExport.extractAnalyticalCircles(compiled.part.shape);
-          final specs = DrawingProjection.standardViewSpecs(extracted.boundsCenter, true, true, true, true, false, 1,
-            showHiddenLines);
-          final partViews:Array<ProjectedDrawingView> = [];
-          for (spec in specs) {
-            try {
-              partViews.push(DrawingProjection.project(extracted.part, 0.001, spec, partCircles));
-            } catch (_:Exception) {
-              // Skip individual projection angles that fail on degenerate geometry; other views still render.
-            }
+      var pageIndex = 1;
+      for (detail in blueprint.extractDetailPartSources()) {
+        pageIndex++;
+        final partSheetNum = sheetNumber + '-P$pageIndex';
+        final extracted = CadExportHelpers.shapeToSceneArtifactPart(detail.componentId, detail.label, detail.shape);
+        final partCircles = BlueprintAssemblyExport.extractAnalyticalCircles(detail.shape);
+        final specs = DrawingProjection.standardViewSpecs(extracted.boundsCenter, true, true, true, true, false, 1,
+          showHiddenLines);
+        final partViews:Array<ProjectedDrawingView> = [];
+        for (spec in specs) {
+          try {
+            partViews.push(DrawingProjection.project(extracted.part, 0.001, spec, partCircles));
+          } catch (_:Exception) {
+            // Skip individual projection angles that fail on degenerate geometry; other views still render.
           }
-          if (partViews.length == 0) continue;
-          final opts = MechanicalSheetOptions(sheetId: partSheetNum,
-            project: eval.name,
-            title: occ.label + " · Part Detail",
-            number: partSheetNum,
-            format:,
-            portrait:,
-            details: SheetDetails(drawnBy, checkedBy, "Issued"),
-            revision: DrawingRevision(revisionCode, "Current", 'Part sheet for ${occ.componentId}'),
-            bomTitle: "PART INFO",
-            bomRows: [DrawingBomRow("1", occ.componentId, occ.label, "1", "")],
-            showDimensions:);
-          if (DrawingSvgExporter.toSheet(partViews, opts) is Ok(partSheet)) pages.push(partSheet);
         }
+        if (partViews.length == 0) continue;
+        final opts = MechanicalSheetOptions(sheetId: partSheetNum,
+          project: detail.projectName,
+          title: detail.label + " · Part Detail",
+          number: partSheetNum,
+          format:,
+          portrait:,
+          details: SheetDetails(drawnBy, checkedBy, "Issued"),
+          revision: DrawingRevision(revisionCode, "Current", 'Part sheet for ${detail.componentId}'),
+          bomTitle: "PART INFO",
+          bomRows: [DrawingBomRow("1", detail.componentId, detail.label, "1", "")],
+          showDimensions:);
+        if (DrawingSvgExporter.toSheet(partViews, opts) is Ok(partSheet)) pages.push(partSheet);
       }
     }
     return Ok(pages);
   }
 
   /** Export a full multi-sheet engineering drawing pack to a single multi-page PDF/A-2b file. */
-  public function exportPackPdf(scene:EditorScene, ?blueprint:BlueprintAssemblySession,
+  public function exportPackPdf(scene:DrawingSceneSource, ?blueprint:DrawingAssemblySource,
       path:String):Result<Void, String> {
     final pages = try composePack(scene, blueprint);
     return SheetPdf.write(pages, path);
@@ -558,13 +584,13 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   public function currentBomRows():Array<DrawingBomRow> return lastBomRows.copy();
 
   /** Whether this session already holds a composed sheet for `blueprint`'s current committed `drawingRevision`. */
-  public function isBlueprintUpToDate(blueprint:Null<BlueprintAssemblySession>):Bool {
+  public function isBlueprintUpToDate(blueprint:Null<DrawingAssemblySource>):Bool {
     if (blueprint == null || blueprint.closed) return lastBlueprintSession == null;
     return lastBlueprintSession == blueprint && lastDrawingRevision == blueprint.drawingRevision && cachedSheet != null;
   }
 
   /** Clear stale blueprint drawing state when switching away from or closing an ADR-006 assembly. */
-  public function clearIfBlueprintInactive(blueprint:Null<BlueprintAssemblySession>):Void {
+  public function clearIfBlueprintInactive(blueprint:Null<DrawingAssemblySource>):Void {
     if (lastBlueprintSession == null) return;
     if (blueprint == null || blueprint.closed || blueprint != lastBlueprintSession) invalidate();
   }
@@ -577,7 +603,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
    *   cached committed sheet immediately with 0 HLR work until the edit commits.
    * - Otherwise delegates to `composeOrSchedule` for the current committed revision.
    */
-  public function syncForDock(visible:Bool, scene:EditorScene, ?blueprint:BlueprintAssemblySession,
+  public function syncForDock(visible:Bool, scene:DrawingSceneSource, ?blueprint:DrawingAssemblySource,
       ?scheduler:Scheduler, escaping ?onReady:() -> Void):Null<Result<Sheet, String>> {
     if (!visible) {
       clearIfBlueprintInactive(blueprint);
@@ -593,7 +619,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   }
 
   /** Explicitly refresh and synchronously compose the sheet for the active source revision. */
-  public function refresh(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<Sheet, String> {
+  public function refresh(scene:DrawingSceneSource, ?blueprint:DrawingAssemblySource):Result<Sheet, String> {
     final activeBp = reconcileBlueprintSession(blueprint);
     cachedSourceKey = "";
     cachedSource = null;
@@ -607,7 +633,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
    * Synchronous compose: uses cached source + cached view projections, computing any missing
    * projections immediately. Ideal for headless export and unit tests.
    */
-  public function compose(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<Sheet, String> {
+  public function compose(scene:DrawingSceneSource, ?blueprint:DrawingAssemblySource):Result<Sheet, String> {
     final activeBp = reconcileBlueprintSession(blueprint);
     final source = switch resolveSource(scene, activeBp) {
       case Ok(s): s;
@@ -647,7 +673,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
    * projections off-thread via `LatestWinsAsyncWorker` while returning the previous sheet
    * (if available) and invoking `onReady` on `scheduler` once projections finish.
    */
-  public function composeOrSchedule(scene:EditorScene, ?blueprint:BlueprintAssemblySession,
+  public function composeOrSchedule(scene:DrawingSceneSource, ?blueprint:DrawingAssemblySource,
       scheduler:Null<Scheduler>, escaping ?onReady:() -> Void):Result<Sheet, String> {
     final activeBp = reconcileBlueprintSession(blueprint);
     if (scheduler == null) return compose(scene, activeBp);
@@ -724,25 +750,25 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   }
 
   /** Render the current engineering drawing sheet to physical-size SVG text. */
-  public function renderSvg(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<String, String> {
+  public function renderSvg(scene:DrawingSceneSource, ?blueprint:DrawingAssemblySource):Result<String, String> {
     final sheet = try compose(scene, blueprint);
     return SheetSvg.render(sheet);
   }
 
   /** Render the current engineering drawing sheet to PDF/A-2b bytes. */
-  public function renderPdf(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<Bytes, String> {
+  public function renderPdf(scene:DrawingSceneSource, ?blueprint:DrawingAssemblySource):Result<Bytes, String> {
     final sheet = try compose(scene, blueprint);
     return SheetPdf.render([sheet], sheetNumber);
   }
 
   /** Render the current engineering drawing sheet to R12 ASCII DXF text via `SheetDxf`. */
-  public function renderDxf(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<String, String> {
+  public function renderDxf(scene:DrawingSceneSource, ?blueprint:DrawingAssemblySource):Result<String, String> {
     final sheet = try compose(scene, blueprint);
     return SheetDxf.render(sheet);
   }
 
   /** Write the current engineering drawing sheet directly to `.pdf`, `.svg`, or `.dxf`. */
-  public function exportFile(scene:EditorScene, ?blueprint:BlueprintAssemblySession,
+  public function exportFile(scene:DrawingSceneSource, ?blueprint:DrawingAssemblySource,
       path:String):Result<Void, String> {
     final sheet = try compose(scene, blueprint);
     return writeSheetToFile(sheet, path);
@@ -753,7 +779,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     return DrawingSvgExporter.writeFile(sheet, path);
   }
 
-  function reconcileBlueprintSession(blueprint:Null<BlueprintAssemblySession>):Null<BlueprintAssemblySession> {
+  function reconcileBlueprintSession(blueprint:Null<DrawingAssemblySource>):Null<DrawingAssemblySource> {
     final active = (blueprint != null && !blueprint.closed) ? blueprint : null;
     if (lastBlueprintSession != null && lastBlueprintSession != active) {
       projectionWorker.cancel();
@@ -772,7 +798,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   }
 
   function finalizeSheet(source:DrawingSourceSnapshot, views:Array<ProjectedDrawingView>,
-      key:String, blueprint:Null<BlueprintAssemblySession>):Result<Sheet, String> {
+      key:String, blueprint:Null<DrawingAssemblySource>):Result<Sheet, String> {
     final state = snapshotState();
     final composed = switch MechanicalDrawingDocument.composeSheetWithFallback(state, views, source.boundsCenter,
       source.title, source.bomRows) {
@@ -902,31 +928,19 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   }
 
   /** Cheaply inspect the active source identity key before tessellating anything. */
-  function currentSourceKey(scene:EditorScene, blueprint:Null<BlueprintAssemblySession>):Null<String> {
-    final part = scene.part;
-    if (part != null) {
-      final doc = part.current.partDocument;
-      if (doc == null) return null;
-      final label = doc.part.header.labels.length > 0 ? doc.part.header.labels[0] : (doc.part.header.id ?? "Part");
-      final id = doc.part.header.id ?? label;
-      return "hxon:" + part.revision + ":" + id;
-    }
+  function currentSourceKey(scene:DrawingSceneSource, blueprint:Null<DrawingAssemblySource>):Null<String> {
+    final partKey = scene.drawingPartKey();
+    if (partKey != null) return partKey;
     if (blueprint != null && !blueprint.closed) {
-      final eval = blueprint.committedAssembly();
-      if (eval != null && eval.resolved.length > 0)
-        return "bp:" + blueprint.drawingRevision + ":" + eval.name;
+      final asmKey = blueprint.drawingAssemblyKey();
+      if (asmKey != null) return asmKey;
     }
-    final selected = scene.object(scene.selectedId);
-    if (selected != null && scene.isCadPart(selected.id)) {
-      final cad = scene.cadSession(selected.id);
-      if (cad.document.outputFeatureOrNull()?.currentShape() != null) return "cad:" + selected.id + ":" + cad.revision;
-    }
-    return null;
+    return scene.drawingSelectedCadKey();
   }
 
   /** Resolve or return the cached tessellated `DrawingSourceSnapshot` for the current part/assembly. */
-  function resolveSource(scene:EditorScene,
-      blueprint:Null<BlueprintAssemblySession>):Result<DrawingSourceSnapshot, String> {
+  function resolveSource(scene:DrawingSceneSource,
+      blueprint:Null<DrawingAssemblySource>):Result<DrawingSourceSnapshot, String> {
     final probeKey = currentSourceKey(scene, blueprint);
     final cached = cachedSource;
     if (probeKey != null && cached != null && cachedSourceKey == probeKey) {
@@ -941,66 +955,44 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     return Ok(fresh);
   }
 
-  function extractSource(scene:EditorScene,
-      blueprint:Null<BlueprintAssemblySession>):Result<DrawingSourceSnapshot, String> {
+  function extractSource(scene:DrawingSceneSource,
+      blueprint:Null<DrawingAssemblySource>):Result<DrawingSourceSnapshot, String> {
     // 1. `.part.hxon` parametric part
-    final part = scene.part;
+    final part = try scene.drawingPartExtract();
     if (part != null) {
-      final doc = part.current.partDocument;
-      if (doc == null) return Err("Open part has no evaluated CAD geometry");
-      final shape = doc.result();
-      final label = doc.part.header.labels.length > 0 ? doc.part.header.labels[0] : (doc.part.header.id ?? "Part");
-      final id = doc.part.header.id ?? label;
-      final extracted = CadExportHelpers.shapeToSceneArtifactPart(id, label, shape);
-      final sheetMat = SheetHxon.sheetFeature(doc)?.sheet()?.material?.id ?? "";
+      final extracted = CadExportHelpers.shapeToSceneArtifactPart(part.id, part.label, part.shape);
       return Ok({
-        key: "hxon:" + part.revision + ":" + id,
+        key: part.key,
         part: extracted.part,
-        analyticalCircles: BlueprintAssemblyExport.extractAnalyticalCircles(shape),
-        metresPerUnit: doc.document.metresPerUnit,
+        analyticalCircles: BlueprintAssemblyExport.extractAnalyticalCircles(part.shape),
+        metresPerUnit: part.metresPerUnit,
         boundsCenter: extracted.boundsCenter,
-        title: label,
-        bomRows: [DrawingBomRow("1", id, label, "1", sheetMat)],
+        title: part.label,
+        bomRows: [DrawingBomRow("1", part.id, part.label, "1", part.material)],
         blueprintDrawingRevision: -1
       });
     }
 
-    // 2. `.assembly.hxon` parametric blueprint assembly (shared single-source pipeline with BlueprintAssemblyExporter)
+    // 2. `.assembly.hxon` parametric blueprint assembly
     if (blueprint != null && !blueprint.closed) {
-      final eval = blueprint.committedAssembly();
-      if (eval != null && eval.resolved.length > 0) {
-        final extracted = try BlueprintAssemblyExporter.extractDrawingSource(blueprint, eval, true);
-        return Ok({
-          key: "bp:" + blueprint.drawingRevision + ":" + extracted.title,
-          part: extracted.part,
-          analyticalCircles: extracted.analyticalCircles,
-          metresPerUnit: extracted.metresPerUnit,
-          boundsCenter: extracted.boundsCenter,
-          title: extracted.title,
-          bomRows: extracted.bomRows,
-          blueprintDrawingRevision: blueprint.drawingRevision
-        });
-      }
+      final asmSource = try blueprint.extractMainDrawingSource();
+      if (asmSource != null) return Ok(asmSource);
     }
 
     // 3. Fallback: selected legacy CAD part in scene
-    final selected = scene.object(scene.selectedId);
-    if (selected != null && scene.isCadPart(selected.id)) {
-      final cad = scene.cadSession(selected.id);
-      final shape = cad.document.outputFeatureOrNull()?.currentShape();
-      if (shape != null) {
-        final extracted = CadExportHelpers.shapeToSceneArtifactPart(selected.id, selected.label, shape);
-        return Ok({
-          key: "cad:" + selected.id + ":" + cad.revision,
-          part: extracted.part,
-          analyticalCircles: BlueprintAssemblyExport.extractAnalyticalCircles(shape),
-          metresPerUnit: cad.document.metresPerUnit,
-          boundsCenter: extracted.boundsCenter,
-          title: selected.label,
-          bomRows: [DrawingBomRow("1", selected.id, selected.label, "1", "")],
-          blueprintDrawingRevision: -1
-        });
-      }
+    final cadPart = scene.drawingSelectedCadExtract();
+    if (cadPart != null) {
+      final extracted = CadExportHelpers.shapeToSceneArtifactPart(cadPart.id, cadPart.label, cadPart.shape);
+      return Ok({
+        key: cadPart.key,
+        part: extracted.part,
+        analyticalCircles: BlueprintAssemblyExport.extractAnalyticalCircles(cadPart.shape),
+        metresPerUnit: cadPart.metresPerUnit,
+        boundsCenter: extracted.boundsCenter,
+        title: cadPart.label,
+        bomRows: [DrawingBomRow("1", cadPart.id, cadPart.label, "1", cadPart.material)],
+        blueprintDrawingRevision: -1
+      });
     }
 
     return Err("Open a .part.hxon part or .assembly.hxon assembly to generate a 2D engineering drawing.");

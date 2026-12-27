@@ -1,7 +1,6 @@
 package app.recipe;
 
 import app.recipe.PlacementMotion.PlacementPreview;
-import app.cad.PatternGhosts;
 import app.core.drawing.DrawingSurface;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;

@@ -433,7 +433,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public private(set) var missionController:MissionController;
   public private(set) var projectVariants:ProjectVariantController;
   @:allow(tests.CncRetention) internal final cncPanel = app.editor.machine.CncPanel();
-  public final drawingSession = app.editor.cad.MechanicalDrawingSession();
+  public final drawingSession = cadkit.ui.MechanicalDrawingSession();
   @:allow(tests.MachineControlRetention) @:allow(app.editor
     .commands.EditorDocumentCommands) @:allow(app.workbench.SimulationWorkbench) final machineControlPanel =
     app.editor.machine.MachineControlPanel();

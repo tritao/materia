@@ -1,6 +1,8 @@
 package app.ui;
 
 import cadkit.ui.CadDocumentSession;
+import cadkit.ui.MechanicalDrawingSession.DrawingPartInput;
+import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
 import cadkit.ui.CadSketchEditSession;
 import app.cad.HxonPartProject;
 import app.editor.ObjectKindRegistry;
@@ -86,7 +88,59 @@ typedef CadReferenceIssue = {
   var pickable:Bool;
 }
 
-class EditorScene implements SceneSurface implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
+class EditorScene implements SceneSurface implements DrawingSceneSource implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
+  public function drawingPartKey():Null<String> {
+    final openPart = part;
+    if (openPart == null) return null;
+    final doc = openPart.current.partDocument;
+    if (doc == null) return null;
+    final label = doc.part.header.labels.length > 0 ? doc.part.header.labels[0] : (doc.part.header.id ?? "Part");
+    final id = doc.part.header.id ?? label;
+    return "hxon:" + openPart.revision + ":" + id;
+  }
+
+  public function drawingPartExtract():Result<Null<DrawingPartInput>, String> {
+    final openPart = part;
+    if (openPart == null) return Ok(null);
+    final doc = openPart.current.partDocument;
+    if (doc == null) return Err("Open part has no evaluated CAD geometry");
+    final shape = doc.result();
+    final label = doc.part.header.labels.length > 0 ? doc.part.header.labels[0] : (doc.part.header.id ?? "Part");
+    final id = doc.part.header.id ?? label;
+    final sheetMat = cadkit.sheetmetal.SheetHxon.sheetFeature(doc)?.sheet()?.material?.id ?? "";
+    return Ok({
+      key: "hxon:" + openPart.revision + ":" + id,
+      id: id,
+      label: label,
+      shape: shape,
+      metresPerUnit: doc.document.metresPerUnit,
+      material: sheetMat
+    });
+  }
+
+  public function drawingSelectedCadKey():Null<String> {
+    final selected = object(selectedId);
+    if (selected == null || !isCadPart(selected.id)) return null;
+    final cad = cadSession(selected.id);
+    return cad.document.outputFeatureOrNull()?.currentShape() != null
+      ? "cad:" + selected.id + ":" + cad.revision : null;
+  }
+
+  public function drawingSelectedCadExtract():Null<DrawingPartInput> {
+    final selected = object(selectedId);
+    if (selected == null || !isCadPart(selected.id)) return null;
+    final cad = cadSession(selected.id);
+    final shape = cad.document.outputFeatureOrNull()?.currentShape();
+    if (shape == null) return null;
+    return {
+      key: "cad:" + selected.id + ":" + cad.revision,
+      id: selected.id,
+      label: selected.label,
+      shape: shape,
+      metresPerUnit: cad.document.metresPerUnit,
+      material: ""
+    };
+  }
   internal static function sameFinish(left:Null<Appearance>, right:Null<Appearance>):Bool {
     return Appearances.same(left, right);
   }
@@ -105,7 +159,7 @@ class EditorScene implements SceneSurface implements Observable implements proce
   /** A projected view keeps placements in its source and visibility local to this view. */
   public final viewOnly:Bool;
   internal var pendingChoice:Null<PendingReferenceChoice> = null;
-  public final insertionPreview = app.editor.cad.InsertionPresentation();
+  public final insertionPreview = app.recipe.InsertionPresentation();
   internal final presentation:ScenePresentation;
   @:allow(tests.SceneAtomicityTests) internal var bridge:SceneBridge {
     get return presentation.bridge;
