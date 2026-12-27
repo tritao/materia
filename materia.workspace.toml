@@ -25,6 +25,7 @@ cadbridge = { path = "manufacturing/machinekit/cadbridge" }
 cadbridge-bim = { path = "manufacturing/machinekit/cadbridge/bim" }
 cadbridge-process = { path = "manufacturing/machinekit/cadbridge/process" }
 cadkit = { path = "core/cadkit" }
+"cadkit.commands" = { path = "core/cadkit/commands" }
 camkit = { path = "manufacturing/camkit" }
 casting-shop = { path = "machines/casting-shop" }
 cnckit = { path = "manufacturing/cnckit" }
@@ -180,15 +181,15 @@ lineWidth = 120
 layers = [
   ["core/*"],
   ["terrainkit", "projectkit", "projectkit.authoring", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit-gizmo", "sensorkit-laser"],
-  ["manufacturing/*", "machinekit-operator", "machinekit-panels", "robotics/*", "sensorkit-wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render", "projectkit.drawing"],
+  ["manufacturing/*", "robotics/*", "sensorkit-wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render", "projectkit.drawing"],
   ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands"],
-  ["robotics/robotkit/*", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-catalog", "machinekit-core"],
-  ["machinekit-component", "machinekit-actuator"],
+  ["robotics/robotkit/*", "cadkit.commands", "codes-pt", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],
+  ["bimkit.geometry", "machinekit-component", "machinekit-actuator"],
   ["machinekit-standard", "machinekit-fluid", "machinekit-power"],
   ["machinekit-transmission", "machinekit-design"],
   ["machinekit-drive"],
   ["machinekit-sizing"],
-  ["bimkit.geometry", "codes-pt", "robotkit-recording", "robotkit-autonomy", "machinekit"],
+  ["robotkit-recording", "robotkit-autonomy", "machinekit"],
   ["machinekit-structural"],
   ["machines/**", "manufacturing/machinekit/*", "archkit-ifc", "deliverykit", "robotkit", "robotkit-sim", "materia-automation", "motionkit-robot"],
   ["robotkit-inference", "processkit", "humankit-facility", "cadbridge", "aec-web"],

@@ -31,6 +31,7 @@ animkit = { workspace = true }
 bimkit = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
+"cadkit.commands" = { workspace = true }
 camkit = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }

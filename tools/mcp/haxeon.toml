@@ -9,6 +9,7 @@ name = "materia-mcp"
 archkit = { workspace = true }
 "bimkit.core" = { workspace = true }
 cadkit = { workspace = true }
+"cadkit.commands" = { workspace = true }
 cnckit = { workspace = true }
 codes-pt = { workspace = true }
 deliverykit = { workspace = true }

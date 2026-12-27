@@ -1,0 +1,11 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "cadkit.commands"
+
+[package]
+name = "cadkit.commands"
+
+[dependencies]
+cadkit = { workspace = true }
+projectkit = { workspace = true }
+spatialkit = { workspace = true }
