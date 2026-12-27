@@ -3239,7 +3239,72 @@ assembly "Locked Drive Cell" {
           'resolvePortLocalPose/WorldPose match resolvePortPosesForOccurrence for tote_shuttle.$portName');
       }
 
-      // 5. Production Bundle Export (all 5 artifacts in one call)
+      // 5. 2D Engineering Drawing Sheets (SVG, PDF/A-2b, AutoCAD R12 DXF) with Multi-View HLR & BOM Table
+      // Activate transient Manifold fast preview before drawing export to verify exact OCCT HLR is used!
+      check(bp.previewParameter("bench", "widthMm", Units.lengthMm(1550.0)).unwrap(),
+        "activate Manifold fast preview before 2D drawing export");
+      check(bp.fastPreviewActive, "fastPreviewActive true before Drawing SVG export");
+
+      final preDrawingCounts = CadKit.resourceCountsGetChecked();
+      final drawingSvgPath = Path.of(outDir).join("picking-station.drawing.svg").toString();
+      final drawingSvgSummary = bp.exportDrawingSvg(drawingSvgPath).unwrap();
+      check(!bp.fastPreviewActive, "Drawing SVG export cleared transient Manifold fast preview");
+      check(drawingSvgSummary.format == "drawing-svg" && drawingSvgSummary.occurrenceCount == 6
+        && drawingSvgSummary.bomLineCount == expectedBomLines.length && drawingSvgSummary.byteSize > 0,
+        'Drawing SVG summary valid (bom=${drawingSvgSummary.bomLineCount}, bytes=${drawingSvgSummary.byteSize})');
+      final svgText = Files.readText(drawingSvgPath).unwrap();
+      final svgTrimmed = svgText.trim();
+      check(svgTrimmed.startsWith("<svg") && svgTrimmed.endsWith("</svg>"),
+        "Drawing SVG has valid <svg>...</svg> root");
+      final svgLineCount = svgText.split("<line ").length - 1;
+      check(svgLineCount > 100 && svgText.contains('id="view-Front"') && svgText.contains('id="view-Top"')
+        && svgText.contains('id="view-Right"') && svgText.contains('id="view-Isometric"'),
+        'Drawing SVG contains projected Front/Top/Right/Isometric HLR view linework ($svgLineCount lines)');
+      check(svgText.contains('id="view-bom"') && svgText.contains("PARTS LIST")
+        && svgText.contains("MK-TOTE-ESD-400X300") && svgText.contains(evaluated.name),
+        "Drawing SVG contains BOM parts list table, SKU MK-TOTE-ESD-400X300, and assembly title");
+
+      final drawingPdfPath = Path.of(outDir).join("picking-station.drawing.pdf").toString();
+      final drawingPdfSummary = bp.exportDrawingPdf(drawingPdfPath).unwrap();
+      check(drawingPdfSummary.format == "drawing-pdf" && drawingPdfSummary.occurrenceCount == 6
+        && drawingPdfSummary.bomLineCount == expectedBomLines.length && drawingPdfSummary.byteSize > 0,
+        'Drawing PDF summary valid (bom=${drawingPdfSummary.bomLineCount}, bytes=${drawingPdfSummary.byteSize})');
+      final pdfBytes = Files.read(drawingPdfPath).unwrap();
+      check(pdfBytes.length == drawingPdfSummary.byteSize && pdfBytes.length > 256,
+        'Drawing PDF byte length matches metadata (${pdfBytes.length} B)');
+      final pdfHeader = pdfBytes.sub(0, 5).toString();
+      final pdfTailLen = pdfBytes.length < 32 ? pdfBytes.length : 32;
+      final pdfTail = pdfBytes.sub(pdfBytes.length - pdfTailLen, pdfTailLen).toString().trim();
+      check(pdfHeader == "%PDF-", 'Drawing PDF starts with "%PDF-" (got "$pdfHeader")');
+      check(pdfTail.endsWith("%%EOF"), 'Drawing PDF ends with "%%EOF" (got "$pdfTail")');
+
+      final drawingDxfPath = Path.of(outDir).join("picking-station.drawing.dxf").toString();
+      final drawingDxfSummary = bp.exportDrawingDxf(drawingDxfPath).unwrap();
+      check(drawingDxfSummary.format == "drawing-dxf" && drawingDxfSummary.occurrenceCount == 6
+        && drawingDxfSummary.bomLineCount == expectedBomLines.length && drawingDxfSummary.byteSize > 0,
+        'Drawing DXF summary valid (bom=${drawingDxfSummary.bomLineCount}, bytes=${drawingDxfSummary.byteSize})');
+      final dxfText = Files.readText(drawingDxfPath).unwrap();
+      final dxfLineCount = dxfText.split("\nLINE\n").length - 1;
+      final dxfTextCount = dxfText.split("\nTEXT\n").length - 1;
+      check(dxfText.contains("SECTION") && dxfText.contains("AC1009") && dxfText.contains("ENTITIES")
+        && dxfLineCount > 100 && dxfTextCount > 10 && dxfText.trim().endsWith("EOF"),
+        'Drawing DXF is valid AutoCAD R12 (AC1009) with $dxfLineCount LINE and $dxfTextCount TEXT entities');
+      check(dxfText.contains("MK-TOTE-ESD-400X300") && dxfText.contains(evaluated.name),
+        "Drawing DXF contains BOM SKU and assembly title");
+      println('picking-station 2D drawings: SVG=${drawingSvgSummary.byteSize} B ($svgLineCount lines), '
+        + 'PDF=${drawingPdfSummary.byteSize} B, DXF=${drawingDxfSummary.byteSize} B '
+        + '($dxfLineCount LINE, $dxfTextCount TEXT)');
+
+      final postDrawingCounts = CadKit.resourceCountsGetChecked();
+      check(postDrawingCounts.get_shapeCount() == preDrawingCounts.get_shapeCount()
+        && postDrawingCounts.get_meshCount() == preDrawingCounts.get_meshCount()
+        && postDrawingCounts.get_operationCount() == preDrawingCounts.get_operationCount(),
+        'Drawing exports leaked native handles: shapes ${preDrawingCounts.get_shapeCount()}->'
+        + '${postDrawingCounts.get_shapeCount()}, meshes ${preDrawingCounts.get_meshCount()}->'
+        + '${postDrawingCounts.get_meshCount()}, ops ${preDrawingCounts.get_operationCount()}->'
+        + '${postDrawingCounts.get_operationCount()}');
+
+      // 6. Production Bundle Export (all 8 artifacts in one call)
       final bundleDir = Path.of(outDir).join("bundle").toString();
       final bundle = bp.exportProductionBundle(bundleDir, 0.25).unwrap();
       check(bundle.slug == "robotic-bin-picking-station", 'bundle slug matches (got "${bundle.slug}")');
@@ -3248,30 +3313,43 @@ assembly "Locked Drive Cell" {
         bundle.stl.outputPath,
         bundle.bomJson.outputPath,
         bundle.bomCsv.outputPath,
-        bundle.mjcf.outputPath
+        bundle.mjcf.outputPath,
+        bundle.drawingPdf.outputPath,
+        bundle.drawingSvg.outputPath,
+        bundle.drawingDxf.outputPath
       ]) {
         final meta = Files.metadata(artifactPath).unwrap();
         check(meta.size > 0, 'bundle artifact "$artifactPath" exists and is non-empty (${meta.size} B)');
       }
-      check((bp.lastExportStatus ?? "").contains("Exported 5 production files"),
+      check(bundle.drawingPdf.outputPath.endsWith(".drawing.pdf")
+        && bundle.drawingSvg.outputPath.endsWith(".drawing.svg")
+        && bundle.drawingDxf.outputPath.endsWith(".drawing.dxf"),
+        "bundle drawing artifacts use canonical .drawing.{pdf,svg,dxf} suffixes");
+      check((bp.lastExportStatus ?? "").contains("Exported 8 production files"),
         'lastExportStatus updated cleanly (got "${bp.lastExportStatus}")');
 
-      // 6. Inspector Panel renders Production Export section + status without error
+      // 7. Inspector Panel renders Production Export section (including PDF/SVG/DXF) + status without error
       final targetLabels = renderPanelLabels(bp, "tote_shuttle");
       check(hasText(targetLabels, "Production Export") && hasText(targetLabels, "STEP")
-        && hasText(targetLabels, "STL") && hasText(targetLabels, "MJCF") && hasText(targetLabels, "BOM JSON")
+        && hasText(targetLabels, "STL") && hasText(targetLabels, "MJCF") && hasText(targetLabels, "PDF")
+        && hasText(targetLabels, "SVG") && hasText(targetLabels, "DXF") && hasText(targetLabels, "BOM JSON")
         && hasText(targetLabels, "BOM CSV") && hasText(targetLabels, "Export All"),
-        "BlueprintInspectorPanel renders all Production Export buttons");
-      check(hasText(targetLabels, "Exported 5 production files"),
+        "BlueprintInspectorPanel renders all Production Export buttons including PDF/SVG/DXF");
+      check(hasText(targetLabels, "Exported 8 production files"),
         "BlueprintInspectorPanel renders lastExportStatus feedback");
 
-      // 7. Shared exportSessionToDir dispatch updates lastExportStatus and writes expected file
+      // 8. Shared exportSessionToDir dispatch updates lastExportStatus and writes expected files
       final dirDispatchDir = Path.of(outDir).join("dispatch").toString();
       final dispatchMsg = BlueprintAssemblyExporter.exportSessionToDir(bp, BomCsv, dirDispatchDir).unwrap();
       check(dispatchMsg.contains("Exported BOM-CSV:")
         && Files.metadata(Path.of(dirDispatchDir).join(BlueprintAssemblyExporter.suggestedFileName(bp,
         BlueprintAssemblyExporter.defaultSuffix(BomCsv))).toString()).isOk(),
         'exportSessionToDir wrote expected BOM CSV via defaultSuffix (msg="$dispatchMsg")');
+      final dxfDispatchMsg = BlueprintAssemblyExporter.exportSessionToDir(bp, DrawingDxf, dirDispatchDir).unwrap();
+      check(dxfDispatchMsg.contains("Exported DRAWING-DXF:")
+        && Files.metadata(Path.of(dirDispatchDir).join(BlueprintAssemblyExporter.suggestedFileName(bp,
+        BlueprintAssemblyExporter.defaultSuffix(DrawingDxf))).toString()).isOk(),
+        'exportSessionToDir wrote expected Drawing DXF via defaultSuffix (msg="$dxfDispatchMsg")');
       final ui = new UiContext(null, TestPaths.hostFonts());
       final overviewRoot = ui.submit(new ContextView(ctx -> BlueprintInspectorPanel.buildAssemblyOverview(bp, ctx)),
         new LayoutFrame(420, 1600));

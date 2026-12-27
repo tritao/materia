@@ -311,7 +311,10 @@ class BlueprintInspectorSections {
     return new Column(sectionRows, compactColumnStyle(4.0));
   }
 
-  /** Production Export strip (`STEP`, `STL`, `MJCF`, `BOM JSON`, `BOM CSV`, and full bundle) with live status feedback. */
+  /**
+   * Production Export strip (`STEP`, `STL`, `MJCF`, `PDF`, `SVG`, `DXF`, `BOM JSON`, `BOM CSV`,
+   * and full bundle) with live status feedback.
+   */
   public static function buildExportSection(session:BlueprintAssemblySession, enabled:Bool,
       onExport:Null<BlueprintExportKind->Void>, tokens:ThemeTokens, wrap:TextStyleOverride,
       caption:TextStyleOverride):View {
@@ -333,7 +336,7 @@ class BlueprintInspectorSections {
     final rows:Array<Keyed> = [
       new Keyed("export-header", new Row([
         new Keyed("heading", new Text("Production Export", null, tokens.textPrimary)),
-        new Keyed("badge", badge("CAD · BOM · Sim", tokens.accent, tokens))
+        new Keyed("badge", badge("CAD · 2D · BOM · Sim", tokens.accent, tokens))
       ], rowStyle(6.0))),
       new Keyed("export-cad-sim", new Row([
         new Keyed("export-step", new Button("STEP", null, () -> trigger(Step), canExport, ButtonVariant.Secondary,
@@ -342,6 +345,14 @@ class BlueprintInspectorSections {
           accessibilityLabel: "Export assembly STL")),
         new Keyed("export-mjcf", new Button("MJCF", null, () -> trigger(Mjcf), canExport, ButtonVariant.Secondary,
           accessibilityLabel: "Export MuJoCo MJCF"))
+      ], rowStyle(4.0))),
+      new Keyed("export-drawings", new Row([
+        new Keyed("export-drawing-pdf", new Button("PDF", null, () -> trigger(DrawingPdf), canExport,
+          ButtonVariant.Secondary, accessibilityLabel: "Export 2D drawing PDF")),
+        new Keyed("export-drawing-svg", new Button("SVG", null, () -> trigger(DrawingSvg), canExport,
+          ButtonVariant.Secondary, accessibilityLabel: "Export 2D drawing SVG")),
+        new Keyed("export-drawing-dxf", new Button("DXF", null, () -> trigger(DrawingDxf), canExport,
+          ButtonVariant.Secondary, accessibilityLabel: "Export 2D drawing DXF"))
       ], rowStyle(4.0))),
       new Keyed("export-bom-bundle", new Row([
         new Keyed("export-bom-json", new Button("BOM JSON", null, () -> trigger(BomJson), canExport,

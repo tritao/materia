@@ -60,6 +60,9 @@ class EditorMenus {
       ids.push("assembly.export-bom-json");
       ids.push("assembly.export-bom-csv");
       ids.push("assembly.export-mjcf");
+      ids.push("assembly.export-drawing-pdf");
+      ids.push("assembly.export-drawing-svg");
+      ids.push("assembly.export-drawing-dxf");
       ids.push("assembly.export-bundle");
     }
     for (id in [

@@ -904,12 +904,10 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       dy *= push;
       dz *= push;
     }
-    return new BlueprintPose(
-      p.ox + dx * factor, p.oy + dy * factor, p.oz + dz * factor,
+    return new BlueprintPose(p.ox + dx * factor, p.oy + dy * factor, p.oz + dz * factor,
       p.xx, p.xy, p.xz,
       p.yx, p.yy, p.yz,
-      p.zx, p.zy, p.zz
-    );
+      p.zx, p.zy, p.zz);
   }
 
   /** Toggle live 3D clash & floating-mate highlights on or off. */
@@ -1953,7 +1951,28 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       s -> 'Exported MJCF (${s.bodyCount} bodies, ${s.jointCount} joints) -> ${s.outputPath}');
   }
 
-  /** Export all 5 production files (`STEP`, `STL`, `BOM JSON`, `BOM CSV`, `MJCF XML`) into `outputDir`. */
+  /** Export a multi-view 2D engineering drawing sheet (with BOM table) as physical-size SVG. */
+  public function exportDrawingSvg(outputPath:String):Result<BlueprintExportSummary, String> {
+    return runExport(() -> BlueprintAssemblyExporter.exportDrawingSvg(this, outputPath),
+      s -> 'Exported Drawing SVG (${s.bomLineCount} BOM lines, ${s.byteSize} B) -> ${s.outputPath}');
+  }
+
+  /** Export a multi-view 2D engineering drawing sheet (with BOM table) as vector PDF/A-2b. */
+  public function exportDrawingPdf(outputPath:String):Result<BlueprintExportSummary, String> {
+    return runExport(() -> BlueprintAssemblyExporter.exportDrawingPdf(this, outputPath),
+      s -> 'Exported Drawing PDF (${s.bomLineCount} BOM lines, ${s.byteSize} B) -> ${s.outputPath}');
+  }
+
+  /** Export a multi-view 2D engineering drawing sheet (with BOM table) as AutoCAD R12 DXF. */
+  public function exportDrawingDxf(outputPath:String):Result<BlueprintExportSummary, String> {
+    return runExport(() -> BlueprintAssemblyExporter.exportDrawingDxf(this, outputPath),
+      s -> 'Exported Drawing DXF (${s.bomLineCount} BOM lines, ${s.byteSize} B) -> ${s.outputPath}');
+  }
+
+  /**
+   * Export all 8 production files (`STEP`, `STL`, `BOM JSON`, `BOM CSV`, `MJCF XML`,
+   * `Drawing PDF`, `Drawing SVG`, and `Drawing DXF`) into `outputDir`.
+   */
   public function exportProductionBundle(outputDir:String, ?linearDeflection:Float,
       ?precompiledSimModel:AssemblySimModel):Result<BlueprintBundleExportSummary, String> {
     if (closed || assembly == null) return failBundleExport("No open blueprint assembly");
@@ -1961,7 +1980,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     return switch BlueprintAssemblyExporter.exportBundle(this, outputDir, linearDeflection, precompiledSimModel) {
       case Ok(bundle):
         lastError = null;
-        lastExportStatus = 'Exported 5 production files (${bundle.slug}) -> ${bundle.outputDir}';
+        lastExportStatus = 'Exported 8 production files (${bundle.slug}) -> ${bundle.outputDir}';
         exportRevision++;
         Ok(bundle);
       case Err(reason):

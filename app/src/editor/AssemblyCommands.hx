@@ -118,6 +118,9 @@ class AssemblyCommands {
     registerBlueprintExport(commands, host, "assembly.export-bom-json", "Export assembly BOM JSON…", BomJson);
     registerBlueprintExport(commands, host, "assembly.export-bom-csv", "Export assembly BOM CSV…", BomCsv);
     registerBlueprintExport(commands, host, "assembly.export-mjcf", "Export assembly MuJoCo MJCF…", Mjcf);
+    registerBlueprintExport(commands, host, "assembly.export-drawing-pdf", "Export 2D drawing PDF…", DrawingPdf);
+    registerBlueprintExport(commands, host, "assembly.export-drawing-svg", "Export 2D drawing SVG…", DrawingSvg);
+    registerBlueprintExport(commands, host, "assembly.export-drawing-dxf", "Export 2D drawing DXF…", DrawingDxf);
     registerBlueprintExport(commands, host, "assembly.export-bundle", "Export production bundle…", Bundle);
   }
 
@@ -132,6 +135,9 @@ class AssemblyCommands {
       case BomJson: "Export assembly BOM JSON";
       case BomCsv: "Export assembly BOM CSV";
       case Mjcf: "Export assembly MuJoCo MJCF";
+      case DrawingPdf: "Export 2D engineering drawing PDF";
+      case DrawingSvg: "Export 2D engineering drawing SVG";
+      case DrawingDxf: "Export 2D engineering drawing DXF";
       case Bundle: "Export production bundle (choose folder via target file)";
     };
     final suffix = BlueprintAssemblyExporter.defaultSuffix(kind);
