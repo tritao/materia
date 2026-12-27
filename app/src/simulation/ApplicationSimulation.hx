@@ -1,6 +1,9 @@
 package app.simulation;
 
 import machinekit.ui.MachineControlModel;
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
+import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
+import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import machinekit.ui.SensorConfiguration;
 
 import machinekit.process.assembly.BeltVisuals;
@@ -232,12 +235,12 @@ class ApplicationSimulation implements Observable implements SimulationControlSu
       return backend == MUJOCO ? null : "it needs the MuJoCo backend; the Test backend is only diagnostic";
     // The conditions `ProjectKinematicPreview` refuses, cheapest first because the interface asks on every build.
     final definition = session.projectAssemblyDefinition;
-    if (definition == null || session.projectPhysical == null || session.printJob == null)
+    if (definition == null || session.projectPhysical == null || PrintJobCapability.of(session) == null)
       return "it needs a project with a generated print job";
     final missions = session.missions;
     final machine = session.machineMotion;
     if (session.controllers.length > 1 || (missions != null && missions.length > 0) || session.mobileBase != null
-      || session.cncJob != null || session.sheets.length > 0 || session.robotMotions.length > 0
+      || CncJobCapability.of(session) != null || session.sheets.length > 0 || session.robotMotions.length > 0
       || (machine != null && (machine.program != null || machine.digitalProgram != null || machine.pressBrake != null
       || machine.hobbing != null))) {
       return "it cannot replay coordinated, sheet or non-print programs";
@@ -255,7 +258,7 @@ class ApplicationSimulation implements Observable implements SimulationControlSu
    */
   static function undrivenJoint(session:ProjectDocumentSession):Null<KinematicJoint> {
     final definition = session.projectAssemblyDefinition;
-    final job = session.printJob;
+    final job = PrintJobCapability.of(session);
     if (definition == null || job == null) return null;
     final driven = Map<String, Bool>();
     for (id in job.axes) driven.set(id, true);
@@ -475,7 +478,7 @@ class ApplicationSimulation implements Observable implements SimulationControlSu
       // O(nefc^2) dense AR matrix, whereas primal Newton stays O(nefc) within
       // WIRE_SOLVER_WORKSPACE_BYTES and hot-wire cutting applies no lateral
       // mechanical cutting load.
-      final cutsWire = session != null && session.wireJob != null;
+      final cutsWire = session != null && WireCutJobCapability.of(session) != null;
       final solver:Null<nativekit.sim.SimWorldOptions> = if (backend != MUJOCO) null else if (cutsWire) {
         fidelity: fidelity,
         arenaMemoryBytes: WIRE_SOLVER_WORKSPACE_BYTES,

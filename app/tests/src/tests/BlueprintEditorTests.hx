@@ -33,6 +33,9 @@ import machinekit.blueprints.XyzStageBlueprint;
 import machinekit.process.foam.WireCutSessionProvider;
 import machinekit.process.pressbrake.PressBrakeSessionProvider;
 import machinekit.ui.MachineControlModel;
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
+import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
+import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import processkit.session.MissionSessionProvider;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import projectkit.scene.HxonFileWatcher;
@@ -4405,6 +4408,201 @@ assembly "Locked Drive Cell" {
       + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
   }
 
+  static function projectVariantSwitchingAndUnifiedCapabilities():Void {
+    final baselineCounts = CadKit.resourceCountsGetChecked();
+
+    // 1. Inspect availableVariants, activeVariantId, and projectFilePath across real ADR-006 projects.
+    final inspectedProjects:Array<{
+      relPath:String,
+      variantId:String,
+      rootId:String,
+      attKind:String
+    }> = [
+      {
+        relPath: "machines/cnc-router/materia.project.hxon",
+        variantId: "mount-plate",
+        rootId: "a1",
+        attKind: "machining-job"
+      },
+      {
+        relPath: "machines/printer/materia.project.hxon",
+        variantId: "calibration-cube",
+        rootId: "asm",
+        attKind: "print-job"
+      },
+      {
+        relPath: "machines/press-brake/materia.project.hxon",
+        variantId: "u-channel",
+        rootId: "a1",
+        attKind: "press-brake-job"
+      }
+    ];
+    for (entry in inspectedProjects) {
+      final session = ProjectDocumentSession(false);
+      defer session.dispose();
+      check(session.openDesignVariant(TestPaths.of(entry.relPath)), 'open ${entry.relPath}');
+      final projectPath = session.projectFilePath;
+      check(projectPath != null && projectPath.endsWith(entry.relPath),
+        'projectFilePath exposes ${entry.relPath} (got $projectPath)');
+      check(session.activeVariantId == entry.variantId,
+        'activeVariantId == ${entry.variantId} (got ${session.activeVariantId})');
+      final variants = session.availableVariants;
+      check(variants.length == 1 && variants[0].id == entry.variantId && variants[0].rootId == entry.rootId
+        && variants[0].attachedDocumentKinds.length == 1 && variants[0].attachedDocumentKinds[0] == entry.attKind
+        && variants[0].attachedDocumentIds.length == 1 && variants[0].label != "" && variants[0].summary != "",
+        'availableVariants metadata matches for ${entry.relPath}: $variants');
+    }
+
+    // 2. Runtime switchDesignVariant: mount-plate -> bare root (null) -> mount-plate -> "default" -> invalid,
+    //    stepping MuJoCo Play Mode in both bare-root and attached-job states!
+    {
+      final session = ProjectDocumentSession(false);
+      defer session.dispose();
+      check(session.openDesignVariant(TestPaths.of("machines/cnc-router/materia.project.hxon")),
+        "open cnc-router for variant switching");
+      final originalBlueprint = session.blueprintAssembly;
+      var beforeReplaceCalls = 0;
+      final notified:Array<Null<String>> = [];
+      session.beforeReplace = () -> beforeReplaceCalls++;
+      session.onVariantChanged = next -> notified.push(next);
+
+      final genBeforeBare = session.generation;
+      check(session.switchDesignVariant(null).isOk(), "switchDesignVariant(null) succeeds");
+      check(session.activeVariantId == null && session.projectVariant == null,
+        "bare root sets activeVariantId to null");
+      check(session.attachedContributors.length == 0 && session.attachedDocuments.length == 0
+        && session.findAttachedPayload(cap -> cap as? MachiningJobAttachment) == null,
+        "bare root clears attachedContributors and machining payload");
+      check(session.blueprintAssembly == originalBlueprint,
+        "same-root variant switch reuses open blueprintAssembly without unnecessary OCCT recompile");
+      check(session.generation > genBeforeBare && beforeReplaceCalls == 1
+        && notified.length == 1 && notified[0] == null,
+        'bare root switch bumped generation, called beforeReplace, and notified listener');
+
+      // Step MuJoCo Play Mode on the bare root assembly (no CNC job attached).
+      final world = RobotWorld();
+      defer world.close();
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      defer sim.dispose();
+      check(sim.rebuild(session.sensors, session.scene, session),
+        'bare root MuJoCo rebuild failed: ${sim.error}');
+      check(CncSessionProvider.declarativePlayer(sim) == null,
+        "bare root installs no DeclarativeCncPlayer");
+      for (_ in 0...10) sim.step();
+      sim.clear();
+
+      // Switch back to "mount-plate" -> restores MachiningJobAttachment & runs live MuJoCo stock removal!
+      check(session.switchDesignVariant("mount-plate").isOk(), "switchDesignVariant(\"mount-plate\") succeeds");
+      check(session.activeVariantId == "mount-plate" && session.attachedContributors.length == 1
+        && session.findAttachedPayload(cap -> cap as? MachiningJobAttachment)?.assemblyName == "Desktop CNC Router",
+        "switching back to mount-plate restored validated MachiningJobAttachment");
+      check(beforeReplaceCalls == 2 && notified.length == 2 && notified[1] == "mount-plate",
+        "switching back invoked beforeReplace and onVariantChanged");
+
+      check(sim.rebuild(session.sensors, session.scene, session),
+        'restored mount-plate MuJoCo rebuild failed: ${sim.error}');
+      final player = CncSessionProvider.declarativePlayer(sim)
+        ?? throw Exception("restored mount-plate did not install DeclarativeCncPlayer");
+      for (_ in 0...25) sim.step();
+      check(player.failure == null && player.removedVolume > 0.0,
+        'restored mount-plate cut stock in MuJoCo (removed=${player.removedVolume}, failure=${player.failure})');
+      sim.clear();
+
+      // "default" resolves to bare root when no literal "default" variant is declared.
+      check(session.switchDesignVariant("default").isOk(), "switchDesignVariant(\"default\") falls back to bare root");
+      check(session.activeVariantId == null && session.attachedContributors.length == 0,
+        "\"default\" cleared attachments to bare root");
+
+      // Unknown variant returns Err without mutating active state.
+      final bad = session.switchDesignVariant("unknown-variant");
+      check(bad.isErr() && session.activeVariantId == null && session.attachedContributors.length == 0,
+        "unknown variant returns Err and preserves session state");
+
+      // Blank document clears project metadata and refuses switchDesignVariant.
+      session.newDocument();
+      check(session.projectFilePath == null && session.availableVariants.length == 0
+        && session.activeVariantId == null && session.switchDesignVariant("mount-plate").isErr(),
+        "newDocument clears projectFilePath/availableVariants and switchDesignVariant returns Err");
+    }
+
+    // 3. Multi-root variant switch (different root assemblies) leaves zero OCCT leaks.
+    {
+      scoped var temp = TempDir.create("materia-q1-variants").unwrap();
+      final asmA = 'assembly "Alpha Frame" {\n'
+        + '  length_unit = "mm"\n'
+        + '  use "motor" { component = "machinekit:servo" version = "1" }\n'
+        + '  component "Alpha Motor" #m1 { of = "motor" x = 0mm y = 0mm z = 0mm }\n'
+        + '}\n';
+      final asmB = 'assembly "Beta Frame" {\n'
+        + '  length_unit = "mm"\n'
+        + '  use "motor" { component = "machinekit:servo" version = "1" }\n'
+        + '  component "Beta Motor" #m2 { of = "motor" x = 50mm y = 0mm z = 0mm }\n'
+        + '}\n';
+      final proj = 'project "Multi-Root Demo" {\n'
+        + '  version = 1\n'
+        + '  root = #a1\n'
+        + '  defaultVariant = "alpha"\n'
+        + '  document "Alpha" #a1 { kind = "assembly" source = "alpha.assembly.hxon" }\n'
+        + '  document "Beta" #b1 { kind = "assembly" source = "beta.assembly.hxon" }\n'
+        + '  variant "alpha" { label = "Alpha" root = #a1 summary = "Alpha assembly" }\n'
+        + '  variant "beta" { label = "Beta" root = #b1 summary = "Beta assembly" }\n'
+        + '}\n';
+      Files.writeText(temp.path.join("alpha.assembly.hxon").toString(), asmA).unwrap();
+      Files.writeText(temp.path.join("beta.assembly.hxon").toString(), asmB).unwrap();
+      final projPath = temp.path.join("materia.project.hxon").toString();
+      Files.writeText(projPath, proj).unwrap();
+
+      final session = ProjectDocumentSession(false);
+      defer session.dispose();
+      check(session.openDesignVariant(projPath), "open multi-root project");
+      check(session.activeVariantId == "alpha" && session.availableVariants.length == 2
+        && session.blueprintAssembly?.assembly?.name == "Alpha Frame",
+        "multi-root opened alpha variant");
+      check(session.switchDesignVariant("beta").isOk(), "switch multi-root to beta");
+      check(session.activeVariantId == "beta" && session.blueprintAssembly?.assembly?.name == "Beta Frame",
+        "multi-root switched root assembly to Beta Frame");
+      check(session.switchDesignVariant(null).isOk(), "switch multi-root to bare root");
+      check(session.activeVariantId == null && session.blueprintAssembly?.assembly?.name == "Alpha Frame",
+        "bare root restored project default root Alpha Frame");
+    }
+
+    // 4. Unified programmatic capability path (CncJobCapability, PrintJobCapability, WireCutJobCapability).
+    {
+      final session = ProjectDocumentSession(false);
+      defer session.dispose();
+      final cncJob:toolpathkit.motion.CncJob = {
+        source: "G21 G90\nM2",
+        axes: ["x", "y", "z"],
+        spindle: "z",
+        channelScope: "test",
+        workOffset: [0, 0, 0],
+        tools: [],
+        loop: false,
+        stocks: [],
+        stockSources: []
+      };
+      _ = session.attachCapability(CncJobCapability.KIND, CncJobCapability(cncJob));
+      check(CncJobCapability.of(session) == cncJob
+        && session.attachedDocumentsOfKind(CncJobCapability.KIND).length == 1
+        && session.attachedDocuments.length == 0,
+        "programmatic CncJobCapability attaches cleanly without polluting attachedDocuments paths");
+      check(session.detachCapabilitiesOfKind(CncJobCapability.KIND) == 1
+        && CncJobCapability.of(session) == null,
+        "detachCapabilitiesOfKind removes programmatic CncJobCapability");
+      check(PrintJobCapability.of(session) == null && WireCutJobCapability.of(session) == null,
+        "absent print and wire capabilities resolve to null");
+    }
+
+    // 5. Confirm 0 OCCT shape, mesh, and operation handle leaks across all variant switches!
+    final postCounts = CadKit.resourceCountsGetChecked();
+    check(postCounts.get_shapeCount() == baselineCounts.get_shapeCount()
+      && postCounts.get_meshCount() == baselineCounts.get_meshCount()
+      && postCounts.get_operationCount() == baselineCounts.get_operationCount(),
+      'Variant switching native leak: shapes ${baselineCounts.get_shapeCount()}->${postCounts.get_shapeCount()}, '
+      + 'meshes ${baselineCounts.get_meshCount()}->${postCounts.get_meshCount()}, '
+      + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -4435,5 +4633,6 @@ assembly "Locked Drive Cell" {
     projectDesignVariantAndAttachedContributorsLifecycle();
     declarativeJobsPlayModeAndMujocoExecution();
     roboticMissionsAndPressBrakePlayModeAndMujocoExecution();
+    projectVariantSwitchingAndUnifiedCapabilities();
   }
 }

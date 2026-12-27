@@ -6,6 +6,7 @@ import cadkit.modeling.AssemblyState;
 import cnckit.CncCompiler;
 import machinekit.testing.FoamCutterFixture;
 import machinekit.testing.FoamCutterHeatingFixture;
+import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import processkit.foam.WireFoamThermalModel;
 import robotkit.simulation.SimulationSpace;
@@ -162,7 +163,7 @@ class WireCutConfigurationTests {
     final document = ProjectDocumentSession(false);
     defer document.dispose();
     document.openGeneratedProject(generated, null);
-    final resolved = document.wireJob;
+    final resolved = WireCutJobCapability.of(document);
     if (resolved == null) throw "Document lost its resolved wire job";
     check(resolved.stockSources.length == 1 && resolved.stockSources[0].occurrence == "foam",
       "wire stock occurrence survives document installation");

@@ -7,6 +7,7 @@ import app.simulation.ApplicationSimulation;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import machinekit.ui.MissionController;
 import machinekit.ui.MissionPanel;
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import projectkit.scene.RepositoryFiles;
 import robotkit.world.RobotWorld;
 import toolpathkit.motion.CncSessionProvider;
@@ -156,7 +157,7 @@ class MillMissionTests {
       final preview = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null,
         session),
         haxeon.ui.LayoutFrame(800, 600));
-      final job = session.cncJob;
+      final job = CncJobCapability.of(session);
       if (job == null) throw "Missing CNC source";
       final originalSource = job.source;
       check(find(preview, "Ready · Play to start") && find(preview, "    1  " + originalSource.split("\n")[0]),

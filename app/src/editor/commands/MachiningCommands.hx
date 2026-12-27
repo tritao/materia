@@ -7,6 +7,7 @@ import app.workbench.WorkbenchCapabilities.PrinterWorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import machinekit.printing.KlipperConfig;
+import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.project.FileAccess;
 
 /**
@@ -32,7 +33,7 @@ class MachiningCommands {
   static function registerPrinterCommands(commands:CommandRegistry, host:PrinterWorkbenchHost):Void {
     final link = host.printerLink;
     function available():Bool return !host.documents.blocked();
-    function hasJob():Bool return host.session.printJob != null;
+    function hasJob():Bool return PrintJobCapability.of(host.session) != null;
     function guarded(action:() -> Void):() -> Void return () -> {
       try action() catch (error:Exception) host.reportFailure("Printer: " + error.message);
       host.invalidateView();
@@ -54,7 +55,7 @@ class MachiningCommands {
       host.log('$title $detail Run "Printer: Confirm" to go on, or "Printer: Do not confirm".');
     }
     function send(print:Bool):Void {
-      final job = host.session.printJob;
+      final job = PrintJobCapability.of(host.session);
       if (job == null) throw "The project has no print job";
       final where = address();
       final name = printFileName(host);

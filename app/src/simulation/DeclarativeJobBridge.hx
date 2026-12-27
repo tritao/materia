@@ -1,5 +1,6 @@
 package app.simulation;
 
+import app.project.ProjectDocumentSession;
 import componentkit.commands.MachiningJobExtension.MachiningJobAttachment;
 import componentkit.commands.MissionJobExtension.MissionJobAttachment;
 import componentkit.commands.PressBrakeJobExtension.PressBrakeJobAttachment;
@@ -11,15 +12,24 @@ import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutPath;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutStock;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutWaypoint;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutWire;
+import machinekit.process.foam.WireCutProjectSource;
+import machinekit.process.foam.WireCutSessionProvider;
 import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeAxis;
 import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeBend;
 import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeJob;
 import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeSheet;
+import machinekit.process.pressbrake.PressBrakeSessionProvider;
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
+import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
+import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionJob;
 import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionJoint;
 import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionJointTarget;
 import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionStep;
 import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionTool;
+import processkit.session.MissionSessionProvider;
+import processkit.session.SessionBuild;
+import toolpathkit.motion.CncSessionProvider;
 import toolpathkit.motion.DeclarativeCncPlayer.DeclarativeCncAxis;
 import toolpathkit.motion.DeclarativeCncPlayer.DeclarativeCncJob;
 import toolpathkit.motion.DeclarativeCncPlayer.DeclarativeCncOperation;
@@ -32,9 +42,56 @@ import toolpathkit.motion.DeclarativePrintPlayer.DeclarativePrintFilament;
 import toolpathkit.motion.DeclarativePrintPlayer.DeclarativePrintJob;
 import toolpathkit.motion.DeclarativePrintPlayer.DeclarativePrintMove;
 import toolpathkit.motion.DeclarativePrintPlayer.DeclarativePrintRegion;
+import toolpathkit.motion.PrintSessionProvider;
 
-/** Translates pure-data `.job.hxon` extension attachments into domain Play Mode job contracts. */
+/** Translates attached runtime capabilities (declarative `.job.hxon` and programmatic jobs) into Play Mode session keys. */
 class DeclarativeJobBridge {
+  /** Populate domain Play Mode session inputs solely from `document.attachedContributors` capabilities. */
+  public static function populate(build:SessionBuild, document:ProjectDocumentSession):Void {
+    final cncJob = CncJobCapability.of(document);
+    if (cncJob != null) {
+      build.put(CncSessionProvider.JOB, cncJob);
+      build.put(CncSessionProvider.RESOLVE_SCENE_ID, document.assemblySceneId);
+    } else {
+      final machining = document.findAttachedPayload(cap -> cap as? MachiningJobAttachment);
+      if (machining != null) {
+        build.put(CncSessionProvider.DECLARATIVE_JOB, toCncJob(machining));
+        build.put(CncSessionProvider.RESOLVE_SCENE_ID, document.assemblySceneId);
+      }
+    }
+
+    final printJob = PrintJobCapability.of(document);
+    if (printJob != null) {
+      build.put(PrintSessionProvider.JOB, printJob);
+    } else {
+      final printAtt = document.findAttachedPayload(cap -> cap as? PrintJobAttachment);
+      if (printAtt != null) {
+        build.put(PrintSessionProvider.DECLARATIVE_JOB, toPrintJob(printAtt));
+      }
+    }
+
+    final wireJob = WireCutJobCapability.of(document);
+    if (wireJob != null) {
+      build.put(WireCutSessionProvider.JOB, wireJob);
+      build.put(WireCutSessionProvider.PROJECT, (ProjectWireCutSource(document):WireCutProjectSource));
+    } else {
+      final wireAtt = document.findAttachedPayload(cap -> cap as? WireCutJobAttachment);
+      if (wireAtt != null) {
+        build.put(WireCutSessionProvider.DECLARATIVE_JOB, toWireCutJob(wireAtt));
+        build.put(WireCutSessionProvider.PROJECT, (ProjectWireCutSource(document):WireCutProjectSource));
+      }
+    }
+
+    final missionAtt = document.findAttachedPayload(cap -> cap as? MissionJobAttachment);
+    if (missionAtt != null) {
+      build.put(MissionSessionProvider.DECLARATIVE_JOB, toMissionJob(missionAtt));
+    }
+
+    final pressAtt = document.findAttachedPayload(cap -> cap as? PressBrakeJobAttachment);
+    if (pressAtt != null) {
+      build.put(PressBrakeSessionProvider.DECLARATIVE_JOB, toPressBrakeJob(pressAtt));
+    }
+  }
   public static function toCncJob(attachment:MachiningJobAttachment):DeclarativeCncJob {
     return DeclarativeCncJob(attachment.label, attachment.machine?.spindleOccurrence, [
       for (a in attachment.axes) DeclarativeCncAxis(a.name, a.joint, a.stage)

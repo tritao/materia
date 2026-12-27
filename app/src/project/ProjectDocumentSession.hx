@@ -41,8 +41,6 @@ import haxeon.ui.editing.EditorDocument;
 import machinekit.assembly.InterferenceCheck.InterferencePair;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import machinekit.document.MachineKitRecipes;
-import machinekit.process.foam.WireCutProjectSource;
-import machinekit.process.foam.WireCutProjectSource.WireCutSceneObjectFlags;
 import machinekit.ui.SensorConfiguration;
 import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.assembly.AssemblyDefinition;
@@ -56,10 +54,7 @@ import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materialkit.MaterialDef;
-import processkit.foam.WireCutJob;
 import processkit.session.RobotMotionTrack;
-import processkit.session.SessionBuildContext;
-import processkit.session.SessionRuntimeGeometry;
 import projectkit.presentation.PresentationEdits.AuthoredPresentation;
 import projectkit.scene.HxonFileWatcher;
 import projectkit.scene.ProjectSceneId;
@@ -71,7 +66,26 @@ import std.Observable;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
 import std.document.DocumentVariant;
-import toolpathkit.motion.CncJob;
+
+/** Summary of one attached overlay document declared by a project variant. */
+typedef ProjectVariantAttachmentSummary = {
+  final id:String;
+  final label:String;
+  final kind:String;
+  final source:String;
+}
+
+/** Inspectable summary of a declarative variant declared in `materia.project.hxon`. */
+typedef ProjectVariantSummary = {
+  final id:String;
+  final label:String;
+  final summary:String;
+  final kind:String;
+  final rootId:String;
+  final attachedDocumentIds:Array<String>;
+  final attachedDocumentKinds:Array<String>;
+  final attachments:Array<ProjectVariantAttachmentSummary>;
+}
 
 /** Which source owns assembly edits. */
 enum AssemblyAuthority {
@@ -83,7 +97,7 @@ enum AssemblyAuthority {
 }
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements DocumentSessionSurface implements WireCutProjectSource implements MachineDocumentSurface implements Observable implements std.Disposable {
+class ProjectDocumentSession implements DocumentSessionSurface implements MachineDocumentSurface implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
@@ -93,15 +107,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   public var documentOwner:Null<WorkbenchDocumentOwner> {
     get return architecture;
   }
-
-  public function wireSceneObjectFlags(sceneId:String):Null<WireCutSceneObjectFlags> {
-    final item = scene.object(sceneId);
-    return item == null ? null : {dynamicBody: item.dynamicBody, collisionEnabled: item.collisionEnabled};
-  }
-
-  public function wireRuntimeGeometry():SessionRuntimeGeometry return scene;
-
-  public function wireSessionBuildContext():SessionBuildContext return ProjectSessionBuildContext(this);
 
   public function hasScriptOwnership():Bool return scriptOwnership != null;
 
@@ -117,11 +122,87 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   public private(set) var projectReference:Null<String> = null;
   /** Selected configuration or study in the source project. */
   public private(set) var projectVariant:Null<String> = null;
+  /** Open `materia.project.hxon` manifest path when this session belongs to a project, or null. */
+  public var projectFilePath:Null<String> {
+    get {
+      final project = designProject;
+      if (project != null) return project.path;
+      final reference = projectReference;
+      return reference != null && reference.endsWith(".project.hxon") ? reference : null;
+    }
+  }
+  /** Resolved active design variant ID (e.g. `"mount-plate"`, `"calibration-cube"`), or null for the bare root. */
+  public var activeVariantId:Null<String> {
+    get return projectVariant;
+  }
+  /** Declarative variants declared by the open `materia.project.hxon` design project. */
+  public var availableVariants:Array<ProjectVariantSummary> {
+    get {
+      final project = designProject;
+      if (project == null) return [];
+      final out:Array<ProjectVariantSummary> = [];
+      for (variant in project.variants) {
+        final rootId = variant.root ?? project.rootId;
+        final docIds:Array<String> = [];
+        final docKinds:Array<String> = [];
+        final attachments:Array<ProjectVariantAttachmentSummary> = [];
+        for (docId in variant.documents) {
+          final link = project.links.find(candidate -> candidate.id == docId);
+          docIds.push(docId);
+          if (link != null) {
+            docKinds.push(link.kindName);
+            attachments.push({id: link.id, label: link.label, kind: link.kindName, source: link.source});
+          } else {
+            docKinds.push("");
+          }
+        }
+        out.push({
+          id: variant.id,
+          label: variant.label,
+          summary: variant.summary,
+          kind: variant.kind,
+          rootId: rootId,
+          attachedDocumentIds: docIds,
+          attachedDocumentKinds: docKinds,
+          attachments: attachments
+        });
+      }
+      return out;
+    }
+  }
+  /** Optional listener notified after `switchDesignVariant(...)` installs a new variant (or bare root). */
+  public var onVariantChanged:Null<(Null<String>) -> Void> = null;
   /** Typed overlay document records and runtime attachment capabilities active on this session. */
   public private(set) var attachedContributors:Array<AttachedDocumentRecord> = [];
   /** Attached overlay document paths active for the open declarative project variant. */
   public var attachedDocuments:Array<String> {
-    get return [for (record in attachedContributors) record.path];
+    get return [for (record in attachedContributors) if (record.path != "") record.path];
+  }
+
+  /**
+   * Attach a typed runtime capability contributor (declarative or programmatic) to this session.
+   * Replaces any existing record matching the same `kind` (case-insensitive) and `path`.
+   */
+  public function attachCapability(kind:String, payload:ExtensionCapability,
+      path:String = ""):AttachedDocumentRecord {
+    final normKind = kind.trim().toLowerCase();
+    final next = [
+      for (record in attachedContributors)
+        if (!(record.kind.toLowerCase() == normKind && record.path == path)) record
+    ];
+    final created = AttachedDocumentRecord(path, kind, payload);
+    next.push(created);
+    attachedContributors = next;
+    return created;
+  }
+
+  /** Remove all attached contributor records matching `kind` (case-insensitive). Returns the number removed. */
+  public function detachCapabilitiesOfKind(kind:String):Int {
+    final normKind = kind.trim().toLowerCase();
+    final before = attachedContributors.length;
+    final next = [for (record in attachedContributors) if (record.kind.toLowerCase() != normKind) record];
+    if (next.length != before) attachedContributors = next;
+    return before - next.length;
   }
 
   /** All attached overlay document records matching `kind` (case-insensitive). */
@@ -204,8 +285,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   }
   public private(set) var customMaterials:Array<MaterialDef> = [];
   public private(set) var robotMotions:Array<RobotMotionTrack> = [];
-  /** The project's machining job, run on its machine in the simulation. */
-  public private(set) var cncJob:Null<CncJob> = null;
   /** The project's assembly is a wheeled robot that drives on the floor in the simulation. */
   public private(set) var mobileBase:Null<SceneArtifactMobileBase> = null;
   /** One program per robot controller, or null when the project ships none. */
@@ -219,10 +298,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   public private(set) var controllers:Array<materia.project.SceneArtifact.SceneArtifactCellController> = [];
   public private(set) var sheets:Array<materia.project.SceneArtifactSheet> = [];
   public private(set) var signals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal> = [];
-  /** The project's print job, run on its printer in the simulation. */
-  public private(set) var printJob:Null<materia.project.SceneArtifact.SceneArtifactPrinting> = null;
-  /** The project's wire-cutting job, run on its hot-wire cutter in the simulation. */
-  public private(set) var wireJob:Null<WireCutJob> = null;
   internal var assemblyRuntime:Null<AssemblyState> = null;
   /** Mates authored over the generated assembly, and the face connectors they name (see `ProjectAssemblyMates`). */
   public private(set) var assemblyMates:ProjectAssemblyMates = ProjectAssemblyMates.empty();
@@ -323,7 +398,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   internal function setGeneratedSimulationData(data:{
     ?physical:AssemblyPhysicalData,
     ?motions:Array<RobotMotionTrack>,
-    ?cnc:CncJob,
     ?mobile:SceneArtifactMobileBase,
     ?work:Array<SceneArtifactMission>,
     ?tools:Array<SceneArtifactRobotTool>,
@@ -331,13 +405,10 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     ?machine:materia.project.SceneArtifact.SceneArtifactMachineMotion,
     ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
     ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
-    ?sheetStocks:Array<materia.project.SceneArtifactSheet>,
-    ?print:materia.project.SceneArtifact.SceneArtifactPrinting,
-    ?wire:WireCutJob
+    ?sheetStocks:Array<materia.project.SceneArtifactSheet>
   }):Void {
     projectPhysical = data.physical;
     robotMotions = data.motions == null ? [] : data.motions.copy();
-    cncJob = data.cnc;
     mobileBase = data.mobile;
     missions = data.work?.copy();
     robotTools = data.tools == null ? [] : data.tools.copy();
@@ -347,8 +418,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     controllers = data.cellControllers == null ? [] : data.cellControllers.copy();
     signals = data.cellSignals == null ? [] : data.cellSignals.copy();
     sheets = data.sheetStocks == null ? [] : data.sheetStocks.copy();
-    printJob = data.print;
-    wireJob = data.wire;
   }
 
   /** Application-owned runtime cleanup invoked only after replacement data validates. */
@@ -687,6 +756,15 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   public function openDesignVariant(file:String, ?variantId:String):Bool
     return ProjectDocumentLoader.openDesignVariant(this, file, variantId);
 
+  /**
+   * Switch the active declarative variant of the open `materia.project.hxon` design project.
+   * Passing `null` (or `"default"` when no `"default"` variant is declared) switches to the bare root
+   * document with no attached overlays. Preserves the open root assembly when unchanged and leaves
+   * zero OCCT handle leaks.
+   */
+  public function switchDesignVariant(variantId:Null<String>):Result<Void, String>
+    return ProjectDocumentLoader.switchDesignVariant(this, variantId);
+
   public function tryOpenDesign(file:String):Bool return ProjectDocumentLoader.tryOpenDesign(this, file);
 
   public function open(file:String):Void ProjectDocumentLoader.open(this, file);
@@ -1013,7 +1091,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     projectPhysical = null;
     customMaterials = [];
     robotMotions = [];
-    cncJob = null;
     mobileBase = null;
     missions = null;
     robotTools = [];
@@ -1023,8 +1100,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     controllers = [];
     signals = [];
     sheets = [];
-    printJob = null;
-    wireJob = null;
     assemblyRuntime = null;
     assemblyLocalCentersByDefinition = null;
     assemblyMetresPerUnit = 1.0;

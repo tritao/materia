@@ -11,6 +11,7 @@ import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.project.CabinetKind;
 import materia.project.SceneArtifact;
@@ -127,7 +128,7 @@ class RoboticsTendingVisionJourney {
   function readTendedMachine():Void {
     final session = editor.app.session;
     final ready = "Ready · Play to start";
-    session.cncJob = {
+    _ = session.attachCapability(CncJobCapability.KIND, CncJobCapability({
       mission: {id: "block", label: "Machine block"},
       source: "",
       axes: [],
@@ -138,13 +139,13 @@ class RoboticsTendingVisionJourney {
       loop: false,
       stocks: [],
       stockSources: []
-    };
+    }));
     editor.app.invalidateView();
     _ = editor.settle();
     final said = editor.labels(AccessibilityRole.Text).filter(text -> text.contains(ready));
     check(said.length == 1 && said[0] == "Machine block · " + ready,
       "the card says once that the cell is ready, not: " + said.join(" | "));
-    session.cncJob = null;
+    _ = session.detachCapabilitiesOfKind(CncJobCapability.KIND);
     editor.app.invalidateView();
     _ = editor.settle();
   }

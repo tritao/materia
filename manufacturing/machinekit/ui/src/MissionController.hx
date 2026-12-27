@@ -7,6 +7,7 @@ import toolpathkit.motion.CncSessionProvider;
 import projectkit.scene.ProgramErrorMessage;
 import std.Observable;
 
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import processkit.session.MissionPlayer;
@@ -89,7 +90,7 @@ class MissionController implements Observable {
   }
 
   public function hasWork():Bool {
-    final cncJob = session.cncJob;
+    final cncJob = CncJobCapability.of(session);
     return currentMission() != null || (cncJob != null && cncJob.mission != null);
   }
 
@@ -110,7 +111,7 @@ class MissionController implements Observable {
     }
     final mission = currentMission();
     if (mission != null && mission.loop == true) status += " · Loop " + (progress?.loop ?? 1);
-    final cncJob = session.cncJob;
+    final cncJob = CncJobCapability.of(session);
     final machining = cncJob?.mission;
     var machiningStatus = "";
     if (machining != null) {

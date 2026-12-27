@@ -4,6 +4,7 @@ import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectSessionBuildContext;
 import app.simulation.ApplicationSimulation;
+import app.simulation.ProjectWireCutSource;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
 import machinekit.assembly.AssemblyPreview;
@@ -13,6 +14,7 @@ import machinekit.process.foam.WireCutSessionProvider;
 import machinekit.process.foam.WireGuideObserver;
 import machinekit.testing.FoamCutterFixture;
 import machinekit.testing.FoamCutterHeatingFixture;
+import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
@@ -114,15 +116,15 @@ class WireCutPlayerTests {
     final generated = ProjectArtifactLoader().load(SceneArtifact.encode(data));
     final document = ProjectDocumentSession(false);
     document.openGeneratedProject(generated, null);
-    check(document.wireJob != null, "wire job survives artifact loading and document installation");
-    final loaded = document.wireJob;
+    check(WireCutJobCapability.of(document) != null, "wire job survives artifact loading and document installation");
+    final loaded = WireCutJobCapability.of(document);
     if (loaded == null) throw "Document lost its resolved wire job";
     final target = loaded.target;
     check(target != null && target.positions.length > 0 && loaded.stockSources.length == 1
       && loaded.stockSources[0].mesh.indices.length > 0,
       "wire stock and reference geometry survive artifact preparation");
     check(document.scene.object("project:wire-target") == null, "the reference target is not a physical occurrence");
-    final envelope = WireCutEnvironment(job, document);
+    final envelope = WireCutEnvironment(job, ProjectWireCutSource(document));
     check(Math.abs(envelope.stock.bottom - FoamCutterFixture.TABLE_TOP / 1000) < 1e-9,
       "the foam mesh rests on the table top");
     final tables = [for (fixture in envelope.stock.fixtures) if (fixture.name.startsWith("table:")) fixture];
@@ -147,7 +149,8 @@ class WireCutPlayerTests {
     final engine = @:privateAccess simulation.simulation;
     if (engine == null) throw "Wire native simulation disappeared";
     final placed = SimulationAssemblyParts(engine, [monitored], [], ProjectSessionBuildContext(document));
-    final observer = WireGuideObserver(job, player.configuration.geometry, monitored, engine, document);
+    final observer = WireGuideObserver(job, player.configuration.geometry, monitored, engine,
+      ProjectWireCutSource(document));
     final captured = engine.capturePresentation();
     final capturedGuides = observer.presentation(captured);
     final firstSample = observer.sample(engine.simulationTime());
@@ -330,7 +333,7 @@ class WireCutPlayerTests {
     final badGuide = SceneWireCuttingCodec.decode(SceneWireCuttingCodec.encode(job));
     badGuide.wires[0].left.mount.occurrence = "combRight";
     var badRefused = false;
-    try WireGuideObserver(badGuide, player.configuration.geometry, monitored, engine, document)
+    try WireGuideObserver(badGuide, player.configuration.geometry, monitored, engine, ProjectWireCutSource(document))
     catch (_:Exception) badRefused = true;
     check(badRefused, "a physical guide bound to the wrong tower refuses before cutting");
     var clockRefused = false;
@@ -417,7 +420,7 @@ class WireCutPlayerTests {
     var refused = false;
     try player.setSpeedOverride(0.5) catch (_:Exception) refused = true;
     check(refused, "fixed-clock certification refuses unchecked speed overrides");
-    final current = document.wireJob;
+    final current = WireCutJobCapability.of(document);
     if (current == null) throw "Document lost wire job";
     final base = player.configuration.geometry.base;
     final at = (0.200 - base.left.x0) * 1000;

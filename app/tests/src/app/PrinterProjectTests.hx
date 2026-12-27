@@ -7,6 +7,7 @@ import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import machinekit.ui.PrinterMirror;
+import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
 import haxeon.platform.app.Runtime;
@@ -498,7 +499,7 @@ class PrinterProjectTests {
     simulation.setBackend(backend);
     check(simulation.rebuild(session.sensors, session.scene, session), "the printer builds: " + simulation.error);
     final player = PrintSessionProvider.player(simulation);
-    final job = session.printJob;
+    final job = PrintJobCapability.of(session);
     if (player == null || job == null) throw "the printer has no print player";
     checkPrinterFeedOverride(player);
     player.showPrint = false;
@@ -824,7 +825,7 @@ class PrinterProjectTests {
     simulation.setBackend(backend);
     check(simulation.rebuild(session.sensors, session.scene, session), "the cube printer builds: " + simulation.error);
     final player = PrintSessionProvider.player(simulation);
-    final job = session.printJob;
+    final job = PrintJobCapability.of(session);
     if (player == null || job == null) throw "the cube printer has no print player";
     player.showPrint = false;
     // Half a tenth of a millimetre between rays keeps a bead of 0.4 mm to eight and the hole's diameter to a tenth.
@@ -1063,7 +1064,7 @@ class PrinterProjectTests {
 
   /** A machine past the model's travel holds the model at its limit, says so once, and stopping restores the design pose. */
   static function checkMirrorLimits(session:ProjectDocumentSession):Void {
-    final job = session.printJob;
+    final job = PrintJobCapability.of(session);
     final definition = session.projectAssemblyDefinition;
     if (job == null || definition == null) throw "the printer project has no print to mirror";
     function at(id:String):Float {
@@ -1121,7 +1122,7 @@ class PrinterProjectTests {
     final generated = ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final job = session.printJob;
+    final job = PrintJobCapability.of(session);
     final definition = session.projectAssemblyDefinition;
     if (job == null || definition == null) throw "the printer project has no print to send";
     check(PrinterMirror.blocked(session, false, false) == null && PrinterMirror.blocked(session, true, false) != null
@@ -1429,7 +1430,7 @@ class PrinterProjectTests {
       world:RobotWorld,
       model:RobotModel):Void {
     final player = PrintSessionProvider.player(simulation);
-    final job = session.printJob;
+    final job = PrintJobCapability.of(session);
     if (player == null || job == null) throw "the printer has no print player";
     checkPrinterFeedOverride(player);
     function joint(id:String):Int {

@@ -4,6 +4,8 @@ import app.project.ProjectDocumentSession;
 import app.ui.EditorScene;
 import cadkit.modeling.AssemblyState;
 import machinekit.process.KinematicPreview;
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
+import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.assembly.AssemblyFrames;
 import processkit.session.AssemblyRobot;
 import robotkit.device.DeviceBinding;
@@ -45,7 +47,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
     if (!Math.isFinite(spacing) || spacing <= 0) throw "Preview stock spacing must be positive";
     final definition = project.projectAssemblyDefinition;
     final physical = project.projectPhysical;
-    final job = project.printJob;
+    final job = PrintJobCapability.of(project);
     if (definition == null || physical == null || job == null)
       throw "Kinematic preview currently needs a generated print job";
     final machine = project.machineMotion;
@@ -54,7 +56,8 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
       && (machine.program != null || machine.digitalProgram != null || machine.pressBrake != null
       || machine.hobbing != null);
     if (project.controllers.length > 1 || (project.missions != null && project.missions.length > 0)
-      || project.mobileBase != null || project.cncJob != null || project.sheets.length > 0 || independentProgram
+      || project.mobileBase != null || CncJobCapability.of(project) != null || project.sheets.length > 0
+      || independentProgram
       || project.robotMotions.length > 0) {
       throw "Coordinated, sheet, or non-print programs need their own explicit geometry preview adapter";
     }

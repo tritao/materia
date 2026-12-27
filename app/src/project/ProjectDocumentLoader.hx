@@ -6,6 +6,7 @@ import app.project.ScriptOwnership.ScriptMaterialization;
 import app.recipe.GeneratedAssemblyScene;
 import app.ui.EditorScene;
 import cadkit.ui.HxonPartProject;
+import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
 import machinekit.ui.SensorConfiguration;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
@@ -111,6 +112,77 @@ class ProjectDocumentLoader {
       for (att in resolved.attachments) {path: selection.project.location(att), kind: att.kindName}
     ]);
     return true;
+  }
+
+  /**
+   * Switch the active declarative variant of `session`'s open `materia.project.hxon` project.
+   * When the resolved root document matches the currently open document path, updates attachments
+   * in place without recompiling OCCT geometry; otherwise cleanly loads the new root document.
+   */
+  public static function switchDesignVariant(session:ProjectDocumentSession,
+      variantId:Null<String>):Result<Void, String> {
+    final project = session.designProject;
+    if (project == null) return Err("No declarative design project is open");
+    final trimmed = variantId?.trim();
+    final requested = trimmed == null || trimmed == "" ? null : trimmed;
+    var selectedVariant:Null<projectkit.authoring.ProjectModel.ProjectVariant> = null;
+    if (requested != null) {
+      selectedVariant = project.variants.find(v -> v.id == requested);
+      if (selectedVariant == null && requested != "default") {
+        return Err('Unknown variant "$requested" in project "${project.name}"');
+      }
+    }
+    final targetRootId = selectedVariant?.root ?? project.rootId;
+    final targetRootLink = project.links.find(link -> link.id == targetRootId);
+    if (targetRootLink == null) {
+      return Err('Variant "${selectedVariant?.id ?? "default"}" references unknown root document #$targetRootId');
+    }
+    final attachmentSpecs:Array<{path:String, kind:String}> = [];
+    if (selectedVariant != null) {
+      for (docId in selectedVariant.documents) {
+        final attLink = project.links.find(link -> link.id == docId);
+        if (attLink == null) {
+          return Err('Variant "${selectedVariant.id}" references unknown document #$docId');
+        }
+        attachmentSpecs.push({path: project.location(attLink), kind: attLink.kindName});
+      }
+    }
+    final targetVariantId = selectedVariant?.id;
+    final targetRootPath = project.location(targetRootLink);
+    if (session.path == targetRootPath) {
+      final assembly = session.blueprintAssembly?.assembly;
+      final resolved:Array<AttachedDocumentRecord> = [];
+      try {
+        for (spec in attachmentSpecs) {
+          resolved.push(HxonDocumentOpenerRegistry.resolveAttachment(spec.path, spec.kind, null, assembly));
+        }
+      } catch (failure:Exception) {
+        return Err(failure.message);
+      }
+      try {
+        final cleanup = session.beforeReplace;
+        if (cleanup != null) cleanup();
+      } catch (failure:Exception) {
+        return Err(failure.message);
+      }
+      session.setProjectVariant(targetVariantId);
+      session.setAttachedContributors(resolved);
+      session.bumpGeneration();
+      final listener = session.onVariantChanged;
+      if (listener != null) listener(targetVariantId);
+      return Ok();
+    }
+    try {
+      final rootSelection = project.read(targetRootLink.id);
+      openLinked(session, rootSelection);
+      session.setProjectVariant(targetVariantId);
+      session.attachOverlayDocuments(attachmentSpecs);
+      final listener = session.onVariantChanged;
+      if (listener != null) listener(targetVariantId);
+      return Ok();
+    } catch (failure:Exception) {
+      return Err(failure.message);
+    }
   }
 
   public static function tryOpenDesign(session:ProjectDocumentSession, file:String):Bool {

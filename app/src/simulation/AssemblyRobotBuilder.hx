@@ -6,6 +6,9 @@ import app.project.ProjectDocumentSession;
 import app.ui.EditorScene;
 import cadbridge.AssemblySimulationBridge;
 import machinekit.process.SimulationContactSurfaces;
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
+import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
+import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
@@ -165,7 +168,7 @@ class AssemblyRobotBuilder {
     // Process stock must retain its own body: baking it into the machine's
     // fixed root would leave the original full-solid collider after a cut.
     // Its authored motion remains the environment object's reset description.
-    final cuttingJob = session.wireJob;
+    final cuttingJob = WireCutJobCapability.of(session);
     if (cuttingJob != null) {
       for (source in cuttingJob.stockSources) free.set(source.occurrence, true);
     }
@@ -389,7 +392,7 @@ class AssemblyRobotBuilder {
     }
     // A print job's heaters report on sensors of their own, mounted on the parts that carry the thermistors. In a cell
     // of several controllers, the job runs on the one whose robot drives the extruder.
-    var printJob = floating == null ? session.printJob : null;
+    var printJob = floating == null ? PrintJobCapability.of(session) : null;
     if (printJob != null && control != null
       && [for (joint in converted.model.joints) if (joint.id == printJob.extruder) joint].length == 0) {
       printJob = null;
@@ -411,7 +414,7 @@ class AssemblyRobotBuilder {
         sensor.frame = mount;
       }
     }
-    final loadedWire = floating == null ? session.wireJob : null;
+    final loadedWire = floating == null ? WireCutJobCapability.of(session) : null;
     var wireJob = loadedWire?.specification;
     if (wireJob != null && control != null && wireJob.program.controllerId != control.id) wireJob = null;
     final wireConfig = wireJob == null ? null : WireCutConfiguration(wireJob);
@@ -775,7 +778,7 @@ class AssemblyRobotBuilder {
       final switches = robotkit.device.DeviceSwitchSensorAdapter(blueprint, runtime, virtualBinding);
       runtime.installSensorPoller(snapshot -> switches.poll(snapshot));
     }
-    var offsetJob = session.cncJob;
+    var offsetJob = CncJobCapability.of(session);
     if (floating != null || (offsetJob != null && control != null && offsetJob.controllerId != control.id))
       offsetJob = null;
     var authored:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpOffset>> = offsetJob != null

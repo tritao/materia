@@ -17,9 +17,15 @@ typedef WireCutSceneObjectFlags = {
  * Implemented directly by the host document session without coupling `machinekit.process.foam` to `app`.
  */
 interface WireCutProjectSource {
-  public private(set) var projectAssemblyDefinition:Null<AssemblyDefinition>;
-  public private(set) var projectAssemblyState:Null<AssemblyStateRecord>;
-  public private(set) var projectPhysical:Null<AssemblyPhysicalData>;
+  public var projectAssemblyDefinition:Null<AssemblyDefinition> {
+    get;
+  }
+  public var projectAssemblyState:Null<AssemblyStateRecord> {
+    get;
+  }
+  public var projectPhysical:Null<AssemblyPhysicalData> {
+    get;
+  }
 
   public function assemblySceneId(occurrenceId:String):String;
   public function wireSceneObjectFlags(sceneId:String):Null<WireCutSceneObjectFlags>;

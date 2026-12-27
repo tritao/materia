@@ -2,10 +2,12 @@ package app;
 
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
+import app.simulation.ProjectWireCutSource;
 import cnckit.CncCompiler;
 import machinekit.process.foam.WireCutEnvironment;
 import machinekit.testing.FoamCutterFixture;
 import machinekit.testing.FoamCutterJobsFixture;
+import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import projectkit.scene.ProjectVariants;
 import spatialkit.Vec3;
 import toolpathkit.motion.ToolpathMotion;
@@ -56,7 +58,7 @@ class WireCamJobTests {
       final document = ProjectDocumentSession(false);
       defer document.dispose();
       document.openGeneratedProject(generated, null);
-      final loaded = document.wireJob;
+      final loaded = WireCutJobCapability.of(document);
       if (loaded == null) throw "Generated CAM example lost its wire job";
       final job = loaded.specification;
       final source = loaded.stockSources[0];
@@ -68,7 +70,7 @@ class WireCamJobTests {
         "target reference cannot become a physical obstacle");
       check(job.material.assumed && job.heatTransfer.assumed,
         "uncalibrated process assumptions survive artifact loading");
-      final environment = WireCutEnvironment(job, document);
+      final environment = WireCutEnvironment(job, ProjectWireCutSource(document));
       final bounds = environment.stock;
       check(Math.abs(bounds.minX - 0.1) < 1e-7 && Math.abs(bounds.minY + bounds.maxY) < 1e-7,
         "loaded CAM stock stays ahead of the startup/home wire and centred between towers");

@@ -8,6 +8,7 @@ import app.simulation.ApplicationSimulation;
 import machinekit.process.foam.WireCutSessionProvider;
 import machinekit.process.foam.WireCuttingStock.WireStock;
 import machinekit.testing.FoamCutterJobsFixture;
+import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import robotkit.world.RobotWorld;
 import std.Int64;
 import std.fs.Files;
@@ -174,7 +175,7 @@ class WireCamPlayerTests {
       }
       if (player.failure != null) {
         final capture = Environment.variable("WIRE_STOCK_CAPTURE");
-        final loaded = document.wireJob;
+        final loaded = WireCutJobCapability.of(document);
         if (capture != null && loaded != null) {
           @:privateAccess WireCutPlayerTests.captureStock(loaded, player,
             capture);

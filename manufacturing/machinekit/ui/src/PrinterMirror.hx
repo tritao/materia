@@ -1,5 +1,6 @@
 package machinekit.ui;
 
+import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
 import processkit.moonraker.MoonrakerStatus;
@@ -19,7 +20,7 @@ class PrinterMirror {
    * parts, so the two would fight over where they are.
    */
   public static function blocked(project:MachineDocumentSurface, simulating:Bool, previewing:Bool):Null<String> {
-    return if (project.printJob == null) "the document in front has no print job" else if (simulating)
+    return if (PrintJobCapability.of(project) == null) "the document in front has no print job" else if (simulating)
       "a simulation moves the model; stop it first" else if (previewing) "a preview moves the model; close it first"
       else null;
   }
@@ -38,7 +39,7 @@ class PrinterMirror {
   }
 
   static function jobOf(project:MachineDocumentSurface):SceneArtifactPrinting {
-    final job = project.printJob;
+    final job = PrintJobCapability.of(project);
     if (job == null) throw "The project has no printer to mirror";
     return job;
   }
@@ -94,7 +95,7 @@ class PrinterMirror {
 
   /** Puts the mirrored joints back where they stood before; a project reopened since already shows its design pose. */
   public function restore():Void {
-    if (project.printJob == job) project.previewAssemblyJoints(design);
+    if (PrintJobCapability.of(project) == job) project.previewAssemblyJoints(design);
   }
 
   static function rounded(value:Float):Float return value.roundTo(2);

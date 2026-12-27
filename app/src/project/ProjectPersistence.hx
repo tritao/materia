@@ -6,6 +6,9 @@ import app.recipe.GeneratedAssemblyScene;
 import app.ui.EditorScene;
 import cadkit.modeling.AssemblyState;
 import machinekit.document.MachineKitRecipes;
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
+import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
+import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import machinekit.ui.SensorConfiguration;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
@@ -51,7 +54,6 @@ typedef GeneratedSceneOptions = {
   ?recipeText:String,
   ?motions:Array<RobotMotionTrack>,
   ?faceDescriptors:Map<String, String>,
-  ?cnc:CncJob,
   ?mobile:SceneArtifactMobileBase,
   ?work:Array<SceneArtifactMission>,
   ?tools:Array<SceneArtifactRobotTool>,
@@ -61,8 +63,6 @@ typedef GeneratedSceneOptions = {
   ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
   ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
   ?sheetStocks:Array<materia.project.SceneArtifactSheet>,
-  ?print:materia.project.SceneArtifact.SceneArtifactPrinting,
-  ?wire:WireCutJob,
   ?patternTexturesBySnapshot:Map<String, PatternTexture>
 }
 
@@ -220,7 +220,6 @@ class ProjectPersistence {
       recipeText: generated.recipeDocument,
       motions: generated.robotMotions,
       faceDescriptors: generated.faceDescriptorsByDefinition,
-      cnc: generated.cncJob,
       mobile: generated.mobileBase,
       work: generated.missions,
       tools: generated.robotTools,
@@ -230,10 +229,9 @@ class ProjectPersistence {
       cellControllers: generated.controllers,
       cellSignals: generated.signals,
       sheetStocks: generated.sheets,
-      print: generated.printJob,
-      wire: generated.wireJob,
       patternTexturesBySnapshot: generated.patternTexturesBySnapshot
     });
+    attachProcessCapabilities(session, generated.cncJob, generated.printJob, generated.wireJob);
     session.setProjectVariant(generated.projectVariant);
     session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint ?? "");
     session.scene.sourceMap = generated.sourceMap;
@@ -272,6 +270,15 @@ class ProjectPersistence {
           generated.metresPerUnit);
       }
     }
+  }
+
+  static function attachProcessCapabilities(session:ProjectDocumentSession,
+      cnc:Null<CncJob>,
+      print:Null<materia.project.SceneArtifact.SceneArtifactPrinting>,
+      wire:Null<WireCutJob>):Void {
+    if (cnc != null) _ = session.attachCapability(CncJobCapability.KIND, CncJobCapability(cnc));
+    if (print != null) _ = session.attachCapability(PrintJobCapability.KIND, PrintJobCapability(print));
+    if (wire != null) _ = session.attachCapability(WireCutJobCapability.KIND, WireCutJobCapability(wire));
   }
 
   /** Open generated geometry while retaining its source manifest. */
@@ -328,7 +335,6 @@ class ProjectPersistence {
     session.setGeneratedSimulationData({
       physical: options?.physical,
       motions: options?.motions,
-      cnc: options?.cnc,
       mobile: options?.mobile,
       work: options?.work,
       tools: options?.tools,
@@ -336,9 +342,7 @@ class ProjectPersistence {
       machine: options?.machine,
       cellControllers: options?.cellControllers,
       cellSignals: options?.cellSignals,
-      sheetStocks: options?.sheetStocks,
-      print: options?.print,
-      wire: options?.wire
+      sheetStocks: options?.sheetStocks
     });
     if (reference != null) {
       session.setProjectReference(reference);
@@ -497,7 +501,6 @@ class ProjectPersistence {
     session.setGeneratedSimulationData({
       physical: generated.physical,
       motions: generated.robotMotions,
-      cnc: generated.cncJob,
       mobile: generated.mobileBase,
       work: generated.missions,
       tools: generated.robotTools,
@@ -505,10 +508,9 @@ class ProjectPersistence {
       machine: generated.machineMotion,
       cellControllers: generated.controllers,
       cellSignals: generated.signals,
-      sheetStocks: generated.sheets,
-      print: generated.printJob,
-      wire: generated.wireJob
+      sheetStocks: generated.sheets
     });
+    attachProcessCapabilities(session, generated.cncJob, generated.printJob, generated.wireJob);
   }
 
   public static function save(session:ProjectDocumentSession, ?file:String):Void {

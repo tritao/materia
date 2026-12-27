@@ -20,6 +20,7 @@ import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.theme.Theme;
 import machinekit.testing.CncRouterPreviewFixture;
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.assembly.AssemblyDefinition;
 import motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind;
 import processkit.session.AssemblyRobot;
@@ -456,7 +457,6 @@ class MachiningProjectTests {
       physical: generated.physical,
       recipeText: generated.recipeDocument,
       motions: generated.robotMotions,
-      cnc: generated.cncJob,
       mobile: generated.mobileBase,
       work: generated.missions,
       tools: generated.robotTools,
@@ -466,6 +466,8 @@ class MachiningProjectTests {
       cellControllers: generated.controllers,
       cellSignals: generated.signals
     });
+    if (generated.cncJob != null)
+      _ = session.attachCapability(CncJobCapability.KIND, CncJobCapability(generated.cncJob));
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     simulation.setTimestep(dt);
     try {
@@ -582,7 +584,6 @@ class MachiningProjectTests {
       physical: generated.physical,
       recipeText: generated.recipeDocument,
       motions: generated.robotMotions,
-      cnc: generated.cncJob,
       mobile: generated.mobileBase,
       work: generated.missions,
       tools: generated.robotTools,
@@ -592,6 +593,8 @@ class MachiningProjectTests {
       cellControllers: generated.controllers,
       cellSignals: generated.signals
     });
+    if (generated.cncJob != null)
+      _ = session.attachCapability(CncJobCapability.KIND, CncJobCapability(generated.cncJob));
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     simulation.setTimestep(dt);
     defer {
@@ -715,7 +718,6 @@ class MachiningProjectTests {
       physical: generated.physical,
       recipeText: generated.recipeDocument,
       motions: generated.robotMotions,
-      cnc: generated.cncJob,
       mobile: generated.mobileBase,
       work: generated.missions,
       tools: generated.robotTools,
@@ -725,6 +727,8 @@ class MachiningProjectTests {
       cellControllers: generated.controllers,
       cellSignals: generated.signals
     });
+    if (generated.cncJob != null)
+      _ = session.attachCapability(CncJobCapability.KIND, CncJobCapability(generated.cncJob));
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     {
       defer {
@@ -1260,9 +1264,10 @@ class MachiningProjectTests {
       metresPerUnit: generated.metresPerUnit,
       physical: generated.physical,
       recipeText: generated.recipeDocument,
-      motions: generated.robotMotions,
-      cnc: generated.cncJob
+      motions: generated.robotMotions
     });
+    if (generated.cncJob != null)
+      _ = session.attachCapability(CncJobCapability.KIND, CncJobCapability(generated.cncJob));
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "the router builds in the shared simulation: " + simulation.error);
@@ -1446,9 +1451,10 @@ class MachiningProjectTests {
       metresPerUnit: generated.metresPerUnit,
       physical: generated.physical,
       recipeText: generated.recipeDocument,
-      motions: generated.robotMotions,
-      cnc: generated.cncJob
+      motions: generated.robotMotions
     });
+    if (generated.cncJob != null)
+      _ = session.attachCapability(CncJobCapability.KIND, CncJobCapability(generated.cncJob));
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), "the router builds: " + simulation.error);
     final player = CncSessionProvider.player(simulation);

@@ -6,6 +6,7 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import tests.HeadlessEditorProfile.Target;
@@ -83,11 +84,11 @@ import toolpathkit.motion.CncSessionProvider;
       metresPerUnit: 1,
       physical: physical
     });
-    editor.session.cncJob = {
+    _ = editor.session.attachCapability(CncJobCapability.KIND, CncJobCapability({
       source: "G21 G90\n" + [for (index in 0...32) 'G53 G0 X${index % 2}\nG4 P0.01'].join("\n") + "\nM2",
       axes: ["x", "y", "z"], spindle: "z", channelScope: "fixture", workOffset: [0, 0, 0],
       tools: [], loop: false, stocks: [], stockSources: [], kinematicPreview: true
-    };
+    }));
     editor.documentChanged();
   }
 
@@ -146,7 +147,7 @@ import toolpathkit.motion.CncSessionProvider;
         select(2);
         step("cnc-select", cycle);
         if (editor.cncPanel.selectedLine != 3) throw "CNC preview selection did not change";
-        final job = editor.session.cncJob;
+        final job = CncJobCapability.of(editor.session);
         if (job == null) throw "Missing CNC fixture job";
         HeadlessEditorProfile.beginActionCensus("cnc-source");
         job.source = "; replacement\n" + job.source;
@@ -212,7 +213,7 @@ import toolpathkit.motion.CncSessionProvider;
         editor.simulation.reset();
         step("cnc-reset", cycle);
         editor.simulation.clear();
-        editor.session.cncJob = null;
+        _ = editor.session.detachCapabilitiesOfKind(CncJobCapability.KIND);
         step("cnc-cleared", cycle);
         if (text("This project has no machining or print program.") == null) throw "Cleared CNC kept old source";
       }

@@ -29,6 +29,9 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
+import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
+import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
+import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import machinekit.ui.SimulationControlSurface.MachineProcessReport;
 import projectkit.scene.ProgramErrorMessage;
@@ -103,9 +106,9 @@ class CncPanel implements Observable {
         break;
       }
     }
-    final cnc = project?.cncJob;
-    final print = project?.printJob;
-    final wire = project?.wireJob;
+    final cnc = CncJobCapability.of(project);
+    final print = PrintJobCapability.of(project);
+    final wire = WireCutJobCapability.of(project);
     final text:Null<String> = if (nextPlayer != null) nextPlayer.sourceText() else if (cnc != null) cnc.source
       else if (print != null) print.source else wire?.specification?.program?.source;
     final nextGeneration = project?.generation ?? -1;

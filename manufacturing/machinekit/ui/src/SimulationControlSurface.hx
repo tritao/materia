@@ -1,17 +1,15 @@
 package machinekit.ui;
 
+import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import haxeon.ui.core.View;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;
 import materia.project.SceneArtifact.SceneArtifactMission;
-import materia.project.SceneArtifact.SceneArtifactPrinting;
 import nativekit.sim.SimulationFidelity;
-import processkit.foam.WireCutJob;
 import processkit.session.SessionMembers;
 import robotkit.world.RobotWorld;
 import std.collections.ReadonlyArray;
-import toolpathkit.motion.CncJob;
 
 /** Minimal simulation presentation frame summary read by telemetry panels. */
 interface SimulationFrameSummary {
@@ -42,9 +40,6 @@ interface SimulationControlSurface extends SessionMembers {
  */
 interface MachineDocumentSurface {
   public private(set) var generation:Int;
-  public private(set) var cncJob:Null<CncJob>;
-  public private(set) var printJob:Null<SceneArtifactPrinting>;
-  public private(set) var wireJob:Null<WireCutJob>;
   public private(set) var missions:Null<Array<SceneArtifactMission>>;
   public private(set) var machineMotion:Null<SceneArtifactMachineMotion>;
   public var hobbingScenario:Null<String>;
@@ -54,6 +49,7 @@ interface MachineDocumentSurface {
     get;
   }
 
+  public function attachedPayloads():Array<ExtensionCapability>;
   public function hasScriptOwnership():Bool;
   public function assemblyUnitMetres():Float;
   public function initialJointCoordinate(id:String, fallback:Float):Float;

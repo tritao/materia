@@ -5,6 +5,7 @@ import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ProjectKinematicPreview;
 import machinekit.testing.CoreXyPrinterPreviewFixture;
+import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.project.CanonicalJson;
 import std.Int64;
 
@@ -46,7 +47,7 @@ class KinematicCubeAcceptanceTests {
       throw 'Kinematic cube did not complete: ${preview.cursor.status()}';
     final replaySeconds = std.time.Clock.unixTime() - started;
     final stock = preview.stock;
-    final job = project.printJob;
+    final job = PrintJobCapability.of(project);
     if (stock == null || job == null) throw "Kinematic cube has no material/job";
     final measured = PrinterProjectTests.checkPrintedCubeGeometry(stock, job, 20.0, false, true);
     final beforeMesh = std.time.Clock.unixTime();

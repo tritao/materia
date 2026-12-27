@@ -6,6 +6,7 @@ import projectkit.authoring.ProjectFiles;
 import projectkit.authoring.ProjectFiles.LinkedDocument;
 import projectkit.authoring.ProjectModel.DocumentKind;
 import projectkit.authoring.ProjectModel.ProjectLink;
+import projectkit.authoring.ProjectModel.ProjectVariant;
 import std.Observable;
 import std.fs.Files;
 import std.fs.Path;
@@ -16,6 +17,8 @@ class DesignProject implements Observable {
   public final name:String;
   final directory:Path;
   @:unobservable var source:String;
+  public private(set) var defaultVariant:Null<String>;
+  public private(set) var variants:Array<ProjectVariant>;
 
   function new(file:Path, files:ProjectFiles, public private(set) var rootId:String,
       public private(set) var links:Array<ProjectLink>) {
@@ -23,6 +26,8 @@ class DesignProject implements Observable {
     directory = file.parent() ?? throw Exception("Missing project directory");
     name = files.model.name;
     source = files.source;
+    defaultVariant = files.model.defaultVariant;
+    variants = files.model.variants.copy();
   }
 
   /** A generator must continue through the caller's normal execution approval path. */
@@ -117,6 +122,8 @@ class DesignProject implements Observable {
         source = edited.source;
         rootId = root.id;
         links = updated;
+        defaultVariant = edited.model.defaultVariant;
+        variants = edited.model.variants.copy();
       case Generator(_): throw Exception("Expected a design project");
     }
     return switch change {
