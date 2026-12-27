@@ -4,6 +4,7 @@ import app.core.editor.ObjectKindRegistry;
 import app.core.ui.SceneCollisionPair;
 import app.core.ui.SceneSurface;
 import app.core.ui.SceneSurface.SceneItemView;
+import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.editor.ScenePropertyProvider;
 import app.editor.SelectionReference.PickedFace;
 import app.editor.viewport.ScenePresentation;
@@ -213,6 +214,7 @@ class EditorScene implements CadPartSceneSurface implements ExtrusionSceneSurfac
   static var nextVisualRevision:Int = 0;
   @:processWide("counts across every scene, on the editor's thread")
   static var nextEnvironmentRevision:Int = 0;
+  public final extensions = ExtensionMap();
   public final document:EditorDocument;
   /** A projected view keeps placements in its source and visibility local to this view. */
   public final viewOnly:Bool;
@@ -1756,6 +1758,7 @@ class EditorScene implements CadPartSceneSurface implements ExtrusionSceneSurfac
   public function dispose():Void {
     if (disposed) return;
     disposed = true;
+    extensions.dispose();
     cadDisplayGeometry.clear();
     histories.clear();
     insertionPreview.dispose(this);

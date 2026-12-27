@@ -7,6 +7,7 @@ import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.ObjectKindRegistry;
 import app.core.project.ProjectEditCoordinator;
 import app.core.ui.SceneSurface;
+import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchRegistry;
@@ -102,6 +103,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
+  public final extensions = ExtensionMap();
   public var sceneSurface:SceneSurface {
     get return scene;
   }
@@ -1134,6 +1136,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     placementReport = null;
     insertion = null;
     generation++;
+    extensions.clear();
     previousArchitecture?.dispose();
     previousSite?.dispose();
     previous.part?.close();
@@ -1194,6 +1197,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     final activeWatcher = fileWatcher;
     fileWatcher = null;
     activeWatcher?.dispose();
+    extensions.dispose();
     final currentArch = architecture;
     currentArch?.dispose();
     architecture = null;

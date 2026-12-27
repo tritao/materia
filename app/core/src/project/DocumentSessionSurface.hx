@@ -1,6 +1,7 @@
 package app.core.project;
 
 import app.core.ui.SceneSurface;
+import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import haxeon.ui.editing.EditorDocument;
 import std.document.DocumentVariant;
@@ -10,6 +11,7 @@ import std.document.DocumentVariant;
  * Implemented directly by `app.project.ProjectDocumentSession` without adapter wrappers.
  */
 interface DocumentSessionSurface {
+  public final extensions:ExtensionMap;
   public var sceneSurface:SceneSurface {
     get;
   }

@@ -1,5 +1,6 @@
 package app.core.ui;
 
+import app.core.workbench.ExtensionSlots.ExtensionMap;
 import haxeon.ui.properties.PropertyDescriptor;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
@@ -35,6 +36,7 @@ interface SceneItemView {
  * Implemented directly by `app.ui.EditorScene` without adapter wrappers.
  */
 interface SceneSurface {
+  public final extensions:ExtensionMap;
   public var selectedId:String {
     get;
   }

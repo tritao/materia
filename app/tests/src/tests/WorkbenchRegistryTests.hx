@@ -1,32 +1,34 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import bimkit.ui.ArchitectureGeometry;
-import bimkit.ui.ArchitectureSession;
-import bimkit.ui.ArchitectureWorkbenchHooks.ArchitectureProjector;
 import app.core.editor.ObjectKindProvider;
 import app.core.editor.ObjectKindProvider.ObjectKindContributor;
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.ObjectKindRegistry;
 import app.core.editor.chrome.RibbonBar.RibbonTab;
-import app.core.ui.SceneSurface;
-import app.project.ProjectDocumentSession;
+import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
-import humankit.sim.WorkforceSessionProvider;
-import app.simulation.AppSessionProviders;
-import app.simulation.ApplicationSimulation;
-import app.ui.EditorScene;
 import app.core.ui.PerspectiveCamera;
+import app.core.ui.SceneSurface;
 import app.core.ui.ViewportParameters;
-import app.workbench.BuiltinWorkbenches;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
+import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.workbench.WorkbenchCapabilities.SessionProviderContributor;
-import app.workbench.WorkbenchCapabilities.WorkbenchSessionProviders;
 import app.core.workbench.WorkbenchDescriptor;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import app.core.workbench.WorkbenchRegistry;
+import app.project.ProjectDocumentSession;
+import app.simulation.AppSessionProviders;
+import app.simulation.ApplicationSimulation;
+import app.ui.EditorScene;
+import app.workbench.BuiltinWorkbenches;
+import app.workbench.WorkbenchCapabilities.SessionProviderContributor;
+import app.workbench.WorkbenchCapabilities.WorkbenchSessionProviders;
+import bimkit.ui.ArchitectureGeometry;
+import bimkit.ui.ArchitectureSession;
+import bimkit.ui.ArchitectureWorkbenchHooks.ArchitectureProjector;
 import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;
 import haxeon.ui.core.Command;
@@ -38,6 +40,7 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.text.Text;
+import humankit.sim.WorkforceSessionProvider;
 import processkit.session.AssemblyRobot;
 import processkit.session.SessionBuild;
 import processkit.session.SessionController;
@@ -75,6 +78,7 @@ class WorkbenchRegistryTests {
     builtins();
     commands(editor);
     extensionHooks();
+    extensionSlots();
   }
 
   static function registration():Void {
@@ -425,6 +429,106 @@ class WorkbenchRegistryTests {
     check(workerActions.length == 4 && workerActions[0].group == "worker-steps",
       "HumanWorkerKind did not return grouped ObjectKindActions");
   }
+
+  static function extensionSlots():Void {
+    final map = ExtensionMap();
+    defer map.dispose();
+    final nameKey = ExtensionKey<String>("demo.name", raw -> (raw as? ExtensionNameSlot)?.value,
+      value -> ExtensionNameSlot(value));
+    final countKey = ExtensionKey<Int>("demo.name", raw -> (raw as? WrongTypeSlot)?.value,
+      value -> WrongTypeSlot(value));
+    final resourceKey = ExtensionKey<TrackedDisposableExtension>("demo.resource",
+      raw -> raw as? TrackedDisposableExtension);
+    final secondaryKey = ExtensionKey<TrackedDisposableExtension>("demo.secondary",
+      raw -> raw as? TrackedDisposableExtension);
+
+    check(map.revision == 0 && !map.has(nameKey) && map.get(nameKey) == null,
+      "Empty ExtensionMap should report revision 0 and absent slots");
+
+    // Round-trip set/get/has and same-id type-mismatch guard.
+    map.set(nameKey, "alpha");
+    check(map.revision == 1 && map.has(nameKey) && map.get(nameKey) == "alpha",
+      "ExtensionMap set/get/has round-trip failed");
+    check(!map.has(countKey) && map.get(countKey) == null,
+      "ExtensionMap leaked value across mismatched key unpackers sharing an id");
+
+    // getOrCreate returns existing value without invoking factory, and creates when absent.
+    var createdCount = 0;
+    final log:Array<String> = [];
+    final first = map.getOrCreate(resourceKey, () -> {
+      createdCount++;
+      return TrackedDisposableExtension("first", log);
+    });
+    final cached = map.getOrCreate(resourceKey, () -> {
+      createdCount++;
+      return TrackedDisposableExtension("unexpected", log);
+    });
+    check(createdCount == 1 && cached == first && map.has(resourceKey),
+      "ExtensionMap.getOrCreate should create once and reuse existing value");
+
+    // Setting the exact same instance must not dispose it or bump revision.
+    final revBeforeSame = map.revision;
+    map.set(resourceKey, first);
+    check(first.disposed == 0 && map.revision == revBeforeSame,
+      "ExtensionMap.set with identical instance should not dispose or invalidate");
+
+    // Overwriting with a new instance disposes the previous Disposable and bumps revision.
+    final second = TrackedDisposableExtension("second", log);
+    map.set(resourceKey, second);
+    check(first.disposed == 1 && second.disposed == 0 && map.get(resourceKey) == second
+      && map.revision == revBeforeSame + 1, "ExtensionMap overwrite did not dispose previous Disposable");
+
+    // Setting null removes the slot and disposes the previous Disposable.
+    map.set(resourceKey, null);
+    check(second.disposed == 1 && !map.has(resourceKey) && map.get(resourceKey) == null,
+      "ExtensionMap.set(key, null) did not remove and dispose previous value");
+
+    // remove() returns false when absent, true and disposes when present.
+    check(!map.remove(resourceKey), "ExtensionMap.remove on absent key should return false");
+    final third = TrackedDisposableExtension("third", log);
+    map.set(resourceKey, third);
+    check(map.remove(resourceKey) && third.disposed == 1 && !map.has(resourceKey),
+      "ExtensionMap.remove did not dispose stored Disposable");
+
+    // clear() disposes all Disposables in reverse insertion order and bumps revision.
+    log.truncate(0);
+    final a = TrackedDisposableExtension("a", log);
+    final b = TrackedDisposableExtension("b", log);
+    map.set(resourceKey, a);
+    map.set(secondaryKey, b);
+    final revBeforeClear = map.revision;
+    map.clear();
+    check(a.disposed == 1 && b.disposed == 1 && log.join(",") == "b,a"
+      && !map.has(resourceKey) && !map.has(secondaryKey) && map.revision == revBeforeClear + 1,
+      'ExtensionMap.clear disposal order or invalidation failed: ${log.join(",")}');
+
+    // ProjectDocumentSession.extensions clears and disposes on newDocument(), and disposes on dispose().
+    final session = ProjectDocumentSession(false);
+    final sessionSurface:DocumentSessionSurface = session;
+    final sessionExt1 = TrackedDisposableExtension("session-1", log);
+    sessionSurface.extensions.set(resourceKey, sessionExt1);
+    check(session.extensions.get(resourceKey) == sessionExt1,
+      "DocumentSessionSurface.extensions did not expose session extension");
+    session.newDocument();
+    check(sessionExt1.disposed == 1 && !session.extensions.has(resourceKey),
+      "ProjectDocumentSession.newDocument() did not clear and dispose extensions");
+    final sessionExt2 = TrackedDisposableExtension("session-2", log);
+    session.extensions.set(resourceKey, sessionExt2);
+    session.dispose();
+    check(sessionExt2.disposed == 1 && !session.extensions.has(resourceKey),
+      "ProjectDocumentSession.dispose() did not dispose extensions");
+
+    // EditorScene.extensions disposes on EditorScene.dispose().
+    final scene = EditorScene([]);
+    final sceneSurface:SceneSurface = scene;
+    final sceneExt = TrackedDisposableExtension("scene-1", log);
+    sceneSurface.extensions.set(resourceKey, sceneExt);
+    check(scene.extensions.get(resourceKey) == sceneExt,
+      "SceneSurface.extensions did not expose scene extension");
+    scene.dispose();
+    check(sceneExt.disposed == 1 && !scene.extensions.has(resourceKey),
+      "EditorScene.dispose() did not dispose extensions");
+  }
 }
 
 /** Implements only what a workbench must. */
@@ -502,6 +606,21 @@ private class StubArchitectureWorkbench implements Workbench implements Architec
 
   public function sessionProviders():ReadonlyArray<SessionProvider> return [provider];
   public function objectKindProviders():Array<ObjectKindProvider> return [kind];
+}
+
+private final class ExtensionNameSlot {
+  public function new(public final value:String) {}
+}
+
+private final class TrackedDisposableExtension implements std.Disposable {
+  public var disposed:Int = 0;
+
+  public function new(public final label:String, final log:Array<String>) {}
+
+  public function dispose():Void {
+    disposed++;
+    log.push(label);
+  }
 }
 
 private final class RecordedTagsSlot {
