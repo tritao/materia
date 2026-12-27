@@ -19,6 +19,7 @@ machinekit-catalog = { workspace = true }
 machinekit-component = { workspace = true }
 machinekit-document = { workspace = true }
 machinekit-extrusion = { workspace = true }
+machinekit-printing = { workspace = true }
 machinekit-process = { workspace = true }
 "manufacturingkit.sheet" = { workspace = true }
 materialkit = { workspace = true }

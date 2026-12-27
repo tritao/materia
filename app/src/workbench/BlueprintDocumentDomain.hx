@@ -7,7 +7,6 @@ import app.core.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.SceneCollisionPair;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.editor.commands.AssemblyCommands;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
@@ -78,7 +77,7 @@ class BlueprintDocumentDomain implements DocumentDomainHandler {
     final onRetry = () -> {
       _ = host.session.retryBlueprintRegistry();
     };
-    final onExport = (kind:BlueprintExportKind) -> AssemblyCommands.exportBlueprint(host, kind);
+    final onExport = (kind:BlueprintExportKind) -> WorkbenchCommandWiring.exportBlueprint(host, kind);
     if (targetId != null) {
       return BlueprintInspectorPanel.build(blueprint, targetId, context, enabled, onRetry, onExport);
     }

@@ -13,10 +13,6 @@ import app.core.workbench.WorkbenchFactories;
 import app.core.workbench.WorkbenchRegistry;
 import app.editor.HierarchyPanel;
 import app.editor.chrome.ProjectBrowserPanel;
-import app.editor.commands.AssemblyCommands;
-import app.editor.commands.CadCommands;
-import app.editor.commands.MachiningCommands;
-import app.editor.commands.SimulationCommands;
 import app.recipe.RecipeDocumentDomain;
 import app.simulation.SimulationSessionController;
 import app.ui.EditorScene;
@@ -203,7 +199,7 @@ class BuiltinWorkbenches {
   }
 
   static function createCadWorkbench():Workbench {
-    return CadWorkbench.create({registerCommands: CadCommands.register,
+    return CadWorkbench.create({registerCommands: WorkbenchCommandWiring.registerCad,
       extraPanels: [DockPanelDescriptor("cutting-plan", "Cutting Plan", true, true, IconName.Grid)],
       registerExtraPanels: (_workspace, contents, host) -> {
         contents.push(DockPanelContent.observing("cutting-plan", _ -> SheetWorkflowPanel.panel(host)));
@@ -230,7 +226,7 @@ class BuiltinWorkbenches {
   }
 
   static function createAssemblyWorkbench():Workbench {
-    return AssemblyWorkbench.create({registerCommands: AssemblyCommands.register,
+    return AssemblyWorkbench.create({registerCommands: WorkbenchCommandWiring.registerAssembly,
       extraKinds: [extrusionKind],
       capabilities: [DocumentDomainCapability([blueprintDomain, recipeDomain])],
       registerCatalogSources: host -> {
@@ -267,7 +263,7 @@ class BuiltinWorkbenches {
       EnclosureGuardSessionProvider()
     ];
     return CncWorkbench.create({
-      registerCommands: MachiningCommands.register,
+      registerCommands: WorkbenchCommandWiring.registerMachining,
       capabilities: [SessionProviderCapability(providers)],
       processReports: [() -> HobbingProcessReport()],
       printerHost: host -> host is ReferenceEditorApp ? printerOf(host) : failNoPrinterHost(),
@@ -290,7 +286,7 @@ class BuiltinWorkbenches {
       LaserProfileSessionProvider(),
       WorkforceSessionProvider()
     ];
-    return SimulationWorkbench.create({registerCommands: SimulationCommands.register,
+    return SimulationWorkbench.create({registerCommands: WorkbenchCommandWiring.registerSimulation,
       extraKinds: [workerKind],
       capabilities: [SessionProviderCapability(providers)],
       machineExtensions: [() -> HobberCupControls()],

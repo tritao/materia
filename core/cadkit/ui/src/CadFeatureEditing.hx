@@ -65,6 +65,16 @@ interface CadFeatureSceneSurface extends CadReferenceRepairSurface {
   public function clearSelectedCadFace():Void;
   public function refreshSelectionRevision():Void;
   public function selectCadFeatureKey(key:String):Void;
+  public function canCreate():Bool;
+  public function createMountingPlate():Bool;
+  public function createBracket():Bool;
+  public function importStep(path:String, ?supplierId:String):Bool;
+  public function canRollBackToStep(sourceId:String):Bool;
+  public function rollBackToStep(sourceId:String):Bool;
+  public function isHistoryRolledBack(objectId:String):Bool;
+  public function rollHistoryForward(objectId:String):Bool;
+  public function rollBackToSelectedFeature():Bool;
+  public function rollForward():Bool;
 
   // ---- Default CAD queries, drawing extraction, and collision bounds ----
   public function isCadPart(id:String):Bool {

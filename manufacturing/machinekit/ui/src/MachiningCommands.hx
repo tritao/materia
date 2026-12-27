@@ -1,15 +1,28 @@
-package app.editor.commands;
+package machinekit.ui;
 
-import app.Main.ReferenceEditorApp;
-import app.core.ui.AppSettings;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.workbench.BuiltinWorkbenches;
-import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import machinekit.printing.KlipperConfig;
+import machinekit.ui.CncWorkbench.PrinterHostState;
 import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
+import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.project.FileAccess;
+
+/** Host callbacks decoupling `MachiningCommands` from concrete editor application types. */
+typedef MachiningCommandOptions = {
+  ?canEditObjects:() -> Bool,
+  ?canCreateStock:() -> Bool,
+  ?createStockSimulation:() -> Bool,
+  ?isBlocked:() -> Bool,
+  ?session:() -> Null<MachineDocumentSurface>,
+  ?printer:() -> Null<PrinterHostState>,
+  ?printFileName:() -> String,
+  ?printerEndpoint:() -> String,
+  ?printerConfigPath:() -> String,
+  ?openPrinterSettings:() -> Void,
+  ?runSceneEdit:(String, () -> Bool) -> Void
+}
 
 /**
  * The CNC workbench's commands: stock to cut, and a printer running Klipper behind Moonraker, to connect to, send the
@@ -17,31 +30,41 @@ import materia.project.FileAccess;
  * for by its command (`PrinterLink.confirmation`), and done when the user agrees.
  */
 class MachiningCommands {
-  /** The name a print goes to the printer under: the printer assembly's own. */
-  static function printFileName(host:EditorWorkbenchHost):String
-    return (host.session.projectAssemblyDefinition?.id ?? "materia") + ".gcode";
-
-  public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
-    if (host is EditorWorkbenchHost) {
+  public static function register(commands:CommandRegistry, host:WorkbenchHost,
+      options:MachiningCommandOptions):Void {
+    final createStock = options.createStockSimulation;
+    if (createStock != null) {
+      final canEditObjects = options.canEditObjects ?? host.canEditObjects;
+      final canCreateStock = options.canCreateStock ?? (() -> true);
+      final runSceneEdit = options.runSceneEdit ?? host.runSceneEdit;
       commands.register(Command("scene.create-stock-simulation", "Add stock simulation", () -> {
-        host.runSceneEdit("Could not add stock simulation", () -> host.scene.createStockSimulation());
-      }, null, () -> host.canEditObjects() && host.scene.canCreate()));
+        runSceneEdit("Could not add stock simulation", createStock);
+      }, null, () -> canEditObjects() && canCreateStock()));
     }
-    if (!(host is ReferenceEditorApp)) return;
-    registerPrinterCommands(commands, host);
+    final printerFn = options.printer;
+    if (printerFn == null) return;
+    final printer = printerFn();
+    if (printer == null) return;
+    registerPrinterCommands(commands, host, printer, options);
   }
 
-  static function registerPrinterCommands(commands:CommandRegistry, host:ReferenceEditorApp):Void {
-    final printer = BuiltinWorkbenches.printerOf(host);
+  static function registerPrinterCommands(commands:CommandRegistry, host:WorkbenchHost, printer:PrinterHostState,
+      options:MachiningCommandOptions):Void {
     final link = printer.link;
-    function available():Bool return !host.documents.blocked();
-    function hasJob():Bool return PrintJobCapability.of(host.session) != null;
+    final isBlocked = options.isBlocked ?? host.isDocumentBlocked;
+    final sessionFn = options.session;
+    final printFileNameFn = options.printFileName;
+    final endpointFn = options.printerEndpoint;
+    final configPathFn = options.printerConfigPath;
+    final openSettingsFn = options.openPrinterSettings;
+    function available():Bool return !isBlocked();
+    function hasJob():Bool return sessionFn != null && PrintJobCapability.of(sessionFn()) != null;
     function guarded(action:() -> Void):() -> Void return () -> {
       try action() catch (error:Exception) host.reportFailure("Printer: " + error.message);
       host.invalidateView();
     };
     function configured():String {
-      final endpoint = host.preferences.store.getString(AppSettings.PRINTER_ENDPOINT).trim();
+      final endpoint = endpointFn == null ? "" : endpointFn().trim();
       if (endpoint == "") throw "Set the printer's address under Editor Settings > Machine > Printer first";
       return endpoint;
     }
@@ -57,10 +80,10 @@ class MachiningCommands {
       host.log('$title $detail Run "Printer: Confirm" to go on, or "Printer: Do not confirm".');
     }
     function send(print:Bool):Void {
-      final job = PrintJobCapability.of(host.session);
+      final job = sessionFn == null ? null : PrintJobCapability.of(sessionFn());
       if (job == null) throw "The project has no print job";
       final where = address();
-      final name = printFileName(host);
+      final name = printFileNameFn == null ? "materia.gcode" : printFileNameFn();
       final source = job.source;
       function go():Void {
         if (!link.active()) connect(where);
@@ -83,8 +106,7 @@ class MachiningCommands {
       null,
       () -> available() && !link.connected() && !link.connecting()));
     commands.register(Command("printer.settings", "Printer: Open printer settings", () -> {
-      host.openSettings();
-      host.settingsPanel?.select("machine/printer");
+      if (openSettingsFn != null) openSettingsFn();
     }, null, available));
     commands.register(Command("printer.reconnect",
       "Printer: Reconnect",
@@ -107,7 +129,7 @@ class MachiningCommands {
       null,
       () -> available() && hasJob() && !link.connecting() && !link.printing() && link.sendProgress() == null));
     commands.register(Command("printer.install-config", "Printer: Install Klipper config…", guarded(() -> {
-      final path = host.preferences.store.getString(AppSettings.PRINTER_CONFIG).trim();
+      final path = configPathFn == null ? "" : configPathFn().trim();
       if (path == "") throw "Set the Klipper config file under Editor Settings > Machine > Printer first";
       final text = FileAccess.readText(path);
       final expected = KlipperConfig.parse(text);
@@ -181,8 +203,9 @@ class MachiningCommands {
         final prefix = word + " ";
         if (!code.startsWith(prefix)) continue;
         for (part in code.removePrefix(prefix).trim().split(" ")) {
-          if (part.startsWith("S"))
+          if (part.startsWith("S")) {
             top = Math.max(top, Float.parse(part.removePrefix("S").trim()).unwrapOr(0.0));
+          }
         }
       }
     }
