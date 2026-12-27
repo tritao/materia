@@ -101,27 +101,51 @@ function openPart(part:Null<String>):Result<Null<OpenedPart>, String> {
   return Ok(OpenedPart(try DocumentCodec.tryDecode(source).mapErr(DocumentCodecErrors.format), null));
 }
 
+function parseDomains(raw:Null<String>):Result<Null<Array<String>>, String> {
+  if (raw == null || raw.trim() == "") return Ok(null);
+  final out:Array<String> = [];
+  for (tok in raw.split(",")) {
+    final name = tok.trim().toLowerCase();
+    if (name == "") continue;
+    if (McpSession.ALL_DOMAINS.indexOf(name) < 0) {
+      return Err('Unknown --domains entry "$name" (valid: ${McpSession.ALL_DOMAINS.join(", ")})');
+    }
+    out.push(name);
+  }
+  return Ok(out.length == 0 ? null : out);
+}
+
 function run():Result<Void, String> {
+  final rawArgs = Environment.arguments();
+  if (rawArgs.length > 0 && MateriaCli.isSubcommand(rawArgs[0])) {
+    final out = try MateriaCli.execute(rawArgs);
+    println(out);
+    return Ok();
+  }
+  final mcpArgs = rawArgs.length > 0 && rawArgs[0] == "serve" ? rawArgs.slice(1) : rawArgs;
   final arguments = new ArgumentParser("materia-mcp",
-    "Serves Materia's project, building, CAD, assembly, CNC, stock and simulation commands to an MCP client over standard input and output.")
+    "Serves Materia's project, building, CAD, assembly, CNC, stock and simulation commands to an MCP client over standard input and output, or runs direct CLI subcommands (check, inspect, render, export).")
     .option("project",
     "Open a scene artifact (.mtrg), an .assembly.hxon file or a variant of one, or an .assembly.json definition")
     .option("building", "Open a building .hxon file, or a variant of one")
-    .option("part", "Open a .part.hxon parametric part or legacy CadKit JSON document");
-  final given = switch arguments.parse(Environment.arguments()) {
+    .option("part", "Open a .part.hxon parametric part or legacy CadKit JSON document")
+    .option("domains",
+    'Comma-separated command domains to expose (default: all; options: ${McpSession.ALL_DOMAINS.join(",")})');
+  final given = switch arguments.parse(mcpArgs) {
     case Ok(parsed): parsed;
     case Err(HelpRequested):
       println(arguments.help());
       return Ok();
     case Err(error): return Err('$error\n\n${arguments.help()}');
   };
+  final domains = try parseDomains(given.value("domains"));
   final project = try openProject(given.value("project")), plan = try openPlan(given.value("building"));
   final openedPart = try openPart(given.value("part"));
   final session = new McpSession(project?.document, openedPart?.document, plan?.plan, plan?.variant,
     project?.variant, openedPart?.hxon);
   defer session.dispose();
   Stdio.setBinary();
-  return serve(session.protocol(), Stdio.stdin(), Stdio.stdout()).mapErr(error -> '$error');
+  return serve(session.protocol(domains), Stdio.stdin(), Stdio.stdout()).mapErr(error -> '$error');
 }
 
 /** The output carries only the protocol, so problems go to the error stream. */

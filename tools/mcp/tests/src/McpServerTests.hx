@@ -536,23 +536,45 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
   final drwDxfText = Files.readText(drwDxfPath).unwrap();
   Expect.that(drwDxfText.contains("AC1009") && drwDxfText.contains("DASHED") && drwDxfText.contains("PARTS LIST"));
 
-  // Generic `.part.hxon` feature authoring commands (`cad.add_hxon_hole`, `cad.add_hxon_fillet`, `cad.add_hxon_chamfer`) + undo.
-  final withHole = call(server, "cad.add_hxon_hole", '{"label":"Side Bore","x":22,"y":0,"diameter":8}');
-  Expect.that((withHole.field("timeline")?.asList()?.length ?? 0) >= 3);
-  final withFillet = call(server, "cad.add_hxon_fillet", '{"label":"Corner Blend","edges":[0],"radius":1.5}');
-  Expect.that((withFillet.field("timeline")?.asList()?.length ?? 0) >= 4);
-  // Pick a sharp long straight outer edge from live topology for chamfering.
-  final afterFilletEdges = call(server, "cad.inspect_topology", '{"maxFaces":4,"maxEdges":64}').field("edges")?.asList() ?? [];
-  final sharpEdge = afterFilletEdges.find(e -> e.field("curve")?.asText() == "line"
-    && (e.field("length")?.asNumber() ?? 0.0) >= 40.0);
-  final sharpIdx = sharpEdge?.field("index")?.asInteger()?.toInt() ?? 4;
-  final withChamfer = call(server, "cad.add_hxon_chamfer",
-    '{"label":"Edge Bevel","edges":[$sharpIdx],"distance":1.0}');
-  Expect.that((withChamfer.field("timeline")?.asList()?.length ?? 0) >= 5);
-  Expect.that(call(server, "cad.read_hxon").field("source")?.asText()?.contains("chamfer") == true);
-  // Undo rolls back chamfer cleanly.
-  _ = call(server, "cad.undo");
-  Expect.that(call(server, "cad.read_hxon").field("source")?.asText()?.contains("chamfer") == false);
+  // File-first `.part.hxon` workflow: stateless `cad.validate_hxon` + path-based `cad.open_hxon` directly off disk!
+  final validPath = '${directory.path}/disk-plate.part.hxon';
+  final invalidPath = '${directory.path}/broken.part.hxon';
+  final diskSource = 'part "Disk Plate" #dp1 {\n'
+    + '  length_unit = "mm"\n'
+    + '  block "Body" #b1 { x = 95mm y = 45mm z = 14mm }\n'
+    + '  hole "Bore" #h1 { target = #b1 style = "plain" mode = "through-all" x = 0mm y = 0mm diameter = 14mm }\n'
+    + '}\n';
+  Files.writeText(validPath, diskSource).unwrap();
+  Files.writeText(invalidPath, 'part "Broken" #brk {\n  block "B" #b1 { x = -5mm y = 10mm z = 10mm }\n}\n').unwrap();
+
+  final valOk = call(server, "cad.validate_hxon", '{"path":"$validPath"}');
+  Expect.that(valOk.field("valid")?.asBool() == true);
+  Expect.equal(valOk.field("summary")?.field("partLabel")?.asText() ?? "", "Disk Plate");
+  final valBad = call(server, "cad.validate_hxon", '{"path":"$invalidPath"}');
+  Expect.that(valBad.field("valid")?.asBool() == false && (valBad.field("error")?.asText() ?? "") != "");
+  // Stateless validation must not have altered the currently open 80mm part.
+  Expect.near(call(server, "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0, 80.0, 1e-4);
+
+  // Path-based `cad.open_hxon` loads edited file directly off disk.
+  final fromDisk = call(server, "cad.open_hxon", '{"path":"$validPath"}');
+  Expect.equal(fromDisk.field("partLabel")?.asText() ?? "", "Disk Plate");
+  Expect.near(call(server, "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0, 95.0, 1e-4);
+  // Restore original 80mm part for subsequent assertions.
+  _ = call(server, "cad.open_hxon", '{"source":${Json.print(Text(plateSource))}}');
+  _ = call(server, "cad.edit_hxon_field", '{"blockId":"p1","field":"value","expression":"80mm"}');
+
+  // Domain filtering: `session.protocol(["cad"])` exposes only `cad.*` commands, cutting tool bloat.
+  final cadOnlyServer = session.protocol(["cad"]);
+  final cadOnlyReply = cadOnlyServer.handle('{"jsonrpc":"2.0","id":77,"method":"tools/list","params":{}}') ?? "";
+  final cadOnlyTools = Json.parse(cadOnlyReply).unwrap().field("result")?.field("tools")?.asList() ?? [];
+  Expect.that(cadOnlyTools.length > 0);
+  for (tool in cadOnlyTools) {
+    final name = tool.field("name")?.asText() ?? "";
+    Expect.that(name.startsWith("cad."));
+  }
+  Expect.that(!cadOnlyTools.exists(t -> (t.field("name")?.asText() ?? "") == "cad.add_hxon_hole"));
+  Expect.that(cadOnlyTools.exists(t -> (t.field("name")?.asText() ?? "") == "cad.validate_hxon"));
+  Expect.that(cadOnlyTools.exists(t -> (t.field("name")?.asText() ?? "") == "cad.export_drawing"));
 
   final hxonPath = '${directory.path}/plate.part.hxon';
   _ = call(server, "cad.save_document", '{"path":"$hxonPath"}');
@@ -796,4 +818,91 @@ function jsonText(text:String):String return Json.print(Text(text));
     '{"source":${jsonText(siteSource)},"source_path":${jsonText(sitePath)}}');
   Expect.that(inlineRes.field("ok")?.asBool() == true);
   Expect.equal(inlineRes.field("buildings")?.asList()?.length ?? 0, 3);
+}
+
+@:test function pathConsistencyAndDirectCliWorkEndToEnd():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+
+  // Write a valid .part.hxon, an invalid .part.hxon, and a valid .assembly.hxon
+  final partPath = '${directory.path}/block.part.hxon';
+  final partSrc = 'part "Block" #b0 {\n'
+    + '  length_unit = "mm"\n'
+    + '  block "Body" #b1 { x = 50mm y = 30mm z = 20mm }\n'
+    + '  hole "Bore" #h1 { target = #b1 style = "plain" mode = "through-all" x = 0mm y = 0mm diameter = 10mm }\n'
+    + '}\n';
+  _ = Files.writeText(partPath, partSrc).unwrap();
+
+  final brokenPartPath = '${directory.path}/broken.part.hxon';
+  _ = Files.writeText(brokenPartPath, 'part "Bad" #x { extrude "Oops" #e1 { source = #missing height = 10mm } }\n')
+    .unwrap();
+
+  final asmPath = repoFile("core/projectkit/examples/bracket-assembly.assembly.hxon");
+  final buildingPath = repoFile("aec/archkit/examples/stack.hxon");
+  final housePath = repoFile("aec/framingkit/examples/housing-t2.hxon");
+
+  // 1. Path-based project.* and arch.* MCP commands
+  final session = new McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+  final asmValid = call(server, "project.validate_assembly_hxon", '{"path":${jsonText(asmPath)}}');
+  Expect.that(asmValid.field("valid")?.asBool() == true);
+  final asmCompiled = call(server, "project.compile_assembly_hxon", '{"path":${jsonText(asmPath)}}');
+  Expect.equal(asmCompiled.field("occurrences")?.asInteger()?.toInt() ?? 0, 4);
+
+  final planValid = call(server, "arch.validate_plan", '{"path":${jsonText(buildingPath)}}');
+  Expect.that(planValid.field("valid")?.asBool() == true);
+  final planApplied = call(server, "arch.apply_hxon", '{"path":${jsonText(buildingPath)}}');
+  Expect.that((planApplied.field("levels")?.asList()?.length ?? 0) >= 1);
+
+  // 2. Direct CLI `check`
+  final checkPart = Json.parse(MateriaCli.execute(["check", partPath]).unwrap()).unwrap();
+  Expect.that(checkPart.field("valid")?.asBool() == true);
+  Expect.equal(checkPart.field("kind")?.asText() ?? "", "part");
+  Expect.that(MateriaCli.execute(["check", brokenPartPath]).isErr());
+
+  final checkAsm = Json.parse(MateriaCli.execute(["check", asmPath]).unwrap()).unwrap();
+  Expect.that(checkAsm.field("valid")?.asBool() == true);
+  Expect.equal(checkAsm.field("occurrences")?.asInteger()?.toInt() ?? 0, 4);
+
+  final checkBldg = Json.parse(MateriaCli.execute(["check", buildingPath]).unwrap()).unwrap();
+  Expect.that(checkBldg.field("valid")?.asBool() == true);
+
+  // 3. Direct CLI `inspect`
+  final inspPart = Json.parse(
+    MateriaCli.execute(["inspect", partPath, "--topology", "--mass", "--fast-preview"]).unwrap()
+  ).unwrap();
+  Expect.near(inspPart.field("size")?.field("x")?.asNumber() ?? 0.0, 50.0, 1e-3);
+  Expect.equal(inspPart.field("topology")?.field("solids")?.asInteger()?.toInt() ?? 0, 1);
+  Expect.that((inspPart.field("mass")?.field("massKg")?.asNumber() ?? 0.0) > 0.0);
+  Expect.that(inspPart.field("fastPreview")?.field("lowered")?.asBool() == true);
+
+  final inspAsm = Json.parse(MateriaCli.execute(["inspect", asmPath]).unwrap()).unwrap();
+  Expect.equal(inspAsm.field("occurrences")?.asInteger()?.toInt() ?? 0, 4);
+
+  final inspBldg = Json.parse(MateriaCli.execute(["inspect", buildingPath]).unwrap()).unwrap();
+  Expect.that((inspBldg.field("rooms")?.asInteger()?.toInt() ?? 0) > 0);
+
+  // 4. Direct CLI `render`
+  final previewSvg = '${directory.path}/preview.svg';
+  final renderRes = Json.parse(MateriaCli.execute(["render", partPath, "--out", previewSvg]).unwrap()).unwrap();
+  Expect.that((renderRes.field("edgeCount")?.asInteger()?.toInt() ?? 0) > 0);
+  Expect.that(Files.readText(previewSvg).unwrap().contains("<svg"));
+
+  // 5. Direct CLI `export` (STL, 2D drawing DXF with section, and AEC house PDF)
+  final outStl = '${directory.path}/block.stl';
+  _ = MateriaCli.execute(["export", partPath, "--out", outStl]).unwrap();
+  Expect.that(Files.read(outStl).unwrap().length > 84);
+
+  final outDrwDxf = '${directory.path}/block-drawing.dxf';
+  final drwRes = Json.parse(
+    MateriaCli.execute(["export", partPath, "--out", outDrwDxf, "--section"]).unwrap()
+  ).unwrap();
+  Expect.that((drwRes.field("viewCount")?.asInteger()?.toInt() ?? 0) >= 4);
+  Expect.that(Files.readText(outDrwDxf).unwrap().contains("ENTITIES"));
+
+  final outHousePdf = '${directory.path}/house.pdf';
+  final houseRes = Json.parse(MateriaCli.execute(["export", housePath, "--out", outHousePdf]).unwrap()).unwrap();
+  Expect.that((houseRes.field("sheets")?.asInteger()?.toInt() ?? 0) >= 1);
+  Expect.that(Files.read(outHousePdf).unwrap().getString(0, 7) == "%PDF-1.");
 }

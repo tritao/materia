@@ -7,7 +7,7 @@ Offers the commands of these services to an MCP client over standard input and o
 | `project.*` | `materia.commands.ProjectCommandService` | `project.read_assembly_hxon`, `project.save` |
 | `arch.*` | `archkit.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
 | `aec.*` | `AecMcpCommands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.site_check` |
-| `cad.*` | `cadkit.commands.CadCommandService`, `materia.commands.DrawingCommandService` | `cad.read_hxon`, `cad.inspect_hxon`, `cad.add_hxon_hole`, `cad.add_hxon_fillet`, `cad.add_hxon_chamfer`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
+| `cad.*` | `cadkit.commands.CadCommandService`, `materia.commands.DrawingCommandService` | `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `cadkit.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
 | `cnc.*` | `cnckit.commands.CncCommandService` | `cnc.read_gcode`, `cnc.save_gcode` |
 | `stock.*` | `stockkit.commands.StockCommandService` | `stock.inspect` |
@@ -73,4 +73,25 @@ haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl --building aec/archkit/exampl
 ```
 
 `haxeon run` starts the server in `tools/mcp`, so give it absolute paths. `--help`, after the `--` of `haxeon run`, lists
-the files the server can open at the start.
+the files the server can open at the start. Use `--domains cad,project` (or `aec`, `arch`, `assembly`, `cnc`, `stock`,
+`simulation`) to expose only the command domains your client needs.
+
+## Direct CLI mode (`check`, `inspect`, `render`, `export`)
+
+The same binary also runs file-first headless commands directly (printing JSON and exiting without starting an MCP server):
+
+```sh
+# Validate any .part.hxon, .assembly.hxon, or building .hxon
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl check bracket.part.hxon
+
+# Inspect dimensions, topology, mass, fast-preview, occurrences, or rooms
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect bracket.part.hxon --topology --mass --fast-preview
+
+# Render a 4-view orthographic SVG preview
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render bracket.part.hxon --out preview.svg
+
+# Export STEP, STL, sheet-metal flat DXF/SVG, 2D drawings (PDF/SVG/DXF), or AEC sheets
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export bracket.part.hxon --out bracket.step
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export bracket.part.hxon --out bracket-drawing.pdf --format A3 --section
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export house.hxon --out sheets.pdf
+```

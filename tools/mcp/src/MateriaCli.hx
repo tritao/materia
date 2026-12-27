@@ -1,0 +1,335 @@
+import AecMcpCommands.AecCommandHandler;
+import AecMcpCommands.AecExportSheetsRequest;
+import DrawingMcpCommands.McpDrawingSourceProvider;
+import MateriaMcpMain.openProject;
+import archkit.ArchCommandService.ListRoomsRequest;
+import archkit.ArchCommandService.PlanInput;
+import archkit.ArchCommandService.ValidatePlanRequest;
+import cadkit.commands.CadCommandService.CadFastPreviewRequest;
+import cadkit.commands.CadCommandService.CadHxonInput;
+import cadkit.commands.CadCommandService.CadMassRequest;
+import cadkit.commands.CadCommandService.CadShapeRequest;
+import cadkit.commands.CadCommandService.CadTopologyRequest;
+import cadkit.commands.CadCommandService.ExportSheetFlatRequest;
+import cadkit.commands.CadCommandService.ExportStepRequest;
+import cadkit.commands.CadCommandService.ExportStlRequest;
+import cadkit.commands.CadCommandService.RenderViewsRequest;
+import materia.commands.DrawingCommandHandler;
+import materia.commands.DrawingCommandService.ExportDrawingRequest;
+import materia.commands.ProjectCommandService.AssemblySourceRequest;
+import materia.commands.ProjectCommandService.ListOccurrencesRequest;
+import std.fs.Files;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
+
+/**
+ * Direct headless CLI (`check`, `inspect`, `render`, `export`) over Materia's generic core
+ * command handlers — zero MCP server overhead for coding agents, shell workflows, and CI.
+ */
+class MateriaCli {
+  public static function isSubcommand(arg:String):Bool {
+    return switch arg {
+      case "check" | "inspect" | "render" | "export" | "help": true;
+      default: false;
+    };
+  }
+
+  public static function usage():String {
+    return [
+      "Usage: materia-mcp <command> [args]",
+      "",
+      "Direct CLI commands (file-first, JSON output, no MCP daemon):",
+      "  check   <file>                       Validate .part.hxon, .assembly.hxon, or building .hxon",
+      "  inspect <file> [--topology] [--mass] [--density 7850] [--fast-preview]",
+      "                                       Inspect timeline, params, bounds, mass, topology, or rooms",
+      "  render  <file.part.hxon> --out <preview.svg> [--width 800] [--height 600]",
+      "                                       Render headless 4-view orthographic SVG preview",
+      "  export  <file> --out <dest> [--format A3] [--section] [--section-axis 1]",
+      "          [--explode 0.0] [--sheet-flat] [--sheet <id>] [--overwrite]",
+      "                                       Export STEP, STL, flat DXF/SVG, 2D drawing PDF/SVG/DXF, or AEC sheets",
+      "  serve   [--part ...] [--project ...] [--building ...] [--domains cad,project]",
+      "                                       Start the MCP stdio JSON-RPC server (default when no command given)"
+    ].join("\n");
+  }
+
+  /** Execute one CLI invocation (`["check", "part.part.hxon"]`, etc.) and return JSON output or an error. */
+  public static function execute(args:Array<String>):Result<String, String> {
+    if (args.length == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h") {
+      return Ok(usage());
+    }
+    final cmd = args[0];
+    final rest = args.slice(1);
+    return switch cmd {
+      case "check": runCheck(rest);
+      case "inspect": runInspect(rest);
+      case "render": runRender(rest);
+      case "export": runExport(rest);
+      default: Err('Unknown command "$cmd"\n\n' + usage());
+    };
+  }
+
+  static function obj(fields:Array<JsonField>):JsonValue
+    return JsonValue.Object(JsonObject.of(fields));
+
+  static function detectKind(path:String):String {
+    final lower = path.toLowerCase();
+    if (lower.endsWith(".part.hxon")) return "part";
+    if (lower.endsWith(".assembly.hxon")) return "assembly";
+    if (lower.endsWith(".mtrg")) return "scene";
+    if (lower.endsWith(".hxon")) return "building";
+    return "unknown";
+  }
+
+  static function parseFlags(args:Array<String>):{positional:Array<String>, flags:Map<String, String>} {
+    final positional:Array<String> = [];
+    final flags = new Map<String, String>();
+    var i = 0;
+    while (i < args.length) {
+      final a = args[i];
+      if (a.startsWith("--")) {
+        final key = a.substring(2);
+        final eq = key.indexOf("=");
+        if (eq >= 0) {
+          flags.set(key.substring(0, eq), key.substring(eq + 1));
+        } else if (i + 1 < args.length && !args[i + 1].startsWith("--")) {
+          flags.set(key, args[i + 1]);
+          i++;
+        } else {
+          flags.set(key, "true");
+        }
+      } else {
+        positional.push(a);
+      }
+      i++;
+    }
+    return {positional: positional, flags: flags};
+  }
+
+  static function runCheck(args:Array<String>):Result<String, String> {
+    final parsed = parseFlags(args);
+    if (parsed.positional.length == 0) return Err("check requires a file path (.part.hxon, .assembly.hxon, or .hxon)");
+    final path = parsed.positional[0];
+    final session = new McpSession();
+    defer session.dispose();
+    return switch detectKind(path) {
+      case "part":
+        final res = try session.cad.validateHxon(CadHxonInput(path, null)).mapErr(e -> e.toString());
+        final json = Json.print(obj([
+          JsonField("kind", Text("part")),
+          JsonField("path", Text(path)),
+          JsonField("valid", Bool(res.valid)),
+          JsonField("label", res.summary == null ? Null : Text(res.summary.partLabel)),
+          JsonField("features", Integer(res.summary == null ? 0 : res.summary.timeline.length)),
+          JsonField("error", res.error == null ? Null : Text(res.error))
+        ]));
+        res.valid ? Ok(json) : Err(json);
+      case "assembly":
+        final res = session.project.validateAssemblyHxon(AssemblySourceRequest(null, path));
+        final json = Json.print(obj([
+          JsonField("kind", Text("assembly")),
+          JsonField("path", Text(path)),
+          JsonField("valid", Bool(res.valid)),
+          JsonField("occurrences", Integer(res.summary == null ? 0 : res.summary.occurrences)),
+          JsonField("error", res.problem == null ? Null : Text(res.problem))
+        ]));
+        res.valid ? Ok(json) : Err(json);
+      case "building":
+        final res = try session.arch.validatePlan(ValidatePlanRequest(null, path));
+        final json = Json.print(obj([
+          JsonField("kind", Text("building")),
+          JsonField("path", Text(path)),
+          JsonField("valid", Bool(res.valid)),
+          JsonField("warnings", Integer(res.warnings.length)),
+          JsonField("error", res.problem == null ? Null : Text(res.problem))
+        ]));
+        res.valid ? Ok(json) : Err(json);
+      default:
+        Err('Unsupported file type for check: "$path" (expected .part.hxon, .assembly.hxon, or .hxon)');
+    };
+  }
+
+  static function runInspect(args:Array<String>):Result<String, String> {
+    final parsed = parseFlags(args);
+    if (parsed.positional.length == 0) return Err("inspect requires a file path");
+    final path = parsed.positional[0];
+    final session = new McpSession();
+    defer session.dispose();
+    return switch detectKind(path) {
+      case "part":
+        final summary = try session.cad.openHxon(CadHxonInput(path, null)).mapErr(e -> e.toString());
+        final bounds = try session.cad.measureBounds(CadShapeRequest(null)).mapErr(e -> e.toString());
+        final fields:Array<JsonField> = [
+          JsonField("kind", Text("part")),
+          JsonField("path", Text(path)),
+          JsonField("label", Text(summary.partLabel)),
+          JsonField("lengthUnit", Text(summary.lengthUnit)),
+          JsonField("features", Integer(summary.timeline.length)),
+          JsonField("params", Integer(summary.params.length)),
+          JsonField("isSheetMetal", Bool(summary.isSheetMetal)),
+          JsonField("size", obj([
+            JsonField("x", Number(bounds.size.x)),
+            JsonField("y", Number(bounds.size.y)),
+            JsonField("z", Number(bounds.size.z))
+          ]))
+        ];
+        if (parsed.flags.exists("mass")) {
+          final density = switch Float.parse(parsed.flags.get("density") ?? "7850") {
+            case Ok(v) if (Math.isFinite(v) && v > 0): v;
+            default: 7850.0;
+          };
+          final m = try session.cad.measureMass(CadMassRequest(density, null)).mapErr(e -> e.toString());
+          fields.push(JsonField("mass", obj([
+            JsonField("massKg", Number(m.massKg)),
+            JsonField("volumeM3", Number(m.volumeM3)),
+            JsonField("surfaceAreaM2", Number(m.surfaceAreaM2))
+          ])));
+        }
+        if (parsed.flags.exists("topology")) {
+          final topo = try session.cad.inspectTopology(CadTopologyRequest(null, 64, 128)).mapErr(e -> e.toString());
+          fields.push(JsonField("topology", obj([
+            JsonField("solids", Integer(topo.solidCount)),
+            JsonField("faces", Integer(topo.faceCount)),
+            JsonField("edges", Integer(topo.edgeCount)),
+            JsonField("vertices", Integer(topo.vertexCount)),
+            JsonField("watertight", Bool(topo.watertight))
+          ])));
+        }
+        if (parsed.flags.exists("fast-preview")) {
+          final fp = try session.cad.checkFastPreview(CadFastPreviewRequest(64)).mapErr(e -> e.toString());
+          fields.push(JsonField("fastPreview", obj([
+            JsonField("lowered", Bool(fp.lowered)),
+            JsonField("watertight", Bool(fp.watertight)),
+            JsonField("triangles", Integer(fp.triangleCount)),
+            JsonField("relativeVolumeError", Number(fp.relativeVolumeError))
+          ])));
+        }
+        Ok(Json.print(obj(fields)));
+      case "assembly":
+        final summary = try session.project.compileAssemblyHxon(AssemblySourceRequest(null, path))
+          .mapErr(e -> e.toString());
+        final occs = try session.project.listOccurrences(ListOccurrencesRequest()).mapErr(e -> e.toString());
+        Ok(Json.print(obj([
+          JsonField("kind", Text("assembly")),
+          JsonField("path", Text(path)),
+          JsonField("assembly", Text(summary.assembly)),
+          JsonField("lengthUnit", Text(summary.lengthUnit)),
+          JsonField("occurrences", Integer(occs.total)),
+          JsonField("components", Integer(summary.components)),
+          JsonField("mates", Integer(summary.mates)),
+          JsonField("joints", Integer(summary.joints))
+        ])));
+      case "building":
+        final summary = try session.arch.applyHxon(PlanInput(null, path));
+        final rooms = try session.arch.listRooms(ListRoomsRequest());
+        Ok(Json.print(obj([
+          JsonField("kind", Text("building")),
+          JsonField("path", Text(path)),
+          JsonField("label", Text(summary.label)),
+          JsonField("usableAreaM2", Number(summary.usableAreaM2)),
+          JsonField("levels", Integer(summary.levels.length)),
+          JsonField("rooms", Integer(rooms.rooms.length))
+        ])));
+      default:
+        Err('Unsupported file type for inspect: "$path"');
+    };
+  }
+
+  static function runRender(args:Array<String>):Result<String, String> {
+    final parsed = parseFlags(args);
+    if (parsed.positional.length == 0) return Err("render requires a .part.hxon path");
+    final path = parsed.positional[0];
+    final outPath = parsed.flags.get("out");
+    if (outPath == null || outPath == "") return Err("render requires --out <preview.svg>");
+    final width = Int.parse(parsed.flags.get("width") ?? "800").unwrapOr(800);
+    final height = Int.parse(parsed.flags.get("height") ?? "600").unwrapOr(600);
+    final session = new McpSession();
+    defer session.dispose();
+    _ = try session.cad.openHxon(CadHxonInput(path, null)).mapErr(e -> e.toString());
+    final rendered = try session.cad.renderViewsSvg(RenderViewsRequest(width, height)).mapErr(e -> e.toString());
+    try Files.writeAtomicText(outPath, rendered.svg).mapErr(e -> 'Cannot write "$outPath": $e');
+    return Ok(Json.print(obj([
+      JsonField("path", Text(outPath)),
+      JsonField("width", Integer(rendered.width)),
+      JsonField("height", Integer(rendered.height)),
+      JsonField("edgeCount", Integer(rendered.edgeCount))
+    ])));
+  }
+
+  static function runExport(args:Array<String>):Result<String, String> {
+    final parsed = parseFlags(args);
+    if (parsed.positional.length == 0) return Err("export requires an input file path");
+    final path = parsed.positional[0];
+    final outPath = parsed.flags.get("out");
+    if (outPath == null || outPath == "") return Err("export requires --out <destination>");
+    final lowerOut = outPath.toLowerCase();
+    final overwrite = parsed.flags.exists("overwrite");
+    final kind = detectKind(path);
+
+    if (kind == "building") {
+      final sheetId = parsed.flags.get("sheet");
+      final fmt = lowerOut.endsWith(".pdf") ? "pdf" : (lowerOut.endsWith(".svg") ? "svg"
+        : (lowerOut.endsWith(".dxf") ? "dxf" : (parsed.flags.get("format") ?? "pdf").toLowerCase()));
+      final isFile = lowerOut.endsWith(".pdf") || lowerOut.endsWith(".svg") || lowerOut.endsWith(".dxf");
+      final aec = new AecCommandHandler();
+      final res = try aec.exportSheets(AecExportSheetsRequest(path, null, null, isFile ? outPath : null,
+        isFile ? null : outPath, fmt, sheetId)).mapErr(e -> e.toString());
+      return Ok(Json.print(obj([
+        JsonField("path", Text(outPath)),
+        JsonField("format", Text(res.format)),
+        JsonField("sheets", Integer(res.sheet_count))
+      ])));
+    }
+
+    final openedProj = kind == "scene" ? try openProject(path) : null;
+    final session = new McpSession(openedProj?.document);
+    defer session.dispose();
+
+    if (kind == "part") {
+      _ = try session.cad.openHxon(CadHxonInput(path, null)).mapErr(e -> e.toString());
+      if (lowerOut.endsWith(".step") || lowerOut.endsWith(".stp")) {
+        final exp = try session.cad.exportStep(ExportStepRequest(outPath, overwrite)).mapErr(e -> e.toString());
+        return Ok(Json.print(obj([JsonField("path", Text(exp.path))])));
+      }
+      if (lowerOut.endsWith(".stl")) {
+        final exp = try session.cad.exportStl(ExportStlRequest(outPath, 0.08, overwrite)).mapErr(e -> e.toString());
+        return Ok(Json.print(obj([JsonField("path", Text(exp.path))])));
+      }
+      if (parsed.flags.exists("sheet-flat")) {
+        final exp = try session.cad.exportSheetFlat(ExportSheetFlatRequest(outPath, overwrite))
+          .mapErr(e -> e.toString());
+        return Ok(Json.print(obj([JsonField("path", Text(exp.path))])));
+      }
+    }
+
+    // 2D Engineering Drawing export (`.pdf`, `.svg`, `.dxf`) for `.part.hxon` or `.mtrg` scenes
+    final format = parsed.flags.get("format") ?? "A3";
+    final includeSection = parsed.flags.exists("section");
+    final sectionAxis = Int.parse(parsed.flags.get("section-axis") ?? "1").unwrapOr(1);
+    final explodeFactor = switch Float.parse(parsed.flags.get("explode") ?? "0") {
+      case Ok(v) if (Math.isFinite(v) && v >= 0.0 && v <= 1.0): v;
+      default: 0.0;
+    };
+    final drawing = new DrawingCommandHandler(new McpDrawingSourceProvider(session.cad, session.project));
+    final res = try drawing.exportDrawing(ExportDrawingRequest(
+      outPath,
+      kind == "scene" ? "assembly" : "part",
+      format,
+      false,
+      includeSection,
+      sectionAxis,
+      true,
+      true,
+      true,
+      explodeFactor,
+      0.0
+    )).mapErr(e -> e.toString());
+    return Ok(Json.print(obj([
+      JsonField("path", Text(res.path)),
+      JsonField("sourceKind", Text(res.sourceKind)),
+      JsonField("format", Text(res.format)),
+      JsonField("viewCount", Integer(res.viewCount))
+    ])));
+  }
+}

@@ -62,18 +62,34 @@ class McpSession implements std.Disposable {
     assembly = new AssemblyCommandHandler(new ProjectAssembly(this.project));
   }
 
-  /** A protocol over the commands of every kit. */
-  public function protocol():McpProtocol {
+  public static final ALL_DOMAINS = ["project", "arch", "aec", "cad", "assembly", "cnc", "stock", "simulation"];
+
+  /**
+   * A protocol over the commands of the requested domains (or every kit when `domains` is null/empty).
+   * Valid domains: `project`, `arch`, `aec`, `cad`, `assembly`, `cnc`, `stock`, `simulation`.
+   */
+  public function protocol(?domains:Array<String>):McpProtocol {
+    final filter = new Map<String, Bool>();
+    final useFilter = domains != null && domains.length > 0;
+    if (domains != null) {
+      for (raw in domains) {
+        final name = raw.trim().toLowerCase();
+        if (name != "") filter.set(name, true);
+      }
+    }
+    function want(domain:String):Bool return !useFilter || filter.exists(domain);
     final registry = new CommandRegistry();
-    registry.register(projectCommands(project));
-    registry.register(archCommands(arch));
-    registry.register(aecCommands(new AecCommandHandler()));
-    registry.register(cadCommands(cad));
-    registry.register(drawingCommands(new DrawingCommandHandler(new McpDrawingSourceProvider(cad, project))));
-    registry.register(assemblyCommands(assembly));
-    registry.register(cncCommands(cnc));
-    registry.register(stockCommands(stock));
-    registry.register(simulationCommands(simulation));
+    if (want("project")) registry.register(projectCommands(project));
+    if (want("arch")) registry.register(archCommands(arch));
+    if (want("aec")) registry.register(aecCommands(new AecCommandHandler()));
+    if (want("cad")) {
+      registry.register(cadCommands(cad));
+      registry.register(drawingCommands(new DrawingCommandHandler(new McpDrawingSourceProvider(cad, project))));
+    }
+    if (want("assembly")) registry.register(assemblyCommands(assembly));
+    if (want("cnc")) registry.register(cncCommands(cnc));
+    if (want("stock")) registry.register(stockCommands(stock));
+    if (want("simulation")) registry.register(simulationCommands(simulation));
     return new McpProtocol(registry, "0.1.0");
   }
 
