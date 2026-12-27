@@ -25,6 +25,7 @@ import cadkit.parametric.features.DraftFeature;
 import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.features.LoftFeature;
 import cadkit.parametric.features.SketchFeature;
+import componentkit.PartFeatureSemantics;
 import spatialkit.LengthUnit;
 import std.document.Block;
 import std.schema.Binding;
@@ -556,22 +557,15 @@ class DocumentHxonCompiler {
             final source = solidInput(data.source, path);
             final shellAxis = resolveVector(data.face_axis, "opening normal");
             final rawThick = data.thickness.value / mmPerUnit;
+            final hasOpenFaces = data.open_faces != null && data.open_faces.length > 0;
             final selection:SelectionRecipe = if (data.face_name != null) {
               HxonFaceSupport.recipe(shellAxis, data.face_name, "all", false);
-            } else if (data.open_faces != null && data.open_faces.length > 0) {
-              resolveShellOpenFaces(data.open_faces, shellAxis);
+            } else if (hasOpenFaces) {
+              resolveShellOpenFaces(data.open_faces ?? [], shellAxis);
             } else {
               new SelectionRecipe("face", "plane", shellAxis, "max", shellAxis, 1);
             };
-            final signedThick = if (rawThick < 0.0) {
-              rawThick;
-            } else if (data.outward != null) {
-              data.outward ? rawThick : -rawThick;
-            } else if (data.open_faces != null && data.open_faces.length > 0) {
-              -rawThick;
-            } else {
-              rawThick;
-            };
+            final signedThick = PartFeatureSemantics.signedShellThickness(rawThick, data.outward, hasOpenFaces);
             final feat = cadDoc.add(new ShellFeature(source, signedThick, selection));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
@@ -855,24 +849,16 @@ class DocumentHxonCompiler {
   }
 
   static function resolveShellOpenFaces(tokens:Array<String>, axis:Vector):SelectionRecipe {
-    final normalized = [for (tok in tokens) tok.trim().toLowerCase()];
-    if (normalized.length == 2
-      && ((normalized[0] == "top" && normalized[1] == "bottom")
-        || (normalized[0] == "bottom" && normalized[1] == "top"))) {
-      return new SelectionRecipe("face", "plane", axis, "ends", axis, 2);
-    }
-    if (normalized.length != 1) {
-      throw new ParametricError('Unsupported shell open_faces combination: [${tokens.join(", ")}]');
-    }
-    return switch normalized[0] {
-      case "top": new SelectionRecipe("face", "plane", axis, "max", axis, 1);
-      case "bottom": new SelectionRecipe("face", "plane", axis, "min", axis, 1);
-      case "top_bottom", "top-bottom", "ends": new SelectionRecipe("face", "plane", axis, "ends", axis, 2);
-      case "right": new SelectionRecipe("face", "plane", Vector.X(), "max", Vector.X(), 1);
-      case "left": new SelectionRecipe("face", "plane", Vector.X(), "min", Vector.X(), 1);
-      case "back": new SelectionRecipe("face", "plane", Vector.Y(), "max", Vector.Y(), 1);
-      case "front": new SelectionRecipe("face", "plane", Vector.Y(), "min", Vector.Y(), 1);
-      case other: throw new ParametricError('Unsupported shell open_faces selector "$other"');
+    return switch PartFeatureSemantics.resolveShellOpenFaces(tokens) {
+      case Ok(AxisMax): new SelectionRecipe("face", "plane", axis, "max", axis, 1);
+      case Ok(AxisMin): new SelectionRecipe("face", "plane", axis, "min", axis, 1);
+      case Ok(AxisEnds): new SelectionRecipe("face", "plane", axis, "ends", axis, 2);
+      case Ok(XMax): new SelectionRecipe("face", "plane", Vector.X(), "max", Vector.X(), 1);
+      case Ok(XMin): new SelectionRecipe("face", "plane", Vector.X(), "min", Vector.X(), 1);
+      case Ok(YMax): new SelectionRecipe("face", "plane", Vector.Y(), "max", Vector.Y(), 1);
+      case Ok(YMin): new SelectionRecipe("face", "plane", Vector.Y(), "min", Vector.Y(), 1);
+      case Ok(Closed): throw new ParametricError('Closed shell without removed faces is not supported by ShellFeature');
+      case Err(reason): throw new ParametricError(reason);
     };
   }
 

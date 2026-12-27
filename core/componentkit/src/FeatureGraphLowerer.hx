@@ -1471,16 +1471,9 @@ class FeatureGraphLowerer {
           }
           final hasOpenFacesField = node.field("open_faces") != null || node.field("openFaces") != null
             || node.field("faces") != null || node.field("selector") != null;
-          final hasOutwardField = node.field("outward") != null;
-          final outward = if (rawThickness < 0.0) {
-            false;
-          } else if (hasOutwardField) {
-            resolveBool(eval, '$prefix.outward', false);
-          } else if (hasOpenFacesField) {
-            false;
-          } else {
-            true;
-          };
+          final explicitOutward:Null<Bool> = node.field("outward") != null
+            ? resolveBool(eval, '$prefix.outward', false) : null;
+          final outward = PartFeatureSemantics.isShellOutward(rawThickness, explicitOutward, hasOpenFacesField);
           final shellFields:Map<String, Value> = [
             "source" => Text(sourceId),
             "thickness" => Number(Math.abs(rawThickness), "length"),
@@ -1496,27 +1489,17 @@ class FeatureGraphLowerer {
             final faceList = resolveStringList(eval, openKey);
             if (faceList != null) {
               for (tok in faceList) {
-                switch tok.trim().toLowerCase() {
-                  case "none", "closed", "top", "bottom", "front", "back", "left", "right", "top_bottom",
-                    "top-bottom", "ends":
-                  default:
-                    failed = true;
-                    return null;
+                if (!PartFeatureSemantics.isValidShellFaceToken(tok)) {
+                  failed = true;
+                  return null;
                 }
               }
               shellFields.set("openFaces", List([for (tok in faceList) Text(tok)]));
             } else {
               final faceStr = resolveText(eval, openKey, "");
-              if (faceStr == "") {
+              if (faceStr == "" || !PartFeatureSemantics.isValidShellFaceToken(faceStr)) {
                 failed = true;
                 return null;
-              }
-              switch faceStr.trim().toLowerCase() {
-                case "none", "closed", "top", "bottom", "front", "back", "left", "right", "top_bottom", "top-bottom",
-                  "ends":
-                default:
-                  failed = true;
-                  return null;
               }
               shellFields.set("openFaces", Text(faceStr));
             }
@@ -1584,10 +1567,9 @@ class FeatureGraphLowerer {
           }
           final origin:Vec3 = dp != null ? {x: dp.ox, y: dp.oy, z: dp.oz} : scale3(normal, offsetVal);
           final mode = resolveText(eval, '$prefix.mode', "both");
-          final keepOriginal = switch mode {
-            case "copy": false;
-            case "both", "fuse": true;
-            default:
+          final keepOriginal = switch PartFeatureSemantics.mirrorKeepOriginal(mode) {
+            case Ok(v): v;
+            case Err(_):
               failed = true;
               return null;
           };
@@ -1613,8 +1595,8 @@ class FeatureGraphLowerer {
           final sourceId = resolveRef(fieldRefId(node, "source"));
           final angleDeg = resolveAngleDeg(eval, '$prefix.angle', 0.0);
           final pull = resolveUnitVec3(eval, '$prefix.pull', {x: 0.0, y: 0.0, z: 1.0});
-          if (sourceId == null || pull == null || !Math.isFinite(angleDeg) || Math.abs(angleDeg) <= 1e-6
-            || Math.abs(angleDeg) >= 85.0) {
+          if (sourceId == null || pull == null || !PartFeatureSemantics.isValidDraftAngleDeg(angleDeg)
+            || Math.abs(angleDeg) <= 1e-6) {
             failed = true;
             return null;
           }
@@ -1708,17 +1690,10 @@ class FeatureGraphLowerer {
 
           // 2. Standard .part.hxon geometric query fields (`edge_position`, `edge_parallel`, `edge_axis`)
           if (node.field("edge_position") != null) {
-            switch resolveText(eval, '$prefix.edge_position', "all") {
-              case "all":
-                selectorTokens.push("all");
-              case "max":
-                selectorTokens.push("top");
-              case "min":
-                selectorTokens.push("bottom");
-              case "ends":
-                selectorTokens.push("top");
-                selectorTokens.push("bottom");
-              default:
+            switch PartFeatureSemantics.edgePositionSelectors(resolveText(eval, '$prefix.edge_position', "all")) {
+              case Ok(tokens):
+                for (tok in tokens) selectorTokens.push(tok);
+              case Err(_):
                 failed = true;
                 return null;
             }
@@ -1754,11 +1729,9 @@ class FeatureGraphLowerer {
 
           // Validate every selector token is supported.
           for (tok in selectorTokens) {
-            switch tok.trim().toLowerCase() {
-              case "all", "top", "bottom", "vertical", "top_bottom", "top-bottom", "ends":
-              default:
-                failed = true;
-                return null;
+            if (!PartFeatureSemantics.isValidEdgeSelectorToken(tok)) {
+              failed = true;
+              return null;
             }
           }
           if (selectorTokens.length == 1) {

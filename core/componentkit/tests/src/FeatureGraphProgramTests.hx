@@ -1076,3 +1076,25 @@ part "Gusset Bracket" #gb1 {
     Expect.equal(gussetHxonProg.ops[1].flags, FeatureGraphOpCode.RIB_FLAG_NONE);
   }
 }
+
+@:test function partFeatureSemanticsUnifiesShellMirrorDraftAndEdgeSelectors():Void {
+  Expect.that(!componentkit.PartFeatureSemantics.isShellOutward(-3.0, null, false));
+  Expect.that(!componentkit.PartFeatureSemantics.isShellOutward(2.0, null, true));
+  Expect.that(componentkit.PartFeatureSemantics.isShellOutward(2.0, true, true));
+  Expect.that(componentkit.PartFeatureSemantics.isShellOutward(2.0, null, false));
+  Expect.near(componentkit.PartFeatureSemantics.signedShellThickness(2.0, null, true), -2.0, 1e-9);
+  Expect.near(componentkit.PartFeatureSemantics.signedShellThickness(2.0, true, true), 2.0, 1e-9);
+  Expect.that(componentkit.PartFeatureSemantics.resolveShellOpenFaces(["top"]).match(Ok(AxisMax)));
+  Expect.that(componentkit.PartFeatureSemantics.resolveShellOpenFaces(["top", "bottom"]).match(Ok(AxisEnds)));
+  Expect.that(componentkit.PartFeatureSemantics.resolveShellOpenFaces(["ends"]).match(Ok(AxisEnds)));
+  Expect.that(componentkit.PartFeatureSemantics.resolveShellOpenFaces(["bogus"]).isErr());
+  Expect.that(componentkit.PartFeatureSemantics.mirrorKeepOriginal("copy").match(Ok(false)));
+  Expect.that(componentkit.PartFeatureSemantics.mirrorKeepOriginal("both").match(Ok(true)));
+  Expect.that(componentkit.PartFeatureSemantics.mirrorKeepOriginal("fuse").match(Ok(true)));
+  Expect.that(componentkit.PartFeatureSemantics.mirrorKeepOriginal("bad").isErr());
+  Expect.that(componentkit.PartFeatureSemantics.isValidDraftAngleDeg(10.0));
+  Expect.that(!componentkit.PartFeatureSemantics.isValidDraftAngleDeg(85.0));
+  Expect.equal(componentkit.PartFeatureSemantics.edgePositionSelectors("ends").unwrap().join(","), "top,bottom");
+  Expect.that(componentkit.PartFeatureSemantics.isValidEdgeSelectorToken("vertical"));
+  Expect.that(!componentkit.PartFeatureSemantics.isValidEdgeSelectorToken("diagonal"));
+}
