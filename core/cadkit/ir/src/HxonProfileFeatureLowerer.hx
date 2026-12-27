@@ -1,0 +1,617 @@
+package cadkit.ir;
+
+import cadkit.ir.FeatureGraphCurveOps.Vec3;
+import cadkit.ir.FeatureGraphLowerer.LoweredPoint2D;
+import cadkit.ir.FeatureGraphLowerer.LoweredProfile2D;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode;
+import cadkit.ir.HxonFeatureLowerer.HxonLowererState;
+import cadkit.ir.HxonLowererValues.HxonLoweredPath3D;
+import componentkit.Blueprint.BlueprintFeature;
+import std.document.Block;
+import std.expression.Value;
+
+/**
+ * Internal 3D profile- and curve-driven feature lowering helpers (`extrude`, `revolve`, `loft`,
+ * `sweep`, `helix`, `rib`) for `FeatureGraphLowerer`.
+ */
+class HxonProfileFeatureLowerer {
+  public static function lowerExtrude(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
+    final eval = state.eval;
+    final srcKey = HxonLowererValues.fieldRefId(node, "source");
+    final prof = srcKey != null ? state.profileLookup.get(srcKey) : null;
+    final amount = HxonLowererValues.resolveOptNum(eval, '$prefix.amount');
+    if (prof == null || amount == null || !Math.isFinite(amount) || amount <= 0.0) return false;
+
+    final opMode = switch PartFeatureSemantics.parseExtrudeOperation(HxonLowererValues.resolveText(eval,
+      '$prefix.operation', "new")) {
+        case Ok(v): v;
+        case Err(_): return false;
+      };
+    final isPad = opMode == ExtrudePad;
+    final isPocket = opMode == ExtrudePocket;
+    final supportRef = (isPad || isPocket) && srcKey != null ? state.profileSupportLookup.get(srcKey) : null;
+    final supportSolidId = supportRef == null ? null : state.resolveRef(supportRef);
+    if ((isPad || isPocket) && supportSolidId == null) return false;
+
+    final plane = prof.plane;
+    final planeNormal:Vec3 = {x: plane.nx, y: plane.ny, z: plane.nz};
+    final rawDir = (isPad || isPocket)
+      ? planeNormal
+      : HxonLowererValues.resolveUnitVec3(eval, '$prefix.direction', {x: 0.0, y: 0.0, z: 1.0});
+    if (rawDir == null) return false;
+
+    final dirDotNormal = FeatureGraphCurveOps.dot3(rawDir, planeNormal);
+    if (Math.abs(dirDotNormal) < 1.0 - 1e-9) return false;
+
+    final reversed = HxonLowererValues.resolveBool(eval, '$prefix.reversed', false);
+    final symmetric = HxonLowererValues.resolveBool(eval, '$prefix.symmetric', false);
+    final draftDeg = HxonLowererValues.resolveAngleDeg(eval, '$prefix.draft', 0.0);
+    if (!PartFeatureSemantics.isValidDraftAngleDeg(draftDeg)) return false;
+
+    final hasDraft = Math.abs(draftDeg) > 1e-9;
+    final sign = (isPocket ? -1.0 : 1.0) * (reversed ? -1.0 : 1.0);
+    final extrudeDir = FeatureGraphCurveOps.scale3(rawDir, sign);
+    final snappedDir = HxonLowererValues.snapCardinalAxis(rawDir);
+    final toolId = (isPad || isPocket) ? featId + "__tool" : featId;
+    final planeOrigin:Vec3 = {x: plane.ox, y: plane.oy, z: plane.oz};
+    final planeXDir:Vec3 = {x: plane.xx, y: plane.xy, z: plane.xz};
+    final planeYDir:Vec3 = {x: plane.yx, y: plane.yy, z: plane.yz};
+
+    if (prof.isRectangle && snappedDir != null && !isPad && !isPocket && !hasDraft) {
+      final w = prof.width;
+      final h = prof.height;
+      final snappedExtrude = FeatureGraphCurveOps.scale3(snappedDir, sign);
+      final halfSpan = HxonLowererValues.add3(FeatureGraphCurveOps.scale3(planeXDir, w * 0.5),
+        FeatureGraphCurveOps.scale3(planeYDir, h * 0.5));
+      final hx = Math.abs(halfSpan.x);
+      final hy = Math.abs(halfSpan.y);
+      final hz = Math.abs(halfSpan.z);
+      final startVec = symmetric
+        ? FeatureGraphCurveOps.scale3(snappedExtrude, -amount * 0.5)
+        : {x: 0.0, y: 0.0, z: 0.0};
+      final endVec = symmetric
+        ? FeatureGraphCurveOps.scale3(snappedExtrude, amount * 0.5)
+        : FeatureGraphCurveOps.scale3(snappedExtrude, amount);
+      final xmin = planeOrigin.x - hx + Math.min(startVec.x, endVec.x);
+      final xmax = planeOrigin.x + hx + Math.max(startVec.x, endVec.x);
+      final ymin = planeOrigin.y - hy + Math.min(startVec.y, endVec.y);
+      final ymax = planeOrigin.y + hy + Math.max(startVec.y, endVec.y);
+      final zmin = planeOrigin.z - hz + Math.min(startVec.z, endVec.z);
+      final zmax = planeOrigin.z + hz + Math.max(startVec.z, endVec.z);
+      state.loweredFeatures.push(new BlueprintFeature(toolId, "box", [
+        "x" => Number(xmax - xmin, "length"),
+        "y" => Number(ymax - ymin, "length"),
+        "z" => Number(zmax - zmin, "length"),
+        "ox" => Number(xmin, "length"),
+        "oy" => Number(ymin, "length"),
+        "oz" => Number(zmin, "length"),
+        "align" => List([Text("min"), Text("min"), Text("min")])
+      ]));
+      state.boxMetaById.set(toolId, {
+        xmin: xmin,
+        xmax: xmax,
+        ymin: ymin,
+        ymax: ymax,
+        zmin: zmin,
+        zmax: zmax,
+        faceHoles: new Map()
+      });
+    } else if (prof.isCircle && !isPad && !isPocket && !hasDraft) {
+      final radius = prof.width;
+      final fromVal = symmetric ? -amount * 0.5 : 0.0;
+      final toVal = symmetric ? amount * 0.5 : amount;
+      state.loweredFeatures.push(new BlueprintFeature(toolId, "cylinder", [
+        "radius" => Number(radius, "length"),
+        "from" => Number(fromVal, "length"),
+        "to" => Number(toVal, "length"),
+        "origin_x" => Number(planeOrigin.x, "length"),
+        "origin_y" => Number(planeOrigin.y, "length"),
+        "origin_z" => Number(planeOrigin.z, "length"),
+        "axis" => List([Number(extrudeDir.x, ""), Number(extrudeDir.y, ""), Number(extrudeDir.z, "")])
+      ]));
+    } else if (prof.shapeKind == "rounded_rect" || prof.shapeKind == "slot") {
+      final signedNormalDir = FeatureGraphCurveOps.dot3(extrudeDir, planeNormal) >= 0.0 ? 1.0 : -1.0;
+      final origin = symmetric
+        ? HxonLowererValues.add3(planeOrigin, FeatureGraphCurveOps.scale3(planeNormal, -amount * 0.5))
+        : planeOrigin;
+      final heightVal = symmetric ? amount : amount * signedNormalDir;
+      final featFields:Map<String, Value> = [
+        "height" => Number(heightVal, "length"),
+        "x" => Number(origin.x, "length"),
+        "y" => Number(origin.y, "length"),
+        "z" => Number(origin.z, "length"),
+        "xAxis" => List([Number(planeXDir.x, ""), Number(planeXDir.y, ""), Number(planeXDir.z, "")]),
+        "axis" => List([Number(planeNormal.x, ""), Number(planeNormal.y, ""), Number(planeNormal.z, "")])
+      ];
+      if (hasDraft) featFields.set("draft", Number(draftDeg, ""));
+      if (prof.shapeKind == "rounded_rect") {
+        featFields.set("profile", Record([
+          "shape" => Text("rounded_rect"),
+          "width" => Number(prof.width, "length"),
+          "height" => Number(prof.height, "length"),
+          "radius" => Number(prof.radius, "length")
+        ]));
+      } else {
+        featFields.set("shape", Text("slot"));
+        featFields.set("length", Number(prof.width, "length"));
+        featFields.set("width", Number(prof.height, "length"));
+      }
+      state.loweredFeatures.push(new BlueprintFeature(toolId, "extrude", featFields));
+    } else {
+      final signedNormalDir = FeatureGraphCurveOps.dot3(extrudeDir, planeNormal) >= 0.0 ? 1.0 : -1.0;
+      final nudge = isPocket ? 0.02 : (isPad ? 0.01 : 0.0);
+      final baseOrigin = symmetric
+        ? HxonLowererValues.add3(planeOrigin, FeatureGraphCurveOps.scale3(planeNormal, -amount * 0.5))
+        : HxonLowererValues.add3(planeOrigin, FeatureGraphCurveOps.scale3(planeNormal, -signedNormalDir * nudge));
+      final totalAmt = symmetric ? amount : (amount + nudge);
+      final heightVal = symmetric ? totalAmt : totalAmt * signedNormalDir;
+      final outerPts = HxonSketchLowerer.resolveProfileOuterPoints(prof);
+      if (outerPts.length < 3) return false;
+      final featFields:Map<String, Value> = [
+        "points" => HxonLowererValues.encodePoint2DList(outerPts),
+        "height" => Number(heightVal, "length"),
+        "x" => Number(baseOrigin.x, "length"),
+        "y" => Number(baseOrigin.y, "length"),
+        "z" => Number(baseOrigin.z, "length"),
+        "xAxis" => List([Number(planeXDir.x, ""), Number(planeXDir.y, ""), Number(planeXDir.z, "")]),
+        "axis" => List([Number(planeNormal.x, ""), Number(planeNormal.y, ""), Number(planeNormal.z, "")])
+      ];
+      if (hasDraft) featFields.set("draft", Number(draftDeg, ""));
+      if (prof.holes.length > 0) {
+        featFields.set("holes", List([for (holeLoop in prof.holes) HxonLowererValues.encodePoint2DList(holeLoop)]));
+      }
+      state.loweredFeatures.push(new BlueprintFeature(toolId, "extrude", featFields));
+    }
+
+    if ((isPad || isPocket) && supportSolidId != null) {
+      state.loweredFeatures.push(new BlueprintFeature(featId, isPad ? "fuse" : "cut", [
+        "first" => Text(supportSolidId),
+        "second" => Text(toolId)
+      ]));
+      state.consumed.set(supportSolidId, true);
+      state.consumed.set(toolId, true);
+    }
+    return true;
+  }
+
+  public static function lowerRevolve(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
+    final eval = state.eval;
+    final srcKey = HxonLowererValues.fieldRefId(node, "source");
+    final prof = srcKey != null ? state.profileLookup.get(srcKey) : null;
+    if (prof == null) return false;
+
+    final profOuter = HxonSketchLowerer.resolveProfileOuterPoints(prof);
+    if (profOuter.length < 3) return false;
+
+    final daRef = HxonLowererValues.fieldRefId(node, "datum_axis");
+    final da = daRef != null ? state.resolveDatumAxisRef(daRef) : null;
+    if (node.field("datum_axis") != null && da == null) return false;
+
+    var axisDir = da != null
+      ? da.direction
+      : HxonLowererValues.resolveUnitVec3(eval, '$prefix.axis', {x: 0.0, y: 0.0, z: 1.0});
+    var angleDeg = HxonLowererValues.resolveAngleDeg(eval, '$prefix.angle', 360.0);
+    if (axisDir == null || !Math.isFinite(angleDeg) || Math.abs(angleDeg) <= 1e-6) return false;
+    if (angleDeg < 0.0) {
+      axisDir = FeatureGraphCurveOps.scale3(axisDir, -1.0);
+      angleDeg = -angleDeg;
+    }
+    if (angleDeg > 360.0 + 1e-6) return false;
+    if (angleDeg > 360.0) angleDeg = 360.0;
+
+    final axOrigin:Vec3 = da != null
+      ? da.origin
+      : {
+        x: HxonLowererValues.resolveNum(eval, '$prefix.origin_x', 0.0),
+        y: HxonLowererValues.resolveNum(eval, '$prefix.origin_y', 0.0),
+        z: HxonLowererValues.resolveNum(eval, '$prefix.origin_z', 0.0)
+      };
+    if (!Math.isFinite(axOrigin.x) || !Math.isFinite(axOrigin.y) || !Math.isFinite(axOrigin.z)) return false;
+
+    final plane = prof.plane;
+    final planeNormal:Vec3 = {x: plane.nx, y: plane.ny, z: plane.nz};
+    final planeOrigin:Vec3 = {x: plane.ox, y: plane.oy, z: plane.oz};
+    final planeXDir:Vec3 = {x: plane.xx, y: plane.xy, z: plane.xz};
+    final planeYDir:Vec3 = {x: plane.yx, y: plane.yy, z: plane.yz};
+    if (Math.abs(FeatureGraphCurveOps.dot3(axisDir, planeNormal)) > 1e-9
+      || Math.abs(FeatureGraphCurveOps.dot3(FeatureGraphCurveOps.sub3(axOrigin, planeOrigin), planeNormal)) > 1e-6) {
+      return false;
+    }
+
+    var radialDir = FeatureGraphCurveOps.norm3(FeatureGraphCurveOps.cross3(planeNormal, axisDir));
+    var allNonNeg = true;
+    var allNonPos = true;
+    final rawOuter:Array<LoweredPoint2D> = [];
+    for (pt in profOuter) {
+      final world = HxonLowererValues.add3(HxonLowererValues.add3(planeOrigin,
+        FeatureGraphCurveOps.scale3(planeXDir, pt.x)),
+        FeatureGraphCurveOps.scale3(planeYDir, pt.y));
+      final rel = FeatureGraphCurveOps.sub3(world, axOrigin);
+      final r = FeatureGraphCurveOps.dot3(rel, radialDir);
+      final z = FeatureGraphCurveOps.dot3(rel, axisDir);
+      if (r < -1e-9) allNonNeg = false;
+      if (r > 1e-9) allNonPos = false;
+      rawOuter.push({x: r, y: z});
+    }
+    if (!allNonNeg && !allNonPos) return false;
+
+    final flipRadial = !allNonNeg && allNonPos;
+    if (flipRadial) radialDir = FeatureGraphCurveOps.scale3(radialDir, -1.0);
+    final rzOuter:Array<LoweredPoint2D> = [];
+    for (pt in rawOuter) {
+      final r = flipRadial ? -pt.x : pt.x;
+      rzOuter.push({x: r < 0.0 ? 0.0 : r, y: pt.y});
+    }
+    final rzHoles:Array<Array<LoweredPoint2D>> = [];
+    for (holeLoop in prof.holes) {
+      final projected:Array<LoweredPoint2D> = [];
+      for (pt in holeLoop) {
+        final world = HxonLowererValues.add3(HxonLowererValues.add3(planeOrigin,
+          FeatureGraphCurveOps.scale3(planeXDir, pt.x)),
+          FeatureGraphCurveOps.scale3(planeYDir, pt.y));
+        final rel = FeatureGraphCurveOps.sub3(world, axOrigin);
+        final r = FeatureGraphCurveOps.dot3(rel, radialDir);
+        final z = FeatureGraphCurveOps.dot3(rel, axisDir);
+        if (r <= 1e-9) return false;
+        projected.push({x: r, y: z});
+      }
+      rzHoles.push(projected);
+    }
+
+    final revFields:Map<String, Value> = [
+      "points" => HxonLowererValues.encodePoint2DList(rzOuter),
+      "angle" => Number(angleDeg, ""),
+      "x" => Number(axOrigin.x, "length"),
+      "y" => Number(axOrigin.y, "length"),
+      "z" => Number(axOrigin.z, "length"),
+      "axis" => List([Number(axisDir.x, ""), Number(axisDir.y, ""), Number(axisDir.z, "")]),
+      "xAxis" => List([Number(radialDir.x, ""), Number(radialDir.y, ""), Number(radialDir.z, "")])
+    ];
+    if (rzHoles.length > 0) {
+      revFields.set("holes", List([for (holeLoop in rzHoles) HxonLowererValues.encodePoint2DList(holeLoop)]));
+    }
+    state.loweredFeatures.push(new BlueprintFeature(featId, "revolve", revFields));
+    return true;
+  }
+
+  public static function lowerLoft(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
+    final secRefs = HxonLowererValues.fieldRefList(node, "sections");
+    if (secRefs == null || secRefs.length < 2 || secRefs.length > FeatureGraphOpCode.MAX_LOFT_SECTIONS) return false;
+
+    final seenSec = new Map<String, Bool>();
+    final profiles:Array<LoweredProfile2D> = [];
+    for (key in secRefs) {
+      if (seenSec.exists(key)) return false;
+      seenSec.set(key, true);
+      final prof = state.profileLookup.get(key);
+      if (prof == null || prof.holes.length > 0) return false;
+      profiles.push(prof);
+    }
+
+    final basePlane = profiles[0].plane;
+    final baseOrigin:Vec3 = {x: basePlane.ox, y: basePlane.oy, z: basePlane.oz};
+    final baseX:Vec3 = {x: basePlane.xx, y: basePlane.xy, z: basePlane.xz};
+    final baseY:Vec3 = {x: basePlane.yx, y: basePlane.yy, z: basePlane.yz};
+    final baseN:Vec3 = {x: basePlane.nx, y: basePlane.ny, z: basePlane.nz};
+
+    final sectionValues:Array<Value> = [];
+    final stations:Array<Float> = [];
+    for (prof in profiles) {
+      final p = prof.plane;
+      final pn:Vec3 = {x: p.nx, y: p.ny, z: p.nz};
+      if (Math.abs(FeatureGraphCurveOps.dot3(pn, baseN)) < 1.0 - 1e-6) return false;
+      final rawPts = HxonSketchLowerer.resolveProfileOuterPoints(prof);
+      if (rawPts.length < 3) return false;
+      final pOrigin:Vec3 = {x: p.ox, y: p.oy, z: p.oz};
+      final pX:Vec3 = {x: p.xx, y: p.xy, z: p.xz};
+      final pY:Vec3 = {x: p.yx, y: p.yy, z: p.yz};
+      final stationZ = FeatureGraphCurveOps.dot3(FeatureGraphCurveOps.sub3(pOrigin, baseOrigin), baseN);
+      if (!Math.isFinite(stationZ)) return false;
+      stations.push(stationZ);
+      final projected:Array<LoweredPoint2D> = [];
+      for (pt in rawPts) {
+        final world = HxonLowererValues.add3(HxonLowererValues.add3(pOrigin, FeatureGraphCurveOps.scale3(pX, pt.x)),
+          FeatureGraphCurveOps.scale3(pY, pt.y));
+        final rel = FeatureGraphCurveOps.sub3(world, baseOrigin);
+        projected.push({
+          x: FeatureGraphCurveOps.dot3(rel, baseX),
+          y: FeatureGraphCurveOps.dot3(rel, baseY)
+        });
+      }
+      sectionValues.push(Record([
+        "points" => HxonLowererValues.encodePoint2DList(projected),
+        "z" => Number(stationZ, "length")
+      ]));
+    }
+
+    var inc = true;
+    var dec = true;
+    for (k in 0...(stations.length - 1)) {
+      final dz = stations[k + 1] - stations[k];
+      if (!(dz > 1e-9)) inc = false;
+      if (!(dz < -1e-9)) dec = false;
+    }
+    if (!inc && !dec) return false;
+
+    final ruled = HxonLowererValues.resolveBool(state.eval, '$prefix.ruled', false);
+    state.loweredFeatures.push(new BlueprintFeature(featId, "loft", [
+      "sections" => List(sectionValues),
+      "ruled" => Boolean(ruled),
+      "x" => Number(baseOrigin.x, "length"),
+      "y" => Number(baseOrigin.y, "length"),
+      "z" => Number(baseOrigin.z, "length"),
+      "xAxis" => List([Number(baseX.x, ""), Number(baseX.y, ""), Number(baseX.z, "")]),
+      "axis" => List([Number(baseN.x, ""), Number(baseN.y, ""), Number(baseN.z, "")])
+    ]));
+    return true;
+  }
+
+  public static function lowerSweep(state:HxonLowererState, node:Block, featId:String):Bool {
+    // Preserve clean Ok(null) fallback for edge-picked solid path sweeps.
+    if (node.field("edge_name") != null || node.field("edge_geometry") != null) return false;
+    final profKey = HxonLowererValues.fieldRefId(node, "profile");
+    final pathKey = HxonLowererValues.fieldRefId(node, "path");
+    final prof = profKey != null ? state.profileLookup.get(profKey) : null;
+    if (prof == null || pathKey == null || profKey == pathKey) return false;
+
+    var spine:Null<HxonLoweredPath3D> = state.pathLookup.get(pathKey);
+    if (spine == null) {
+      final pathProf = state.profileLookup.get(pathKey);
+      if (pathProf != null && pathProf.holes.length == 0) {
+        final loop2d = HxonSketchLowerer.resolveProfileOuterPoints(pathProf);
+        if (loop2d.length >= 3) {
+          final pp = pathProf.plane;
+          final pOrig:Vec3 = {x: pp.ox, y: pp.oy, z: pp.oz};
+          final pX:Vec3 = {x: pp.xx, y: pp.xy, z: pp.xz};
+          final pY:Vec3 = {x: pp.yx, y: pp.yy, z: pp.yz};
+          final pts3:Array<Vec3> = [
+            for (pt in loop2d) HxonLowererValues.add3(HxonLowererValues.add3(pOrig,
+              FeatureGraphCurveOps.scale3(pX, pt.x)),
+              FeatureGraphCurveOps.scale3(pY, pt.y))
+          ];
+          spine = {plane: pp, points2d: loop2d, points: pts3, closed: true};
+        }
+      }
+    }
+    if (spine == null || spine.points.length < (spine.closed ? 3 : 2)) return false;
+
+    final profOuter = HxonSketchLowerer.resolveProfileOuterPoints(prof);
+    if (profOuter.length < 3) return false;
+
+    final p0 = spine.points[0];
+    final p1 = spine.points[1];
+    final seg0 = FeatureGraphCurveOps.sub3(p1, p0);
+    final seg0Len = Math.sqrt(FeatureGraphCurveOps.dot3(seg0, seg0));
+    if (seg0Len <= 1e-9) return false;
+
+    final t0 = FeatureGraphCurveOps.scale3(seg0, 1.0 / seg0Len);
+    final profPlane = prof.plane;
+    final profOrig:Vec3 = {x: profPlane.ox, y: profPlane.oy, z: profPlane.oz};
+    final profX:Vec3 = {x: profPlane.xx, y: profPlane.xy, z: profPlane.xz};
+    final profY:Vec3 = {x: profPlane.yx, y: profPlane.yy, z: profPlane.yz};
+    final profN:Vec3 = {x: profPlane.nx, y: profPlane.ny, z: profPlane.nz};
+    // Profile plane must be perpendicular to initial tangent and pass through start point.
+    if (Math.abs(FeatureGraphCurveOps.dot3(profN, t0)) < 1.0 - 1e-4
+      || Math.abs(FeatureGraphCurveOps.dot3(FeatureGraphCurveOps.sub3(p0, profOrig), profN)) > 1e-3) {
+      return false;
+    }
+
+    final sweepX = FeatureGraphCurveOps.norm3(FeatureGraphCurveOps.sub3(profX,
+      FeatureGraphCurveOps.scale3(t0, FeatureGraphCurveOps.dot3(profX, t0))));
+    final sweepY = FeatureGraphCurveOps.norm3(FeatureGraphCurveOps.cross3(t0, sweepX));
+    function projectToSweepFrame(loop:Array<LoweredPoint2D>):Array<LoweredPoint2D> {
+      return [for (pt in loop) {
+        final world = HxonLowererValues.add3(HxonLowererValues.add3(profOrig, FeatureGraphCurveOps.scale3(profX, pt.x)),
+          FeatureGraphCurveOps.scale3(profY, pt.y));
+        final rel = FeatureGraphCurveOps.sub3(world, p0);
+        {x: FeatureGraphCurveOps.dot3(rel, sweepX), y: FeatureGraphCurveOps.dot3(rel, sweepY)};
+      }];
+    }
+    final sweepFields:Map<String, Value> = [
+      "points" => HxonLowererValues.encodePoint2DList(projectToSweepFrame(profOuter)),
+      "path" => List([
+        for (pt in spine.points) List([
+          Number(pt.x, "length"),
+          Number(pt.y, "length"),
+          Number(pt.z, "length")
+        ])
+      ]),
+      "closed" => Boolean(spine.closed),
+      "xAxis" => List([Number(sweepX.x, ""), Number(sweepX.y, ""), Number(sweepX.z, "")])
+    ];
+    if (prof.holes.length > 0) {
+      sweepFields.set("holes", List([
+        for (h in prof.holes) HxonLowererValues.encodePoint2DList(projectToSweepFrame(h))
+      ]));
+    }
+    state.loweredFeatures.push(new BlueprintFeature(featId, "sweep", sweepFields));
+    return true;
+  }
+
+  public static function lowerHelix(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
+    final eval = state.eval;
+    final radius = HxonLowererValues.resolveOptNum(eval, '$prefix.radius');
+    final endRadiusOpt = eval.hasBinding('$prefix.end_radius')
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.end_radius')
+      : null;
+    final pitchOpt = eval.hasBinding('$prefix.pitch') ? HxonLowererValues.resolveOptNum(eval, '$prefix.pitch') : null;
+    final heightOpt = eval.hasBinding('$prefix.height')
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.height')
+      : null;
+    final turnsOpt = eval.hasBinding('$prefix.turns') ? HxonLowererValues.resolveOptNum(eval, '$prefix.turns') : null;
+    final wireRadOpt = eval.hasBinding('$prefix.wire_radius')
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.wire_radius')
+      : null;
+    final wireDiaOpt = eval.hasBinding('$prefix.wire_diameter')
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.wire_diameter')
+      : null;
+    final segsOpt = eval.hasBinding('$prefix.segments_per_turn')
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.segments_per_turn')
+      : null;
+    if ((eval.hasBinding('$prefix.end_radius') && endRadiusOpt == null)
+      || (eval.hasBinding('$prefix.pitch') && pitchOpt == null)
+      || (eval.hasBinding('$prefix.height') && heightOpt == null)
+      || (eval.hasBinding('$prefix.turns') && turnsOpt == null)
+      || (node.field("wire_radius") != null && wireRadOpt == null)
+      || (node.field("wire_diameter") != null && wireDiaOpt == null)
+      || (eval.hasBinding('$prefix.segments_per_turn') && segsOpt == null)) {
+      return false;
+    }
+
+    final hasLeftHanded = node.field("left_handed") != null || node.field("leftHanded") != null;
+    final explicitLeftHanded:Null<Bool> = hasLeftHanded
+      ? HxonLowererValues.resolveBool(eval,
+      node.field("left_handed") != null ? '$prefix.left_handed' : '$prefix.leftHanded', false)
+      : null;
+    final handedness:Null<String> = node.field("handedness") != null
+      ? HxonLowererValues.resolveText(eval, '$prefix.handedness', "")
+      : null;
+    final spec = switch PartFeatureSemantics.resolveHelixSpec(radius, endRadiusOpt, pitchOpt, heightOpt, turnsOpt,
+      node.field("profile") != null, wireRadOpt, wireDiaOpt,
+      HxonLowererValues.resolveAngleDeg(eval, '$prefix.start_angle', 0.0), explicitLeftHanded, handedness, segsOpt,
+      HxonLowererValues.resolveText(eval, '$prefix.operation', "new"), node.field("target") != null, false) {
+        case Ok(v): v;
+        case Err(_): return false;
+      };
+
+    final daRef = HxonLowererValues.fieldRefId(node, "datum_axis");
+    final da = daRef != null ? state.resolveDatumAxisRef(daRef) : null;
+    if (node.field("datum_axis") != null && da == null) return false;
+    final axis = da != null
+      ? da.direction
+      : HxonLowererValues.resolveUnitVec3(eval, '$prefix.axis', {x: 0.0, y: 0.0, z: 1.0});
+    if (axis == null) return false;
+    final ox = da != null ? da.origin.x : HxonLowererValues.resolveNum(eval, '$prefix.origin_x', 0.0);
+    final oy = da != null ? da.origin.y : HxonLowererValues.resolveNum(eval, '$prefix.origin_y', 0.0);
+    final oz = da != null ? da.origin.z : HxonLowererValues.resolveNum(eval, '$prefix.origin_z', 0.0);
+    if (!Math.isFinite(ox) || !Math.isFinite(oy) || !Math.isFinite(oz)) return false;
+
+    final helixFields:Map<String, Value> = [
+      "radius" => Number(spec.dims.radius, "length"),
+      "endRadius" => Number(spec.dims.endRadius, "length"),
+      "pitch" => Number(spec.dims.pitch, "length"),
+      "height" => Number(spec.dims.height, "length"),
+      "turns" => Number(spec.dims.turns, ""),
+      "origin" => List([Number(ox, "length"), Number(oy, "length"), Number(oz, "length")]),
+      "axis" => List([Number(axis.x, ""), Number(axis.y, ""), Number(axis.z, "")]),
+      "startAngle" => Number(spec.startAngleDeg, ""),
+      "leftHanded" => Boolean(spec.leftHanded),
+      "segmentsPerTurn" => Number(spec.segmentsPerTurn, "")
+    ];
+    if (node.field("x_axis") != null) {
+      final xAx = HxonLowererValues.resolveUnitVec3(eval, '$prefix.x_axis', {x: 1.0, y: 0.0, z: 0.0});
+      if (xAx == null) return false;
+      helixFields.set("xAxis", List([Number(xAx.x, ""), Number(xAx.y, ""), Number(xAx.z, "")]));
+    }
+
+    switch spec.section {
+      case ProfileSection:
+        final profKey = HxonLowererValues.fieldRefId(node, "profile");
+        final prof = profKey != null ? state.profileLookup.get(profKey) : null;
+        if (prof == null) return false;
+        final outerPts = HxonSketchLowerer.resolveProfileOuterPoints(prof);
+        if (outerPts.length < 3) return false;
+        helixFields.set("points", HxonLowererValues.encodePoint2DList(outerPts));
+        if (prof.holes.length > 0) {
+          helixFields.set("holes", List([for (h in prof.holes) HxonLowererValues.encodePoint2DList(h)]));
+        }
+      case WireSection(wr):
+        helixFields.set("wireRadius", Number(wr, "length"));
+    }
+
+    if (spec.operation is Combine(boolOp)) {
+      final targetId = state.resolveRef(HxonLowererValues.fieldRefId(node, "target"));
+      if (targetId == null) return false;
+      helixFields.set("target", Text(targetId));
+      helixFields.set("boolean", Text(PartFeatureSemantics.booleanOpToken(boolOp)));
+      state.consumed.set(targetId, true);
+    }
+    state.loweredFeatures.push(new BlueprintFeature(featId, "helix", helixFields));
+    return true;
+  }
+
+  public static function lowerRib(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
+    final eval = state.eval;
+    var targetId:Null<String> = null;
+    if (node.field("target") != null) {
+      targetId = state.resolveRef(HxonLowererValues.fieldRefId(node, "target"));
+      if (targetId == null) return false;
+    }
+
+    final pathKey = HxonLowererValues.fieldRefId(node, "path");
+    final profKey = HxonLowererValues.fieldRefId(node, "profile");
+    final srcKey = HxonLowererValues.fieldRefId(node, "source");
+    if (PartFeatureSemantics.validateRibSectionRefs(node.field("path") != null, node.field("profile") != null,
+      node.field("source") != null).isErr()) {
+      return false;
+    }
+
+    final openPath:Null<HxonLoweredPath3D> = if (pathKey != null) {
+      state.pathLookup.get(pathKey);
+    } else if (profKey == null && srcKey != null) {
+      state.pathLookup.get(srcKey);
+    } else {
+      null;
+    };
+
+    final closedProf:Null<LoweredProfile2D> = if (openPath == null) {
+      final key = profKey ?? srcKey;
+      key != null ? state.profileLookup.get(key) : null;
+    } else {
+      null;
+    };
+
+    if (openPath == null && closedProf == null) return false;
+
+    final rawDepth = eval.hasBinding('$prefix.depth') ? HxonLowererValues.resolveOptNum(eval, '$prefix.depth') : null;
+    final ribSpec = switch PartFeatureSemantics.resolveRibSpec(openPath != null,
+      HxonLowererValues.resolveOptNum(eval, '$prefix.thickness'), rawDepth,
+      HxonLowererValues.resolveAngleDeg(eval, '$prefix.draft', 0.0),
+      HxonLowererValues.resolveText(eval, '$prefix.side', "midplane"),
+      HxonLowererValues.resolveBool(eval, '$prefix.reversed', false), false) {
+        case Ok(v): v;
+        case Err(_): return false;
+      };
+
+    final ribFields:Map<String, Value> = [
+      "thickness" => Number(ribSpec.thickness, "length"),
+      "side" => Text(PartFeatureSemantics.ribSideToken(ribSpec.side))
+    ];
+    if (Math.abs(ribSpec.draftDeg) > 1e-12) ribFields.set("draft", Number(ribSpec.draftDeg, ""));
+    if (targetId != null) {
+      ribFields.set("target", Text(targetId));
+      state.consumed.set(targetId, true);
+    }
+
+    if (openPath != null) {
+      final pl = openPath.plane;
+      ribFields.set("path", HxonLowererValues.encodePoint2DList(openPath.points2d));
+      ribFields.set("depth", Number(ribSpec.signedDepth, "length"));
+      ribFields.set("origin", List([
+        Number(pl.ox, "length"),
+        Number(pl.oy, "length"),
+        Number(pl.oz, "length")
+      ]));
+      ribFields.set("xAxis", List([Number(pl.xx, ""), Number(pl.xy, ""), Number(pl.xz, "")]));
+      ribFields.set("axis", List([Number(pl.nx, ""), Number(pl.ny, ""), Number(pl.nz, "")]));
+    } else if (closedProf != null) {
+      final outerPts = HxonSketchLowerer.resolveProfileOuterPoints(closedProf);
+      if (outerPts.length < 3) return false;
+      final pl = closedProf.plane;
+      ribFields.set("points", HxonLowererValues.encodePoint2DList(outerPts));
+      if (closedProf.holes.length > 0) {
+        ribFields.set("holes", List([for (h in closedProf.holes) HxonLowererValues.encodePoint2DList(h)]));
+      }
+      ribFields.set("origin", List([
+        Number(pl.ox, "length"),
+        Number(pl.oy, "length"),
+        Number(pl.oz, "length")
+      ]));
+      ribFields.set("xAxis", List([Number(pl.xx, ""), Number(pl.xy, ""), Number(pl.xz, "")]));
+      ribFields.set("axis", List([Number(pl.nx, ""), Number(pl.ny, ""), Number(pl.nz, "")]));
+    }
+
+    state.loweredFeatures.push(new BlueprintFeature(featId, "rib", ribFields));
+    return true;
+  }
+}

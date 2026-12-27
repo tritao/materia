@@ -1,0 +1,543 @@
+package cadkit.ir;
+
+import cadkit.ir.FeatureGraphCurveOps.Vec3;
+import cadkit.ir.FeatureGraphGeometry2D.Pt2;
+import cadkit.ir.FeatureGraphOpBuilders.FeatureGraphBuildState;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode;
+import componentkit.Blueprint.BlueprintFeature;
+
+/**
+ * Internal opcode builders for 2D profile- and 3D curve-driven features (`loft`, `sweep`, `helix`,
+ * `rib`, `extrude`, `revolve`) in `FeatureGraphProgram`.
+ */
+class FeatureGraphProfileOps {
+  public static function encodeLoft(state:FeatureGraphBuildState, f:BlueprintFeature,
+      tag:String):Result<Int, String> {
+    final fields = f.fields;
+    final sectionsVal = fields.get("sections");
+    final sectionItems = switch sectionsVal {
+      case List(arr): arr;
+      default: return Err('FeatureGraph loft "${f.id}" requires a sections list of 2..64 profiles');
+    };
+    if (sectionItems.length < 2 || sectionItems.length > FeatureGraphOpCode.MAX_LOFT_SECTIONS) {
+      return Err('FeatureGraph loft "${f.id}" requires between 2 and ${FeatureGraphOpCode.MAX_LOFT_SECTIONS} sections (got ${sectionItems.length})');
+    }
+    final loftSegs = try FeatureGraphGeometry2D.resolveCurveSegments(fields, state.defaultCurveSegs,
+      'loft "${f.id}"');
+    final sectionLoops:Array<Array<Pt2>> = [];
+    final explicitStations:Array<Null<Float>> = [];
+    var anyExplicitZ = false;
+    var allExplicitZ = true;
+    for (idx in 0...sectionItems.length) {
+      final secOwner = 'loft "${f.id}" sections[$idx]';
+      switch sectionItems[idx] {
+        case Record(secFields):
+          final loop = try FeatureGraphGeometry2D.readProfileLoop(secFields, true, loftSegs, secOwner);
+          sectionLoops.push(FeatureGraphGeometry2D.normalizeLoopWinding(loop, true));
+          final zOpt = FeatureGraphFieldReader.readOptionalLength(secFields, ["z", "station", "zStation", "z_station"]);
+          if (zOpt != null) {
+            anyExplicitZ = true;
+            explicitStations.push(zOpt);
+          } else {
+            allExplicitZ = false;
+            explicitStations.push(null);
+          }
+        case List(_):
+          final loop = try FeatureGraphGeometry2D.readPoint2DList(sectionItems[idx], secOwner, loftSegs);
+          sectionLoops.push(FeatureGraphGeometry2D.normalizeLoopWinding(loop, true));
+          allExplicitZ = false;
+          explicitStations.push(null);
+        default:
+          return Err('$secOwner must be a profile record or 2D point list');
+      }
+    }
+    if (anyExplicitZ && !allExplicitZ) {
+      return Err('FeatureGraph loft "${f.id}" must specify z/station on either all sections or none');
+    }
+    final stations:Array<Float> = [];
+    if (anyExplicitZ) {
+      for (z in explicitStations) stations.push(z ?? 0.0);
+    } else {
+      final zStart = FeatureGraphFieldReader.readLength(fields, ["zStart", "z_start", "from"], 0.0);
+      final zEndOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["zEnd", "z_end", "to"]);
+      final hOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["height", "length", "amount"]);
+      final zEnd = if (zEndOpt != null) zEndOpt else if (hOpt != null) zStart + hOpt else {
+        return Err('FeatureGraph loft "${f.id}" requires per-section z or height/zEnd');
+      };
+      if (!Math.isFinite(zStart) || !Math.isFinite(zEnd) || Math.abs(zEnd - zStart) <= 1e-9) {
+        return Err('FeatureGraph loft "${f.id}" requires finite zStart != zEnd');
+      }
+      final nSec = sectionLoops.length;
+      for (k in 0...nSec) {
+        if (k == 0) stations.push(zStart)
+        else if (k == nSec - 1) stations.push(zEnd)
+        else stations.push(zStart + (zEnd - zStart) * (k / (nSec - 1)));
+      }
+    }
+    var inc = true;
+    var dec = true;
+    for (k in 0...(stations.length - 1)) {
+      final dz = stations[k + 1] - stations[k];
+      if (!Math.isFinite(dz)) return Err('FeatureGraph loft "${f.id}" station height overflow');
+      if (!(dz > 1e-9)) inc = false;
+      if (!(dz < -1e-9)) dec = false;
+    }
+    if (!inc && !dec) {
+      return Err('FeatureGraph loft "${f.id}" section stations must be strictly monotonic');
+    }
+    final ox = FeatureGraphFieldReader.readLength(fields, ["x", "ox", "origin_x"], 0.0);
+    final oy = FeatureGraphFieldReader.readLength(fields, ["y", "oy", "origin_y"], 0.0);
+    final oz = FeatureGraphFieldReader.readLength(fields, ["z", "oz", "origin_z"], 0.0);
+    final zDir = try FeatureGraphFieldReader.readUnitVec3(fields, ["axis", "zAxis", "z_axis", "normal"],
+      {x: 0.0, y: 0.0, z: 1.0}, 'loft "${f.id}" axis');
+    final hasXAxis = fields.exists("xAxis") || fields.exists("x_axis");
+    final xDir = if (hasXAxis) {
+      try FeatureGraphFieldReader.readUnitVec3(fields, ["xAxis", "x_axis"], {x: 1.0, y: 0.0, z: 0.0},
+        'loft "${f.id}" xAxis');
+    } else {
+      FeatureGraphCurveOps.canonicalPerpendicularX(zDir);
+    };
+    final ruled = FeatureGraphFieldReader.readBool(fields, ["ruled"], false);
+    final opFlags = ruled ? FeatureGraphOpCode.FLAG_LOFT_RULED : 0;
+    final loopOffset = state.profileLoopCounts.length;
+    for (k in 0...sectionLoops.length) {
+      FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
+        sectionLoops[k], stations[k]);
+    }
+    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.LOFT, FeatureGraphOpCode.NO_INPUT,
+      FeatureGraphOpCode.NO_INPUT, ox, oy, oz, xDir.x, xDir.y, xDir.z, zDir.x, zDir.y, zDir.z,
+      0.0, 0.0, 0.0, 0.0, loopOffset, sectionLoops.length, opFlags, tag)));
+  }
+
+  public static function encodeSweep(state:FeatureGraphBuildState, f:BlueprintFeature,
+      tag:String):Result<Int, String> {
+    final fields = f.fields;
+    final sweepSegs = try FeatureGraphGeometry2D.resolveCurveSegments(fields, state.defaultCurveSegs,
+      'sweep "${f.id}"');
+    final outerLoop = try FeatureGraphGeometry2D.readProfileLoop(fields, false, sweepSegs, 'sweep "${f.id}"');
+    final holeLoops:Array<Array<Pt2>> = [];
+    final holesVal = fields.get("holes");
+    if (holesVal != null) {
+      if (holesVal is List(items)) {
+        for (idx in 0...items.length) {
+          holeLoops.push(try FeatureGraphGeometry2D.readHoleLoop(items[idx], sweepSegs,
+            'sweep "${f.id}" holes[$idx]'));
+        }
+      } else {
+        return Err('FeatureGraph sweep "${f.id}" holes must be a list of 2D point loops or shape descriptors');
+      }
+    }
+    final closed = FeatureGraphFieldReader.readBool(fields, ["closed"], false);
+    final pathPts = try FeatureGraphCurveOps.readSweepPath3D(fields, closed, sweepSegs, 'sweep "${f.id}"');
+    final hasXAxis = fields.exists("xAxis") || fields.exists("x_axis");
+    final xHint = if (hasXAxis) {
+      try FeatureGraphFieldReader.readUnitVec3(fields, ["xAxis", "x_axis"], {x: 1.0, y: 0.0, z: 0.0},
+        'sweep "${f.id}" xAxis');
+    } else {
+      {x: 0.0, y: 0.0, z: 0.0};
+    };
+    final loopOffset = state.profileLoopCounts.length;
+    FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
+      FeatureGraphGeometry2D.normalizeLoopWinding(outerLoop, true), 0.0);
+    for (holeLoop in holeLoops) {
+      FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
+        FeatureGraphGeometry2D.normalizeLoopWinding(holeLoop, false), 0.0);
+    }
+    final pathOffset = state.appendPath(pathPts);
+    final opFlags = closed ? FeatureGraphOpCode.FLAG_SWEEP_CLOSED : 0;
+    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.SWEEP, FeatureGraphOpCode.NO_INPUT,
+      FeatureGraphOpCode.NO_INPUT, xHint.x, xHint.y, xHint.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, pathOffset,
+      pathPts.length, 0.0, 0.0, loopOffset, 1 + holeLoops.length, opFlags, tag)));
+  }
+
+  public static function encodeHelix(state:FeatureGraphBuildState, f:BlueprintFeature,
+      tag:String):Result<Int, String> {
+    final fields = f.fields;
+    final helixOwner = 'helix "${f.id}"';
+    final profileSegs = try FeatureGraphGeometry2D.resolveCurveSegments(fields, state.defaultCurveSegs, helixOwner);
+    final radius = try FeatureGraphFieldReader.requireLength(fields, [
+      "radius",
+      "majorRadius",
+      "major_radius",
+      "coilRadius",
+      "coil_radius"
+    ], helixOwner);
+    final endRadiusOpt = FeatureGraphFieldReader.readOptionalLength(fields,
+      ["endRadius", "end_radius", "topRadius", "top_radius"]);
+
+    final profSpec = try FeatureGraphGeometry2D.readHelixProfile(fields, profileSegs, helixOwner);
+    final outerLoop = profSpec.outer;
+    final holeLoops = profSpec.holes;
+    final consumedTopHeight = profSpec.consumedTopHeight;
+
+    final turnsOpt = FeatureGraphFieldReader.readOptionalScalar(fields, ["turns", "revolutions"]);
+    final pitchOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["pitch", "lead"]);
+    final heightKeys = consumedTopHeight
+      ? ["helixHeight", "helix_height", "axialHeight", "axial_height", "length"]
+      : ["helixHeight", "helix_height", "axialHeight", "axial_height", "height", "length"];
+    final heightOpt = FeatureGraphFieldReader.readOptionalLength(fields, heightKeys);
+
+    final dims = switch PartFeatureSemantics.resolveHelixDims(radius, endRadiusOpt, pitchOpt, heightOpt, turnsOpt) {
+      case Ok(d): d;
+      case Err(reason): return Err('FeatureGraph $helixOwner: $reason');
+    };
+
+    final helixOrigin:Vec3 = if (fields.exists("origin")) {
+      try FeatureGraphFieldReader.readRawVec3(fields, ["origin"], {x: 0.0, y: 0.0, z: 0.0}, '$helixOwner origin');
+    } else {
+      {
+        x: FeatureGraphFieldReader.readLength(fields, ["x", "ox", "origin_x"], 0.0),
+        y: FeatureGraphFieldReader.readLength(fields, ["y", "oy", "origin_y"], 0.0),
+        z: FeatureGraphFieldReader.readLength(fields, ["z", "oz", "origin_z"], 0.0)
+      };
+    };
+    final helixAxis = try FeatureGraphFieldReader.readUnitVec3(fields, ["axis", "zAxis", "z_axis"],
+      {x: 0.0, y: 0.0, z: 1.0}, '$helixOwner axis');
+    final hasHelixX = fields.exists("xAxis") || fields.exists("x_axis");
+    final helixXOpt:Null<Vec3> = if (hasHelixX) {
+      try FeatureGraphFieldReader.readUnitVec3(fields, ["xAxis", "x_axis"], {x: 1.0, y: 0.0, z: 0.0},
+        '$helixOwner xAxis');
+    } else {
+      null;
+    };
+    final startAngleDeg = try FeatureGraphFieldReader.readOptionalAngleDeg(fields,
+      ["startAngle", "start_angle", "start"], 0.0, '$helixOwner startAngle');
+    if (!Math.isFinite(startAngleDeg)) {
+      return Err('FeatureGraph $helixOwner startAngle must be finite');
+    }
+    final explicitLeft:Null<Bool> = (fields.exists("leftHanded") || fields.exists("left_handed"))
+      ? FeatureGraphFieldReader.readBool(fields, ["leftHanded", "left_handed"], false)
+      : null;
+    final leftHanded = switch PartFeatureSemantics.resolveHelixLeftHanded(explicitLeft,
+      FeatureGraphFieldReader.readString(fields, ["handedness", "hand"])) {
+        case Ok(v): v;
+        case Err(reason): return Err('FeatureGraph $helixOwner: $reason');
+      };
+    final segsPerTurn =
+      switch PartFeatureSemantics.resolveHelixSegmentsPerTurn(FeatureGraphFieldReader.readOptionalScalar(fields,
+      ["segmentsPerTurn", "segments_per_turn", "helixSegments", "helix_segments"])) {
+        case Ok(v): v;
+        case Err(reason): return Err('FeatureGraph $helixOwner: $reason');
+      };
+
+    final generated = try FeatureGraphCurveOps.generateHelixPath(helixOrigin.x, helixOrigin.y, helixOrigin.z,
+      helixAxis.x, helixAxis.y, helixAxis.z, dims.radius, dims.endRadius, dims.height, dims.turns, startAngleDeg,
+      leftHanded, segsPerTurn, helixXOpt?.x, helixXOpt?.y, helixXOpt?.z);
+    final pathPts = generated.points;
+    final xHint = generated.initialXAxis;
+
+    final boolModeStr = FeatureGraphFieldReader.readString(fields, ["boolean", "operation"]);
+    final hasTargetField = fields.exists("target") || fields.exists("source") || fields.exists("first");
+    final effectiveBool = if (boolModeStr != null && boolModeStr.trim() != "") {
+      boolModeStr.trim().toLowerCase();
+    } else if (hasTargetField) {
+      "union";
+    } else {
+      "new";
+    };
+    final boolOpcode = switch PartFeatureSemantics.parseSolidOperationMode(effectiveBool, true) {
+      case Ok(NewSolid): 0;
+      case Ok(Combine(Fuse)): FeatureGraphOpCode.FUSE;
+      case Ok(Combine(Cut)): FeatureGraphOpCode.CUT;
+      case Ok(Combine(Common)): FeatureGraphOpCode.COMMON;
+      case Err(_):
+        return Err('FeatureGraph $helixOwner unknown boolean mode "$effectiveBool"');
+    };
+    var targetIdx = FeatureGraphOpCode.NO_INPUT;
+    if (boolOpcode != 0) {
+      final targetId = FeatureGraphFieldReader.readString(fields, ["target", "source", "first"]);
+      targetIdx = targetId != null ? (state.idToOpIndex.get(targetId) ?? -1) : state.lastSolidIdx;
+      if (targetIdx < 0) {
+        return Err('FeatureGraph $helixOwner boolean "$effectiveBool" requires a valid target feature');
+      }
+    }
+
+    final loopOffset = state.profileLoopCounts.length;
+    FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
+      FeatureGraphGeometry2D.normalizeLoopWinding(outerLoop, true), 0.0);
+    for (holeLoop in holeLoops) {
+      FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
+        FeatureGraphGeometry2D.normalizeLoopWinding(holeLoop, false), 0.0);
+    }
+    final pathOffset = state.appendPath(pathPts);
+    final sweepIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.SWEEP, FeatureGraphOpCode.NO_INPUT,
+      FeatureGraphOpCode.NO_INPUT, xHint.x, xHint.y, xHint.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, pathOffset,
+      pathPts.length, 0.0, 0.0, loopOffset, 1 + holeLoops.length, 0, boolOpcode == 0 ? tag : ""));
+    if (boolOpcode != 0) {
+      state.consumed.set(targetIdx, true);
+      state.consumed.set(sweepIdx, true);
+      return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(boolOpcode, targetIdx, sweepIdx, 0.0, 0.0, 0.0,
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, tag)));
+    }
+    return Ok(sweepIdx);
+  }
+
+  public static function encodeRib(state:FeatureGraphBuildState, kind:String, f:BlueprintFeature,
+      tag:String):Result<Int, String> {
+    final fields = f.fields;
+    final ribOwner = 'rib "${f.id}"';
+    final ribSegs = try FeatureGraphGeometry2D.resolveCurveSegments(fields, state.defaultCurveSegs, ribOwner);
+    final thickness = try FeatureGraphFieldReader.requireLength(fields,
+      ["thickness", "wallThickness", "wall_thickness"], ribOwner);
+    final draftDeg = try FeatureGraphFieldReader.readOptionalAngleDeg(fields,
+      ["draft", "draftDeg", "draft_deg", "taper", "taperDeg", "taper_deg"], 0.0, '$ribOwner draft');
+    final rawSide = FeatureGraphFieldReader.readString(fields, ["side", "alignment", "align"]);
+
+    final planeToken = FeatureGraphFieldReader.readString(fields, ["plane"]);
+    var defaultX:Vec3 = {x: 1.0, y: 0.0, z: 0.0};
+    var defaultZ:Vec3 = {x: 0.0, y: 0.0, z: 1.0};
+    if (planeToken != null) {
+      final basis = switch PartFeatureSemantics.resolvePlaneBasis(planeToken) {
+        case Ok(b): b;
+        case Err(reason): return Err('FeatureGraph $ribOwner: $reason');
+      };
+      defaultX = {x: basis.xx, y: basis.xy, z: basis.xz};
+      defaultZ = {x: basis.nx, y: basis.ny, z: basis.nz};
+    }
+    final ribOrigin:Vec3 = if (fields.exists("origin")) {
+      try FeatureGraphFieldReader.readRawVec3(fields, ["origin"], {x: 0.0, y: 0.0, z: 0.0}, '$ribOwner origin');
+    } else {
+      {
+        x: FeatureGraphFieldReader.readLength(fields, ["x", "ox", "origin_x"], 0.0),
+        y: FeatureGraphFieldReader.readLength(fields, ["y", "oy", "origin_y"], 0.0),
+        z: FeatureGraphFieldReader.readLength(fields, ["z", "oz", "origin_z"], 0.0)
+      };
+    };
+    final zDir = try FeatureGraphFieldReader.readUnitVec3(fields, ["axis", "zAxis", "z_axis", "normal"], defaultZ,
+      '$ribOwner axis');
+    final hasXAxis = fields.exists("xAxis") || fields.exists("x_axis");
+    final xDir = if (hasXAxis) {
+      try FeatureGraphFieldReader.readUnitVec3(fields, ["xAxis", "x_axis"], defaultX, '$ribOwner xAxis');
+    } else if (planeToken != null) {
+      defaultX;
+    } else {
+      FeatureGraphCurveOps.canonicalPerpendicularX(zDir);
+    };
+
+    final modeStr = FeatureGraphFieldReader.readString(fields, ["mode"]);
+    final explicitOpen = FeatureGraphFieldReader.readBool(fields, ["open", "openWeb", "open_web", "web"], false)
+      || kind == "web_rib" || kind == "web-rib"
+      || (modeStr != null && (modeStr.trim().toLowerCase() == "web"
+      || modeStr.trim().toLowerCase() == "open"
+      || modeStr.trim().toLowerCase() == "open_web"));
+    final explicitClosed = modeStr != null && (modeStr.trim().toLowerCase() == "gusset"
+      || modeStr.trim().toLowerCase() == "closed"
+      || modeStr.trim().toLowerCase() == "profile");
+    final hasPathField = fields.exists("path");
+    final hasShapeOrProfile = fields.exists("shape") || fields.exists("profile");
+    final depthOpt = FeatureGraphFieldReader.readOptionalLength(fields,
+      ["depth", "webHeight", "web_height", "extrudeHeight", "extrude_height", "height", "amount"]);
+    final pointsIsTwoVerts = switch fields.get("points") {
+      case List(arr) if (arr.length == 2): true;
+      default: false;
+    };
+    final isOpenWeb = !explicitClosed
+      && (hasPathField || explicitOpen || (!hasShapeOrProfile && (pointsIsTwoVerts || depthOpt != null)));
+
+    final ribSpec = switch PartFeatureSemantics.resolveRibSpec(isOpenWeb, thickness, depthOpt, draftDeg, rawSide,
+      false, true) {
+        case Ok(s): s;
+        case Err(reason): return Err('FeatureGraph $ribOwner: $reason');
+      };
+    final sideFlag = switch ribSpec.side {
+      case Midplane: FeatureGraphOpCode.RIB_FLAG_NONE;
+      case Positive: FeatureGraphOpCode.RIB_FLAG_SIDE_POSITIVE;
+      case Negative: FeatureGraphOpCode.RIB_FLAG_SIDE_NEGATIVE;
+    };
+
+    final boolModeStr = FeatureGraphFieldReader.readString(fields, ["boolean", "operation"]);
+    final hasTargetField = fields.exists("target") || fields.exists("source") || fields.exists("first");
+    final effectiveBool = if (boolModeStr != null && boolModeStr.trim() != "") {
+      boolModeStr.trim().toLowerCase();
+    } else if (hasTargetField) {
+      "union";
+    } else {
+      "new";
+    };
+    final boolOpcode = switch PartFeatureSemantics.parseSolidOperationMode(effectiveBool, true) {
+      case Ok(NewSolid): 0;
+      case Ok(Combine(Fuse)): FeatureGraphOpCode.FUSE;
+      case Ok(Combine(Cut)): FeatureGraphOpCode.CUT;
+      case Ok(Combine(Common)): FeatureGraphOpCode.COMMON;
+      case Err(_):
+        return Err('FeatureGraph $ribOwner unknown boolean mode "$effectiveBool"');
+    };
+    var targetIdx = FeatureGraphOpCode.NO_INPUT;
+    if (boolOpcode != 0) {
+      final targetId = FeatureGraphFieldReader.readString(fields, ["target", "source", "first"]);
+      targetIdx = targetId != null ? (state.idToOpIndex.get(targetId) ?? -1) : state.lastSolidIdx;
+      if (targetIdx < 0) {
+        return Err('FeatureGraph $ribOwner boolean "$effectiveBool" requires a valid target feature');
+      }
+    }
+
+    final loopOffset = state.profileLoopCounts.length;
+    var loopCount = 0;
+    var ribFlags = sideFlag;
+    var depthVal = 0.0;
+
+    if (isOpenWeb) {
+      final polyVal = fields.get("path") ?? fields.get("points");
+      if (polyVal == null) {
+        return Err('FeatureGraph $ribOwner open-web rib requires path or points (at least 2 2D points)');
+      }
+      final openPoly = try FeatureGraphGeometry2D.readOpenPolyline2D(polyVal, '$ribOwner path');
+      FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
+        openPoly, 0.0);
+      loopCount = 1;
+      ribFlags = ribFlags | FeatureGraphOpCode.RIB_FLAG_OPEN_WEB;
+      depthVal = ribSpec.signedDepth;
+    } else {
+      final outerLoop = try FeatureGraphGeometry2D.readProfileLoop(fields, false, ribSegs, ribOwner);
+      final holeLoops:Array<Array<Pt2>> = [];
+      final holesVal = fields.get("holes");
+      if (holesVal != null) {
+        if (holesVal is List(items)) {
+          for (idx in 0...items.length) {
+            holeLoops.push(try FeatureGraphGeometry2D.readHoleLoop(items[idx], ribSegs, '$ribOwner holes[$idx]'));
+          }
+        } else {
+          return Err('FeatureGraph $ribOwner holes must be a list of 2D point loops or shape descriptors');
+        }
+      }
+      FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
+        FeatureGraphGeometry2D.normalizeLoopWinding(outerLoop, true), 0.0);
+      for (holeLoop in holeLoops) {
+        FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
+          FeatureGraphGeometry2D.normalizeLoopWinding(holeLoop, false), 0.0);
+      }
+      loopCount = 1 + holeLoops.length;
+    }
+
+    if (boolOpcode == FeatureGraphOpCode.FUSE && targetIdx >= 0) {
+      state.consumed.set(targetIdx, true);
+      return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.RIB, targetIdx,
+        FeatureGraphOpCode.NO_INPUT, ribOrigin.x, ribOrigin.y, ribOrigin.z, xDir.x, xDir.y, xDir.z,
+        zDir.x, zDir.y, zDir.z, thickness, depthVal, draftDeg, 0.0, loopOffset, loopCount, ribFlags, tag)));
+    }
+    if (boolOpcode != 0 && targetIdx >= 0) {
+      final ribIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.RIB, FeatureGraphOpCode.NO_INPUT,
+        FeatureGraphOpCode.NO_INPUT, ribOrigin.x, ribOrigin.y, ribOrigin.z, xDir.x, xDir.y, xDir.z,
+        zDir.x, zDir.y, zDir.z, thickness, depthVal, draftDeg, 0.0, loopOffset, loopCount, ribFlags, ""));
+      state.consumed.set(targetIdx, true);
+      state.consumed.set(ribIdx, true);
+      return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(boolOpcode, targetIdx, ribIdx, 0.0, 0.0, 0.0,
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, tag)));
+    }
+    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.RIB, FeatureGraphOpCode.NO_INPUT,
+      FeatureGraphOpCode.NO_INPUT, ribOrigin.x, ribOrigin.y, ribOrigin.z, xDir.x, xDir.y, xDir.z,
+      zDir.x, zDir.y, zDir.z, thickness, depthVal, draftDeg, 0.0, loopOffset, loopCount, ribFlags, tag)));
+  }
+
+  public static function encodeExtrude(state:FeatureGraphBuildState, f:BlueprintFeature,
+      tag:String):Result<Int, String> {
+    final fields = f.fields;
+    final outerLoop = try FeatureGraphGeometry2D.readProfileLoop(fields, false, state.defaultCurveSegs,
+      'extrude "${f.id}"');
+    final holeLoops:Array<Array<Pt2>> = [];
+    final holesVal = fields.get("holes");
+    if (holesVal != null) {
+      if (holesVal is List(items)) {
+        for (idx in 0...items.length) {
+          holeLoops.push(try FeatureGraphGeometry2D.readHoleLoop(items[idx], state.defaultCurveSegs,
+            'extrude "${f.id}" holes[$idx]'));
+        }
+      } else {
+        return Err('FeatureGraph extrude "${f.id}" holes must be a list of 2D point loops or shape descriptors');
+      }
+    }
+    final shapeKindOpt = FeatureGraphFieldReader.readString(fields, ["shape"]);
+    final extrudeHeightKeys = if (shapeKindOpt != null) {
+      switch shapeKindOpt.trim().toLowerCase() {
+        case "rect", "rectangle", "rounded_rect", "rounded-rect", "rounded-rectangle", "rounded_rectangle":
+          ["amount", "depth", "thickness", "extrudeHeight", "extrude_height", "length"];
+        case "slot", "capsule", "stadium":
+          ["amount", "depth", "thickness", "extrudeHeight", "extrude_height", "height"];
+        default:
+          ["amount", "depth", "thickness", "extrudeHeight", "extrude_height", "height", "length"];
+      }
+    } else {
+      ["height", "amount", "depth", "thickness", "length"];
+    };
+    final height = try FeatureGraphFieldReader.requireLength(fields, extrudeHeightKeys, 'extrude "${f.id}"');
+    if (!Math.isFinite(height) || Math.abs(height) <= 1e-12) {
+      return Err('FeatureGraph extrude "${f.id}" requires finite nonzero height');
+    }
+    final draftDeg = try FeatureGraphFieldReader.readOptionalAngleDeg(fields,
+      ["draft", "draftDeg", "draft_deg", "taper", "taperDeg", "taper_deg"], 0.0, 'extrude "${f.id}" draft');
+    if (!PartFeatureSemantics.isValidDraftAngleDeg(draftDeg)) {
+      return Err('FeatureGraph extrude "${f.id}" draft angle must be finite and in (-85, 85) degrees (got $draftDeg)');
+    }
+    final ox = FeatureGraphFieldReader.readLength(fields, ["x", "ox", "origin_x"], 0.0);
+    final oy = FeatureGraphFieldReader.readLength(fields, ["y", "oy", "origin_y"], 0.0);
+    final oz = FeatureGraphFieldReader.readLength(fields, ["z", "oz", "origin_z"], 0.0);
+    final zDir = try FeatureGraphFieldReader.readUnitVec3(fields, ["axis", "zAxis", "z_axis", "normal"],
+      {x: 0.0, y: 0.0, z: 1.0}, 'extrude "${f.id}" axis');
+    final hasXAxis = fields.exists("xAxis") || fields.exists("x_axis");
+    final xDir = if (hasXAxis) {
+      try FeatureGraphFieldReader.readUnitVec3(fields, ["xAxis", "x_axis"], {x: 1.0, y: 0.0, z: 0.0},
+        'extrude "${f.id}" xAxis');
+    } else {
+      FeatureGraphCurveOps.canonicalPerpendicularX(zDir);
+    };
+    final loopOffset = state.profileLoopCounts.length;
+    FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
+      FeatureGraphGeometry2D.normalizeLoopWinding(outerLoop, true), 0.0);
+    for (holeLoop in holeLoops) {
+      FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
+        FeatureGraphGeometry2D.normalizeLoopWinding(holeLoop, false), 0.0);
+    }
+    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.EXTRUDE, FeatureGraphOpCode.NO_INPUT,
+      FeatureGraphOpCode.NO_INPUT, ox, oy, oz, xDir.x, xDir.y, xDir.z, zDir.x, zDir.y, zDir.z,
+      height, draftDeg, 0.0, 0.0, loopOffset, 1 + holeLoops.length, 0, tag)));
+  }
+
+  public static function encodeRevolve(state:FeatureGraphBuildState, f:BlueprintFeature,
+      tag:String):Result<Int, String> {
+    final fields = f.fields;
+    final outerLoop = try FeatureGraphGeometry2D.readProfileLoop(fields, false, state.defaultCurveSegs,
+      'revolve "${f.id}"');
+    final holeLoops:Array<Array<Pt2>> = [];
+    final holesVal = fields.get("holes");
+    if (holesVal != null) {
+      if (holesVal is List(items)) {
+        for (idx in 0...items.length) {
+          holeLoops.push(try FeatureGraphGeometry2D.readHoleLoop(items[idx], state.defaultCurveSegs,
+            'revolve "${f.id}" holes[$idx]'));
+        }
+      } else {
+        return Err('FeatureGraph revolve "${f.id}" holes must be a list of 2D point loops or shape descriptors');
+      }
+    }
+    final angleDeg = try FeatureGraphFieldReader.readOptionalAngleDeg(fields, ["angle", "angleDeg", "angle_deg"],
+      360.0, 'revolve "${f.id}" angle');
+    if (!Math.isFinite(angleDeg) || angleDeg <= 1e-6 || angleDeg > 360.0 + 1e-9) {
+      return Err('FeatureGraph revolve "${f.id}" angle must be in (0, 360] degrees (got $angleDeg)');
+    }
+    final segs = FeatureGraphFieldReader.readOptionalLength(fields,
+      ["segments", "circularSegments", "circular_segments"]) ?? 0.0;
+    final ox = FeatureGraphFieldReader.readLength(fields, ["x", "ox", "origin_x"], 0.0);
+    final oy = FeatureGraphFieldReader.readLength(fields, ["y", "oy", "origin_y"], 0.0);
+    final oz = FeatureGraphFieldReader.readLength(fields, ["z", "oz", "origin_z"], 0.0);
+    final axisDir = try FeatureGraphFieldReader.readUnitVec3(fields, ["axis", "zAxis", "z_axis"],
+      {x: 0.0, y: 0.0, z: 1.0}, 'revolve "${f.id}" axis');
+    final hasXAxis = fields.exists("xAxis") || fields.exists("x_axis") || fields.exists("radialAxis")
+      || fields.exists("radial_axis");
+    final xDir = if (hasXAxis) {
+      try FeatureGraphFieldReader.readUnitVec3(fields, ["xAxis", "x_axis", "radialAxis", "radial_axis"],
+        {x: 1.0, y: 0.0, z: 0.0}, 'revolve "${f.id}" xAxis');
+    } else {
+      {x: 0.0, y: 0.0, z: 0.0};
+    };
+    final loopOffset = state.profileLoopCounts.length;
+    FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
+      FeatureGraphGeometry2D.normalizeLoopWinding(outerLoop, true), 0.0);
+    for (holeLoop in holeLoops) {
+      FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
+        FeatureGraphGeometry2D.normalizeLoopWinding(holeLoop, false), 0.0);
+    }
+    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.REVOLVE, FeatureGraphOpCode.NO_INPUT,
+      FeatureGraphOpCode.NO_INPUT, ox, oy, oz, axisDir.x, axisDir.y, axisDir.z, xDir.x, xDir.y, xDir.z,
+      angleDeg, segs, 0.0, 0.0, loopOffset, 1 + holeLoops.length, 0, tag)));
+  }
+}
