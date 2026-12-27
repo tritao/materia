@@ -253,7 +253,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   internal final assemblyOccurrenceIds:Map<String, Bool> = Map();
   internal final assemblyDependentJoints:Map<String, Bool> = Map();
   internal var projectBaseline:Null<Array<SceneObjectData>> = null;
-  internal final demoContent:Bool;
   internal var staleProjectEdits:Array<String> = [];
   internal var staleProjectRecord:Null<ProjectSceneRecord> = null;
   /** Saved configuration that belongs to a joint overlay the generator cannot currently resolve. */
@@ -276,6 +275,11 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   /** Non-blocking notice when the open HXON file changed on disk while unsaved local edits exist. */
   public private(set) var externalChangeNotice:Null<String> = null;
   internal function setPath(value:Null<String>):Void path = value;
+  internal function setDesignProject(value:Null<DesignProject>):Void designProject = value;
+  internal function setLoadedMaterialsAndMotions(materials:Array<MaterialDef>, motions:Array<RobotMotionTrack>):Void {
+    customMaterials = materials;
+    robotMotions = motions;
+  }
   internal function setVariant(value:Null<DocumentVariant>):Void variant = value;
   internal function setRecipeDocument(value:Null<cadkit.parametric.Document>):Void recipeDocument = value;
   internal function setProjectReference(value:Null<String>):Void projectReference = value;
@@ -363,10 +367,9 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
 
   @:allow(app.recipe.ProjectRecipeController) final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
 
-  public function new(demoContent:Bool = true,
+  public function new(internal final demoContent:Bool = true,
       ?recipeRegistry:machinekit.component.ComponentRegistry) {
     this.recipeRegistry = recipeRegistry;
-    this.demoContent = demoContent;
     document = createDocument();
     edits = ProjectEditCoordinator(document);
     ObjectKindRegistry.contribute(WorkbenchObjectKinds.collect(standardWorkbenches));
@@ -385,7 +388,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   }
 
   public function resetName(id:String):Bool {
-    var name = generatedName(id);
+    final name = generatedName(id);
     if (name == null || scene.object(id) == null) return false;
     // Saving omits this override; rebuilding can then supply a new source name.
     scene.setName(id, name);
@@ -452,42 +455,13 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   }
 
   /** Reads a design with the files it builds on. Null for a complete document. */
-  internal static function loadVariantSafe(absolute:String):Result<Null<DocumentVariant>, String> {
-    return DocumentVariant.load(absolute, path -> std.fs.Files.readText(path).mapErr(error -> {
-      final reason = 'Could not read $path: ${error.describe()}';
-      if (path == absolute) return reason;
-      #if wasm
-      // The page has no access to the files beside a picked one.
-      return reason + ". Drop " + std.fs.Path.of(path).name() + " together with this variant, or open their folder";
-      #else
-      return reason;
-      #end
-    }));
-  }
-
-  /** Reads a design with the files it builds on. Null for a complete document. */
-  static function loadVariant(absolute:String):Null<DocumentVariant> {
-    return switch loadVariantSafe(absolute) {
-      case Ok(found): found;
-      case Err(reason): throw Exception(reason);
-    };
-  }
+  internal static function loadVariantSafe(absolute:String):Result<Null<DocumentVariant>, String>
+    return ProjectDocumentLoader.loadVariantSafe(absolute);
 
   /** Opens a design file or, for a variant, the document that its files make together. */
   function openLayers(absolute:String, source:String, layers:Null<DocumentVariant>,
-      ?parts:Map<String, String>, ?isPart:Bool, ?owner:DesignProject):Void {
-    final importBase = layers != null && layers.layers.length > 0 ? layers.layers[0].path : absolute;
-    try {
-      if (isPart ?? absolute.endsWith(".part.hxon")) openPart(absolute, source);
-      else openDesign(absolute, source, parts, owner, importBase);
-    } catch (failure:Exception) {
-      if (layers == null) throw failure;
-      throw Exception(layers.explain(failure.message));
-    }
-    variant = layers;
-    savedSource = layers == null ? source : null;
-    _ = syncFileWatch();
-  }
+      ?parts:Map<String, String>, ?isPart:Bool, ?owner:DesignProject):Void
+    ProjectDocumentLoader.openLayers(this, absolute, source, layers, parts, isPart, owner);
 
   /** The text of the design file when it was last read or written here. A variant keeps the text of each layer instead. */
   internal var savedSource:Null<String>;
@@ -604,16 +578,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     return ProjectRecipeController.placeBoltStack(this, base, plate, connector);
 
   internal function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>, ?owner:DesignProject,
-      ?importBase:String):Void {
-    final parsed = switch std.document.Document.parse(source) {
-      case Ok(document): document;
-      case Err(problem): throw Exception('Could not read the design: ${problem.describe(source)}');
-    };
-    if (parsed.roots.length != 1) throw Exception("Expected one HXON document root");
-    final root = parsed.roots[0];
-    HxonDocumentOpenerRegistry.open(HxonOpenContext(this, absolute, source, parsed, root.kind, parts, owner,
-      importBase));
-  }
+      ?importBase:String):Void ProjectDocumentLoader.openDesign(this, absolute, source, parts, owner, importBase);
 
   internal function openBlueprintAssembly(absolute:Null<String>, source:String, ?owner:DesignProject):Void
     ProjectBlueprintController.openBlueprintAssembly(this, absolute, source, owner);
@@ -686,27 +651,14 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
       background:Bool = false, ?owner:DesignProject):Void
     ProjectRecipeController.openMechanical(this, absolute, parsed, parts, background, owner);
 
-  internal function openPart(absolute:Null<String>, source:String):Void {
-    final owner = createDocument();
-    final part = HxonPartProject.open(source, owner);
-    try replace(part.scene, SensorConfiguration(null, owner, true), absolute, null, owner)
-    catch (failure:Exception) {
-      part.close();
-      throw failure;
-    }
-  }
+  internal function openPart(absolute:Null<String>, source:String):Void
+    ProjectDocumentLoader.openPart(this, absolute, source);
 
   @:allow(app.recipe.ProjectRecipeController) public private(set) var designProject:Null<DesignProject>;
 
   /** Open the exact text checked by ProjectKit without a second, unbounded file read. */
-  public function openLinked(selection:DesignProject.DesignSelection):Void {
-    final item = selection.item;
-    final absolute = selection.project.location(item.link);
-    openLayers(absolute, item.document.source, item.variant, item.parts, item.link.kind == Part,
-      selection.project);
-    if (mechanical != null) mechanical.variantFiles = DesignProject.variantFiles(item);
-    designProject = selection.project;
-  }
+  public function openLinked(selection:DesignProject.DesignSelection):Void
+    ProjectDocumentLoader.openLinked(this, selection);
 
   /** Saved files this assembly uses that its geometry does not show yet. */
   @:allow(app.recipe.ProjectRecipeController) var pendingRefresh:Array<String> = [];
@@ -727,86 +679,15 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   public function openProject(file:String):Bool return tryOpenDesign(file);
 
   /** Open a linked `.project.hxon` design project using an optional declarative `variant` ID. */
-  public function openDesignVariant(file:String, ?variantId:String):Bool {
-    if (!file.endsWith(".project.hxon")) return tryOpenDesign(file);
-    final absolute = FileAccess.canonical(file);
-    final opened = switch projectkit.authoring.ProjectFiles.open(absolute) {
-      case Ok(files): files;
-      case Err(reason): throw Exception('Could not open $absolute: $reason');
-    };
-    if (opened.model.content.match(Generator(_))) return false;
-    final resolved = switch opened.model.resolveVariant(variantId) {
-      case Ok(v): v;
-      case Err(reason): throw Exception(reason);
-    };
-    final selection = DesignProject.inspect(file);
-    if (selection == null) return false;
-    final rootSelection = resolved.root.id == selection.item.link.id
-      ? selection : selection.project.read(resolved.root.id);
-    openLinked(rootSelection);
-    projectVariant = resolved.variant?.id;
-    attachOverlayDocuments([
-      for (att in resolved.attachments) {path: selection.project.location(att), kind: att.kindName}
-    ]);
-    return true;
-  }
+  public function openDesignVariant(file:String, ?variantId:String):Bool
+    return ProjectDocumentLoader.openDesignVariant(this, file, variantId);
 
-  public function tryOpenDesign(file:String):Bool {
-    if (!file.endsWith(".hxon")) return false;
-    if (file.endsWith(".project.hxon")) return openDesignVariant(file);
-    open(file);
-    return true;
-  }
+  public function tryOpenDesign(file:String):Bool return ProjectDocumentLoader.tryOpenDesign(this, file);
 
-  public function open(file:String):Void {
-    final absolute = checkedPath(file);
-    if (absolute.endsWith(".project.hxon")) {
-      if (!openDesignVariant(absolute)) throw Exception('Could not open project "$absolute"');
-      return;
-    }
-    if (absolute.endsWith(".hxon")) {
-      final layers = loadVariant(absolute);
-      openLayers(absolute, layers == null ? FileAccess.readText(absolute) : layers.source, layers);
-      return;
-    }
-    if (openArtifact(absolute)) return;
-    openContent(absolute, switch std.fs.Files.readText(absolute) {
-      case Ok(content): content;
-      case Err(error): throw 'Could not read scene "$absolute": ${error.describe()}';
-    });
-  }
+  public function open(file:String):Void ProjectDocumentLoader.open(this, file);
 
   /** Open a bundled example as an untitled document so Save requests a new path. */
-  public function openExample(file:String):Void {
-    if (file.endsWith(".hxon")) {
-      open(file);
-      path = null;
-      blueprintAssembly?.attachPath(null);
-      // The copy is a complete document, so that it can be saved anywhere.
-      variant = null;
-      savedSource = null;
-      return;
-    }
-    final absolute = checkedPath(file);
-    if (openArtifact(absolute)) return;
-    final text = switch std.fs.Files.readText(absolute) {
-      case Ok(content): content;
-      case Err(error): throw 'Could not read scene example "$absolute": ${error.describe()}';
-    };
-    openContent(absolute, text);
-    path = null;
-  }
-
-  function openArtifact(absolute:String):Bool {
-    // A prebuilt artifact is binary, so it is read as bytes by the artifact loader, never as scene text.
-    if (!ProjectSourceLoader.isPrebuilt(absolute)) return false;
-    var generated:GeneratedAssemblyScene;
-    try generated =
-      ProjectSourceLoader.load(absolute) catch (error:Exception)
-      throw 'Could not read scene artifact "$absolute": ${error}';
-    openGeneratedProject(generated, absolute);
-    return true;
-  }
+  public function openExample(file:String):Void ProjectDocumentLoader.openExample(this, file);
 
   /** Transfer an unsaved document across a development module reload. */
   public function liveState():String return ProjectPersistence.liveState(this);
@@ -814,65 +695,11 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   public function restoreLiveState(value:String):Void ProjectPersistence.restoreLiveState(this, value);
 
   @:allow(app.project.SceneDocumentController)
-  internal function openContent(absolute:String, text:String, ?snapshot:ProjectManifestSnapshot):Void {
-    final root = SceneCodec.parse(text);
-    final motionsField = root.field("robotMotions");
-    final loadedMotions = RobotMotionTrack.decode(motionsField == null || motionsField.match(std.json.JsonValue.Null)
-      ? null : CanonicalJson.fromJson(motionsField));
-    final loadedMaterials = SceneCodec.decodeCustomMaterialsRoot(root);
-    final project = SceneCodec.decodeProjectRoot(root);
-    if (project != null) {
-      ProjectPersistence.openProjectDocument(this, absolute, root, project, loadedMaterials, snapshot);
-      customMaterials = loadedMaterials;
-      robotMotions = loadedMotions;
-      return;
-    }
-    final script = SceneCodec.decodeScriptRoot(root);
-    if (script != null) {
-      final nextDocument = createDocument();
-      var ownership:Null<ScriptOwnership> = null;
-      var materialized:ScriptMaterialization;
-      try {
-        ownership = ScriptOwnership(script.reference, script, nextDocument);
-        materialized = ownership.materialize();
-      } catch (error:Exception) {
-        ownership?.dispose();
-        throw error;
-      }
-      replace(materialized.scene, materialized.sensors, absolute, ownership, nextDocument);
-      customMaterials = loadedMaterials;
-      robotMotions = loadedMotions;
-      return;
-    }
-    final data = SceneCodec.decodeRoot(root);
-    final nextDocument = createDocument();
-    final next = EditorScene(data, nextDocument);
-    var nextSensors:SensorConfiguration;
-    var createdSensors:Null<SensorConfiguration> = null;
-    try {
-      nextSensors = SensorConfiguration(SceneCodec.decodeSensorsRoot(root), nextDocument);
-      createdSensors = nextSensors;
-    } catch (error:Exception) {
-      next.dispose();
-      createdSensors?.dispose();
-      throw error;
-    }
-    replace(next, nextSensors, absolute, null, nextDocument);
-    customMaterials = loadedMaterials;
-    robotMotions = loadedMotions;
-  }
+  internal function openContent(absolute:String, text:String, ?snapshot:ProjectManifestSnapshot):Void
+    ProjectDocumentLoader.openContent(this, absolute, text, snapshot);
 
-  public function openScript(reference:String):ScriptMaterialization {
-    final nextDocument = createDocument();
-    final ownership = ScriptOwnership(reference, null, nextDocument);
-    var materialized:ScriptMaterialization;
-    try materialized = ownership.materialize() catch (error:Exception) {
-      ownership.dispose();
-      throw error;
-    }
-    replace(materialized.scene, materialized.sensors, null, ownership, nextDocument);
-    return materialized;
-  }
+  public function openScript(reference:String):ScriptMaterialization
+    return ProjectDocumentLoader.openScript(this, reference);
 
   /** Open everything a project's generator made, retaining its source manifest. */
   public function openGeneratedProject(generated:GeneratedAssemblyScene, manifestPath:Null<String>):Void
@@ -926,32 +753,12 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     print,
     wire);
 
-  public static function projectFile(absolute:String, reference:String):String {
-    if (std.fs.Path.of(reference).isAbsolute()) return reference;
-    final parent = std.fs.Path.of(absolute).parent();
-    return parent == null ? reference : parent.join(reference).toString();
-  }
+  public static function projectFile(absolute:String, reference:String):String
+    return ProjectDocumentLoader.projectFile(absolute, reference);
 
   /** The source CAD frame, before generated preview centring, in millimetres. */
-  public function extrusionTarget(sceneId:String):Null<app.editor.extrusion.ExtrusionPlacement.ExtrusionTarget> {
-    final recipe = recipeDocument;
-    final state = assemblyRuntime;
-    if (recipe == null || state == null || !sceneId.startsWith("project:")) return null;
-    final occurrence = sceneId.removePrefix("project:");
-    for (element in recipe.allElements()) {
-      final identity = element.property("machinekit.occurrence");
-      if (!(element is InstanceElement) || identity == null || identity.value != occurrence) continue;
-      final part = MachineKitRecipes.component(element);
-      if (!(part is machinekit.extrusion.ExtrusionMember)) return null;
-      final pose = state.worldPose(occurrence);
-      final factor = assemblyMetresPerUnit * 1000;
-      return {
-        member: part,
-        pose: AssemblyFrame(pose.x * factor, pose.y * factor, pose.z * factor, pose.qx, pose.qy, pose.qz, pose.qw)
-      };
-    }
-    return null;
-  }
+  public function extrusionTarget(sceneId:String):Null<app.editor.extrusion.ExtrusionPlacement.ExtrusionTarget>
+    return ProjectRecipeController.extrusionTarget(this, sceneId);
 
   internal function configureAssembly(target:EditorScene, definition:Null<AssemblyDefinition>):Void
     ProjectAssemblyController.configureAssembly(this, target, definition);
@@ -1176,7 +983,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   public function redo():Bool return document.redo();
 
   public function label():String {
-    var name = path == null ? "Untitled" : std.fs.Path.of(path).name();
+    final name = path == null ? "Untitled" : std.fs.Path.of(path).name();
     return name + (isDirty() ? " *" : "");
   }
 
@@ -1285,10 +1092,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     previous.dispose();
     previousSensors.dispose();
     if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();
-    if (previousRecipe != null) {
-      MachineKitRecipes.forget(previousRecipe);
-      previousRecipe.close();
-    }
+    ProjectRecipeController.forgetAndCloseRecipe(previousRecipe);
   }
 
   public function extrusionFrameSettings():Null<machinekit.extrusion.ExtrusionFrameBuilder>
@@ -1301,45 +1105,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     return app.editor.extrusion.ExtrusionFrameEditing.resize(this, proposed);
 
   /** Edit a generated part and rebuild its geometry within the project history. */
-  public function applyRecipeEdit(label:String, change:() -> Void):Bool {
-    final recipe = recipeDocument;
-    if (recipe == null || projectReference == null) throw "This project has no editable recipe document";
-    final activeRecipe = recipe;
-    // A failed action leaves the editor history where it was, so the recipe has to go back too.
-    function refresh(revert:() -> Void):Void {
-      try ProjectPersistence.refreshRecipeScene(this) catch (error:Exception) {
-        revert();
-        try ProjectPersistence.refreshRecipeScene(this) catch (_:Exception) {
-          // `error` is what is reported; the recipe is already back to its last good state.
-        }
-        throw error;
-      }
-    }
-    var first = true;
-    return edits.apply(label, () -> {
-      if (first) {
-        // Cancelling, unlike undoing, keeps the recipe's redo entries, which the editor history also keeps.
-        final transaction = activeRecipe.beginTransaction();
-        try change() catch (error:Exception) {
-          transaction.cancel();
-          throw error;
-        }
-        refresh(() -> transaction.cancel());
-        transaction.commit();
-        first = false;
-      } else {
-        if (!activeRecipe.redo()) throw "Recipe redo history is out of sync";
-        refresh(() -> {
-          activeRecipe.undo();
-        });
-      }
-    }, () -> {
-      if (!activeRecipe.undo()) throw "Recipe undo history is out of sync";
-      refresh(() -> {
-        activeRecipe.redo();
-      });
-    });
-  }
+  public function applyRecipeEdit(label:String, change:() -> Void):Bool
+    return ProjectRecipeController.applyRecipeEdit(this, label, change);
 
   function applyAssemblyStateRecord(stateRecord:AssemblyStateRecord):Void
     ProjectAssemblyController.applyAssemblyStateRecord(this, stateRecord);
@@ -1368,21 +1135,10 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     return ProjectPersistence.materializeProject(baseline, project, authored, diagnostics, materials);
 
   @:allow(app.project.SceneDocumentController)
-  internal static function checkedPath(value:String):String {
-    if (value.trim() == "" || SceneCodec.containsNul(value)) throw "Choose a valid scene filename";
-    // fullPath/realpath requires an existing destination; Save As does not.
-    return std.fs.Path.of(value).isAbsolute() ? value : std.fs.Files.workingDirectory().toString() + "/" + value;
-  }
+  internal static function checkedPath(value:String):String return ProjectDocumentLoader.checkedPath(value);
 
-  function releaseFrameRecipes(except:Null<cadkit.parametric.Document>):Void {
-    for (recipe in retainedFrameRecipes) {
-      if (recipe != except) {
-        MachineKitRecipes.forget(recipe);
-        recipe.close();
-      }
-    }
-    retainedFrameRecipes.truncate(0);
-  }
+  function releaseFrameRecipes(except:Null<cadkit.parametric.Document>):Void
+    ProjectRecipeController.releaseFrameRecipes(this, except);
 
   public function dispose():Void {
     final activeWatcher = fileWatcher;
@@ -1403,11 +1159,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     scene.dispose();
     sensors.dispose();
     scriptOwnership?.dispose();
-    final recipe = recipeDocument;
-    if (recipe != null) {
-      MachineKitRecipes.forget(recipe);
-      recipe.close();
-    }
+    ProjectRecipeController.forgetAndCloseRecipe(recipeDocument);
   }
 
   function resetBlueprintState(closeSession:Bool):Void {
@@ -1420,23 +1172,16 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     blueprintSimModel = null;
   }
 
-  internal static function encodeRecipe(recipe:Null<cadkit.parametric.Document>):Null<String> {
-    return recipe == null ? null : MachineKitRecipes.encode(recipe);
-  }
+  internal static function encodeRecipe(recipe:Null<cadkit.parametric.Document>):Null<String>
+    return ProjectRecipeController.encodeRecipe(recipe);
 
-  internal static function decodeRecipe(text:Null<String>):Null<cadkit.parametric.Document> {
-    if (text == null) return null;
-    machinekit.extrusion.ExtrusionComponents.registerDefault();
-    return MachineKitRecipes.decode(text);
-  }
+  internal static function decodeRecipe(text:Null<String>):Null<cadkit.parametric.Document>
+    return ProjectRecipeController.decodeRecipe(text);
 
   internal static function reconcileRecipe(freshText:String, savedText:String, diagnostics:Array<String>):{
     text:String,
     changed:Bool
-  } {
-    machinekit.extrusion.ExtrusionComponents.registerDefault();
-    return MachineKitRecipes.reconcile(freshText, savedText, diagnostics);
-  }
+  } return ProjectRecipeController.reconcileRecipe(freshText, savedText, diagnostics);
 
   internal static function createDocument():EditorDocument return EditorDocument("project",
     EditHistory(MAX_HISTORY_OPERATIONS, MAX_HISTORY_ESTIMATED_BYTES));

@@ -14,6 +14,7 @@ import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyInspector;
+import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
@@ -25,6 +26,25 @@ import haxeon.ui.widgets.text.Text;
 
 /** Selected-object inspector dock panel delegating all domain UI to `EditorDomain`, `Workbench`, and `ObjectKindProvider`. */
 class InspectorPanel {
+  /** The inspector state of the object `key`, kept for the four most recently selected objects. */
+  public static function inspectorState(app:ReferenceEditorApp, key:String):PropertyInspectorController {
+    final recent = app.recentInspectors;
+    for (index in 0...recent.length) {
+      if (recent[index].key == key) {
+        final found = recent[index];
+        if (index > 0) {
+          recent.splice(index, 1);
+          recent.unshift(found);
+        }
+        return found.state;
+      }
+    }
+    final made = RecentInspector(key, PropertyInspectorController());
+    recent.unshift(made);
+    if (recent.length > 4) recent.pop();
+    return made.state;
+  }
+
   /** Base padded surface layout shared by domain and workbench inspector views. */
   internal static function contentStyle(app:ReferenceEditorApp):LayoutStyle {
     final style = ReferenceEditorApp.fillStyle();
@@ -108,7 +128,7 @@ class InspectorPanel {
     propertyStyle.height = LayoutAxis.fit();
     final widthClass = app.viewportWidth < 760.0 ? 0 : app.viewportWidth < 1180.0 ? 1 : 2;
     final ownership = session.scriptOwnership;
-    final inspectorState = app.inspectorState(modelKey);
+    final inspectorState = inspectorState(app, modelKey);
     final inspector = PropertyInspector(properties, propertyStyle, null, null, inspectorState,
       "Selected object inspector",
       enabled: ownership == null && !simulation.isActive() && app.kinematicPreview == null
@@ -237,4 +257,9 @@ private struct ObservableInspectorHeading implements View {
       Keyed("text", app.sectionHeading(selected.label))
     ]).buildWithId(context, id);
   }
+}
+
+/** One recently selected object's inspector state (`ReferenceEditorApp.recentInspectors`). */
+class RecentInspector {
+  public function new(public final key:String, public final state:PropertyInspectorController) {}
 }

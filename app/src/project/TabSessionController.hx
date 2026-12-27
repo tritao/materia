@@ -84,7 +84,7 @@ class TabSessionController {
   public static function showDocument(app:ReferenceEditorApp):Void {
     final chosen = app.activeDomain() == null ? null : app.workspace.activePanelId;
     app.workspace.activate("perspective");
-    if (chosen != null && !ReferenceEditorApp.TRANSIENT_PANELS.contains(chosen)) app.workspace.activate(chosen);
+    if (chosen != null && !EditorSessionManager.TRANSIENT_PANELS.contains(chosen)) app.workspace.activate(chosen);
     app.invalidateView();
   }
 

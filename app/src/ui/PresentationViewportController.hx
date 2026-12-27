@@ -1,6 +1,12 @@
 package app.ui;
 
 import app.Main.ReferenceEditorApp;
+import app.core.ui.AppSettings;
+import app.core.ui.SceneCollisionPair;
+import app.core.ui.ViewportAnnotations;
+import app.project.SceneCollision;
+import app.simulation.ApplicationPresentationSnapshot;
+import app.simulation.ViewportRobotAnnotations;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.presentation.AssemblyPresentation.PartSelector;
 import materia.presentation.AssemblyPresentation.PresentationMotion;
@@ -12,6 +18,156 @@ import projectkit.scene.PresentationCopies;
 
 /** Presentation viewport wiring, saved views, explode offset editing, and illustrative step authoring. */
 class PresentationViewportController {
+  @:processWide("always empty: the answer without collisions, which its readers only list")
+  static final NoCollisionPairs:Array<SceneCollisionPair> = [];
+  /** A new object that would look smaller than this is framed. */
+  static inline final MIN_CREATED_PIXELS:Float = 48.0;
+
+  /**
+   * Per-frame presentation update run before build: samples live simulation state into panels and
+   * inspection camera, updates viewport overlays/annotations/collisions, and advances animations.
+   */
+  public static function updatePresentation(app:ReferenceEditorApp, deltaSeconds:Float):Void {
+    var viewport = app.perspectiveViewport;
+    viewport?.flushAssemblyDrag();
+    if (app.workspace.isOpen("start")) app.preferences.refreshRecentAvailability();
+    app.projectVariants.update();
+    app.updateProjectUiExtension();
+    final preview = app.kinematicPreview;
+    if (preview != null) {
+      app.activeFramePresentation = ApplicationPresentationSnapshot(null,
+        [],
+        preview.poses(),
+        nativekit.sim.SimulationFidelity.Kinematic,
+        0,
+        null,
+        preview.cursor.time,
+        preview.cursor.revision);
+    } else if (app.simulation.isActive()) app.activeFramePresentation = app.simulation.capturePresentationSnapshot();
+    else app.idleFramePresentation = app.simulation.capturePresentationSnapshot();
+    app.session.workbenches().updateFrame(app);
+    viewport = app.perspectiveViewport;
+    if (viewport != null) {
+      configure(app);
+      viewport.setPlacementOptions(app.gridSnapEnabled, app.gridSpacing, app.gridVisible);
+      final frame = app.currentFramePresentation();
+      final active = app.simulation.isActive() || app.kinematicPreview != null;
+      if (app.syncedPerspectiveViewport != viewport || app.syncedPerspectiveFrame != frame
+        || app.syncedPerspectiveActive != active) {
+        viewport.setSimulationState(active,
+          frame == null ? [] : frame.environment,
+          frame == null ? 0 : frame.revision,
+          frame?.robots);
+        app.syncedPerspectiveViewport = viewport;
+        app.syncedPerspectiveFrame = frame;
+        app.syncedPerspectiveActive = active;
+      }
+      final mission = app.missionController.currentPlayer();
+      viewport.setSimulationOverlays(app.simulationOverlaysVisible);
+      final inspectedSensor = ViewportAnnotations.panelVisible(app.workspace.root, "sensors")
+        ? app.sensors.selected() : null;
+      final annotationSettings = app.preferences.store;
+      viewport.setAnnotations(ViewportAnnotations(app.simulationOverlaysVisible,
+        annotationSettings.getBool(AppSettings.SENSOR_MOUNTS),
+        annotationSettings.getBool(AppSettings.SENSOR_READINGS),
+        annotationSettings.getBool(AppSettings.LINK_FRAMES),
+        annotationSettings.getBool(AppSettings.ANNOTATIONS_THROUGH_GEOMETRY),
+        inspectedSensor == null ? null : app.sensors.robotId,
+        inspectedSensor?.id,
+        annotationSettings.getBool(AppSettings.COLLISION_DETAILS)));
+      if (viewport.annotationsRequested()) {
+        final previewKey = app.session.generation + ":" + app.sensors.document.revision + ":"
+          + app.scene.visualRevision;
+        if (app.annotationPreviewKey != previewKey) {
+          app.annotationPreview = ViewportRobotAnnotations.authored(app.sensors, app.session.liveAssemblyState,
+            app.session.assemblyUnitMetres());
+          app.annotationPreviewKey = previewKey;
+        }
+        var annotationRevision = previewKey;
+        if (active && frame != null) {
+          annotationRevision += ":" + frame.revision;
+          for (robot in frame.robots) {
+            for (sensor in robot.sensors)
+              annotationRevision += ":" + robot.id + ":" + sensor.sensorId + ":" + sensor.sequence;
+          }
+        }
+        viewport.setAnnotationRobots(active && frame != null
+          ? ViewportRobotAnnotations.measured(frame.robots, app.annotationPreview) : app.annotationPreview,
+          annotationRevision);
+      }
+      viewport.setCosmeticThreads(app.cosmeticThreadsVisible);
+      viewport.setCollisions(editingCollisions(app));
+      viewport.setMissionOverlay((mission == null
+        || !app.simulation.isActive() || !app.simulationOverlaysVisible) ? null : mission.overlay());
+      viewport.advanceNavigation(deltaSeconds);
+      if (viewport.advancePresentation(deltaSeconds)) app.invalidateView();
+      viewport.preparePresentationFrame();
+      if (!viewport.updateRetainedPaint()) app.invalidateView();
+    }
+    app.session.workbenches().tickPresentation(app, deltaSeconds);
+  }
+
+  /**
+   * The scene's colliding and near pairs (COLLISION.md CL8b), and the toolbar's summary; none when
+   * the setting is off. While a simulation runs, bodies follow its presentation (CL8c) and resting
+   * contact is tolerated. The world answers once per scene revision or presented frame.
+   */
+  public static function editingCollisions(app:ReferenceEditorApp):Array<SceneCollisionPair> {
+    final integrityPairs = app.activeDomain()?.integrityCollisionPairs(app.session) ?? NoCollisionPairs;
+    if (!app.collisionsVisible) {
+      app.collisionSummary = null;
+      return integrityPairs;
+    }
+    var collision = app.sceneCollision;
+    if (collision == null) {
+      collision = SceneCollision(() -> collisionkit.native.NativeCollisionWorld());
+      app.sceneCollision = collision;
+    }
+    var pairs:Array<SceneCollisionPair>;
+    final frame = app.simulation.isActive() || app.kinematicPreview != null ? app.activeFramePresentation : null;
+    try pairs = frame == null ? collision.query(app.scene, app.session,
+      app.collisionNearMillimetres / 1000.0) : collision.query(app.scene,
+      app.session,
+      app.collisionNearMillimetres / 1000.0,
+      SceneCollision.SIMULATION_CONTACT,
+      frame.environment,
+      frame.revision) catch (error:Exception) {
+        app.collisionSummary = "Collisions unavailable: " + '$error';
+        return integrityPairs;
+      }
+    app.collisionSummary = SceneCollision.summary(pairs, id -> {
+      final item = app.scene.object(id);
+      return item == null ? id : item.label;
+    });
+    return integrityPairs.length == 0 ? pairs : pairs.concat(integrityPairs);
+  }
+
+  /** Frames a new object that is partly outside the 3D view or too small in it to notice; otherwise the view stays. */
+  public static function revealCreated(app:ReferenceEditorApp, id:String):Void {
+    final viewport = app.perspectiveViewport;
+    final item = app.scene.object(id);
+    if (viewport == null || item == null) return;
+    final size = Math.max(item.width, Math.max(item.height, item.depth));
+    final width = viewport.viewportWidth;
+    final height = viewport.viewportHeight;
+    final camera = viewport.camera;
+    final centre = camera.project(item.x, item.y, item.z, width, height);
+    if (centre != null) {
+      // The view direction points back at the eye, so depth is measured against it.
+      final eye = camera.eyePosition();
+      final back = camera.viewDirection();
+      final depth = camera.orthographic ? camera.distance
+        : (eye[0] - item.x) * back[0] + (eye[1] - item.y) * back[1] + (eye[2] - item.z) * back[2];
+      final pixels = size / camera.pixelSizeAt(depth, height);
+      final half = pixels / 2;
+      if (pixels >= MIN_CREATED_PIXELS && centre.x >= half && centre.x <= width - half && centre.y >= half
+        && centre.y <= height - half) {
+        return;
+      }
+    }
+    viewport.frameRegion(item.x, item.y, item.z, size);
+  }
+
   public static function configure(app:ReferenceEditorApp):Void {
     final viewport = app.perspectiveViewport;
     if (viewport == null) return;

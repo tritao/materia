@@ -227,4 +227,49 @@ class ProjectUiExtension implements std.Disposable {
     final path = std.fs.Path.of(value);
     return path.isAbsolute() ? path : root.join(path);
   }
+
+  /** Prepare project-owned UI before tracked panel builds; opening it can publish scene colours. */
+  public static function updateHost(app:ReferenceEditorApp):Void {
+    final reference = app.session.projectReference;
+    if (app.projectUiReference == reference) return;
+    app.projectUiExtension?.dispose();
+    app.projectUiExtension = null;
+    app.projectUiError = null;
+    app.projectUiReference = reference;
+    if (reference == null) return;
+    try {
+      app.projectUiExtension = open(reference, app.projectInitialAction);
+      app.projectInitialAction = null;
+      syncColours(app);
+    } catch (error:Exception) {
+      app.projectUiError = '$error';
+      app.log("Project UI extension: " + app.projectUiError);
+    }
+  }
+
+  public static function panelFor(app:ReferenceEditorApp):Null<View> {
+    if (app.session.projectReference == null) return null;
+    if (app.projectUiError != null) return Text("Project UI extension: " + app.projectUiError);
+    return app.projectUiExtension?.panel(id -> runAction(app, id), label -> app.sectionHeading(label));
+  }
+
+  public static function runAction(app:ReferenceEditorApp, id:String):Void {
+    final extension = app.projectUiExtension;
+    if (extension == null) return;
+    try {
+      extension.action(id);
+      final selected = extension.requestedSelection();
+      if (selected != null && app.scene.selectedId != selected) app.scene.select(selected);
+      syncColours(app);
+    } catch (error:Exception) {
+      app.log("Project UI extension: " + '$error');
+    }
+  }
+
+  public static function syncColours(app:ReferenceEditorApp):Void {
+    if (app.projectUiExtension == null) return;
+    for (colour in app.projectUiExtension.colours()) {
+      if (app.scene.object(colour.id) != null) app.scene.setColour(colour.id, colour.r, colour.g, colour.b);
+    }
+  }
 }

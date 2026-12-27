@@ -1,6 +1,8 @@
 package app.ui;
 
+import app.core.ui.AppPreferences;
 import app.core.ui.AppSettings;
+import app.core.ui.EditorAppearance;
 import app.core.ui.EditorMode;
 import app.core.ui.EditorStyles;
 import app.core.ui.EditorWorkspaceLayout;
@@ -32,8 +34,12 @@ import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.docking.DockWorkspaceModel.DockWorkspaceCommands;
+import haxeon.ui.docking.DockWorkspaceSnapshot;
+import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspacePersistence;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
+import haxeon.ui.settings.ShortcutsPanel.ShortcutsPanelController;
 import haxeon.ui.theme.Theme;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.commands.CommandButton;
@@ -43,6 +49,7 @@ import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import machinekit.ui.MachineControlModel;
+import materia.project.FileAccess;
 
 /** Workspace panels, commands, document-change reconciliation, and editor modes for `ReferenceEditorApp`. */
 class EditorSessionManager {
@@ -327,5 +334,171 @@ class EditorSessionManager {
     // The restored layout keeps whichever tab was in front when the mode was left, which can be the Start
     // page if simulation began there. After a simulation the model is what should be showing.
     if (app.perspectiveViewport != null) app.workspace.activate("perspective");
+  }
+
+  /**
+   * Panels that belong to the session rather than to a layout. They are opened by an explicit action
+   * (launch, or the Show Start page command) and are left out of every saved layout, so switching modes
+   * or restarting can never bring them back on their own.
+   */
+  public static final TRANSIENT_PANELS:Array<String> = ["start", "sketch"];
+
+  /** The current layout without the transient panels, for the per-mode memory and the workspace file. */
+  public static function layoutSnapshot(app:ReferenceEditorApp):DockWorkspaceSnapshot {
+    final snapshot = app.workspace.snapshot();
+    var root = snapshot.root;
+    var active = snapshot.activePanelId;
+    for (id in TRANSIENT_PANELS) {
+      root = root.remove(id);
+      // The tab that was in front goes with the panel; the model is what should be showing instead.
+      if (active == id) active = root.contains("perspective") ? "perspective" : null;
+    }
+    return DockWorkspaceSnapshot(root, active);
+  }
+
+  // Only the Design layout is written, so a session ending in another mode reopens in Design.
+  public static function persistedWorkspace(app:ReferenceEditorApp):DockWorkspaceSnapshot
+    return (app.mode == EditorMode.Design
+      || !app.modeSnapshots.exists(EditorMode.Design.id)) ? layoutSnapshot(app)
+      : app.modeSnapshots.get(EditorMode.Design.id);
+
+  public static function saveWorkspace(app:ReferenceEditorApp):Void {
+    try {
+      final error = app.workspaceSaves.saveNow(persistedWorkspace(app));
+      if (error != null) app.log("Workspace save failed: " + error);
+    } catch (error:Exception) app.log("Workspace save failed: " + '$error');
+  }
+
+  public static function queueWorkspaceSave(app:ReferenceEditorApp):Void {
+    try app.workspaceSaves.schedule(persistedWorkspace(app));
+    catch (error:Exception) app.log("Workspace save failed: " + '$error');
+  }
+
+  public static function resetWorkspace(app:ReferenceEditorApp):Void {
+    app.modeSnapshots.remove(app.mode.id);
+    app.workspace.reset();
+    app.log("Workspace reset");
+    app.invalidateView();
+  }
+
+  /** `REFERENCE_EDITOR_WORKSPACE`, else the user's configuration directory; settings and recent files are kept beside it. */
+  public static function defaultWorkspacePath():String {
+    #if wasm
+    // The page keeps the workspace with the editor's other files (app.project.BrowserFiles); it has no environment or home.
+    return "build/reference-editor-workspace.json";
+    #else
+    final configured = std.process.Environment.variable("REFERENCE_EDITOR_WORKSPACE");
+    if (configured != null && configured != "") return configured;
+    final directory = std.process.Environment.configurationDirectory();
+    if (directory == null) throw "No home directory to keep the editor's workspace in; set REFERENCE_EDITOR_WORKSPACE";
+    return directory.join("Materia/workspace.json").toString();
+    #end
+  }
+
+  public static function savedThemeFor(preferences:AppPreferences):Theme
+    return preferences.store.getString(AppSettings.COLOR_SCHEME) == "dark" ? Theme.dark() : Theme.light();
+
+  public static function applyTheme(app:ReferenceEditorApp, theme:Theme):Void {
+    app.appearance = EditorAppearance(theme);
+    app.ui.setTheme(app.appearance.theme);
+    app.invalidateView();
+    app.hostContext?.requestFrame();
+  }
+
+  /** Copies the saved grid and lighting settings into the fields the viewport and toolbar read. */
+  public static function readViewSettings(app:ReferenceEditorApp):Void {
+    final store = app.preferences.store;
+    app.gridVisible = store.getBool(AppSettings.GRID_VISIBLE);
+    app.cosmeticThreadsVisible = store.getBool(AppSettings.COSMETIC_THREADS);
+    app.simulationOverlaysVisible = store.getBool(AppSettings.SIMULATION_OVERLAYS);
+    app.collisionsVisible = store.getBool(AppSettings.COLLISIONS_VISIBLE);
+    app.collisionNearMillimetres = store.getFloat(AppSettings.COLLISION_NEAR);
+    app.gridSnapEnabled = store.getBool(AppSettings.GRID_SNAP);
+    app.gridSpacing = store.getFloat(AppSettings.GRID_SPACING);
+    app.lightingPreset = Math.max(0, AppSettings.LIGHTING_PRESETS.indexOf(store.getString(AppSettings.LIGHTING)))
+      .toInt();
+    final viewport = app.perspectiveViewport;
+    if (viewport != null) {
+      viewport.setLightingPreset(app.lightingPreset);
+      viewport.setCosmeticThreads(app.cosmeticThreadsVisible);
+    }
+    app.invalidateView();
+  }
+
+  /** Opens the Editor Settings dialog on its first category. */
+  public static function openSettings(app:ReferenceEditorApp):Void {
+    if (app.settingsPanel == null) {
+      app.settingsPanel = SettingsPanelController(app.preferences.store,
+        app.invalidateView);
+    }
+    if (app.shortcutsPanel == null) {
+      app.shortcutsPanel = ShortcutsPanelController(app.shortcutBindings, app.invalidateView);
+    }
+    app.paletteVisible = false;
+    app.contextMenuVisible = false;
+    app.toolbarMenuVisible = false;
+    app.invalidateView();
+  }
+
+  public static function showSettingsTab(app:ReferenceEditorApp, tab:String):Void {
+    if (tab != "general" && tab != "shortcuts") throw 'Unknown settings tab: $tab';
+    app.settingsTab = tab;
+    app.invalidateView();
+  }
+
+  public static function closeSettings(app:ReferenceEditorApp):Void {
+    if (app.settingsPanel == null) return;
+    app.settingsPanel.dispose();
+    app.settingsPanel = null;
+    app.shortcutsPanel = null;
+    app.invalidateView();
+  }
+
+  public static function startRename(app:ReferenceEditorApp, id:String):Void {
+    final item = app.scene.object(id);
+    if (item == null || !app.canEditObjects()) return;
+    app.renameId = id;
+    app.renameValue = item.label;
+    app.hierarchyMenuVisible = false;
+    app.invalidateView();
+  }
+
+  public static function finishRename(app:ReferenceEditorApp):Void {
+    final id = app.renameId;
+    if (id == null) return;
+    try {
+      app.scene.setName(id, app.renameValue);
+      app.renameId = null;
+      app.lastFailure = null;
+      app.invalidateView();
+    } catch (error:Exception) app.reportFailure("Rename failed: " + '$error');
+  }
+}
+
+/** File-backed workspace dock layout persistence for `ReferenceEditorApp`. */
+class FileDockWorkspacePersistence implements DockWorkspacePersistence {
+  final path:String;
+
+  public function new(path:String) this.path = path;
+
+  public function load(key:String):Null<String> {
+    return std.fs.Files.metadata(path).isOk() ? FileAccess.readText(path) : null;
+  }
+
+  public function save(key:String, value:String):Void {
+    final slash = path.findLast("/");
+    final backslash = path.findLast("\\");
+    final separator = slash == null ? backslash : backslash == null ? slash : slash.isBefore(backslash)
+      ? backslash : slash;
+    final directory = separator == null ? "" : path.slice(path.startIndex(), separator);
+    if (directory != ""
+      && !std.fs.Files.metadata(directory).isOk()) {
+      FileAccess.createDirectory(directory);
+    }
+    final temporary = path + ".tmp";
+    FileAccess.writeText(temporary, value);
+    if (std.fs.Files.rename(temporary, path) is Err(error)) {
+      throw Exception('Could not replace $path: ${error.describe()}');
+    }
   }
 }
