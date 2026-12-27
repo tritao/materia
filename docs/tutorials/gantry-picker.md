@@ -102,14 +102,14 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
 <!-- snippet: manufacturing/machinekit/tests/support/GantryPickerFixture.hx#L26-L62 -->
 ```haxe
   public function new(headKind:GantryHead = GantryHead.None) {
-    var belt:GantryDrive = Belt(TimingBeltProfile.GT2, 20, 9);
-    var driveBus = headKind
-      == GantryHead.None ? new machinekit.power.DcVoltage(24) : machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS;
+    final belt:GantryDrive = Belt(TimingBeltProfile.GT2, 20, 9);
+    final driveBus = headKind
+      == GantryHead.None ? machinekit.power.DcVoltage(24) : machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS;
     // The suction tool projects in front of the slide. Keep the front crossbar
     // beyond its vertical sweep, including the guide's homing overtravel.
     // A rotating carton needs its diagonal reach, preserving the original
     // clearance to the Z switch mount during turns at the home height.
-    super(new GantrySpec(1500,
+    super(GantrySpec(1500,
       1000,
       500,
       belt,
@@ -129,12 +129,12 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
       100,
       50,
       headKind == GantryHead.None ? 60 : 60 + BOX_WIDTH * (Math.sqrt(2) - 1) / 2), "GPK");
-    var flange:RobotFlange = head?.flange ?? new RobotFlange(50);
-    tool = new SuctionTool(flange);
+    final flange:RobotFlange = head?.flange ?? RobotFlange(50);
+    tool = SuctionTool(flange);
     if (head == null && component("flange").designation != flange.designation) throw "Gantry flange mismatch";
     group("Vacuum grip");
     include("tool", tool);
-    var output = connector("toolFlange");
+    final output = connector("toolFlange");
     addMate("tool-mount", "fixed", output.instanceId, output.connectorName, "tool/plate", "robot");
     exposeConnector("toolContact", "tool/cup", "contact");
     exposePort("compressedAir", "tool/ejector", "air");
@@ -157,12 +157,12 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
 <!-- snippet: manufacturing/machinekit/tests/support/GantryPickerPreviewFixture.hx#L12-L65 -->
 ```haxe
   static function build(yaw:Bool):Bytes {
-    var picker = new GantryPickerFixture(yaw
+    final picker = GantryPickerFixture(yaw
       ? machinekit.gantry.GantrySpec.GantryHead.C : machinekit.gantry.GantrySpec.GantryHead.None);
-    var baseScene = AssemblyPreview.scene(picker, "gantry-picker");
-    var steps:Array<materia.project.SceneArtifact.SceneArtifactMissionStep> = [];
+    final baseScene = AssemblyPreview.scene(picker, "gantry-picker");
+    final steps:Array<materia.project.SceneArtifact.SceneArtifactMissionStep> = [];
     for (index in 0...GantryPickerFixture.BOX_COUNT) {
-      var pick:materia.project.SceneArtifact.SceneArtifactMissionStep = yaw
+      final pick:materia.project.SceneArtifact.SceneArtifactMissionStep = yaw
         ? {
           kind: "pick",
           at: {occurrence: "box" + index, connector: "top"},
@@ -172,7 +172,7 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
           kind: "pick",
           at: {occurrence: "box" + index, connector: "top"}
         };
-      var place:materia.project.SceneArtifact.SceneArtifactMissionStep = yaw
+      final place:materia.project.SceneArtifact.SceneArtifactMissionStep = yaw
         ? {
           kind: "place",
           at: {occurrence: "slot" + index, connector: "top"},
@@ -185,7 +185,7 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
       steps.push(pick);
       steps.push(place);
     }
-    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+    final scene:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: baseScene.sheets,
       lengthUnit: baseScene.lengthUnit,
       metresPerUnit: baseScene.metresPerUnit,

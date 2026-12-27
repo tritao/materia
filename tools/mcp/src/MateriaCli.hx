@@ -4,7 +4,6 @@ import CadCliHandlers.DrawingCliHandler;
 import CadCliHandlers.PartCliHandler;
 import CliDocumentHandler.CliDocumentArgs;
 import CliDocumentHandler.CliHandlerCapability;
-import CliDocumentHandler.CliHandlerPriority;
 import CliDocumentHandler.DocumentKindCliAdapter;
 import ProjectCliHandlers.BlueprintAssemblyCliHandler;
 import ProjectCliHandlers.LegacyAssemblyCliHandler;
@@ -31,8 +30,6 @@ class MateriaCli {
     SiteCliHandler(),
     BuildingCliHandler()
   ];
-  @:processWide("registered custom CLI document handlers, configured at startup or in tests")
-  static final customHandlers:Array<CliDocumentHandler> = [];
 
   /** Register built-in CLI document handlers as a `MateriaExtension` capability on `catalog` (idempotent). */
   public static function installBuiltinHandlers(?catalog:ExtensionCatalog):ExtensionCatalog {
@@ -41,15 +38,9 @@ class MateriaCli {
     return target;
   }
 
-  /** Register an additional `CliDocumentHandler` checked ahead of extension/built-in handlers. */
-  public static function registerHandler(handler:CliDocumentHandler):Void customHandlers.push(handler);
-
-  /** Clear dynamically registered CLI handlers (primarily for tests). */
-  public static function resetCustomHandlers():Void customHandlers.truncate(0);
-
   /**
    * Unified priority-ordered list of all CLI document handlers:
-   * custom (`CUSTOM`) -> catalog `DocumentKindContribution` adapters & extension `CliHandlerCapability`
+   * catalog `DocumentKindContribution` adapters & extension `CliHandlerCapability`
    * (`EXTENSION`) -> built-in handlers (`BUILTIN_SPECIFIC`, `BUILTIN`) -> catch-all (`FALLBACK`).
    */
   public static function handlers(?catalog:ExtensionCatalog):Array<CliDocumentHandler> {
@@ -62,7 +53,6 @@ class MateriaCli {
       seen.set(key, true);
       entries.push({handler: handler, priority: priority, order: entries.length});
     }
-    for (h in customHandlers) add(h, CliHandlerPriority.CUSTOM);
     for (docKind in active.documentKinds()) {
       final adapter = DocumentKindCliAdapter(docKind);
       add(adapter, adapter.priority());

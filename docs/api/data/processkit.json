@@ -15818,8 +15818,26 @@
      "name": "SessionRuntimeGeometry",
      "kind": "interface",
      "file": "robotics/processkit/session/src/processkit/session/SessionRuntimeGeometry.hx",
-     "doc": "The scene's runtime geometry, which session members replace while they run (cut stock, laid weld\nmetal, printed layers): view state, never saved and never undoable.",
+     "doc": "The scene's runtime geometry and transient visual nodes, which session members replace while\nthey run (cut stock, laid weld metal, printed layers, hot wires): view state, never saved and\nnever undoable.",
      "fields": [
+      {
+       "name": "runtimeContentScene",
+       "kind": "method",
+       "signature": "():Scene",
+       "doc": "Native content scene holding runtime visual nodes."
+      },
+      {
+       "name": "setRuntimeNodeSource",
+       "kind": "method",
+       "signature": "(node:NodeId, source:Null<String>):Void",
+       "doc": "Associates a transient runtime visual node with its source object id, or clears it."
+      },
+      {
+       "name": "publishRuntimeNodes",
+       "kind": "method",
+       "signature": "(nodes:Array<NodeId>, ?changes:ChangeSet):Void",
+       "doc": "Publishes runtime node updates and queues optional render changes."
+      },
       {
        "name": "setRuntimeGeometry",
        "kind": "method",

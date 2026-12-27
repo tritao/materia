@@ -341,8 +341,7 @@ class ArchitectureDomain implements EditorDomain {
   public function canDeleteSelection(host:WorkbenchHost):Bool {
     if (!(host is EditorWorkbenchHost)) return false;
     final editing = host.session.architecture;
-    final viewport = host.perspectiveViewport;
-    if (editing == null || host.documents.blocked() || (viewport != null && viewport.dragging())) return false;
+    if (editing == null || host.documents.blocked() || host.perspectiveViewport?.dragging() == true) return false;
     final key = host.scene.treeSelectionKey();
     return key.startsWith("hxon:") || key.startsWith("arch:space:") || editing.code.localRoom != "";
   }

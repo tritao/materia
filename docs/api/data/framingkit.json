@@ -10643,6 +10643,530 @@
    ]
   },
   {
+   "name": "framingkit.ui",
+   "types": [
+    {
+     "name": "ConnectionFocus",
+     "kind": "class",
+     "file": "aec/framingkit/ui/src/ConnectionFocus.hx",
+     "doc": "World coordinates from the preview snapshot, independent of scene selection.",
+     "fields": [
+      {
+       "name": "diagnostic",
+       "kind": "var",
+       "signature": ":Null<RimDiagnostic>",
+       "final": true
+      },
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<RoofVertex>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(points:Array<RoofVertex>, ?diagnostic:RimDiagnostic)"
+      },
+      {
+       "name": "rim",
+       "kind": "method",
+       "signature": "(d:RimDiagnostic):ConnectionFocus",
+       "static": true
+      },
+      {
+       "name": "member",
+       "kind": "method",
+       "signature": "(audit:ConnectionAudit, key:String, pin:String):ConnectionFocus",
+       "static": true
+      },
+      {
+       "name": "zoom",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession):Bool"
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(audit:ConnectionAudit, canvas:Canvas, camera:PerspectiveCamera, width:Float, height:Float, active:Bool):Void"
+      }
+     ]
+    },
+    {
+     "name": "ConnectionOverlay",
+     "kind": "class",
+     "file": "aec/framingkit/ui/src/ConnectionOverlay.hx",
+     "doc": "Snapshot per resolved model. Inspection never edits scene colours or visibility.",
+     "fields": [
+      {
+       "name": "audit",
+       "kind": "var",
+       "signature": ":ConnectionAudit",
+       "final": true
+      },
+      {
+       "name": "issues",
+       "kind": "var",
+       "signature": ":Array<AuditFinding>",
+       "final": true
+      },
+      {
+       "name": "selectedFloor",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "floorFocus",
+       "kind": "method",
+       "signature": "():Null<ConnectionFocus>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming)"
+      },
+      {
+       "name": "matches",
+       "kind": "method",
+       "signature": "(next:ResolvedFraming):Bool"
+      },
+      {
+       "name": "sceneId",
+       "kind": "method",
+       "signature": "(key:String):String",
+       "static": true
+      },
+      {
+       "name": "selected",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):String",
+       "static": true
+      },
+      {
+       "name": "target",
+       "kind": "method",
+       "signature": "(f:AuditFinding):String"
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, canvas:Canvas, camera:PerspectiveCamera, width:Float, height:Float, problems:Bool):Void"
+      }
+     ]
+    },
+    {
+     "name": "FramingInspector",
+     "kind": "class",
+     "file": "aec/framingkit/ui/src/FramingInspector.hx",
+     "fields": [
+      {
+       "name": "audit",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession):ConnectionAudit",
+       "static": true
+      },
+      {
+       "name": "member",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, selected:String):Null<MemberSchedule>",
+       "static": true
+      },
+      {
+       "name": "setPreset",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, wallId:String, profile:String, name:String = \"steelPreset\"):Bool",
+       "static": true
+      },
+      {
+       "name": "appendProperties",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, selected:String, result:Array<PropertyDescriptor>):Void",
+       "static": true
+      },
+      {
+       "name": "appendActions",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, selected:String, actions:Array<Keyed>, files:Null<SceneFileDialogs>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "LgsWorkbench",
+     "kind": "class",
+     "file": "aec/framingkit/ui/src/LgsWorkbench.hx",
+     "implements": [
+      "Workbench",
+      "ArchitectureProjector",
+      "FramingFindingInspector",
+      "Observable"
+     ],
+     "doc": "Document-local LGS workbench. Changes are committed through the owning architecture session.",
+     "fields": [
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "isolated",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "spacing",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "systemId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "systemName",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "batch",
+       "kind": "var",
+       "signature": "(default, null):Array<String>"
+      },
+      {
+       "name": "automatic",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "exteriorId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "interiorId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "bearingId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "scopeId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "includeFramed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "autoBase",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "floorProfile",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "joistAxis",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "joistSpacing",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "replaceFloors",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "roofPattern",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "cassetteSpacing",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "previewRevision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "highlight",
+       "kind": "var",
+       "signature": "(default, null):Null<ConnectionFocus>"
+      },
+      {
+       "name": "inspection",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "overlay",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession):Null<ConnectionOverlay>"
+      },
+      {
+       "name": "inspectFinding",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface, index:Int):Void"
+      },
+      {
+       "name": "previewFloor",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, panel:String):Void"
+      },
+      {
+       "name": "currentPreview",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession):Null<SteelLayout>"
+      },
+      {
+       "name": "inspectSupport",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, index:Int):Void"
+      },
+      {
+       "name": "previewRepair",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, axis:String, spacing:Int):Void"
+      },
+      {
+       "name": "restorePreview",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession):Void"
+      },
+      {
+       "name": "cancelLayout",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "previewLayout",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession):Void"
+      },
+      {
+       "name": "applyAutomatic",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession):Void"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(owner:ArchitectureSession)"
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "():WorkbenchDescriptor"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "title",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "active",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "setActive",
+       "kind": "method",
+       "signature": "(next:Bool):Void",
+       "doc": "Asks for the workbench to be on or off. It may refuse, so read `active()` for the outcome."
+      },
+      {
+       "name": "registerCommands",
+       "kind": "method",
+       "signature": "(registry:CommandRegistry, _host:WorkbenchHost):Void",
+       "doc": "Registers the commands this workbench owns, which are those its descriptor names. They stay registered while it is\ninactive, and are registered again, on the same host, for each document that has workbenches of its own."
+      },
+      {
+       "name": "ribbonTabs",
+       "kind": "method",
+       "signature": "(context:WorkbenchContext):Array<RibbonTab>"
+      },
+      {
+       "name": "ribbonControls",
+       "kind": "method",
+       "signature": "(context:WorkbenchContext):Array<Array<Keyed>>",
+       "doc": "Rows of controls shown above the inspector."
+      },
+      {
+       "name": "inspectorProperties",
+       "kind": "method",
+       "signature": "(context:WorkbenchContext, selectedId:String, rows:Array<PropertyDescriptor>):Void",
+       "doc": "Adds to, or reorders, the inspector rows of the selected object."
+      },
+      {
+       "name": "viewportHandles",
+       "kind": "method",
+       "signature": "(context:WorkbenchContext):Null<ViewportParameters>",
+       "doc": "New viewport handles, which the caller disposes."
+      },
+      {
+       "name": "projectArchitecture",
+       "kind": "method",
+       "signature": "(geometry:ArchitectureGeometry, records:Array<SceneObjectData>):Void"
+      },
+      {
+       "name": "inspectFramingFinding",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface, index:Int):Void"
+      },
+      {
+       "name": "handles",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface):Null<ViewportParameters>"
+      },
+      {
+       "name": "toggle",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface):Void"
+      },
+      {
+       "name": "view",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface, next:String):Void"
+      },
+      {
+       "name": "project",
+       "kind": "method",
+       "signature": "(geometry:ArchitectureGeometry, records:Array<SceneObjectData>):Void"
+      },
+      {
+       "name": "mark",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface):Void"
+      },
+      {
+       "name": "frameWalls",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface):Void"
+      },
+      {
+       "name": "applySystem",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface):Void"
+      },
+      {
+       "name": "saveSystem",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface):Void"
+      },
+      {
+       "name": "connections",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, selected:String):Array<String>"
+      },
+      {
+       "name": "mates",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, selected:String):Array<String>",
+       "doc": "Follow the actual bore IDs, including through-bolts shared with other panels."
+      },
+      {
+       "name": "locate",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface, key:String):Void"
+      },
+      {
+       "name": "commands",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession):Array<Command>",
+       "doc": "What the ribbon tab offers, for the command palette and shortcuts."
+      },
+      {
+       "name": "tab",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface):RibbonTab"
+      },
+      {
+       "name": "properties",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, selected:String, rows:Array<PropertyDescriptor>):Void"
+      },
+      {
+       "name": "controls",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface, files:Null<SceneFileDialogs>):Array<Array<Keyed>>"
+      }
+     ]
+    },
+    {
+     "name": "StudHandles",
+     "kind": "class",
+     "file": "aec/framingkit/ui/src/StudHandles.hx",
+     "implements": [
+      "ViewportParameters",
+      "Disposable"
+     ],
+     "doc": "Project the pointer onto the baseline through the stud centre. All positions\nare measured from the untrimmed wall start, as in the layout inspector.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface, bench:LgsWorkbench)"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "begin",
+       "kind": "method",
+       "signature": "(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool"
+      },
+      {
+       "name": "move",
+       "kind": "method",
+       "signature": "(dx:Float, dy:Float):Void"
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "(commit:Bool):Void"
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float, height:Float):Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "steelkit",
    "types": [
     {

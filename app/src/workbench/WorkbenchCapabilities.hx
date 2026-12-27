@@ -26,7 +26,7 @@ interface EditorWorkbenchHost extends WorkbenchHost {
   }
   public private(set) var documents:SceneDocumentController;
   /** Null without a window. */
-  public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport>;
+  @:borrowed public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport>;
 }
 
 /** Optional capability implemented by workbenches that contribute `ObjectKindProvider`s. */

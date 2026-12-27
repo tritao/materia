@@ -9168,6 +9168,5223 @@
      ]
     }
    ]
+  },
+  {
+   "name": "bimkit.ui",
+   "types": [
+    {
+     "name": "AecDeliveryPanel",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/AecDeliveryPanel.hx",
+     "doc": "Live AEC Delivery & Check panel rendering `AecDeliveryState` using Materia's `haxeon.ui`\ncomponent style: HouseCheck (clashes, steel audit, Portuguese `codes-pt` rules, team/hired cost),\nQuantity Accounting, Wall-Linings Budget, ADR-006 `KitLockfile` pins/drift, and multi-building `SiteCheck`.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(state:AecDeliveryState, ?editor:ArchitectureSession, tokens:ThemeTokens, ?documentPath:String):View",
+       "static": true
+      },
+      {
+       "name": "resolveClashBlockId",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, clash:ServiceClash):Null<String>",
+       "static": true,
+       "doc": "Resolve the offending HXON `#id` for a service clash."
+      },
+      {
+       "name": "resolveSteelBlockId",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, finding:AuditFinding):Null<String>",
+       "static": true,
+       "doc": "Resolve the offending HXON `#id` for a steel connection audit finding."
+      },
+      {
+       "name": "resolveRuleBlockId",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, result:RuleResult):Null<String>",
+       "static": true,
+       "doc": "Resolve the associated HXON `#id` for a Portuguese building code rule result, when block-scoped."
+      },
+      {
+       "name": "resolveKitPinBlockId",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, pinId:String):Null<String>",
+       "static": true,
+       "doc": "Resolve the authored HXON `#id` from an ADR-006 `KitLockfile` occurrence ID (`level/scope/elementId`)."
+      },
+      {
+       "name": "sourceLinks",
+       "kind": "method",
+       "signature": "(state:AecDeliveryState, editor:ArchitectureSession):Array<DeliverySourceLink>",
+       "static": true,
+       "doc": "Collect all resolvable diagnostic and kit-pin HXON source links from the current delivery state."
+      }
+     ]
+    },
+    {
+     "name": "ArchKitPanel",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ArchKitPanel.hx",
+     "fields": [
+      {
+       "name": "isDocumentView",
+       "kind": "method",
+       "signature": "(tool:String):Bool",
+       "static": true
+      },
+      {
+       "name": "leaveTool",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession):Void",
+       "static": true,
+       "doc": "Cancels the terrain edit in progress, as Escape in the plan does, or else returns to Select."
+      },
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, ?files:SceneFileDialogs, ?themeTokens:ThemeTokens):View",
+       "static": true
+      },
+      {
+       "name": "metricCard",
+       "kind": "method",
+       "signature": "(label:String, value:String, tokens:ThemeTokens):View",
+       "static": true,
+       "doc": "A small raised card that shows one measurement under its label."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, source:Bool, ?openCode:() -> Void, ?files:SceneFileDialogs, ?themeTokens:ThemeTokens):View",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ArchitectureGeometry",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ArchitectureGeometry.hx",
+     "fields": [
+      {
+       "name": "lastPreviewStats",
+       "kind": "var",
+       "signature": "(default, null):Null<FastPreviewStats>"
+      },
+      {
+       "name": "detailedWall",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "framing",
+       "kind": "var",
+       "signature": "(default, null):Null<ResolvedFraming>"
+      },
+      {
+       "name": "tessellations",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(workbenches:WorkbenchRegistry, ?previewCache:FastPreviewCache)"
+      },
+      {
+       "name": "roofSteelId",
+       "kind": "method",
+       "signature": "(steel:PurlinRoof, part:RoofSteelPart):String",
+       "static": true
+      },
+      {
+       "name": "serviceSteelId",
+       "kind": "method",
+       "signature": "(frame:ServiceFrameSteel, part:RoofSteelPart):String",
+       "static": true
+      },
+      {
+       "name": "sourceId",
+       "kind": "method",
+       "signature": "(sceneId:String):String",
+       "static": true
+      },
+      {
+       "name": "buildTerrainMesh",
+       "kind": "method",
+       "signature": "(key:String, site:Terrain, work:Null<Earthworks>, walls:Bool = false):CenteredSceneMesh",
+       "static": true
+      },
+      {
+       "name": "appendTerrainRecords",
+       "kind": "method",
+       "signature": "(site:Terrain, work:Null<Earthworks>, meshPrefix:String, terrainId:String, terrainLabel:String, retainingId:String, retainingLabel:String, records:Array<SceneObjectData>, meshes:Map<String, GeometryData>):Void",
+       "static": true,
+       "doc": "Project terrain soil and optional retaining walls into `records` and `meshes`."
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(live:LiveModel, building:Building, ?scene:SceneSurface, ?services:ServiceRoutes):{meshes:Map<String, GeometryData>, records:Array<SceneObjectData>}",
+       "doc": "`services` are the routes to show with the building, if any."
+      },
+      {
+       "name": "clearFastPreviewCache",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clear retained Manifold fast-preview caches (e.g. on document reload or close)."
+      },
+      {
+       "name": "prepareFastPreview",
+       "kind": "method",
+       "signature": "(building:Building, ?scene:SceneSurface, ?services:ServiceRoutes, ?fallbackLive:LiveModel, circularSegments:Int = 0, ?blueprintCache:CompiledBlueprintCache):{meshes:Map<String, GeometryData>, records:Array<SceneObjectData>, stats:FastPreviewStats}",
+       "doc": "Project a candidate `Building` directly into `SceneSurface` using Manifold fast-preview meshes\n(zero OCCT `LiveModel.apply` or OCCT tessellation during interactive drags). Call `prepare(...)`\non drag release or commit to swap back to authoritative exact OCCT B-Rep geometry."
+      }
+     ]
+    },
+    {
+     "name": "ArchitectureHandles",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ArchitectureHandles.hx",
+     "implements": [
+      "ViewportParameters",
+      "Disposable"
+     ],
+     "doc": "Route a captured gesture to its original owner until release or cancellation.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface, ?focus:() -> Void, ?region:(Float, Float, Float, Float) -> Void)"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float, height:Float):Void"
+      },
+      {
+       "name": "begin",
+       "kind": "method",
+       "signature": "(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool"
+      },
+      {
+       "name": "move",
+       "kind": "method",
+       "signature": "(dx:Float, dy:Float):Void"
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "(commit:Bool):Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "ArchitectureInspector",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ArchitectureInspector.hx",
+     "fields": [
+      {
+       "name": "sourceLinkTarget",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, selected:String):Null<HxonSourceLocation>",
+       "static": true,
+       "doc": "Resolve the HXON source block backing the currently selected element, or null when viewing the overview."
+      },
+      {
+       "name": "sourceLinkView",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, selected:String, tokens:ThemeTokens, ?openCode:() -> Void):Null<View>",
+       "static": true,
+       "doc": "Compact \"Show in HXON\" action bar for the currently selected wall, opening, room, furniture, or component."
+      },
+      {
+       "name": "blockKey",
+       "kind": "method",
+       "signature": "(plan:Plan, block:Block):String",
+       "static": true,
+       "doc": "Shared block-key mapping for `archkit.Plan` documents."
+      },
+      {
+       "name": "schemaPolicy",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, plan:Plan, onCommit:(Block, String, FieldRule, PropertyValue) -> PropertyEditResult):HxonSchemaFieldPolicy",
+       "static": true,
+       "doc": "Create a `HxonSchemaFieldPolicy` pre-wired to `plan`'s bound schema, document, evaluator, and draft lock."
+      },
+      {
+       "name": "resetBlockField",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, plan:Plan, block:Block, name:String):Void",
+       "static": true,
+       "doc": "Reset an explicit optional field on `block` back to its inherited `defaults` or schema default by removing it."
+      },
+      {
+       "name": "sections",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, selected:String):Array<PropertyInspectorSection>",
+       "static": true,
+       "doc": "The properties under one heading per category, in the order they first appear. Foundations start closed, except on\na column, whose own footing is there. With nothing selected every level is listed, and only the one on the plan\nstarts open: they all have the same fields."
+      },
+      {
+       "name": "properties",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, selected:String):Array<PropertyDescriptor>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ArchitectureProjector",
+     "kind": "interface",
+     "file": "aec/bimkit/ui/src/ArchitectureWorkbenchHooks.hx",
+     "doc": "Optional hook implemented by architecture workbenches that project derived records onto building geometry.",
+     "fields": [
+      {
+       "name": "projectArchitecture",
+       "kind": "method",
+       "signature": "(geometry:ArchitectureGeometry, records:Array<SceneObjectData>):Void"
+      }
+     ]
+    },
+    {
+     "name": "ArchitectureSession",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ArchitectureSession.hx",
+     "implements": [
+      "WorkbenchDocumentOwner",
+      "Observable",
+      "Disposable"
+     ],
+     "doc": "The session owns the BIM document. Its scene is a projection of the last accepted source.",
+     "fields": [
+      {
+       "name": "live",
+       "kind": "var",
+       "signature": ":LiveModel",
+       "final": true
+      },
+      {
+       "name": "blueprintCache",
+       "kind": "var",
+       "signature": ":CompiledBlueprintCache",
+       "final": true
+      },
+      {
+       "name": "sourcePath",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "frameSelection",
+       "kind": "var",
+       "signature": ":Null<() -> Void>"
+      },
+      {
+       "name": "frameRegion",
+       "kind": "var",
+       "signature": ":Null<(Float, Float, Float, Float) -> Void>"
+      },
+      {
+       "name": "openCodePanel",
+       "kind": "var",
+       "signature": ":Null<() -> Void>",
+       "doc": "Optional UI hook to reveal/activate the HXON Code dock tab when focusing a block."
+      },
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": "(default, null):Plan"
+      },
+      {
+       "name": "draft",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "accepted",
+       "kind": "var",
+       "signature": "(get, never):String",
+       "doc": "The installed plan owns the accepted text, including during history replay."
+      },
+      {
+       "name": "draftError",
+       "kind": "var",
+       "signature": "(default, null):String",
+       "doc": "Why the unapplied Code text cannot be used. Only a change of that text clears it."
+      },
+      {
+       "name": "restoredDraft",
+       "kind": "var",
+       "signature": "(get, never):Bool",
+       "doc": "Whether Undo or Redo brought back Code text that is valid and only waits for Apply."
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": "(default, null):String",
+       "doc": "The last report of a tool, a panel or a refused edit."
+      },
+      {
+       "name": "externalChangeNotice",
+       "kind": "var",
+       "signature": "(get, never):Null<String>",
+       "doc": "Non-blocking notice when an external disk edit conflicted with unsaved local changes or draft."
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": "(get, never):String",
+       "doc": "What Code shows and a refused save reports: the draft's own problem before any tool status."
+      },
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":HxonCodeState",
+       "final": true
+      },
+      {
+       "name": "section",
+       "kind": "var",
+       "signature": ":SectionSettings",
+       "final": true
+      },
+      {
+       "name": "elevation",
+       "kind": "var",
+       "signature": ":ElevationSettings",
+       "final": true
+      },
+      {
+       "name": "quantities",
+       "kind": "var",
+       "signature": ":QuantityPanel",
+       "final": true
+      },
+      {
+       "name": "delivery",
+       "kind": "var",
+       "signature": ":AecDeliveryState",
+       "final": true
+      },
+      {
+       "name": "sheets",
+       "kind": "var",
+       "signature": ":SheetSettings",
+       "final": true
+      },
+      {
+       "name": "sheetCamera",
+       "kind": "var",
+       "signature": ":DrawingCamera",
+       "final": true
+      },
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":DrawingCamera",
+       "final": true
+      },
+      {
+       "name": "widePlan",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether the plan pane has room for labels on its level buttons. The toolbar's layout sets it."
+      },
+      {
+       "name": "floorIndex",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "bearingMode",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "controlData",
+       "kind": "var",
+       "signature": ":Null<SurveyImport>"
+      },
+      {
+       "name": "controlIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "surveyReview",
+       "kind": "var",
+       "signature": ":Null<SurveyImport>"
+      },
+      {
+       "name": "surveyPoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "compareTerrain",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "drainageIssue",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "lineIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "editingExclusion",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "lineDraft",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
+       "name": "platformId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "addingPlatform",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "platformName",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "platformLevel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "editingParcel",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "editingEdges",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "pickedEdge",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "wholeRing",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "ringIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "ringDraft",
+       "kind": "var",
+       "signature": ":Array<Vertex>"
+      },
+      {
+       "name": "drainEdit",
+       "kind": "var",
+       "signature": "(default, null):Null<DrainageEdit>"
+      },
+      {
+       "name": "roofPlacement",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "showConstraints",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showTags",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showNorthArrow",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showScaleBar",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showElevationMarkers",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showPinnedDimensions",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showPlanNotes",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "clearFaces",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "displayMenuOpen",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "checksOpen",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether the list of the building's warnings is open. It and the display options never show together."
+      },
+      {
+       "name": "simpleMode",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether the plan's ribbon shows only `SIMPLE_TOOLS`. A new building starts so; one from a file has every tool."
+      },
+      {
+       "name": "ribbon",
+       "kind": "var",
+       "signature": ":RibbonModel",
+       "final": true
+      },
+      {
+       "name": "fitScene",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "guides",
+       "kind": "var",
+       "signature": ":ConstructionGuides",
+       "final": true
+      },
+      {
+       "name": "wallTools",
+       "kind": "var",
+       "signature": ":WallTools",
+       "final": true
+      },
+      {
+       "name": "wallLengthInput",
+       "kind": "var",
+       "signature": ":SizeInput",
+       "final": true
+      },
+      {
+       "name": "wallLength",
+       "kind": "var",
+       "signature": "(get, never):String"
+      },
+      {
+       "name": "wallAssembly",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "groupEdit",
+       "kind": "var",
+       "signature": ":TransformSelection"
+      },
+      {
+       "name": "planClipboard",
+       "kind": "var",
+       "signature": ":Null<{ids:Array<String>, level:String}>"
+      },
+      {
+       "name": "polygonDraft",
+       "kind": "var",
+       "signature": ":Array<{x:Int, y:Int}>"
+      },
+      {
+       "name": "wallStart",
+       "kind": "var",
+       "signature": "(default, null):Null<{x:Int, y:Int}>"
+      },
+      {
+       "name": "roomName",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stairInset",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "stairSides",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stairFinish",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stairInfill",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stairGuard",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "stairStyle",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stairLayout",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stairWidthInput",
+       "kind": "var",
+       "signature": ":SizeInput",
+       "final": true
+      },
+      {
+       "name": "stairWidth",
+       "kind": "var",
+       "signature": "(get, never):String"
+      },
+      {
+       "name": "stairRisers",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stairHeadroomInput",
+       "kind": "var",
+       "signature": ":SizeInput",
+       "final": true
+      },
+      {
+       "name": "stairHeadroom",
+       "kind": "var",
+       "signature": "(get, never):String"
+      },
+      {
+       "name": "roomWidthInput",
+       "kind": "var",
+       "signature": ":SizeInput",
+       "final": true
+      },
+      {
+       "name": "roomWidth",
+       "kind": "var",
+       "signature": "(get, never):String"
+      },
+      {
+       "name": "roomDepthInput",
+       "kind": "var",
+       "signature": ":SizeInput",
+       "final": true
+      },
+      {
+       "name": "roomDepth",
+       "kind": "var",
+       "signature": "(get, never):String"
+      },
+      {
+       "name": "roomPreset",
+       "kind": "var",
+       "signature": "(default, null):RoomPreset"
+      },
+      {
+       "name": "beamWidthInput",
+       "kind": "var",
+       "signature": ":SizeInput",
+       "final": true
+      },
+      {
+       "name": "beamWidth",
+       "kind": "var",
+       "signature": "(get, never):String"
+      },
+      {
+       "name": "beamDepthInput",
+       "kind": "var",
+       "signature": ":SizeInput",
+       "final": true
+      },
+      {
+       "name": "beamDepth",
+       "kind": "var",
+       "signature": "(get, never):String"
+      },
+      {
+       "name": "beamStart",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "columnWidthInput",
+       "kind": "var",
+       "signature": ":SizeInput",
+       "final": true
+      },
+      {
+       "name": "columnWidth",
+       "kind": "var",
+       "signature": "(get, never):String"
+      },
+      {
+       "name": "columnDepthInput",
+       "kind": "var",
+       "signature": ":SizeInput",
+       "final": true
+      },
+      {
+       "name": "columnDepth",
+       "kind": "var",
+       "signature": "(get, never):String"
+      },
+      {
+       "name": "columnTop",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": "(default, null):Null<Storey>"
+      },
+      {
+       "name": "typedDimension",
+       "kind": "var",
+       "signature": ":Null<DimensionEdit>",
+       "doc": "The plan dimension with a changed value that is not applied yet."
+      },
+      {
+       "name": "referenceId",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "openingLibrary",
+       "kind": "var",
+       "signature": ":OpeningLibrary",
+       "final": true
+      },
+      {
+       "name": "doorType",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "windowType",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "openingQuantity",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "assemblies",
+       "kind": "var",
+       "signature": ":AssemblyPanel",
+       "final": true
+      },
+      {
+       "name": "pending",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "restored",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "The draft came back through undo or redo, so it is checked but not applied by itself."
+      },
+      {
+       "name": "workbenches",
+       "kind": "var",
+       "signature": ":WorkbenchRegistry",
+       "final": true
+      },
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":ArchitectureGeometry",
+       "final": true
+      },
+      {
+       "name": "servicesVisible",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether the 3D view shows the service routes. The plan and the sheets do not depend on it."
+      },
+      {
+       "name": "detailedFramingWall",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "revision",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "generation",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Changes whenever the project loads another document, whose revisions start again."
+      },
+      {
+       "name": "hasUnappliedDraft",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the Code tab holds unapplied text that differs from the accepted plan."
+      },
+      {
+       "name": "importedFilePaths",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Resolved disk paths of any `import \"...\"` kit files loaded with this building."
+      },
+      {
+       "name": "hasExternalImportChanges",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether any imported kit file currently differs on disk from the loaded snapshot."
+      },
+      {
+       "name": "resolveBlockId",
+       "kind": "method",
+       "signature": "(rawId:String):Null<String>",
+       "doc": "Resolve an authored HXON block `#id` from any building element ID, `#id` token, generated wall/slab ID,\nsteel framing host (`host/member`), or derived MEP run ID."
+      },
+      {
+       "name": "resolveSceneRecordId",
+       "kind": "method",
+       "signature": "(recordId:String):Null<String>",
+       "doc": "Map a 3D scene record ID or semantic hierarchy tree key back to its authored HXON block `#id`."
+      },
+      {
+       "name": "sourceLocation",
+       "kind": "method",
+       "signature": "(id:String):Null<HxonSourceLocation>",
+       "doc": "Resolve exact HXON source location (`file`, `line`, `column`, `blockId`) for any block `#id` or 3D scene record ID\nusing `plan.binding.document` (covering both the main document and imported kit files)."
+      },
+      {
+       "name": "selectElementForBlock",
+       "kind": "method",
+       "signature": "(id:String):Bool",
+       "doc": "Select the 3D scene record or plan room/level corresponding to authored HXON block `#id`."
+      },
+      {
+       "name": "focusBlock",
+       "kind": "method",
+       "signature": "(id:String, revealCode:Bool = true):Bool",
+       "doc": "Focus an authored HXON block `#id` (or scene record ID): selects its building element in the plan/3D scene,\npositions/highlights the matching block line in `HxonCodeState` (without clobbering any unsaved draft),\ncleanly reports imported kit locations, and optionally reveals the Code tab."
+      },
+      {
+       "name": "focusSceneRecord",
+       "kind": "method",
+       "signature": "(recordId:String, revealCode:Bool = true):Bool",
+       "doc": "Focus the HXON block backing a 3D scene record ID or hierarchy key."
+      },
+      {
+       "name": "blockIdAtLine",
+       "kind": "method",
+       "signature": "(line:Int):Null<String>",
+       "doc": "Reverse lookup: block `#id` (without `#`) covering 1-based `line` in the main HXON document, or null."
+      },
+      {
+       "name": "selectAtLine",
+       "kind": "method",
+       "signature": "(line:Int):Null<String>",
+       "doc": "Reverse navigation: identify the block at 1-based `line` in HXON and select its element in the plan/3D scene."
+      },
+      {
+       "name": "showControls",
+       "kind": "method",
+       "signature": "(data:Null<SurveyImport>):Void"
+      },
+      {
+       "name": "locateControl",
+       "kind": "method",
+       "signature": "(index:Int):Void"
+      },
+      {
+       "name": "showChannelSection",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "locateDrainage",
+       "kind": "method",
+       "signature": "(index:Int):Void"
+      },
+      {
+       "name": "activePlatform",
+       "kind": "method",
+       "signature": "():Null<Platform>"
+      },
+      {
+       "name": "activeOutline",
+       "kind": "method",
+       "signature": "():Null<GradeFootprint>"
+      },
+      {
+       "name": "activeEdge",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "beginPlatform",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "beginParcel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "beginRing",
+       "kind": "method",
+       "signature": "(index:Int):Void"
+      },
+      {
+       "name": "beginDrainage",
+       "kind": "method",
+       "signature": "(index:Int):Void"
+      },
+      {
+       "name": "previewDrainage",
+       "kind": "method",
+       "signature": "(result:Result<DrainageEdit, String>):Void"
+      },
+      {
+       "name": "applyDrainage",
+       "kind": "method",
+       "signature": "(remove:Bool = false):Void"
+      },
+      {
+       "name": "beginSurveyPath",
+       "kind": "method",
+       "signature": "(index:Int, exclusion:Bool = false):Void"
+      },
+      {
+       "name": "saveSurveyPath",
+       "kind": "method",
+       "signature": "(remove:Bool = false):Void"
+      },
+      {
+       "name": "toggleDisplayMenu",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "toggleChecks",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "closePopovers",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "warningCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "allWarnings",
+       "kind": "method",
+       "signature": "():Array<BuildingWarning>",
+       "doc": "The warnings of every level, from the lowest level up, then those of the site and of the steel frame."
+      },
+      {
+       "name": "showWarning",
+       "kind": "method",
+       "signature": "(warning:BuildingWarning):Void",
+       "doc": "Goes to what a warning is about, with the tools that deal with it."
+      },
+      {
+       "name": "addDoorFor",
+       "kind": "method",
+       "signature": "(warning:BuildingWarning):Void",
+       "doc": "Goes to a room that needs a door, ready to place one."
+      },
+      {
+       "name": "toggleSimpleMode",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "closePolygon",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "chooseRoomPreset",
+       "kind": "method",
+       "signature": "(preset:RoomPreset):Void"
+      },
+      {
+       "name": "reportSheetStatus",
+       "kind": "method",
+       "signature": "(text:String):Void"
+      },
+      {
+       "name": "pickSupport",
+       "kind": "method",
+       "signature": "(id:Null<String>):Void"
+      },
+      {
+       "name": "topStorey",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "setTool",
+       "kind": "method",
+       "signature": "(name:String):Void"
+      },
+      {
+       "name": "fit",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(result:Result<Plan, String>):Bool"
+      },
+      {
+       "name": "deleteSelected",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Deletes the selected element as one undoable edit. A refusal is reported in the plan and Inspector."
+      },
+      {
+       "name": "settleDimension",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Applies the typed dimension before the plan leaves it. Returns false while its value is invalid."
+      },
+      {
+       "name": "addStorey",
+       "kind": "method",
+       "signature": "(duplicate:Bool):Void",
+       "doc": "Adds a level on top of the building and shows it over an underlay of the level below."
+      },
+      {
+       "name": "addLevelAbove",
+       "kind": "method",
+       "signature": "(duplicate:Bool = true):Void",
+       "doc": "Adds a level on top of the building and stays on the current one. A stair needs the slab that a duplicate brings.\nThe new level gets its underlay when it is first shown."
+      },
+      {
+       "name": "referenceFloor",
+       "kind": "method",
+       "signature": "():Null<Storey>"
+      },
+      {
+       "name": "setReference",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "selectFloor",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "showFloor",
+       "kind": "method",
+       "signature": "(index:Int):Void"
+      },
+      {
+       "name": "followSelection",
+       "kind": "method",
+       "signature": "(selected:String):Void"
+      },
+      {
+       "name": "openingCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "chooseOpening",
+       "kind": "method",
+       "signature": "(door:Bool, id:String):Void"
+      },
+      {
+       "name": "openingSpec",
+       "kind": "method",
+       "signature": "():Result<OpeningSpec, String>"
+      },
+      {
+       "name": "registerWorkbench",
+       "kind": "method",
+       "signature": "(plugin:Workbench):Void"
+      },
+      {
+       "name": "currentScene",
+       "kind": "method",
+       "signature": "():SceneSurface"
+      },
+      {
+       "name": "workbenchContext",
+       "kind": "method",
+       "signature": "(?files:SceneFileDialogs):WorkbenchContext"
+      },
+      {
+       "name": "refreshView",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hasServices",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "toggleServices",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "shownServices",
+       "kind": "method",
+       "signature": "(?of:Plan):Null<ServiceRoutes>",
+       "doc": "The service routes of the building as the 3D view shows them, or null when it shows none."
+      },
+      {
+       "name": "showFramingDetail",
+       "kind": "method",
+       "signature": "(wallId:Null<String>):Void"
+      },
+      {
+       "name": "reportFramingStatus",
+       "kind": "method",
+       "signature": "(text:String):Void"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, source:String, ?sourcePath:String, ?blueprintCache:CompiledBlueprintCache)"
+      },
+      {
+       "name": "reloadExternal",
+       "kind": "method",
+       "signature": "(diskSource:String, ?diskPath:String):Result<Plan, String>",
+       "doc": "Reload an externally edited building (or imported kit / variant layer) in-place, rebuilding\n`plan`, `LiveModel`, `SceneSurface`, and `AecDeliveryState`. Leaves existing state untouched on error."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "finishCreation",
+       "kind": "method",
+       "signature": "(stroke:PlanCreation):Void"
+      },
+      {
+       "name": "input",
+       "kind": "method",
+       "signature": "(text:String):Void",
+       "doc": "Unapplied text is one project history entry, so any undo reverts it alone and redo brings it back."
+      },
+      {
+       "name": "formatDraft",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Writes the text in Code in HXON's canonical layout. As with typed text, Apply takes it over and Undo brings the old one back."
+      },
+      {
+       "name": "revertDraft",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Returns true when the draft can come back with Redo, false when with Undo."
+      },
+      {
+       "name": "saveLastValid",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Writes the accepted building to its file and keeps the unapplied text open in Code."
+      },
+      {
+       "name": "tick",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "resolveDraft",
+       "kind": "method",
+       "signature": "():Result<Plan, String>"
+      },
+      {
+       "name": "submit",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "reportPreviewError",
+       "kind": "method",
+       "signature": "(problem:String):Void"
+      },
+      {
+       "name": "previewGeometry",
+       "kind": "method",
+       "signature": "(candidate:Plan, preserveError:Bool = false):Bool",
+       "doc": "Update the live preview meshes via Manifold fast-preview. Source, accepted plan, OCCT live model and history remain unchanged."
+      },
+      {
+       "name": "current",
+       "kind": "method",
+       "signature": "(edit:FloorPlanEdit):Bool"
+      },
+      {
+       "name": "finishPlanEdit",
+       "kind": "method",
+       "signature": "(edit:FloorPlanEdit):Void"
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(id:String, name:String, scalar:Value):Void"
+      },
+      {
+       "name": "applyFields",
+       "kind": "method",
+       "signature": "(base:Plan, changes:Array<{id:String, name:String, scalar:Value}>):Void",
+       "doc": "Validates and commits an extension's proposed field edits together."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyPanel",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/AssemblyPanel.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Drafts belong to one plan snapshot. Undo and document edits dismiss them.",
+     "fields": [
+      {
+       "name": "open",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "show",
+       "kind": "method",
+       "signature": "(plan:Plan, selected:String):Void"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, scene:SceneSurface):View"
+      }
+     ]
+    },
+    {
+     "name": "BimInspectorDescriptors",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/BimInspectorDescriptors.hx",
+     "doc": "Adapts persistent CadKit values into the shared typed property inspector.",
+     "fields": [
+      {
+       "name": "advancedLast",
+       "kind": "method",
+       "signature": "(properties:Array<PropertyDescriptor>):Array<PropertyDescriptor>",
+       "static": true,
+       "doc": "The same properties with internal identifiers after the ones people edit."
+      },
+      {
+       "name": "forElement",
+       "kind": "method",
+       "signature": "(element:Element, ?edit:BimProjectEdit):Array<PropertyDescriptor>",
+       "static": true
+      },
+      {
+       "name": "forDefinition",
+       "kind": "method",
+       "signature": "(definition:Definition, ?edit:BimProjectEdit):Array<PropertyDescriptor>",
+       "static": true
+      },
+      {
+       "name": "forInstanceInputs",
+       "kind": "method",
+       "signature": "(instance:InstanceElement, ?edit:BimProjectEdit):Array<PropertyDescriptor>",
+       "static": true,
+       "doc": "The same controls edit resolved values on an individual definition instance."
+      }
+     ]
+    },
+    {
+     "name": "BimProjectEdit",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/BimProjectEdit.hx",
+     "alias": "(String, () -> Void, () -> Void) -> Void",
+     "doc": "Callback that records one BIM mutation in the owning project history."
+    },
+    {
+     "name": "BuildingChecks",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/BuildingChecks.hx",
+     "doc": "Editor navigation controller for building warnings. Delegates warning aggregation and counting to\n`deliverykit.BuildingWarnings` and moves the active editor session to the selected element.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession)"
+      },
+      {
+       "name": "count",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "():Array<BuildingWarning>",
+       "doc": "The warnings of every level, from the lowest level up, then those of the site and of the steel frame."
+      },
+      {
+       "name": "show",
+       "kind": "method",
+       "signature": "(warning:BuildingWarning):Void",
+       "doc": "Goes to what a warning is about, with the tools that deal with it."
+      },
+      {
+       "name": "addDoorFor",
+       "kind": "method",
+       "signature": "(warning:BuildingWarning):Void",
+       "doc": "Goes to a room that needs a door, ready to place one."
+      },
+      {
+       "name": "locateDrainage",
+       "kind": "method",
+       "signature": "(index:Int):Void"
+      },
+      {
+       "name": "showChannelSection",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cuts a section through the channel of the drainage issue in view."
+      }
+     ]
+    },
+    {
+     "name": "CabinetPanel",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/CabinetRunView.hx",
+     "doc": "One placed panel and the cut row it comes from.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":CabinetPanelId",
+       "final": true
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":CabinetPart",
+       "final": true
+      },
+      {
+       "name": "world",
+       "kind": "var",
+       "signature": ":AssemblyFrame",
+       "final": true,
+       "doc": "The panel's centre in building millimetres, with X along the host wall and Z up."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:CabinetPanelId, part:CabinetPart, world:AssemblyFrame)",
+       "doc": "One placed panel and the cut row it comes from."
+      }
+     ]
+    },
+    {
+     "name": "CabinetPanelId",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/CabinetRunView.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Names one generated panel in one accepted revision. The generator reuses its component IDs after an edit, so an ID from\nan earlier revision matches nothing: read the selection again instead. Never save it.",
+     "fields": [
+      {
+       "name": "generation",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "`ArchitectureSession.generation` and `revision` when the panel was read."
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "storey",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The generator's own ID, unique within the host wall."
+      },
+      {
+       "name": "sceneId",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The scene object that `ArchitectureGeometry` draws for this panel."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(generation:Int, revision:Int, storey:String, host:String, component:String)",
+       "doc": "Names one generated panel in one accepted revision. The generator reuses its component IDs after an edit, so an ID from\nan earlier revision matches nothing: read the selection again instead. Never save it."
+      }
+     ]
+    },
+    {
+     "name": "CabinetRunView",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/CabinetRunView.hx",
+     "doc": "The panels of one wall-hosted run, derived again from the building for each revision. It owns no edits.",
+     "fields": [
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": ":AssemblyDefinition",
+       "final": true,
+       "doc": "The run on its host wall. Panels cut alike share one definition."
+      },
+      {
+       "name": "panels",
+       "kind": "var",
+       "signature": ":Array<CabinetPanel>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(storey:Storey, wall:Wall, run:CabinetRun, generation:Int, revision:Int)"
+      },
+      {
+       "name": "selected",
+       "kind": "method",
+       "signature": "(sceneId:String):Null<CabinetPanel>",
+       "doc": "The panel that a scene selection names, or null when it names something else."
+      },
+      {
+       "name": "identical",
+       "kind": "method",
+       "signature": "(part:CabinetPart):Int",
+       "doc": "How many panels of the run are cut from the same blank as `part`, itself included."
+      }
+     ]
+    },
+    {
+     "name": "CabinetToolState",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/CabinetToolState.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "What the Cabinets tool places next. Every open building shares it, so it keeps its values between uses.",
+     "fields": [
+      {
+       "name": "shared",
+       "kind": "var",
+       "signature": ":CabinetToolState",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "countText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "count",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The typed number of cabinets, or zero when it is not a positive whole number."
+      }
+     ]
+    },
+    {
+     "name": "ConstraintInspector",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ConstraintInspector.hx",
+     "fields": [
+      {
+       "name": "wallDriver",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, level:Storey, wall:Wall, result:Array<PropertyDescriptor>):Void",
+       "static": true
+      },
+      {
+       "name": "openingDriver",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, wall:Wall, cut:Opening, result:Array<PropertyDescriptor>):Void",
+       "static": true
+      },
+      {
+       "name": "append",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, id:String, result:Array<PropertyDescriptor>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ConstructionGuides",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ConstructionGuides.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Document-session drafting aids. Replacing the list invalidates the plan view.",
+     "fields": [
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "onFloor",
+       "kind": "method",
+       "signature": "(id:String):Array<PlanGuide>"
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "target",
+       "kind": "method",
+       "signature": "(frame:PlanFrame, x:Float, y:Float, snap:Bool):Null<PlanGuide>"
+      },
+      {
+       "name": "click",
+       "kind": "method",
+       "signature": "(frame:PlanFrame, x:Float, y:Float, snap:Bool):String"
+      }
+     ]
+    },
+    {
+     "name": "DeliverySourceLink",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/AecDeliveryPanel.hx",
+     "doc": "One clickable diagnostic or kit-pin link from `AecDeliveryPanel` to an HXON `#id`.",
+     "fields": [
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "blockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(category:String, blockId:String, summary:String)",
+       "doc": "One clickable diagnostic or kit-pin link from `AecDeliveryPanel` to an HXON `#id`."
+      }
+     ]
+    },
+    {
+     "name": "DimensionEdit",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/DimensionEdit.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Local, cancellable absolute measurement entry. Every preview uses the same snapshot.",
+     "fields": [
+      {
+       "name": "centre",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "midpoint",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "locked",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": "(default, null):Face"
+      },
+      {
+       "name": "input",
+       "kind": "var",
+       "signature": "(get, never):String",
+       "doc": "The typed value in the dimension's own unit, which the plan draws after it."
+      },
+      {
+       "name": "problem",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "preview",
+       "kind": "var",
+       "signature": "(default, null):Plan"
+      },
+      {
+       "name": "dimension",
+       "kind": "var",
+       "signature": "(default, null):PlanDimension"
+      },
+      {
+       "name": "distance",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(dimension:PlanDimension, scale:Float = 1.0, ?owner:ArchitectureSession)"
+      },
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, frame:PlanFrame, id:Null<String>, x:Float, y:Float, selected:String = \"\"):Null<DimensionEdit>",
+       "static": true
+      },
+      {
+       "name": "current",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, id:Null<String>, selected:String = \"\"):Bool"
+      },
+      {
+       "name": "pendingIn",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Bool",
+       "doc": "Whether this changed value still belongs to the plan shown. A new selection drops it separately."
+      },
+      {
+       "name": "type",
+       "kind": "method",
+       "signature": "(key:Key):Bool"
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "DimensionLayout",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/DimensionEdit.hx",
+     "doc": "Position dimensions outside the walls that overlap each measured section.",
+     "fields": [
+      {
+       "name": "widthY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depthX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "onRight",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "place",
+       "kind": "method",
+       "signature": "(frame:PlanFrame, level:Storey, span:FloorSpan):DimensionLayout",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(widthY:Float, depthX:Float, onRight:Bool)",
+       "doc": "Position dimensions outside the walls that overlap each measured section."
+      }
+     ]
+    },
+    {
+     "name": "ElevationSettings",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ElevationSettings.hx",
+     "implements": [
+      "Observable"
+     ],
+     "fields": [
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":DrawingCamera",
+       "final": true
+      },
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": "(default, null):Face"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "error",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "orient",
+       "kind": "method",
+       "signature": "(value:Face):Void"
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(view:Null<NamedElevation>):Void"
+      },
+      {
+       "name": "reconcile",
+       "kind": "method",
+       "signature": "(old:Plan, next:Plan):Void"
+      },
+      {
+       "name": "save",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Void"
+      },
+      {
+       "name": "remove",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Void"
+      }
+     ]
+    },
+    {
+     "name": "FloorPlanEdit",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/FloorPlanEdit.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Speculative HXON edits always start at the pressed snapshot. Only confirmation publishes.",
+     "fields": [
+      {
+       "name": "roomId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "connected",
+       "kind": "var",
+       "signature": ":Map<String, Face>",
+       "final": true
+      },
+      {
+       "name": "input",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "measures",
+       "kind": "var",
+       "signature": "(default, null):Array<WallMeasure>"
+      },
+      {
+       "name": "measureIndex",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "targetY",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "polygonTarget",
+       "kind": "var",
+       "signature": "(default, null):Null<PolygonSnap>"
+      },
+      {
+       "name": "snap",
+       "kind": "var",
+       "signature": "(default, null):Null<SnapTarget>"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "preview",
+       "kind": "var",
+       "signature": "(default, null):Plan"
+      },
+      {
+       "name": "problem",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":PlanFrame",
+       "final": true
+      },
+      {
+       "name": "feature",
+       "kind": "var",
+       "signature": ":PlanFeature",
+       "final": true
+      },
+      {
+       "name": "horizontal",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "boundary",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "corner",
+       "kind": "method",
+       "signature": "(base:Plan, frame:PlanFrame, p:Corner, x:Float, y:Float, step:Int):FloorPlanEdit",
+       "static": true
+      },
+      {
+       "name": "stair",
+       "kind": "method",
+       "signature": "(base:Plan, frame:PlanFrame, grip:StairGrip, x:Float, y:Float, step:Int):FloorPlanEdit",
+       "static": true
+      },
+      {
+       "name": "edge",
+       "kind": "method",
+       "signature": "(base:Plan, room:Space, frame:PlanFrame, face:Face, x:Float, y:Float, step:Int = 100, resize:Bool = false):FloorPlanEdit",
+       "static": true
+      },
+      {
+       "name": "baseline",
+       "kind": "method",
+       "signature": "(base:Plan, wall:Wall, frame:PlanFrame, finish:Null<Bool>, x:Float, y:Float, step:Int = 100, ?roomId:String):FloorPlanEdit",
+       "static": true
+      },
+      {
+       "name": "opening",
+       "kind": "method",
+       "signature": "(base:Plan, wall:Wall, cut:Opening, frame:PlanFrame, width:Bool, x:Float, y:Float, step:Int = 100):FloorPlanEdit",
+       "static": true
+      },
+      {
+       "name": "aperture",
+       "kind": "method",
+       "signature": "(base:Plan, wall:Wall, cut:Opening, frame:PlanFrame, finish:Null<Bool>, x:Float, y:Float, step:Int):FloorPlanEdit",
+       "static": true
+      },
+      {
+       "name": "move",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Void"
+      },
+      {
+       "name": "typeDistance",
+       "kind": "method",
+       "signature": "(key:Key):Bool",
+       "doc": "Signed displacement in millimetres. Positive is east or north from the pressed line."
+      }
+     ]
+    },
+    {
+     "name": "FloorPlanOverlays",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/FloorPlanOverlays.hx",
+     "doc": "What a floor plan shows over or under its rooms and walls: the site, foundations, structural members, cabinets and\nwarning badges. `FloorPlanRenderer` decides when each is drawn and in which order.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(surface:DrawingSurface, canvas:Canvas, fonts:Null<FontCollection>, t:ThemeTokens, view:PlanPresentation)"
+      },
+      {
+       "name": "drawTerrain",
+       "kind": "method",
+       "signature": "(site:Terrain, editing:Bool):Void",
+       "doc": "Surveyed ground: contours, boundary, breaklines and parcel, with its points and runoff while `editing`."
+      },
+      {
+       "name": "drawEarthworks",
+       "kind": "method",
+       "signature": "(work:Earthworks, survey:Bool):Void",
+       "doc": "Edges of the cut and fill, and the retaining walls along them."
+      },
+      {
+       "name": "drawPlatformEdges",
+       "kind": "method",
+       "signature": "(work:Earthworks):Void",
+       "doc": "Edges of the selected platform, or of the whole footprint, by how each meets the ground."
+      },
+      {
+       "name": "drawRingDraft",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The corners picked so far for a platform."
+      },
+      {
+       "name": "drawSurveyControls",
+       "kind": "method",
+       "signature": "(controls:SurveyCheck, width:Float, height:Float):Void",
+       "doc": "Check points, coloured by how far the surveyed ground is from them."
+      },
+      {
+       "name": "drawDrainageIssues",
+       "kind": "method",
+       "signature": "(width:Float, height:Float):Void",
+       "doc": "Where drains clash with each other or with foundations; the selected issue is outlined."
+      },
+      {
+       "name": "drawOrigin",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The building's origin on its site, with its two axes."
+      },
+      {
+       "name": "drawFootings",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Pads, raft and strip footings drawn as rectangles, under the walls."
+      },
+      {
+       "name": "drawAngledFootings",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Raft and strip footings that follow walls at an angle."
+      },
+      {
+       "name": "drawFrame",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Beams over this level and columns through it."
+      },
+      {
+       "name": "drawBearingLines",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Wall lines that carry load, dashed where one is left out."
+      },
+      {
+       "name": "drawCabinets",
+       "kind": "method",
+       "signature": "(width:Float, height:Float):Void",
+       "doc": "Base cabinets against their host wall, with a line between neighbouring cabinets."
+      },
+      {
+       "name": "roomBadge",
+       "kind": "method",
+       "signature": "(floor:FloorSpan, label:Null<Rect>):Void",
+       "doc": "A room's warning, in the top right corner of its clear floor: moved out over the walls as far as `label` needs."
+      },
+      {
+       "name": "badge",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Void"
+      }
+     ]
+    },
+    {
+     "name": "FloorPlanRenderer",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/FloorPlanRenderer.hx",
+     "doc": "One paint pass, independent of the editor session and input handlers.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(surface:DrawingSurface, canvas:Canvas, fonts:Null<FontCollection>, t:ThemeTokens, view:PlanPresentation)"
+      },
+      {
+       "name": "formatDimension",
+       "kind": "method",
+       "signature": "(plan:Plan, mm:Float):String",
+       "static": true,
+       "doc": "Format a model millimetre measurement using the building's `DimensionFormat`."
+      },
+      {
+       "name": "northArrowGeometry",
+       "kind": "method",
+       "signature": "(plan:Plan, placing:Bool, cx:Float, cy:Float, r:Float):Array<{x:Float, y:Float}>",
+       "static": true,
+       "doc": "Compute screen-space north arrow polygon vertices from `PlanNorth`."
+      },
+      {
+       "name": "scaleBarFor",
+       "kind": "method",
+       "signature": "(scale:Float, maxWidth:Float):Null<PlanScale>",
+       "static": true,
+       "doc": "Compute a graphic scale bar fitting within `maxWidth` pixels for `scale` (px/mm)."
+      },
+      {
+       "name": "elevationMarkersFor",
+       "kind": "method",
+       "signature": "(plan:Plan, frame:PlanFrame):Array<ElevationMarker>",
+       "static": true,
+       "doc": "Compute plan-space `ElevationMarker` placements around the current level's frame bounds."
+      },
+      {
+       "name": "pinnedWallIds",
+       "kind": "method",
+       "signature": "(plan:Plan, levelId:String):Array<String>",
+       "static": true,
+       "doc": "Pinned wall dimension target IDs on `levelId` via `WallDimensions`."
+      },
+      {
+       "name": "planNotesFor",
+       "kind": "method",
+       "signature": "(plan:Plan, level:Storey):Array<PlanNote>",
+       "static": true,
+       "doc": "Authored plan notes on `level` via `PlanNote`."
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(width:Float, height:Float):Void"
+      }
+     ]
+    },
+    {
+     "name": "FloorPlanState",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/FloorPlanView.hx",
+     "implements": [
+      "Observable",
+      "Disposable"
+     ],
+     "fields": [
+      {
+       "name": "tagDrag",
+       "kind": "var",
+       "signature": ":Null<{base:Plan, frame:PlanFrame, tag:OpeningTag, x:Float, y:Float}>"
+      },
+      {
+       "name": "tagDx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tagDy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "creation",
+       "kind": "var",
+       "signature": ":Null<PlanCreation>"
+      },
+      {
+       "name": "groupBox",
+       "kind": "var",
+       "signature": ":Null<{add:Bool, frame:PlanFrame, selection:TransformSelection, x:Float, y:Float}>"
+      },
+      {
+       "name": "box",
+       "kind": "var",
+       "signature": ":Null<TransformBox>"
+      },
+      {
+       "name": "boxIds",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "groupSnap",
+       "kind": "var",
+       "signature": ":Null<TransformOffset>"
+      },
+      {
+       "name": "groupDrag",
+       "kind": "var",
+       "signature": ":Null<FloorGroupDrag>"
+      },
+      {
+       "name": "draftPointer",
+       "kind": "var",
+       "signature": ":Null<{x:Float, y:Float}>"
+      },
+      {
+       "name": "hover",
+       "kind": "var",
+       "signature": ":Null<PlanCreation>"
+      },
+      {
+       "name": "placement",
+       "kind": "var",
+       "signature": ":Null<PlanOpening>"
+      },
+      {
+       "name": "placementPlan",
+       "kind": "var",
+       "signature": ":Null<Plan>"
+      },
+      {
+       "name": "placementLevelId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "placementTool",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "placementCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "placementType",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "hotId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "hotHandle",
+       "kind": "var",
+       "signature": ":Null<Rect>"
+      },
+      {
+       "name": "cursor",
+       "kind": "var",
+       "signature": ":Null<NativeCursorShape>"
+      },
+      {
+       "name": "drag",
+       "kind": "var",
+       "signature": ":Null<FloorPlanEdit>"
+      },
+      {
+       "name": "dimension",
+       "kind": "var",
+       "signature": ":Null<DimensionEdit>"
+      },
+      {
+       "name": "cutAt",
+       "kind": "var",
+       "signature": ":Null<Int>"
+      },
+      {
+       "name": "pending",
+       "kind": "var",
+       "signature": ":PlanPreview",
+       "final": true
+      },
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":DrawingSurface",
+       "final": true
+      },
+      {
+       "name": "panButton",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "panX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "panY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "clearTransformGesture",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "currentPlacement",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Null<PlanOpening>"
+      },
+      {
+       "name": "clearHover",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "FloorPlanView",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/FloorPlanView.hx",
+     "implements": [
+      "Stateful<FloorPlanState>"
+     ],
+     "fields": [
+      {
+       "name": "Kind",
+       "kind": "var",
+       "signature": ":StyleType",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, scene:SceneSurface)"
+      },
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():StyleType",
+       "doc": "The component's kind, its static `Kind`: the component is placed at its parent's slot plus the kind's name, and its\nstate lives as long as each build places it there. Two components of one kind side by side need slots of their own\n(`Keyed`, `BuildContext.buildKeyed`)."
+      },
+      {
+       "name": "createState",
+       "kind": "method",
+       "signature": "(context:BuildContext):FloorPlanState",
+       "doc": "The state of a new mount, from this description and the context it mounts in. Its reads are not tracked."
+      },
+      {
+       "name": "body",
+       "kind": "method",
+       "signature": "(context:BuildContext, state:FloorPlanState):ViewRoot",
+       "doc": "Describes the component as a render node, with its mount's state; it runs inside the component's scope."
+      }
+     ]
+    },
+    {
+     "name": "FramingFindingInspector",
+     "kind": "interface",
+     "file": "aec/bimkit/ui/src/ArchitectureWorkbenchHooks.hx",
+     "doc": "Optional hook implemented by framing workbenches that inspect and focus a building check finding.",
+     "fields": [
+      {
+       "name": "inspectFramingFinding",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface, index:Int):Void"
+      }
+     ]
+    },
+    {
+     "name": "HxonCodePanel",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/HxonCodePanel.hx",
+     "implements": [
+      "View"
+     ],
+     "fields": [
+      {
+       "name": "buildingSchema",
+       "kind": "method",
+       "signature": "():Schema",
+       "static": true,
+       "doc": "Cached building HXON schema used by `ArchitectureSession`."
+      },
+      {
+       "name": "bindPlan",
+       "kind": "method",
+       "signature": "(plan:Plan):HxonBoundDocument",
+       "static": true,
+       "doc": "Bind a loaded building `Plan` to `HxonCodeHints` for formula hover evaluation."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, state:ArchitectureSession)"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(context:BuildContext):ViewRoot",
+       "doc": "Describes this view as a render node, in `context`'s frame, from its own inputs and from `context`."
+      }
+     ]
+    },
+    {
+     "name": "MaterialPanel",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/MaterialPanel.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "A material can be edited globally or chosen for a specific assembly layer.",
+     "fields": [
+      {
+       "name": "open",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "catalogName",
+       "kind": "method",
+       "signature": "(id:String):String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "show",
+       "kind": "method",
+       "signature": "(layer:String, material:String, fromCatalog:Bool = false):Void"
+      },
+      {
+       "name": "unsaved",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the open form has changes that are not saved."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):View"
+      }
+     ]
+    },
+    {
+     "name": "OpeningAlignmentInspector",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/OpeningAlignmentInspector.hx",
+     "doc": "Keep the saved link accessible even if a different underlay is visible.",
+     "fields": [
+      {
+       "name": "append",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, levelId:String, vertical:Bool, target:String, result:Array<PropertyDescriptor>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "OpeningDraft",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/OpeningDraft.hx",
+     "doc": "Rebuild proposals from the original snapshot, never from a partially edited type.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "keys",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "users",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "candidate",
+       "kind": "var",
+       "signature": ":Null<Plan>"
+      },
+      {
+       "name": "problem",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "affected",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "preview",
+       "kind": "var",
+       "signature": ":Opening"
+      },
+      {
+       "name": "seed",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(seed:Plan, id:String)"
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(key:String):String"
+      },
+      {
+       "name": "formula",
+       "kind": "method",
+       "signature": "(key:String):Bool"
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(key:String, value:String):Void"
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "OpeningLibrary",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/OpeningLibrary.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "The editor owns the undo step. Drafts are valid only on their starting snapshot.",
+     "fields": [
+      {
+       "name": "open",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "show",
+       "kind": "method",
+       "signature": "(plan:Plan, selected:String):Void"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, scene:SceneSurface):View"
+      }
+     ]
+    },
+    {
+     "name": "OpeningPreview",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/OpeningPreview.hx",
+     "implements": [
+      "Stateful<PreviewState>"
+     ],
+     "doc": "Schematic elevation of the opening above the finished floor.",
+     "fields": [
+      {
+       "name": "Kind",
+       "kind": "var",
+       "signature": ":StyleType",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(o:Opening, axon:Bool)"
+      },
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():StyleType",
+       "doc": "The component's kind, its static `Kind`: the component is placed at its parent's slot plus the kind's name, and its\nstate lives as long as each build places it there. Two components of one kind side by side need slots of their own\n(`Keyed`, `BuildContext.buildKeyed`)."
+      },
+      {
+       "name": "createState",
+       "kind": "method",
+       "signature": "(context:BuildContext):PreviewState",
+       "doc": "The state of a new mount, from this description and the context it mounts in. Its reads are not tracked."
+      },
+      {
+       "name": "body",
+       "kind": "method",
+       "signature": "(context:BuildContext, state:PreviewState):ViewRoot",
+       "doc": "Describes the component as a render node, with its mount's state; it runs inside the component's scope."
+      }
+     ]
+    },
+    {
+     "name": "OpeningTypeInspector",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/OpeningTypeInspector.hx",
+     "fields": [
+      {
+       "name": "append",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, o:Opening, result:Array<PropertyDescriptor>):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "OrthographicState",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/OrthographicView.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "fields": [
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":DrawingSurface",
+       "final": true
+      },
+      {
+       "name": "panning",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "elevation",
+       "kind": "method",
+       "signature": "(building:Building, from:Face):Orthographic"
+      },
+      {
+       "name": "cut",
+       "kind": "method",
+       "signature": "(building:Building, settings:SectionSettings):Orthographic"
+      }
+     ]
+    },
+    {
+     "name": "OrthographicView",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/OrthographicView.hx",
+     "implements": [
+      "Stateful<OrthographicState>"
+     ],
+     "doc": "Drawing coordinates are always horizontal millimetres and absolute Z.",
+     "fields": [
+      {
+       "name": "Kind",
+       "kind": "var",
+       "signature": ":StyleType",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, scene:SceneSurface)"
+      },
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():StyleType",
+       "doc": "The component's kind, its static `Kind`: the component is placed at its parent's slot plus the kind's name, and its\nstate lives as long as each build places it there. Two components of one kind side by side need slots of their own\n(`Keyed`, `BuildContext.buildKeyed`)."
+      },
+      {
+       "name": "createState",
+       "kind": "method",
+       "signature": "(context:BuildContext):OrthographicState",
+       "doc": "The state of a new mount, from this description and the context it mounts in. Its reads are not tracked."
+      },
+      {
+       "name": "body",
+       "kind": "method",
+       "signature": "(context:BuildContext, state:OrthographicState):ViewRoot",
+       "doc": "Describes the component as a render node, with its mount's state; it runs inside the component's scope."
+      }
+     ]
+    },
+    {
+     "name": "PlanChecksPopover",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/PlanChecksPopover.hx",
+     "doc": "The warnings of the whole building, each with a way to what it is about: every level's rooms and openings, the site's\ndrainage and the steel frame. A room without a way out also leads to the Door tool, and a door whose leaf is in the way\ncan be made to open to the other side.",
+     "fields": [
+      {
+       "name": "count",
+       "kind": "method",
+       "signature": "(warnings:Int):String",
+       "static": true
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, warnings:Array<BuildingWarning>, tokens:ThemeTokens):View",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PlanCreation",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/PlanCreation.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Capture the input and camera at press time. Resolve the HXON edit only on release.",
+     "fields": [
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "outline",
+       "kind": "var",
+       "signature": "(default, null):Rect"
+      },
+      {
+       "name": "caption",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "guideX",
+       "kind": "var",
+       "signature": "(default, null):Null<SnapTarget>"
+      },
+      {
+       "name": "guideY",
+       "kind": "var",
+       "signature": "(default, null):Null<SnapTarget>"
+      },
+      {
+       "name": "objectTarget",
+       "kind": "var",
+       "signature": "(default, null):Null<ObjectSnap>"
+      },
+      {
+       "name": "startX",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "startY",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "stair",
+       "kind": "var",
+       "signature": "(default, null):Null<Stair>"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "input",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":PlanFrame",
+       "final": true
+      },
+      {
+       "name": "wallDistance",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "typeDistance",
+       "kind": "method",
+       "signature": "(key:Key):Bool"
+      },
+      {
+       "name": "dimension",
+       "kind": "method",
+       "signature": "(text:String):Int",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, frame:PlanFrame, px:Float, py:Float)"
+      },
+      {
+       "name": "matchesWall",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, current:PlanFrame):Bool",
+       "doc": "Reuse the snap targets between clicks while the segment and view stay unchanged."
+      },
+      {
+       "name": "move",
+       "kind": "method",
+       "signature": "(px:Float, py:Float, shift:Bool = false):Void"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Result<Plan, String>"
+      },
+      {
+       "name": "click",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, frame:PlanFrame, px:Float, py:Float):Result<Plan, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PlanDimension",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/PlanDimension.hx",
+     "doc": "One displayed measurement. Drawing and picking use the same screen endpoints.",
+     "fields": [
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "polygon",
+       "kind": "var",
+       "signature": ":Null<PolygonAngle>",
+       "final": true
+      },
+      {
+       "name": "preferred",
+       "kind": "var",
+       "signature": ":Face",
+       "final": true
+      },
+      {
+       "name": "clear",
+       "kind": "var",
+       "signature": ":Null<ClearDimension>",
+       "final": true
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Null<OpeningPosition>",
+       "final": true
+      },
+      {
+       "name": "placement",
+       "kind": "var",
+       "signature": ":Null<OpeningSpec>",
+       "final": true
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "roomId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "horizontal",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "reverse",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "selected",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "gapDriver",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "labelWidth",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(plan:Plan, index:Int, roomId:Null<String>, horizontal:Bool, length:Float, kind:String, target:String, x:Float, y:Float, reverse:Bool, selected:String, ?clear:ClearDimension, ?position:OpeningPosition, ?placement:OpeningSpec, gapDriver:String = \"\", ?polygon:PolygonAngle)"
+      },
+      {
+       "name": "room",
+       "kind": "method",
+       "signature": "(d:ClearDimension, x:Float, y:Float):PlanDimension",
+       "static": true
+      },
+      {
+       "name": "canLock",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canFlip",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "positionLock",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "locked",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "axis",
+       "kind": "method",
+       "signature": "(scale:Float):DimensionAxis"
+      },
+      {
+       "name": "hit",
+       "kind": "method",
+       "signature": "(px:Float, py:Float, scale:Float):Bool"
+      },
+      {
+       "name": "oppositeOffset",
+       "kind": "method",
+       "signature": "(scale:Float):PlanDimension"
+      },
+      {
+       "name": "polygonLabels",
+       "kind": "method",
+       "signature": "(plan:Plan, index:Int, frame:PlanFrame, selected:String):Array<PlanDimension>",
+       "static": true,
+       "doc": "Pixel centres and visibility are shared by drawing, hover and click."
+      },
+      {
+       "name": "chain",
+       "kind": "method",
+       "signature": "(plan:Plan, index:Int, frame:PlanFrame, selected:String, showTags:Bool = true):Array<PlanDimension>",
+       "static": true
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(mm:Float, side:Face, lock:Bool, centre:Bool = false, midpoint:Bool = false, ?previous:String):Result<Plan, String>"
+      }
+     ]
+    },
+    {
+     "name": "PlanFeature",
+     "kind": "enum",
+     "file": "aec/bimkit/ui/src/FloorPlanEdit.hx",
+     "fields": [
+      {
+       "name": "PolygonCorner",
+       "kind": "case",
+       "signature": "(point:Corner)"
+      },
+      {
+       "name": "StairHandle",
+       "kind": "case",
+       "signature": "(grip:StairGrip)"
+      },
+      {
+       "name": "RoomEdge",
+       "kind": "case",
+       "signature": "(room:Space, face:Face)"
+      },
+      {
+       "name": "WallBaseline",
+       "kind": "case",
+       "signature": "(wall:Wall, finish:Null<Bool>)"
+      },
+      {
+       "name": "Aperture",
+       "kind": "case",
+       "signature": "(wall:Wall, opening:Opening, finish:Null<Bool>)",
+       "doc": "Null slides the whole opening, false and true resize the start and end jambs."
+      }
+     ]
+    },
+    {
+     "name": "PlanFrame",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/FloorPlanEdit.hx",
+     "doc": "Fixed for a whole gesture so a changed footprint cannot move the pointer's origin.",
+     "fields": [
+      {
+       "name": "view",
+       "kind": "var",
+       "signature": ":DrawingFrame",
+       "final": true
+      },
+      {
+       "name": "guides",
+       "kind": "var",
+       "signature": ":Array<PlanGuide>",
+       "final": true
+      },
+      {
+       "name": "reference",
+       "kind": "var",
+       "signature": ":Null<Storey>",
+       "final": true
+      },
+      {
+       "name": "west",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "east",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "north",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "south",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":Storey",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(level:Storey, width:Float, height:Float, ?camera:DrawingCamera, ?basis:Storey, ?reference:Storey, ?columns:Array<Column>, ?site:Terrain, placing:Bool = false, ?guides:Array<PlanGuide>)"
+      },
+      {
+       "name": "x",
+       "kind": "method",
+       "signature": "(mm:Float):Float"
+      },
+      {
+       "name": "y",
+       "kind": "method",
+       "signature": "(mm:Float):Float"
+      },
+      {
+       "name": "hit",
+       "kind": "method",
+       "signature": "(level:Storey, px:Float, py:Float):Null<Space>"
+      }
+     ]
+    },
+    {
+     "name": "PlanHandles",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/PlanHandles.hx",
+     "doc": "The visible room handles and their pointer hit areas share one projection.",
+     "fields": [
+      {
+       "name": "faces",
+       "kind": "var",
+       "signature": ":Array<Face>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "polygonCorners",
+       "kind": "method",
+       "signature": "(level:Storey, selected:String):Array<Corner>",
+       "static": true
+      },
+      {
+       "name": "handle",
+       "kind": "method",
+       "signature": "(frame:PlanFrame, room:Space, face:Face):Rect",
+       "static": true
+      },
+      {
+       "name": "wallGrips",
+       "kind": "method",
+       "signature": "(plan:Plan, index:Int, frame:PlanFrame, room:Space):Array<{rect:Rect, wall:Wall}>",
+       "static": true,
+       "doc": "Inset grips leave hosted windows and doors available for picking."
+      },
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(frame:PlanFrame, room:Space, x:Float, y:Float):Null<Face>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PlanOpening",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/PlanOpening.hx",
+     "doc": "Measurements relative to the host baseline, including an uncommitted pointer position.",
+     "fields": [
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Wall",
+       "final": true
+      },
+      {
+       "name": "along",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "problem",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "mark",
+       "kind": "var",
+       "signature": ":Null<SnapTarget>",
+       "final": true
+      },
+      {
+       "name": "offsets",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "remaining",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "labelOffset",
+       "kind": "method",
+       "signature": "(frame:PlanFrame):Float"
+      },
+      {
+       "name": "nearLabels",
+       "kind": "method",
+       "signature": "(frame:PlanFrame, x:Float, y:Float):Bool",
+       "doc": "Keep the ghost stationary while crossing from the wall to either label."
+      },
+      {
+       "name": "pickOffset",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, frame:PlanFrame, x:Float, y:Float):Null<DimensionEdit>"
+      },
+      {
+       "name": "placement",
+       "kind": "method",
+       "signature": "(frame:PlanFrame, x:Float, y:Float, door:Bool, snap:Bool, ?choice:OpeningSpec, count:Int = 1):Null<PlanOpening>",
+       "static": true
+      },
+      {
+       "name": "selected",
+       "kind": "method",
+       "signature": "(level:Storey, id:String, drag:Null<FloorPlanEdit>):Null<PlanOpening>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(wall:Wall, along:Float, width:Float, problem:String, mark:Null<SnapTarget>, offsets:Array<Int>)",
+       "doc": "Measurements relative to the host baseline, including an uncommitted pointer position."
+      }
+     ]
+    },
+    {
+     "name": "PlanPresentation",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/FloorPlanRenderer.hx",
+     "fields": [
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": ":Null<Space>"
+      },
+      {
+       "name": "beamStart",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "clearMode",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "compareTerrain",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "controlIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "controls",
+       "kind": "var",
+       "signature": ":Null<SurveyCheck>"
+      },
+      {
+       "name": "creation",
+       "kind": "var",
+       "signature": ":Null<PlanCreation>"
+      },
+      {
+       "name": "drag",
+       "kind": "var",
+       "signature": ":Null<FloorPlanEdit>"
+      },
+      {
+       "name": "drainEdit",
+       "kind": "var",
+       "signature": ":Null<DrainageEdit>"
+      },
+      {
+       "name": "drainageIssue",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "editable",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "editingEdges",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "editingExclusion",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "editingParcel",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "entry",
+       "kind": "var",
+       "signature": ":Null<DimensionEdit>"
+      },
+      {
+       "name": "floorIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":PlanFrame"
+      },
+      {
+       "name": "grid",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "guideTarget",
+       "kind": "var",
+       "signature": ":Null<PlanGuide>"
+      },
+      {
+       "name": "hotHandle",
+       "kind": "var",
+       "signature": ":Null<Rect>"
+      },
+      {
+       "name": "hotId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":Storey"
+      },
+      {
+       "name": "lineDraft",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
+       "name": "lineIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "movingTag",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "objectTarget",
+       "kind": "var",
+       "signature": ":Null<ObjectSnap>"
+      },
+      {
+       "name": "opening",
+       "kind": "var",
+       "signature": ":Null<PlanOpening>"
+      },
+      {
+       "name": "pickedEdge",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Plan"
+      },
+      {
+       "name": "platformId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "polygonDraft",
+       "kind": "var",
+       "signature": ":Array<{x:Int, y:Int}>"
+      },
+      {
+       "name": "polygonTarget",
+       "kind": "var",
+       "signature": ":Null<PolygonSnap>"
+      },
+      {
+       "name": "removingGuide",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "ringDraft",
+       "kind": "var",
+       "signature": ":Array<Vertex>"
+      },
+      {
+       "name": "ringIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "roofPlacement",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "selectedId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "selectionBox",
+       "kind": "var",
+       "signature": ":Null<TransformBox>"
+      },
+      {
+       "name": "showConstraints",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showElevationMarkers",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showNorthArrow",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showPinnedDimensions",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showPlanNotes",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showScaleBar",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showTags",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "stairInset",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "tagDx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tagDy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "transform",
+       "kind": "var",
+       "signature": ":Null<PlanTransform>"
+      },
+      {
+       "name": "transformSnap",
+       "kind": "var",
+       "signature": ":Null<TransformOffset>"
+      },
+      {
+       "name": "wallStart",
+       "kind": "var",
+       "signature": ":Null<{x:Int, y:Int}>"
+      },
+      {
+       "name": "wallTools",
+       "kind": "var",
+       "signature": ":WallTools"
+      },
+      {
+       "name": "wholeRing",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "The preview storey can differ from the frozen drag frame."
+    },
+    {
+     "name": "PlanPreview",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/FloorPlanEdit.hx",
+     "implements": [
+      "Animation"
+     ],
+     "doc": "One pending pointer sample per gesture. The frame clock removes this after one tick.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "queue",
+       "kind": "method",
+       "signature": "(edit:FloorPlanEdit, x:Float, y:Float):Bool"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "flush",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "advance",
+       "kind": "method",
+       "signature": "(deltaSeconds:Float):Bool",
+       "doc": "Advances by a non-negative duration and returns whether it remains active."
+      }
+     ]
+    },
+    {
+     "name": "PlanSnaps",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/PlanSnaps.hx",
+     "doc": "Project stationary architectural features onto a single axis at pointer down.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(level:Storey, horizontal:Bool, origin:Int, ?exclude:String, ?reference:Storey, ?guides:Array<PlanGuide>):DrawingSnap",
+       "static": true
+      },
+      {
+       "name": "openingRadius",
+       "kind": "method",
+       "signature": "(scale:Float):Float",
+       "static": true
+      },
+      {
+       "name": "opening",
+       "kind": "method",
+       "signature": "(level:Storey, host:Wall, width:Int, ?exclude:String, ?reference:Storey, ?moving:Int, ?guides:Array<PlanGuide>):DrawingSnap",
+       "static": true,
+       "doc": "Opening offsets are always measured from the host baseline start."
+      },
+      {
+       "name": "creation",
+       "kind": "method",
+       "signature": "(level:Storey, horizontal:Bool, ?reference:Storey, ?guides:Array<PlanGuide>):DrawingSnap",
+       "static": true,
+       "doc": "Project stationary wall faces, corners, midpoints and jambs for the drawing pen."
+      }
+     ]
+    },
+    {
+     "name": "PlanToolbars",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/PlanToolbars.hx",
+     "doc": "The toolbars of the 2D plan: its ribbon, the strip with the active tool's controls, the note on why a tool cannot\nwork yet, and the bar styles and buttons that the other building views share.",
+     "fields": [
+      {
+       "name": "selectStyle",
+       "kind": "method",
+       "signature": "(width:Float):LayoutStyle",
+       "static": true
+      },
+      {
+       "name": "dividerV",
+       "kind": "method",
+       "signature": "(tokens:ThemeTokens):View",
+       "static": true
+      },
+      {
+       "name": "dividerH",
+       "kind": "method",
+       "signature": "(tokens:ThemeTokens):View",
+       "static": true
+      },
+      {
+       "name": "drawingBarStyle",
+       "kind": "method",
+       "signature": "(tokens:ThemeTokens):LayoutStyle",
+       "static": true,
+       "doc": "A primary bar that adds rows in a narrow pane instead of cutting its buttons off."
+      },
+      {
+       "name": "contextBarStyle",
+       "kind": "method",
+       "signature": "(tokens:ThemeTokens):LayoutStyle",
+       "static": true
+      },
+      {
+       "name": "toolbarButton",
+       "kind": "method",
+       "signature": "(label:String, icon:Null<IconName>, hint:String, onClick:() -> Void, ?pressed:Bool, ?trailingIcon:IconName):View",
+       "static": true
+      },
+      {
+       "name": "missing",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, tool:String):Null<String>",
+       "static": true,
+       "doc": "Why `tool` cannot work on this level yet, or null."
+      },
+      {
+       "name": "toolNote",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, reason:String, tokens:ThemeTokens):View",
+       "static": true
+      },
+      {
+       "name": "planRibbonHeader",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, tabs:Array<RibbonTab>, tokens:ThemeTokens):View",
+       "static": true
+      },
+      {
+       "name": "planRibbon",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession):Array<RibbonTab>",
+       "static": true,
+       "doc": "The plan's tools. Simple mode keeps those for a plain house, and moves Remove to the Structure tab."
+      },
+      {
+       "name": "contextControls",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, session:DocumentSessionSurface, level:Storey, files:Null<SceneFileDialogs>, tokens:ThemeTokens):Array<Keyed>",
+       "static": true,
+       "doc": "The second strip of the plan: the controls of the active tool or selection, empty when it has none."
+      },
+      {
+       "name": "terrainKey",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, controls:Array<Keyed>, tokens:ThemeTokens, section:Bool):Void",
+       "static": true,
+       "doc": "The Cut / fill toggle and, while it is on, the legend of the terrain comparison."
+      },
+      {
+       "name": "railingControls",
+       "kind": "method",
+       "signature": "(rows:Array<Keyed>, state:ArchitectureSession, selected:Null<Stair>, picker:LayoutStyle, bar:LayoutStyle, tokens:ThemeTokens):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PreparedSiteScene",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/SiteSession.hx",
+     "fields": [
+      {
+       "name": "meshes",
+       "kind": "var",
+       "signature": ":Map<String, GeometryData>"
+      },
+      {
+       "name": "records",
+       "kind": "var",
+       "signature": ":Array<SceneObjectData>"
+      }
+     ]
+    },
+    {
+     "name": "QuantityPanel",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/QuantityPanel.hx",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Void"
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "(plan:Plan, scene:SceneSurface):Void"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, scene:SceneSurface, files:Null<SceneFileDialogs>):View"
+      }
+     ]
+    },
+    {
+     "name": "RoofHandles",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/RoofHandles.hx",
+     "doc": "Model-space eaves, screen-space handles. Keep picking and drawing in sync.",
+     "fields": [
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(frame:PlanFrame, roof:Roof, x:Float, y:Float):Null<RoofEnd>",
+       "static": true
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(frame:PlanFrame, roof:Roof, surface:DrawingSurface, canvas:Canvas, fonts:Null<FontCollection>, t:ThemeTokens):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "RoofParameterHandles",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/RoofParameterHandles.hx",
+     "implements": [
+      "ViewportParameters",
+      "Disposable"
+     ],
+     "doc": "Screen-space axes keep both gestures available from any camera angle.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, scene:SceneSurface)"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float, height:Float):Void"
+      },
+      {
+       "name": "begin",
+       "kind": "method",
+       "signature": "(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool"
+      },
+      {
+       "name": "move",
+       "kind": "method",
+       "signature": "(dx:Float, dy:Float):Void"
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "(commit:Bool):Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "RoomLabel",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/FloorPlanRenderer.hx",
+     "doc": "Room annotations use model coordinates for placement and pixels for text clearance.",
+     "fields": [
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "showName",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "showArea",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "place",
+       "kind": "method",
+       "signature": "(frame:PlanFrame, span:FloorSpan, pointY:Null<Float>):RoomLabel",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(y:Float, showName:Bool, showArea:Bool)",
+       "doc": "Room annotations use model coordinates for placement and pixels for text clearance."
+      }
+     ]
+    },
+    {
+     "name": "RoomLocator",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/RoomLocator.hx",
+     "implements": [
+      "Stateful<LocatorState>"
+     ],
+     "doc": "A storey key plan for rooms that may be occluded in the 3D view.",
+     "fields": [
+      {
+       "name": "Kind",
+       "kind": "var",
+       "signature": ":StyleType",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(level:Storey, id:String)"
+      },
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():StyleType",
+       "doc": "The component's kind, its static `Kind`: the component is placed at its parent's slot plus the kind's name, and its\nstate lives as long as each build places it there. Two components of one kind side by side need slots of their own\n(`Keyed`, `BuildContext.buildKeyed`)."
+      },
+      {
+       "name": "createState",
+       "kind": "method",
+       "signature": "(context:BuildContext):LocatorState",
+       "doc": "The state of a new mount, from this description and the context it mounts in. Its reads are not tracked."
+      },
+      {
+       "name": "body",
+       "kind": "method",
+       "signature": "(context:BuildContext, state:LocatorState):ViewRoot",
+       "doc": "Describes the component as a render node, with its mount's state; it runs inside the component's scope."
+      }
+     ]
+    },
+    {
+     "name": "RoomPreset",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/RoomPresets.hx",
+     "doc": "What the Room tool draws next: a name, a use, and the size in mm that a click without a drag places.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "use",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "custom",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the preset sets nothing, so that rooms are numbered and take the size that is drawn or typed."
+      },
+      {
+       "name": "nameOn",
+       "kind": "method",
+       "signature": "(level:Storey):String",
+       "doc": "The name for a new room on `level`: numbered from 2 when the level already has one."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, use:String, width:Int, depth:Int)",
+       "doc": "What the Room tool draws next: a name, a use, and the size in mm that a click without a drag places."
+      }
+     ]
+    },
+    {
+     "name": "RoomPresets",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/RoomPresets.hx",
+     "fields": [
+      {
+       "name": "CUSTOM",
+       "kind": "var",
+       "signature": ":RoomPreset",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ALL",
+       "kind": "var",
+       "signature": ":Array<RoomPreset>",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "SectionMarkers",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/SectionMarkers.hx",
+     "doc": "Marker hit areas and drawing share the same world-to-screen projection.",
+     "fields": [
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(plan:Plan, frame:PlanFrame, width:Float, height:Float, x:Float, y:Float):Null<NamedSection>",
+       "static": true
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(plan:Plan, frame:PlanFrame, width:Float, height:Float, surface:DrawingSurface, canvas:Canvas, fonts:Null<FontCollection>, t:ThemeTokens):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SectionSettings",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/SectionSettings.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Working plane and camera. Only an explicit save writes a named view.",
+     "fields": [
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":DrawingCamera",
+       "final": true
+      },
+      {
+       "name": "alongX",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "picking",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "input",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "error",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(cut:NamedSection):Void"
+      },
+      {
+       "name": "detach",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "reconcile",
+       "kind": "method",
+       "signature": "(old:Plan, next:Plan):Void",
+       "doc": "Follow changes to the saved definition without discarding unrelated drafts."
+      },
+      {
+       "name": "save",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Void"
+      },
+      {
+       "name": "remove",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Void"
+      },
+      {
+       "name": "turn",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "show",
+       "kind": "method",
+       "signature": "(at:Int):Void"
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "coordinate",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, snap:Bool):Int"
+      },
+      {
+       "name": "plane",
+       "kind": "method",
+       "signature": "(at:Int):String"
+      }
+     ]
+    },
+    {
+     "name": "ServiceRouteGeometry",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ServiceRouteGeometry.hx",
+     "doc": "Shows the service routes of a building in the 3D view: a tube for each segment and a node at each point.",
+     "fields": [
+      {
+       "name": "segmentId",
+       "kind": "method",
+       "signature": "(segment:ServiceSegment):String",
+       "static": true
+      },
+      {
+       "name": "pointId",
+       "kind": "method",
+       "signature": "(point:ServicePoint):String",
+       "static": true
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(routes:ServiceRoutes, records:Array<SceneObjectData>, mesh:(String, () -> GeometryData) -> Void):Void",
+       "static": true,
+       "doc": "`mesh` keeps a mesh under a key, and builds it only when no earlier one is there."
+      }
+     ]
+    },
+    {
+     "name": "SheetCache",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/SheetView.hx",
+     "doc": "Memoization is independent of observable interaction state.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "page",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String):Sheet"
+      },
+      {
+       "name": "snapTargets",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String):Array<SheetSnapTarget>"
+      }
+     ]
+    },
+    {
+     "name": "SheetInspector",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/SheetInspector.hx",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, files:Null<SceneFileDialogs>):View",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SheetSettings",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/SheetSettings.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Session-only selection and form drafts. A committed edit always goes through ArchitectureSession.",
+     "fields": [
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "selected",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "number",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "paper",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "portrait",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "drawnBy",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "checkedBy",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "revCode",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "revDate",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "revDescription",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "batchSelected",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "snap",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": ":SheetAnnotationTool"
+      },
+      {
+       "name": "pendingDimStart",
+       "kind": "var",
+       "signature": ":Null<{x:Float, y:Float}>"
+      },
+      {
+       "name": "exported",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "steelFraming",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether the next IFC file has the building's steel framing, which can take minutes to model."
+      },
+      {
+       "name": "exports",
+       "kind": "var",
+       "signature": ":BackgroundExport",
+       "final": true,
+       "doc": "The export of this building that is running. There is one at a time, whichever panel started it."
+      },
+      {
+       "name": "exportLabel",
+       "kind": "var",
+       "signature": "(get, never):String",
+       "doc": "What to show while a file of this building is exported, and \"\" otherwise."
+      },
+      {
+       "name": "exporting",
+       "kind": "var",
+       "signature": "(get, never):Bool",
+       "doc": "Whether an export of this building is running."
+      },
+      {
+       "name": "refusals",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "Counts refused sheet changes, so a list of sheets can go back to the active one."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "export",
+       "kind": "method",
+       "signature": "(files:SceneFileDialogs, label:String, work:() -> Result<Void, String>, done:(Result<Void, String>) -> Void):Void",
+       "doc": "Runs `work` on a worker thread and then `done` on the UI thread (`BackgroundExport.runOn`)."
+      },
+      {
+       "name": "current",
+       "kind": "method",
+       "signature": "(plan:Plan):Null<SheetInput>"
+      },
+      {
+       "name": "edited",
+       "kind": "method",
+       "signature": "(plan:Plan):Bool",
+       "doc": "Whether the form holds values that the active sheet does not have yet."
+      },
+      {
+       "name": "settle",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Bool",
+       "doc": "Applies pending form values. False when they were refused, and the reason is then in the session's status."
+      },
+      {
+       "name": "show",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, id:String):Bool",
+       "doc": "Applies the form and then shows the sheet `id`. A refused form keeps the current sheet and its typed values."
+      },
+      {
+       "name": "revert",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Void",
+       "doc": "Discards the form's pending values."
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String):Void",
+       "doc": "Opens the sheet `id`, or the first one. Pending values of the sheet already open are kept."
+      },
+      {
+       "name": "setTool",
+       "kind": "method",
+       "signature": "(next:SheetAnnotationTool):Void"
+      },
+      {
+       "name": "resetTool",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "select",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String):Void"
+      },
+      {
+       "name": "reconcile",
+       "kind": "method",
+       "signature": "(old:Plan, next:Plan):Void"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, duplicate:Bool):Void"
+      },
+      {
+       "name": "addSet",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Void",
+       "doc": "Adds the standard sheets of the building as one edit and opens the first of them."
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Bool"
+      },
+      {
+       "name": "stampRevision",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Bool",
+       "doc": "Stamp a revision entry onto the active sheet using `SheetEdit.revise`."
+      },
+      {
+       "name": "placeDrawingRegister",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Bool",
+       "doc": "Place the live drawing register table onto the active sheet."
+      },
+      {
+       "name": "review",
+       "kind": "method",
+       "signature": "(plan:Plan, all:Bool = false, ?selection:Array<String>):SheetReview",
+       "doc": "Pre-export review of the active sheet, full drawing set, or explicit batch selection."
+      },
+      {
+       "name": "batchSheetIds",
+       "kind": "method",
+       "signature": "(plan:Plan):Array<String>",
+       "doc": "Sheet IDs included in a batch PDF ZIP export (explicit selection or all sheets when empty)."
+      },
+      {
+       "name": "size",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, place:Bool, source:String):Void"
+      }
+     ]
+    },
+    {
+     "name": "SheetState",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/SheetView.hx",
+     "implements": [
+      "Observable",
+      "Disposable"
+     ],
+     "fields": [
+      {
+       "name": "cache",
+       "kind": "var",
+       "signature": ":SheetCache",
+       "final": true
+      },
+      {
+       "name": "canvas",
+       "kind": "var",
+       "signature": ":PaperSheetCanvasState",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "SheetView",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/SheetView.hx",
+     "implements": [
+      "View"
+     ],
+     "doc": "The active sheet. While it has no views, a card over the paper offers the active floor plan or a full drawing set.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, id:String)"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(context:BuildContext):ViewRoot",
+       "doc": "Describes this view as a render node, in `context`'s frame, from its own inputs and from `context`."
+      }
+     ]
+    },
+    {
+     "name": "SiteSession",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/SiteSession.hx",
+     "implements": [
+      "Observable",
+      "Disposable"
+     ],
+     "doc": "Multi-building `Site` document session for Materia's desktop editor.\n\nLoads a root `Site` `.hxon` document via `deliverykit.SiteDocument` (resolving each building with\n`FramingAuthoring.extension()`), runs live `SiteCheck` (setbacks, clearances, coverage, truck\naccess corridors, earthworks, drainage) and `SiteBudget`, composes all placed buildings via\n`FastPreviewModel` + `SiteSession`-owned `FastPreviewCache` instances (reused across repeated\nplacements and hot-reloads) into `SceneSurface` at their exact `(x, y, z, yaw)` world transforms,\nand keeps exact OCCT `LiveModel` compilation opt-in/lazy via `liveModelFor(...)`.",
+     "fields": [
+      {
+       "name": "BUILDING_PREFIX",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "GUIDE_PREFIX",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "sourcePath",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": "(default, null):SiteDocument"
+      },
+      {
+       "name": "check",
+       "kind": "var",
+       "signature": "(default, null):SiteCheck"
+      },
+      {
+       "name": "budget",
+       "kind": "var",
+       "signature": "(default, null):Null<SiteBudget>"
+      },
+      {
+       "name": "budgetError",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "delivery",
+       "kind": "var",
+       "signature": ":AecDeliveryState",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "closed",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "referencedBuildingPaths",
+       "kind": "var",
+       "signature": "(default, null):Array<String>"
+      },
+      {
+       "name": "modelWarnings",
+       "kind": "var",
+       "signature": "(default, null):Map<String, String>"
+      },
+      {
+       "name": "lastPreviewStats",
+       "kind": "var",
+       "signature": "(default, null):Null<FastPreviewStats>"
+      },
+      {
+       "name": "sharedBlueprintPreviews",
+       "kind": "var",
+       "signature": ":FastPreviewCache",
+       "final": true
+      },
+      {
+       "name": "blueprintCache",
+       "kind": "var",
+       "signature": ":CompiledBlueprintCache",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:String, ?sourcePath:String, ?blueprintCache:CompiledBlueprintCache)"
+      },
+      {
+       "name": "liveModelCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Number of lazily compiled exact OCCT `LiveModel` handles currently owned by this session."
+      },
+      {
+       "name": "previewBuildingCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Number of unique building `FastPreviewCache` instances retained by this session."
+      },
+      {
+       "name": "previewCacheEntries",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Total cached `PreviewMeshEntry` count across this session's `FastPreviewCache` instances."
+      },
+      {
+       "name": "previewCacheHits",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Cumulative `FastPreviewCache` hits across all unique buildings in this session."
+      },
+      {
+       "name": "sourceLocation",
+       "kind": "method",
+       "signature": "(id:String):Null<HxonSourceLocation>",
+       "doc": "Resolves a site element `#id` (or `site:building:<id>:*` scene record key) to its HXON source location."
+      },
+      {
+       "name": "blockIdAtLine",
+       "kind": "method",
+       "signature": "(line:Int):Null<String>",
+       "doc": "Returns the innermost site block `#id` enclosing 1-based `line` in this site document."
+      },
+      {
+       "name": "focusBlock",
+       "kind": "method",
+       "signature": "(id:String, ?codeState:HxonCodeState):Bool",
+       "doc": "Focuses site element `#id` in `codeState` using shared `HxonSourceLinks` span resolution."
+      },
+      {
+       "name": "liveModelFor",
+       "kind": "method",
+       "signature": "(buildingId:String):Result<LiveModel, String>",
+       "doc": "Lazily compile (or return cached) exact OCCT `LiveModel` for placed building `buildingId`,\nsharing one handle across placements that reference the same building source."
+      },
+      {
+       "name": "buildingObjectPrefix",
+       "kind": "method",
+       "signature": "(buildingId:String):String",
+       "static": true,
+       "doc": "Scene object ID prefix for all geometry belonging to placed building `buildingId`."
+      },
+      {
+       "name": "hasExternalDiskChanges",
+       "kind": "method",
+       "signature": "(currentPath:String):Bool",
+       "doc": "Whether the site file or any referenced building `.hxon` file (including variant base layers)\ncurrently differs on disk from the loaded snapshot."
+      },
+      {
+       "name": "reloadExternal",
+       "kind": "method",
+       "signature": "(diskSource:String, ?diskPath:String):Result<PreparedSiteScene, String>",
+       "doc": "Atomically reload the site document and all referenced buildings from disk, reusing\n`FastPreviewCache` entries for unchanged buildings and updating `AecDeliveryState` in-place.\nLeaves existing state untouched if the new site or any referenced building fails validation."
+      },
+      {
+       "name": "prepareScene",
+       "kind": "method",
+       "signature": "():PreparedSiteScene",
+       "doc": "Build the combined 3D `SceneSurface` records and meshes for the current `SiteDocument`."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "SizeInput",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/SizeInput.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "A size typed in a BIM tool's field: whole millimetres, or metres such as 2.5m. A comma is a decimal point here.",
+     "fields": [
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(text:String = \"\")"
+      },
+      {
+       "name": "mm",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The size in mm, zero while the field is blank and -1 for an invalid one."
+      },
+      {
+       "name": "digits",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What the plan reads: whole millimetres, or the text as typed when it is not a size, which the plan refuses."
+      },
+      {
+       "name": "note",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What to show beside the field: a converted size, or how to write one. Blank when the text says it all."
+      }
+     ]
+    },
+    {
+     "name": "StairGrip",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/StairGrip.hx",
+     "doc": "World-axis grips anchored to the frozen bottom riser.",
+     "fields": [
+      {
+       "name": "stair",
+       "kind": "var",
+       "signature": ":Stair",
+       "final": true
+      },
+      {
+       "name": "field",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "rect",
+       "kind": "var",
+       "signature": ":Rect",
+       "final": true
+      },
+      {
+       "name": "horizontal",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "factor",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "initial",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "list",
+       "kind": "method",
+       "signature": "(plan:Plan, frame:PlanFrame, selected:String):Array<StairGrip>",
+       "static": true
+      },
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(plan:Plan, frame:PlanFrame, selected:String, x:Float, y:Float):Null<StairGrip>",
+       "static": true
+      },
+      {
+       "name": "change",
+       "kind": "method",
+       "signature": "(base:Plan, delta:Float):Result<Plan, String>"
+      },
+      {
+       "name": "caption",
+       "kind": "method",
+       "signature": "(delta:Float):String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(stair:Stair, field:String, rect:Rect, horizontal:Bool, origin:Int, factor:Int, initial:Int)",
+       "doc": "World-axis grips anchored to the frozen bottom riser."
+      }
+     ]
+    },
+    {
+     "name": "StairPreview",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/StairPreview.hx",
+     "doc": "Project the same prisms as CAD without evaluating an OCCT transaction per pointer event.",
+     "fields": [
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(s:Stair, canvas:Canvas, t:ThemeTokens, bounds:Rect):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SurveyReviewPanel",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/SurveyReviewPanel.hx",
+     "doc": "The review of a survey file before it is imported or checked: how its columns, layers and units are read, where it\nsits on the project grid, and the terrain or control differences that result. It takes the place of the plan while\n`ArchitectureSession.surveyReview` is set.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, data:SurveyImport, tokens:ThemeTokens, style:LayoutStyle):View",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "TerrainComparison",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/TerrainComparison.hx",
+     "fields": [
+      {
+       "name": "existing",
+       "kind": "method",
+       "signature": "():Color",
+       "static": true
+      },
+      {
+       "name": "proposed",
+       "kind": "method",
+       "signature": "():Color",
+       "static": true
+      },
+      {
+       "name": "cut",
+       "kind": "method",
+       "signature": "(alpha:Float):Color",
+       "static": true,
+       "doc": "Dark enough for the legend's swatch to stand out from the light theme's toolbar, by 3 to 1 at least."
+      },
+      {
+       "name": "fill",
+       "kind": "method",
+       "signature": "(alpha:Float):Color",
+       "static": true
+      },
+      {
+       "name": "draw",
+       "kind": "method",
+       "signature": "(canvas:Canvas, frame:DrawingFrame, work:Earthworks, ?alongX:Bool, offset:Float = 0):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "TerrainInspector",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/TerrainInspector.hx",
+     "doc": "The Inspector's view of the site: terrain, grading platforms, earthworks, survey points and drainage. The static\nfunctions say how the fields of a `terrain` or `platform` block are shown, and `append` adds the site's measurements.",
+     "fields": [
+      {
+       "name": "drainageSummary",
+       "kind": "method",
+       "signature": "(kind:String):String",
+       "static": true,
+       "doc": "What a drainage warning is about, short enough for a value field in a narrow Inspector."
+      },
+      {
+       "name": "isRatio",
+       "kind": "method",
+       "signature": "(name:String):Bool",
+       "static": true
+      },
+      {
+       "name": "owns",
+       "kind": "method",
+       "signature": "(kind:String):Bool",
+       "static": true,
+       "doc": "Whether `kind` is a block whose fields this class labels and filters."
+      },
+      {
+       "name": "isEarthwork",
+       "kind": "method",
+       "signature": "(kind:String, name:String):Bool",
+       "static": true
+      },
+      {
+       "name": "hides",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, block:Block, name:String):Bool",
+       "static": true,
+       "doc": "Whether the site's current settings leave the field `name` of `block` out of the Inspector."
+      },
+      {
+       "name": "category",
+       "kind": "method",
+       "signature": "(block:Block, name:String):Null<String>",
+       "static": true,
+       "doc": "The heading for a site field, or null when the field belongs to something else."
+      },
+      {
+       "name": "ratioUnit",
+       "kind": "method",
+       "signature": "(name:String):String",
+       "static": true
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "(plan:Plan, name:String):String",
+       "static": true,
+       "doc": "The label of a `terrain` or `platform` field."
+      },
+      {
+       "name": "append",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, selected:String, result:Array<PropertyDescriptor>, inspect:(String) -> Void):Bool",
+       "static": true,
+       "doc": "Adds the rows for the site when it is what the Inspector shows: a drainage edit in progress, the building's\nplacement, or the terrain itself. `inspect` adds the authored fields of a block. False means nothing was added."
+      }
+     ]
+    },
+    {
+     "name": "TransformSelection",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/TransformSelection.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Temporary selection and transform. Nothing is written until Apply.",
+     "fields": [
+      {
+       "name": "ids",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "dx",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "dy",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mirror",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "copy",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "array",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "turns",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "alignment",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mode",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, value:String):Void"
+      },
+      {
+       "name": "total",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "resetDistance",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "drag",
+       "kind": "method",
+       "signature": "(v:DraftVector, pick:TransformOffset):Void"
+      },
+      {
+       "name": "typeDistance",
+       "kind": "method",
+       "signature": "(key:Key):Bool"
+      },
+      {
+       "name": "typedPreview",
+       "kind": "method",
+       "signature": "():Null<TransformOffset>"
+      },
+      {
+       "name": "toggle",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "(level:Storey, plan:Plan):Null<PlanTransform>"
+      },
+      {
+       "name": "paste",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, width:Float, height:Float):Void",
+       "static": true
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession):Void"
+      }
+     ]
+    },
+    {
+     "name": "WallSectionMesh",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/WallSectionMesh.hx",
+     "fields": [
+      {
+       "name": "panel",
+       "kind": "method",
+       "signature": "(piece:SheathingPiece, vertical:Bool):GeometryData",
+       "static": true
+      },
+      {
+       "name": "machined",
+       "kind": "method",
+       "signature": "(entry:MemberSchedule, verticalWall:Bool, turned:Bool = false):GeometryData",
+       "static": true
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(item:WallComponent, section:WallSection, verticalWall:Bool):GeometryData",
+       "static": true,
+       "doc": "Tessellate the nominal lipped channel, centred on the component bounds."
+      }
+     ]
+    },
+    {
+     "name": "WallTools",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/WallTools.hx",
+     "implements": [
+      "Observable"
+     ],
+     "fields": [
+      {
+       "name": "modes",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<Wall>"
+      },
+      {
+       "name": "preview",
+       "kind": "var",
+       "signature": ":Null<WallDraft>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "hint",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "point",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, frame:PlanFrame, px:Float, py:Float, click:Bool):Void"
+      }
+     ]
+    }
+   ]
   }
  ]
 }

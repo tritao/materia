@@ -4038,6 +4038,122 @@
      ]
     },
     {
+     "name": "WorkforceSessionInput",
+     "kind": "class",
+     "file": "sim/humankit/sim/src/humankit/sim/WorkforceSessionProvider.hx",
+     "doc": "Host-provided scene, worker definitions, and job targets for `WorkforceSessionProvider`.",
+     "fields": [
+      {
+       "name": "scene",
+       "kind": "var",
+       "signature": ":WorkforceScene",
+       "final": true
+      },
+      {
+       "name": "workers",
+       "kind": "var",
+       "signature": ":Array<WorkforceWorker>",
+       "final": true
+      },
+      {
+       "name": "targets",
+       "kind": "var",
+       "signature": ":HumanJobTargets",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:WorkforceScene, workers:Array<WorkforceWorker>, targets:HumanJobTargets)"
+      }
+     ]
+    },
+    {
+     "name": "WorkforceSessionProvider",
+     "kind": "class",
+     "file": "sim/humankit/sim/src/humankit/sim/WorkforceSessionProvider.hx",
+     "implements": [
+      "SessionProvider"
+     ],
+     "doc": "Puts the scene's human workers into the session, each running its job among the cell's robots.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "INPUT",
+       "kind": "var",
+       "signature": ":SessionKey<WorkforceSessionInput>",
+       "static": true,
+       "final": true,
+       "doc": "Scene, workers, and job targets supplied by the host before `sessionBuilt`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Names the provider; its members are added under this id."
+      },
+      {
+       "name": "worker",
+       "kind": "method",
+       "signature": "(members:SessionMembers, id:String):Null<HumanWorker>",
+       "static": true
+      },
+      {
+       "name": "signals",
+       "kind": "method",
+       "signature": "(members:SessionMembers, id:String):Null<HumanWorkerSignals>",
+       "static": true
+      },
+      {
+       "name": "warnings",
+       "kind": "method",
+       "signature": "(members:SessionMembers, id:String):Array<String>",
+       "static": true
+      },
+      {
+       "name": "workerIds",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Array<String>",
+       "static": true
+      },
+      {
+       "name": "channels",
+       "kind": "method",
+       "signature": "(build:SessionBuild, controller:SessionController):Void",
+       "doc": "Before `controller`'s robot is built: declare the process channels it needs on that robot."
+      },
+      {
+       "name": "controllerBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void",
+       "doc": "After `controller`'s robot is built."
+      },
+      {
+       "name": "environmentBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "After every robot and the environment's free objects exist, before the robots' zone monitors."
+      },
+      {
+       "name": "sessionBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "After the robots' zone monitors: the tools, programs and people that act on the whole cell."
+      }
+     ]
+    },
+    {
      "name": "WorkforceWorker",
      "kind": "typedef",
      "file": "sim/humankit/sim/src/humankit/sim/WorkforceScene.hx",

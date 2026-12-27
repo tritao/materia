@@ -3,18 +3,24 @@ package app.project;
 import projectkit.scene.DocumentSet;
 import projectkit.scene.PreparedProjectCache;
 #if wasm
-import std.bytes.Bytes;
+import app.core.project.BrowserFileStorage;
+import app.core.project.BrowserFileStorage.BrowserOpenedFile;
 import haxeon.platform.resource.Resource;
 import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitTypes;
+import std.bytes.Bytes;
 import std.fs.MemoryFileSystem;
 import std.fs.MemoryFileSystem.MemoryFileSystemObserver;
 
-/** A file that the user gave to the page. */
-internal struct OpenedFile {
-  /** Its name, after its folders when a folder was opened. */
-  public final path:String;
-  public final content:Bytes;
+/** Adapter exposing `BrowserFiles` through `app-core`'s `BrowserFileStorage` contract. */
+internal class BrowserFilesStorage implements BrowserFileStorage {
+  public function new() {}
+
+  public function pathFor(name:Null<String>):String return BrowserFiles.pathFor(name);
+
+  public function link(path:String, uri:String):Void BrowserFiles.link(path, uri);
+
+  public function storeAll(files:Array<BrowserOpenedFile>):Array<String> return BrowserFiles.storeAll(files);
 }
 
 /**
@@ -57,11 +63,14 @@ internal class BrowserFiles implements MemoryFileSystemObserver {
     MemoryFileSystem.saveBytes(path, content);
   }
 
+  /** Storage bridge passed to `SceneFileDialogs` on Wasm targets. */
+  public static function storage():BrowserFileStorage return BrowserFilesStorage();
+
   /**
    * Keeps files that were opened together, each under its folders, and returns the ones that no other one uses, the one
    * to open first.
    */
-  public static function storeAll(files:Array<OpenedFile>):Array<String> {
+  public static function storeAll(files:Array<BrowserOpenedFile>):Array<String> {
     final set = DocumentSet();
     for (file in files) {
       if (ProjectSourceLoader.isPrebuilt(file.path)) {

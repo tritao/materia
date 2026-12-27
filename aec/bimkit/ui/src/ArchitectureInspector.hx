@@ -40,9 +40,6 @@ import std.schema.Schema.FieldRule;
 class ArchitectureInspector {
   static inline final FOUNDATIONS = "Foundations";
 
-  /** What a drainage warning is about, short enough for a value field in a narrow Inspector. */
-  internal static function drainageSummary(kind:String):String return TerrainInspector.drainageSummary(kind);
-
   /** Resolve the HXON source block backing the currently selected element, or null when viewing the overview. */
   public static function sourceLinkTarget(state:ArchitectureSession, selected:String):Null<HxonSourceLocation> {
     if (selected == "scene") {

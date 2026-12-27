@@ -10,15 +10,19 @@ import std.bytes.Bytes;
 
 /**
  * The native file chooser. Documents are files the editor reads and writes by path: a desktop chooser gives a local
- * path, and in the browser a picked file or save target is kept in the editor's own storage (BrowserFiles).
+ * path, and in the browser a picked file or save target is kept in the editor's own storage (`BrowserFileStorage`).
  */
 class SceneFileDialogs implements std.Disposable {
   public final host:DesktopUiHostContext;
+  final browserFiles:Null<BrowserFileStorage>;
   /** Cancels and stops observing the chooser in flight; the ticket tells a stale completion from the current one. */
   var stopPending:Null<() -> Void> = null;
   var ticket = 0;
 
-  public function new(host:DesktopUiHostContext) this.host = host;
+  public function new(host:DesktopUiHostContext, ?browserFiles:BrowserFileStorage) {
+    this.host = host;
+    this.browserFiles = browserFiles;
+  }
 
   /** Native Save / Don't Save / Cancel; null asks the caller to use its fallback UI. */
   public function confirmUnsaved(label:String, complete:(Null<String>) -> Void):Void {
@@ -142,17 +146,27 @@ class SceneFileDialogs implements std.Disposable {
    * save target is linked to it, so the writes the editor makes there reach the user's file.
    */
   function saveTarget(item:Resource, suggestedName:Null<String>, complete:(Null<String>, Null<String>) -> Void):Void {
-    final path = BrowserFiles.pathFor(item.displayName ?? suggestedName);
-    BrowserFiles.link(path, item.uri);
+    final storage = browserFiles;
+    if (storage == null) {
+      complete(null, "Browser file storage is unavailable");
+      return;
+    }
+    final path = storage.pathFor(item.displayName ?? suggestedName);
+    storage.link(path, item.uri);
     complete(path, null);
   }
 
   /** Reads the picked files after the ones in `read`, stores all of them, and gives the one that uses the others. */
-  function readPicked(items:Array<Resource>, read:Array<BrowserFiles.OpenedFile>,
+  function readPicked(items:Array<Resource>, read:Array<BrowserFileStorage.BrowserOpenedFile>,
       complete:(Null<String>, Null<String>) -> Void):Void {
+    final storage = browserFiles;
+    if (storage == null) {
+      complete(null, "Browser file storage is unavailable");
+      return;
+    }
     if (read.length == items.length) {
       var tops:Array<String>;
-      try tops = BrowserFiles.storeAll(read) catch (failure:Exception) {
+      try tops = storage.storeAll(read) catch (failure:Exception) {
         complete(null, '$failure');
         return;
       }
@@ -175,8 +189,8 @@ class SceneFileDialogs implements std.Disposable {
         case Success(Err(error)):
           complete(null, 'Could not read ${item.displayName ?? "the chosen file"}: ${error.describe()}');
         case Success(Ok(data)):
-          final name = std.fs.Path.of(BrowserFiles.pathFor(item.displayName)).name();
-          readPicked(items, read.concat([BrowserFiles.OpenedFile(name, data)]), complete);
+          final name = std.fs.Path.of(storage.pathFor(item.displayName)).name();
+          readPicked(items, read.concat([BrowserFileStorage.BrowserOpenedFile(name, data)]), complete);
         case Cancelled | Stopped:
           complete(null, null);
       }

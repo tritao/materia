@@ -195,6 +195,9 @@ class BlueprintAssemblyExport {
     return Ok(byteSize);
   }
 
+  @:borrowed static function lookupCompiled(compiledOf:(String) -> Null<CompiledBlueprint>,
+      id:String):Null<CompiledBlueprint> return compiledOf(id);
+
   /**
    * Export a world-space binary STL triangle mesh (`84 + 50 * triangles` bytes), deduplicating
    * tessellation across occurrences that share an identical blueprint content hash.
@@ -233,7 +236,7 @@ class BlueprintAssemblyExport {
     var totalTriangles = 0;
     try {
       for (occ in assembly.resolved) {
-        final compiled = compiledOf(occ.id);
+        final compiled = lookupCompiled(compiledOf, occ.id);
         if (compiled == null) {
           return Err('Occurrence #${occ.id} ("${occ.componentId}") has no compiled OCCT shape');
         }
@@ -351,7 +354,7 @@ class BlueprintAssemblyExport {
       compiledOf:(String) -> Null<CompiledBlueprint>):Map<String, Map<String, BlueprintPose>> {
     final portsByBodyId = Map<String, Map<String, BlueprintPose>>();
     for (occ in assembly.resolved) {
-      final compiled = compiledOf(occ.id);
+      final compiled = lookupCompiled(compiledOf, occ.id);
       if (compiled == null) continue;
       final bodyPorts = Map<String, BlueprintPose>();
       for (portName => resolvedPort in compiled.ports) {

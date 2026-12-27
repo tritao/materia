@@ -1313,7 +1313,8 @@ class DrawingProjection {
       final coords:Array<{x:Float, y:Float}> = [];
       final vertIds = Map<String, Int>();
       final adj:Array<Array<Int>> = [];
-      final edges:Array<{u:Int, v:Int, lineIndices:Array<Int>, used:Bool}> = [];
+      final edges:Array<{u:Int, v:Int, lineIndices:Array<Int>}> = [];
+      final edgeUsed:Array<Bool> = [];
       final edgeMap = Map<String, Int>();
 
       function internVert(x:Float, y:Float):Int {
@@ -1338,7 +1339,8 @@ class DrawingProjection {
           edges[existing].lineIndices.push(lineIdx);
         } else {
           final eid = edges.length;
-          edges.push({u: u, v: v, lineIndices: [lineIdx], used: false});
+          edges.push({u: u, v: v, lineIndices: [lineIdx]});
+          edgeUsed.push(false);
           edgeMap.set(ek, eid);
           adj[u].push(eid);
           adj[v].push(eid);
@@ -1418,7 +1420,7 @@ class DrawingProjection {
         var curV = startV;
         var curE = firstEdge;
         while (true) {
-          edges[curE].used = true;
+          edgeUsed[curE] = true;
           chainEdges.push(curE);
           final nextV = edges[curE].u == curV ? edges[curE].v : edges[curE].u;
           verts.push(nextV);
@@ -1433,7 +1435,7 @@ class DrawingProjection {
           final n0 = adj[nextV][0];
           final n1 = adj[nextV][1];
           final nextE = n0 == curE ? n1 : n0;
-          if (edges[nextE].used) {
+          if (edgeUsed[nextE]) {
             processChain(verts, chainEdges, false);
             return;
           }
@@ -1446,12 +1448,12 @@ class DrawingProjection {
       for (v in 0...adj.length) {
         if (adj[v].length == 2) continue;
         for (eid in adj[v]) {
-          if (!edges[eid].used) traceFrom(v, eid);
+          if (!edgeUsed[eid]) traceFrom(v, eid);
         }
       }
       // Then extract pure degree-2 closed loops.
       for (eid in 0...edges.length) {
-        if (!edges[eid].used) traceFrom(edges[eid].u, eid);
+        if (!edgeUsed[eid]) traceFrom(edges[eid].u, eid);
       }
     }
 

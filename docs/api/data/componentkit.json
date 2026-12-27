@@ -1440,6 +1440,38 @@
    "name": "componentkit.commands",
    "types": [
     {
+     "name": "AttachedDocumentRecord",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/DocumentKindContribution.hx",
+     "doc": "Typed record of an attached overlay document active on a project session (e.g. a validated\n`.job.hxon` carrying a `MachiningJobAttachment` capability for Play Mode / MuJoCo execution).",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "payload",
+       "kind": "var",
+       "signature": ":Null<ExtensionCapability>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, kind:String, payload:Null<ExtensionCapability>)",
+       "doc": "Typed record of an attached overlay document active on a project session (e.g. a validated\n`.job.hxon` carrying a `MachiningJobAttachment` capability for Play Mode / MuJoCo execution)."
+      }
+     ]
+    },
+    {
      "name": "BlueprintAssemblyExport",
      "kind": "class",
      "file": "core/componentkit/commands/src/BlueprintAssemblyExport.hx",
@@ -3170,6 +3202,12 @@
        "kind": "method",
        "signature": "(path:Null<String>, source:String, _assembly:EvaluatedAssembly):Result<DocumentKindCheckResult, String>",
        "doc": "Validate this document as a project attachment bound to an evaluated ADR-006 root assembly\n(verifying referenced ports, occurrences, kinematic joints, and working envelope).\nDefaults to standalone `check` when no assembly-specific bindings apply."
+      },
+      {
+       "name": "buildAttachmentPayload",
+       "kind": "method",
+       "signature": "(_path:Null<String>, _source:String, _assembly:Null<EvaluatedAssembly>):Result<Null<ExtensionCapability>, String>",
+       "doc": "Build an optional pure-data runtime attachment capability (`ExtensionCapability`) for this\ndocument, validated against `assembly` when attached to an evaluated ADR-006 root assembly\n(or standalone when `assembly` is null). Returns `Ok(null)` when this document kind contributes\nno runtime payload beyond validation and inspection."
       }
      ]
     },
@@ -3252,6 +3290,12 @@
        "doc": "Find the first registered document kind matching an HXON root block kind (e.g. `\"machiningJob\"`)."
       },
       {
+       "name": "resolveDocumentKind",
+       "kind": "method",
+       "signature": "(?kind:String, ?path:String, ?rootKind:String):Null<DocumentKindContribution>",
+       "doc": "Resolve the first registered `DocumentKindContribution` matching `kind`, `rootKind`, or `path`\nin priority order so CLI, project manifests, and editor openers share one lookup path."
+      },
+      {
        "name": "registerBlueprints",
        "kind": "method",
        "signature": "(registry:ComponentRegistry):Result<Array<String>, String>",
@@ -3295,6 +3339,138 @@
       }
      ],
      "doc": "Live document access passed to `MateriaExtension.sessionCommandDomains` when assembling an MCP session."
+    },
+    {
+     "name": "MachiningJobAttachment",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MachiningJobExtension.hx",
+     "implements": [
+      "ExtensionCapability"
+     ],
+     "doc": "Pure-data runtime attachment capability produced when a `.job.hxon` machining job is attached\nto a project session, ready for Play Mode and MuJoCo execution without UI or physics coupling.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "units",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "machine",
+       "kind": "var",
+       "signature": ":Null<MachiningJobMachineBindings>",
+       "final": true
+      },
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<MachiningJobAxisBinding>",
+       "final": true
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":MachiningJobStock",
+       "final": true
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":Array<MachiningJobTool>",
+       "final": true
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Array<MachiningJobOperation>",
+       "final": true
+      },
+      {
+       "name": "envelopeX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "envelopeY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "envelopeZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String>, label:String, units:String, assemblyName:Null<String>, machine:Null<MachiningJobMachineBindings>, axes:Array<MachiningJobAxisBinding>, stock:MachiningJobStock, tools:Array<MachiningJobTool>, operations:Array<MachiningJobOperation>, envelopeX:Float, envelopeY:Float, envelopeZ:Float)"
+      },
+      {
+       "name": "toolById",
+       "kind": "method",
+       "signature": "(id:String):Null<MachiningJobTool>",
+       "doc": "Look up a declared cutting tool by `#id`."
+      },
+      {
+       "name": "axis",
+       "kind": "method",
+       "signature": "(name:String):Null<MachiningJobAxisBinding>",
+       "doc": "Look up a declared axis binding (`\"x\"`, `\"y\"`, or `\"z\"`)."
+      }
+     ]
+    },
+    {
+     "name": "MachiningJobAxisBinding",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MachiningJobExtension.hx",
+     "doc": "Kinematic axis-to-joint/stage binding declared inside a `machiningJob` document.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "stage",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, joint:Null<String>, stage:Null<String>)",
+       "doc": "Kinematic axis-to-joint/stage binding declared inside a `machiningJob` document."
+      }
+     ]
     },
     {
      "name": "MachiningJobDocumentKind",
@@ -3345,6 +3521,12 @@
        "kind": "method",
        "signature": "(path:Null<String>, source:String, assembly:EvaluatedAssembly):Result<DocumentKindCheckResult, String>",
        "doc": "Validate this document as a project attachment bound to an evaluated ADR-006 root assembly\n(verifying referenced ports, occurrences, kinematic joints, and working envelope).\nDefaults to standalone `check` when no assembly-specific bindings apply."
+      },
+      {
+       "name": "buildAttachmentPayload",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String, assembly:Null<EvaluatedAssembly>):Result<Null<ExtensionCapability>, String>",
+       "doc": "Build an optional pure-data runtime attachment capability (`ExtensionCapability`) for this\ndocument, validated against `assembly` when attached to an evaluated ADR-006 root assembly\n(or standalone when `assembly` is null). Returns `Ok(null)` when this document kind contributes\nno runtime payload beyond validation and inspection."
       }
      ]
     },
@@ -3387,6 +3569,200 @@
        "kind": "method",
        "signature": "():Array<DocumentKindContribution>",
        "doc": "Optional open HXON document kinds and project attachment validators contributed by this extension."
+      }
+     ]
+    },
+    {
+     "name": "MachiningJobMachineBindings",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MachiningJobExtension.hx",
+     "doc": "Machine port and spindle occurrence bindings declared inside a `machiningJob` document.",
+     "fields": [
+      {
+       "name": "toolPort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "workOriginPort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "spindleOccurrence",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(toolPort:String, workOriginPort:String, spindleOccurrence:Null<String>)",
+       "doc": "Machine port and spindle occurrence bindings declared inside a `machiningJob` document."
+      }
+     ]
+    },
+    {
+     "name": "MachiningJobOperation",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MachiningJobExtension.hx",
+     "doc": "Cutting operation (depths/bounds in mm) declared inside a `machiningJob` document.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "toolId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "feedrate",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stepdown",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "boundsX",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "boundsY",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String, toolId:String, feedrate:Float, depth:Float, stepdown:Null<Float>, boundsX:Null<Float>, boundsY:Null<Float>)",
+       "doc": "Cutting operation (depths/bounds in mm) declared inside a `machiningJob` document."
+      }
+     ]
+    },
+    {
+     "name": "MachiningJobStock",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MachiningJobExtension.hx",
+     "doc": "Stock blank dimensions (in mm) and material declared inside a `machiningJob` document.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, material:String, x:Float, y:Float, z:Float, origin:Array<Float>)",
+       "doc": "Stock blank dimensions (in mm) and material declared inside a `machiningJob` document."
+      }
+     ]
+    },
+    {
+     "name": "MachiningJobTool",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MachiningJobExtension.hx",
+     "doc": "Cutting tool definition (dimensions in mm) declared inside a `machiningJob` document.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flutes",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rpm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, diameter:Float, flutes:Int, rpm:Float)",
+       "doc": "Cutting tool definition (dimensions in mm) declared inside a `machiningJob` document."
       }
      ]
     },

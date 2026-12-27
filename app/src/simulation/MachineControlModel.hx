@@ -142,6 +142,8 @@ class MachineControlModel {
   static function capitalize(text:String):String {
     final trimmed = text.trim();
     if (trimmed == "") return "";
-    return trimmed.substr(0, 1).toUpperCase() + trimmed.substr(1);
+    final start = trimmed.startIndex();
+    final next = trimmed.indexAfter(start);
+    return trimmed.slice(start, next).toUpperCase() + trimmed.slice(next);
   }
 }

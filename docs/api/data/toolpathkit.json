@@ -766,6 +766,103 @@
      "doc": "Owns the robot-tended CNC machine's interlock PLC state, solenoid valve\ndrivers, and cell-signal I/O handshakes."
     },
     {
+     "name": "CncSessionProvider",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncSessionProvider.hx",
+     "implements": [
+      "SessionProvider"
+     ],
+     "doc": "Runs the project's generated CNC job on the controller that owns it, once the stock it cuts exists.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "JOB",
+       "kind": "var",
+       "signature": ":SessionKey<{axes:Array<String>, channelScope:String, ?controller:Null<{stepTickHz:Int}>, ?controllerId:Null<String>, ?kinematicPreview:Null<Bool>, ?loadPosition:Null<Array<Float>>, ?loadedTool:Null<Int>, loop:Bool, ?mission:Null<{id:String, label:String}>, ?powerUpOffsets:Null<Array<{joint:String, offset:Float}>>, ?powerUpSideOffsets:Null<Array<{homeSwitch:String, offset:Float}>>, ?rotaryAxis:Null<String>, ?setupJoints:Null<Array<{joint:String, position:Float, tolerance:Float}>>, source:String, spindle:String, stockSources:Array<{center:Array<Float>, density:Float, maximum:Array<Float>, mesh:{indices:Array<Int>, positions:Array<Float>}, minimum:Array<Float>, occurrence:String}>, ?stockSpacing:Null<Float>, stocks:Array<String>, ?target:Null<{indices:Array<Int>, positions:Array<Float>}>, ?targets:Null<Array<{id:String, indices:Array<Int>, positions:Array<Float>, stock:String}>>, ?toolPart:Null<String>, tools:Array<Tool>, workOffset:Array<Float>, ?workOffsets:Null<Array<{number:Int, offset:Array<Float>}>>}>",
+       "static": true,
+       "final": true,
+       "doc": "CNC job supplied by the host document, when the project has one."
+      },
+      {
+       "name": "RESOLVE_SCENE_ID",
+       "kind": "var",
+       "signature": ":SessionKey<(String) -> String>",
+       "static": true,
+       "final": true,
+       "doc": "Maps an assembly occurrence id to its scene object id."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Names the provider; its members are added under this id."
+      },
+      {
+       "name": "player",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Null<CncProgramPlayer>",
+       "static": true,
+       "doc": "The project's CNC program player, or null when the project has no CNC job."
+      },
+      {
+       "name": "failure",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Null<String>",
+       "static": true,
+       "doc": "Why the project's CNC program stopped, or null while it runs or when there is none."
+      },
+      {
+       "name": "stock",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Null<MachiningStock>",
+       "static": true,
+       "doc": "The stock the project's CNC program is cutting, or null when it cuts none."
+      },
+      {
+       "name": "toolpath",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Null<ToolpathPlayer>",
+       "static": true,
+       "doc": "The player of the project's G-code job, whatever the machine: CNC, print or hot-wire."
+      },
+      {
+       "name": "channels",
+       "kind": "method",
+       "signature": "(build:SessionBuild, controller:SessionController):Void",
+       "doc": "Before `controller`'s robot is built: declare the process channels it needs on that robot."
+      },
+      {
+       "name": "controllerBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void",
+       "doc": "After `controller`'s robot is built."
+      },
+      {
+       "name": "environmentBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "After every robot and the environment's free objects exist, before the robots' zone monitors."
+      },
+      {
+       "name": "sessionBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "After the robots' zone monitors: the tools, programs and people that act on the whole cell."
+      }
+     ]
+    },
+    {
      "name": "CncStockController",
      "kind": "class",
      "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncStockController.hx",
@@ -1593,6 +1690,89 @@
        "kind": "method",
        "signature": "():String",
        "doc": "The panel's heading."
+      }
+     ]
+    },
+    {
+     "name": "PrintSessionProvider",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/PrintSessionProvider.hx",
+     "implements": [
+      "SessionProvider"
+     ],
+     "doc": "Runs the project's print job on the robot with the heaters. A bad print program fails the build here.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "JOB",
+       "kind": "var",
+       "signature": ":SessionKey<{axes:Array<String>, controller:{stepTickHz:Int}, ?deposit:Null<String>, extruder:String, filamentDiameter:Float, gearRadius:Float, heaters:Array<{ambient:Float, bandCelsius:Float, beta:Float, ?fan:Null<String>, fanLoss:Float, feedsExtruder:Bool, gainMinCelsius:Float, gainWindowSeconds:Float, heatCapacity:Float, hysteresisCelsius:Float, hysteresisWindowSeconds:Float, kd:Float, ki:Float, kp:Float, loss:Float, maxDuty:Float, maxTemperature:Float, mount:String, name:String, pidRangeCelsius:Float, power:Float, pullupOhm:Float, r0Ohm:Float, sensor:String, slot:Int, t0Celsius:Float, target:String, vRef:Float}>, maxFlow:Float, meltLag:Float, minExtrusionTemperature:Float, pressureAdvance:Float, pressureAdvanceWindow:Float, rampLength:Float, ?shaping:Null<Array<{axis:String, damping:Float, frequency:Float, kind:String}>>, source:String}>",
+       "static": true,
+       "final": true,
+       "doc": "Print job supplied by the host document, when the project has one."
+      },
+      {
+       "name": "SKIPPED",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Why the project's print job does not run in a simulation that was built without it."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Names the provider; its members are added under this id."
+      },
+      {
+       "name": "player",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Null<PrintProgramPlayer>",
+       "static": true,
+       "doc": "The project's print job player, or null when the project has none."
+      },
+      {
+       "name": "failure",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Null<String>",
+       "static": true,
+       "doc": "Why the project's print stopped, or null while it runs or when there is none."
+      },
+      {
+       "name": "channels",
+       "kind": "method",
+       "signature": "(build:SessionBuild, controller:SessionController):Void",
+       "doc": "Before `controller`'s robot is built: declare the process channels it needs on that robot."
+      },
+      {
+       "name": "controllerBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void",
+       "doc": "After `controller`'s robot is built."
+      },
+      {
+       "name": "environmentBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "After every robot and the environment's free objects exist, before the robots' zone monitors."
+      },
+      {
+       "name": "sessionBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "A print job that no robot took is told: Play would otherwise run a simulation that never prints."
       }
      ]
     },

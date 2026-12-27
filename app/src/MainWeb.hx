@@ -1,10 +1,10 @@
 package app;
 
+import app.core.project.BrowserFileStorage.BrowserOpenedFile;
 import app.core.project.SceneFileDialogs;
 import app.editor.chrome.ExampleCatalog;
 import app.project.BrowserExamples;
 import app.project.BrowserFiles;
-import app.project.BrowserFiles.OpenedFile;
 import projectkit.scene.PreparedSceneCaches;
 
 import app.Main.ReferenceEditorApp;
@@ -63,7 +63,7 @@ class MainWeb {
       options.onError = error -> record(error);
       started = true;
       UiHost.run(context -> {
-        final files = SceneFileDialogs(context);
+        final files = SceneFileDialogs(context #if wasm, BrowserFiles.storage() #end);
         var created = ReferenceEditorApp(context.fonts, null, darkTheme ? Theme.dark() : Theme.light(), null,
           context,
           files:);
@@ -109,12 +109,12 @@ class MainWeb {
     final app = editor;
     if (app == null || app.documents.blocked()) return 1;
     try {
-      final files:Array<OpenedFile> = [];
+      final files:Array<BrowserOpenedFile> = [];
       for (index in 0...MateriaWebFiles.materia_opened_count()) {
         final path = MateriaWebFiles.materia_opened_path(index);
         final content = MateriaWebFiles.materia_opened_content(index);
         if (path.status != 0 || content.status != 0) return 2;
-        files.push(OpenedFile(path.data.toString(), content.data));
+        files.push(BrowserOpenedFile(path.data.toString(), content.data));
       }
       if (files.length == 0) return 2;
       // A cancelled prompt leaves the stored files as they were, and saving there first cannot overwrite the new ones.

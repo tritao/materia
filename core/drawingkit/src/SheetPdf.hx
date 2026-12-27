@@ -69,9 +69,7 @@ class SheetPdf {
       final entries:Array<ZipEntry> = [];
       for (i in 0...pages.length) {
         final entryName = PdfZip.uniqueName(names[i], used);
-        final pageTitle = entryName.endsWith(".pdf")
-          ? entryName.substring(0, entryName.length - 4)
-          : entryName;
+        final pageTitle = entryName.removeSuffix(".pdf");
         final pdfBytes = buildPdf([pages[i]], pageTitle, font, compressedIcc, now);
         entries.push(ZipEntry(entryName, pdfBytes));
       }
@@ -96,14 +94,11 @@ class SheetPdf {
   }
 
   static function destinationStem(path:String):String {
-    var start = 0;
-    for (i in 0...path.length) {
-      final ch = path.charCodeAt(i);
-      if (ch == "/".code || ch == "\\".code) start = i + 1;
-    }
-    final base = path.substring(start);
-    final dot = base.lastIndexOf(".");
-    final stem = (dot > 0 ? base.substring(0, dot) : base).trim();
+    final normalized = path.replace("\\", "/");
+    final slash = normalized.findLast("/");
+    final base = slash != null ? normalized.slice(normalized.indexAfter(slash)) : normalized;
+    final dot = base.findLast(".");
+    final stem = (dot != null && !dot.equals(base.startIndex()) ? base.slice(base.startIndex(), dot) : base).trim();
     return stem == "" ? "Sheets" : stem;
   }
 
@@ -513,16 +508,16 @@ class SheetPdf {
     final s = raw.trim().toLowerCase();
     if (s == "" || s == "none" || s == "transparent") return null;
     if (s.startsWith("#")) {
-      final hex = s.substring(1);
+      final hex = Bytes.ofString(s.removePrefix("#"));
       if (hex.length == 6) {
         final r = hexByte(hex, 0);
         final g = hexByte(hex, 2);
         final b = hexByte(hex, 4);
         if (r >= 0 && g >= 0 && b >= 0) return RgbColor(r / 255.0, g / 255.0, b / 255.0);
       } else if (hex.length == 3) {
-        final r = hexNibble(hex.charCodeAt(0) ?? -1);
-        final g = hexNibble(hex.charCodeAt(1) ?? -1);
-        final b = hexNibble(hex.charCodeAt(2) ?? -1);
+        final r = hexNibble(hex.get(0));
+        final g = hexNibble(hex.get(1));
+        final b = hexNibble(hex.get(2));
         if (r >= 0 && g >= 0 && b >= 0) return RgbColor((r * 17) / 255.0, (g * 17) / 255.0, (b * 17) / 255.0);
       }
       return null;
@@ -538,9 +533,9 @@ class SheetPdf {
     };
   }
 
-  static inline function hexByte(hex:String, idx:Int):Int {
-    final hi = hexNibble(hex.charCodeAt(idx) ?? -1);
-    final lo = hexNibble(hex.charCodeAt(idx + 1) ?? -1);
+  static inline function hexByte(hex:Bytes, idx:Int):Int {
+    final hi = hexNibble(hex.get(idx));
+    final lo = hexNibble(hex.get(idx + 1));
     return hi >= 0 && lo >= 0 ? (hi << 4) | lo : -1;
   }
 
@@ -568,14 +563,12 @@ class SheetPdf {
 
   static function pdfNum(value:Float):String {
     if (!value.isFinite()) return "0";
-    final fixed = Numbers.fixed(value, 4);
-    final dot = fixed.indexOf(".");
-    if (dot < 0) return fixed == "-0" ? "0" : fixed;
-    var end = fixed.length;
-    while (end > dot + 1 && fixed.charCodeAt(end - 1) == "0".code) end--;
-    if (end == dot + 1) end = dot;
-    final trimmed = end == fixed.length ? fixed : fixed.substring(0, end);
-    return trimmed == "-0" ? "0" : trimmed;
+    var text = Numbers.fixed(value, 4);
+    if (text.contains(".")) {
+      while (text.endsWith("0")) text = text.removeSuffix("0");
+      if (text.endsWith(".")) text = text.removeSuffix(".");
+    }
+    return text == "-0" ? "0" : text;
   }
 
   static function pdfTextString(text:String):String {

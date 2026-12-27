@@ -47019,6 +47019,317 @@
    "name": "machinekit.process.foam",
    "types": [
     {
+     "name": "WireCutEnvironment",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/foam/WireCutEnvironment.hx",
+     "doc": "Conservative envelopes of fixed CAD stock and stationary collision pieces,\nin the assembly's machine frame. Moving workholding requires a new placed setup.",
+     "fields": [
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":SetupStock",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(job:SceneWireCutting, project:WireCutProjectSource)"
+      }
+     ]
+    },
+    {
+     "name": "WireCutProgramPlayer",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/foam/WireCutProgramPlayer.hx",
+     "extends": [
+      "ToolpathPlayer"
+     ],
+     "doc": "Executes the same complete timed plans certified against installed springs,\nstock, fixtures and heat phases. Startup uses certified paired tower motion;\nheated stock removal follows the separately observed physical guide seats.",
+     "fields": [
+      {
+       "name": "configuration",
+       "kind": "var",
+       "signature": ":WireCutConfiguration",
+       "final": true
+      },
+      {
+       "name": "plant",
+       "kind": "var",
+       "signature": "(default, null):WireSupplyPlant"
+      },
+      {
+       "name": "certifiedPlanCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "plannedMotionSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "plannedDwellSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Fixed planned time: motion and explicit dwells. Input waits are external."
+      },
+      {
+       "name": "plannedInputWaits",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "wireGuides",
+       "kind": "var",
+       "signature": "(default, null):Array<WireGuideSample>"
+      },
+      {
+       "name": "cutting",
+       "kind": "var",
+       "signature": ":WireCuttingStock",
+       "final": true
+      },
+      {
+       "name": "wireVisuals",
+       "kind": "var",
+       "signature": ":WireVisuals",
+       "final": true
+      },
+      {
+       "name": "stockVisuals",
+       "kind": "var",
+       "signature": ":WireStockVisuals",
+       "final": true
+      },
+      {
+       "name": "offcuts",
+       "kind": "var",
+       "signature": ":WireOffcutPhysics",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(loaded:WireCutJob, robot:AssemblyRobot, simulation:Simulation, project:WireCutProjectSource, session:SimSession, objects:Array<GripObject>, ?check:PlanCheckOptions)"
+      },
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs before each tick, to supply what that tick will consume."
+      },
+      {
+       "name": "prepareMaterialPreview",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Flush preview material and publish its matching bodies before capture."
+      },
+      {
+       "name": "preparePresentation",
+       "kind": "method",
+       "signature": "(frame:SimulationPresentationSnapshot, materialFrame:SimFrame):Void",
+       "doc": "Both guide and piece displays use the same captured physics frame."
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Publishes the current state to the scene: once per presented frame, and after a reset."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session has just been reset to its start; return to it too."
+      },
+      {
+       "name": "speedOverrideUnavailableReason",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "A visible explanation when this timing policy cannot accept feed changes."
+      },
+      {
+       "name": "setSpeedOverride",
+       "kind": "method",
+       "signature": "(scale:Float):Void",
+       "doc": "Request positive feed through the executor's jerk-limited clock filter. Higher requests cap at 100%."
+      },
+      {
+       "name": "resume",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "title",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The panel's heading."
+      },
+      {
+       "name": "beforeReset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session is about to be reset, and its robots' runtimes still answer: stop what is running through\nthem (a cancel after the reset would stop the fresh runtime, or find it unready)."
+      },
+      {
+       "name": "statusDetail",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What the machine does besides move, for the panel's status line (a tool, a layer and temperatures)."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(?releases:Array<() -> Void>):Void",
+       "doc": "Nothing to retire here; a player that holds stock releases it."
+      }
+     ]
+    },
+    {
+     "name": "WireCutProjectSource",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/foam/WireCutProjectSource.hx",
+     "doc": "Minimal project contract read by hot-wire cutting preflight, guide observation, and playback.\nImplemented directly by the host document session without coupling `machinekit.process.foam` to `app`.",
+     "fields": [
+      {
+       "name": "projectAssemblyDefinition",
+       "kind": "var",
+       "signature": "(default, null):Null<AssemblyDefinition>"
+      },
+      {
+       "name": "projectAssemblyState",
+       "kind": "var",
+       "signature": "(default, null):Null<AssemblyStateRecord>"
+      },
+      {
+       "name": "projectPhysical",
+       "kind": "var",
+       "signature": "(default, null):Null<AssemblyPhysicalData>"
+      },
+      {
+       "name": "assemblySceneId",
+       "kind": "method",
+       "signature": "(occurrenceId:String):String"
+      },
+      {
+       "name": "wireSceneObjectFlags",
+       "kind": "method",
+       "signature": "(sceneId:String):Null<WireCutSceneObjectFlags>"
+      },
+      {
+       "name": "wireRuntimeGeometry",
+       "kind": "method",
+       "signature": "():SessionRuntimeGeometry"
+      },
+      {
+       "name": "wireSessionBuildContext",
+       "kind": "method",
+       "signature": "():SessionBuildContext"
+      }
+     ]
+    },
+    {
+     "name": "WireCutSceneObjectFlags",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/foam/WireCutProjectSource.hx",
+     "fields": [
+      {
+       "name": "collisionEnabled",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "dynamicBody",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "Fixed/dynamic scene flags needed by wire-cut collision preflight for an occurrence."
+    },
+    {
+     "name": "WireCutSessionProvider",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/foam/WireCutSessionProvider.hx",
+     "implements": [
+      "SessionProvider"
+     ],
+     "doc": "Runs the project's hot-wire cutting job on the controller that owns it, once its stock bodies exist.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "JOB",
+       "kind": "var",
+       "signature": ":SessionKey<{specification:{axes:Array<String>, channelScope:String, heatTransfer:{assumed:Bool, conductancePerLength:Float, cuttingOnsetCelsius:Float}, mach3:{axisLetters:Array<String>, cvTolerance:Float, dwellPSeconds:Float, fullScaleS:Float, fullScaleWatts:Float, powerScale:String, workOffsets:Array<Array<Float>>}, material:{assumed:Bool, k0:Float, k1:Float, maxKerf:Float, minKerf:Float, name:String}, maxKerf:Float, program:{?controller:Null<{stepTickHz:Int}>, ?controllerId:Null<String>, ?loop:Null<Bool>, source:String, stocks:Array<String>, ?target:Null<String>}, supply:{ambient:Float, cutoutCelsius:Float, heater:String, maxVolts:Float, mount:String, nominalCelsius:Float, nominalResistance:Float, ratedCurrent:Float, ratedRise:Float, settlingSeconds:Float, slot:Int, thermalAssumed:Bool, transformerCapacity:Float, transformerLoss:Float}, tolerance:Float, wires:Array<{diameter:Float, id:String, left:{mount:{connector:String, occurrence:String}, plane:Float, x0:Float, z0:Float}, restLength:Float, right:{mount:{connector:String, occurrence:String}, plane:Float, x0:Float, z0:Float}, spring:String, springStroke:Float, thermal:{assumed:Bool, capacity:Float, coefficient:Float, loss:Float, referenceCelsius:Float, resistance:Float}}>}, stockSources:Array<{center:Array<Float>, density:Float, maximum:Array<Float>, mesh:{indices:Array<Int>, positions:Array<Float>}, minimum:Array<Float>, occurrence:String}>, target:Null<{indices:Array<Int>, positions:Array<Float>}>}>",
+       "static": true,
+       "final": true,
+       "doc": "Hot-wire cutting job supplied by the host document, when the project has one."
+      },
+      {
+       "name": "PROJECT",
+       "kind": "var",
+       "signature": ":SessionKey<WireCutProjectSource>",
+       "static": true,
+       "final": true,
+       "doc": "Project assembly and runtime scene surface read during wire-cut build and playback."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Names the provider; its members are added under this id."
+      },
+      {
+       "name": "player",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Null<WireCutProgramPlayer>",
+       "static": true,
+       "doc": "The project's wire-cutting program player, or null when the project has no wire job."
+      },
+      {
+       "name": "failure",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Null<String>",
+       "static": true,
+       "doc": "Why the project's wire-cutting job stopped, or null while it runs or when there is none."
+      },
+      {
+       "name": "channels",
+       "kind": "method",
+       "signature": "(build:SessionBuild, controller:SessionController):Void",
+       "doc": "Before `controller`'s robot is built: declare the process channels it needs on that robot."
+      },
+      {
+       "name": "controllerBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void",
+       "doc": "After `controller`'s robot is built."
+      },
+      {
+       "name": "environmentBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "After every robot and the environment's free objects exist, before the robots' zone monitors."
+      },
+      {
+       "name": "sessionBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "After the robots' zone monitors: the tools, programs and people that act on the whole cell."
+      }
+     ]
+    },
+    {
      "name": "WireCuttingStock",
      "kind": "class",
      "file": "manufacturing/machinekit/process/src/machinekit/process/foam/WireCuttingStock.hx",
@@ -47118,6 +47429,35 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "WireGuideObserver",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/foam/WireGuideObserver.hx",
+     "doc": "Observe physical CAD guide seats, including motion/deflection between a\ndrive's encoder and its comb. Board targets do not determine cut geometry.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(job:SceneWireCutting, geometry:WireSetKinematics, robot:AssemblyRobot, simulation:Simulation, project:WireCutProjectSource)"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "sample",
+       "kind": "method",
+       "signature": "(time:Float):Array<WireGuideSample>"
+      },
+      {
+       "name": "presentation",
+       "kind": "method",
+       "signature": "(frame:SimulationPresentationSnapshot):Array<Array<Float>>",
+       "doc": "Read one captured physics frame for presentation without advancing\nthe cutting observer's time/velocity history or querying a live owner."
       }
      ]
     },
@@ -47424,6 +47764,103 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "WireStockVisuals",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/foam/WireStockVisuals.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Native chunk nodes in each piece's centred material frame. Only the cutting\nowner touches pieces or preview workers. The UI consumes a replaced array of\nready source IDs and owns only its authored-geometry overrides.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(editor:SessionRuntimeGeometry)"
+      },
+      {
+       "name": "nodeIds",
+       "kind": "method",
+       "signature": "():Array<NodeId>"
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(current:Array<WireStock>, ?poses:Array<WireStockPose>):Void",
+       "doc": "Owner only; no stock or worker is retained by the UI."
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "UI only. A candidate that never presented owns no source overrides."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Owner only. The next UI presentation restores original source geometry."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Called after the owner stops, on the UI, before the editor is destroyed."
+      }
+     ]
+    },
+    {
+     "name": "WireVisuals",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/foam/WireVisuals.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Runtime-only straight wires at the physical guide seats. Colour is a\nsimulation temperature scale, never invented sensor feedback or duty.\nThese nodes have no document occurrence, collision body or fixture.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(editor:SessionRuntimeGeometry, names:Array<String>, diameters:Array<Float>, ambient:Float, nominal:Float)"
+      },
+      {
+       "name": "nodeIds",
+       "kind": "method",
+       "signature": "():Array<NodeId>"
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "(samples:Array<Array<Float>>, plant:WireSupplyPlant):Void"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Reset hides stale positions/heat until the first fresh guide observation."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "temperatureColor",
+       "kind": "method",
+       "signature": "(celsius:Float, ambient:Float, nominal:Float):Array<Float>",
+       "static": true,
+       "doc": "False-colour scale: ambient blue, cutting temperatures orange/gold.\nThe numeric label identifies it as simulated temperature."
+      },
+      {
+       "name": "tube",
+       "kind": "method",
+       "signature": "(points:Array<Float>, diameter:Float):GeometryData",
+       "static": true,
+       "doc": "Small capped tube in a frame centred between the guides. Float vertex\nstorage does not round away guide offsets in a large world coordinate."
       }
      ]
     }
@@ -47954,6 +48391,193 @@
        "kind": "method",
        "signature": "(idle:Bool, failed:Bool, interrupted:Bool, completed:Bool, started:Bool)",
        "doc": "Where a guarded process stands, as its enclosure guard reports it."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "machinekit.process.perception",
+   "types": [
+    {
+     "name": "LaserFrameCapture",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/perception/SimulatedLaserProfiles.hx",
+     "alias": "(SceneLaserSource<Transform3>, Float, SceneRenderer, Transform, Transform3) -> Void",
+     "doc": "Captures one depth-rendered laser profile frame against the host scene."
+    },
+    {
+     "name": "LaserProfileSessionProvider",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/perception/LaserProfileSessionProvider.hx",
+     "implements": [
+      "SessionProvider"
+     ],
+     "doc": "Hosts GPU-rendered laser line profilers for cells that declare CAD laser sensors.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "RENDERER",
+       "kind": "var",
+       "signature": ":SessionKey<() -> SceneRenderer>",
+       "static": true,
+       "final": true,
+       "doc": "Factory for a scene depth renderer bound to the host's GPU device."
+      },
+      {
+       "name": "CAPTURE",
+       "kind": "var",
+       "signature": ":SessionKey<(SceneLaserSource<Transform3>, Float, SceneRenderer, Transform, Transform3) -> Void>",
+       "static": true,
+       "final": true,
+       "doc": "Host callback capturing one depth frame of the scene with live simulation poses."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Names the provider; its members are added under this id."
+      },
+      {
+       "name": "host",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Null<SimulatedLaserProfiles>",
+       "static": true,
+       "doc": "The cell's rendered laser profiler host, or null when the project mounts no laser sensor."
+      },
+      {
+       "name": "channels",
+       "kind": "method",
+       "signature": "(build:SessionBuild, controller:SessionController):Void",
+       "doc": "Before `controller`'s robot is built: declare the process channels it needs on that robot."
+      },
+      {
+       "name": "controllerBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void",
+       "doc": "After `controller`'s robot is built."
+      },
+      {
+       "name": "environmentBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "After every robot and the environment's free objects exist, before the robots' zone monitors."
+      },
+      {
+       "name": "sessionBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "After the robots' zone monitors: the tools, programs and people that act on the whole cell."
+      }
+     ]
+    },
+    {
+     "name": "LaserProfileSubscription",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/perception/SimulatedLaserProfiles.hx",
+     "implements": [
+      "MissionLaserSubscription",
+      "Disposable"
+     ],
+     "fields": [
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "SimulatedLaserProfiles",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/perception/SimulatedLaserProfiles.hx",
+     "implements": [
+      "SessionMember",
+      "SessionOwnerThread",
+      "MissionLaserHost"
+     ],
+     "doc": "Plant geometry produces measurements; encoder FK/localization supplies their capture context.",
+     "fields": [
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "needsOwnerThread",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "GPU depth capture runs on the session owner's thread."
+      },
+      {
+       "name": "acquire",
+       "kind": "method",
+       "signature": "(id:String):MissionLaserSubscription",
+       "doc": "Optical acquisition runs only while a controller or viewer consumes it."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(robot:AssemblyRobot, simulation:Simulation, robotIndex:Int, renderer:SceneRenderer, configurations:Array<SceneArtifactRobotSensor>, captureScene:LaserFrameCapture, rootEstimate:(RobotSnapshot) -> Null<Transform3>)"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session has just been reset to its start; return to it too."
+      },
+      {
+       "name": "beforeReset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session is about to be reset, and its robots' runtimes still answer: stop what is running through\nthem (a cancel after the reset would stop the fresh runtime, or find it unready)."
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Publishes the current state to the scene: once per presented frame, and after a reset."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(?releases:Array<() -> Void>):Void",
+       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+      },
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs before each tick, to supply what that tick will consume."
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "(id:String):String",
+       "doc": "What laser `id` is doing, for the Sensors panel."
+      },
+      {
+       "name": "latestObservation",
+       "kind": "method",
+       "signature": "(id:String, workFrame:String, mapToWork:Transform3):Null<LaserProfileCapture>",
+       "doc": "A configured source can have no delivered packet during initial acquisition."
+      },
+      {
+       "name": "observation",
+       "kind": "method",
+       "signature": "(id:String, workFrame:String, mapToWork:Transform3):LaserProfileCapture",
+       "doc": "Work placement is the registered estimate, never the plant's workpiece pose."
       }
      ]
     }
@@ -48743,6 +49367,159 @@
      ]
     },
     {
+     "name": "SheetStockCarrier",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/pressbrake/SimulatedSheetStock.hx",
+     "extends": [
+      "NativePartFixture"
+     ],
+     "implements": [
+      "SimulationPartCarrier"
+     ],
+     "doc": "Physical sheet stock carrier: its wall and bend bodies change on springback, so every query resolves them afresh.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(simulation:Simulation, stock:SimulatedSheetStock)"
+      },
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "():{position:Array<Float>, rotation:Array<Float>}"
+      },
+      {
+       "name": "pieces",
+       "kind": "method",
+       "signature": "():Array<Array<Float>>",
+       "doc": "Convex pieces in the occurrence's CAD frame (`AssemblyPhysical.collisionPieces`)."
+      },
+      {
+       "name": "overlapsVolume",
+       "kind": "method",
+       "signature": "(pose:Transform3, halfExtents:Array<Float>):Bool",
+       "doc": "Whether the carried bodies overlap an oriented volume, using SimKit's shape-level test."
+      },
+      {
+       "name": "free",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Free bodies the scene owns, as opposed to links a robot carries."
+      },
+      {
+       "name": "setMass",
+       "kind": "method",
+       "signature": "(mass:Float):Void"
+      },
+      {
+       "name": "excludeContactWith",
+       "kind": "method",
+       "signature": "(robotIndex:Int, linkIndex:Int):Void",
+       "doc": "Excludes these bodies from one robot link's rigid-body contacts."
+      }
+     ]
+    },
+    {
+     "name": "SheetStockPresentation",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/pressbrake/SheetStockPresentation.hx",
+     "doc": "Complete sheet geometry for one captured frame; later captures never mutate these meshes.",
+     "fields": [
+      {
+       "name": "meshes",
+       "kind": "var",
+       "signature": ":Array<GeometryData>",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, meshes:Array<GeometryData>)"
+      }
+     ]
+    },
+    {
+     "name": "SheetStockSessionProvider",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/pressbrake/SheetStockSessionProvider.hx",
+     "implements": [
+      "SessionProvider"
+     ],
+     "doc": "Publishes physical sheet-metal stock bodies, suction payloads, part carriers, and press-bending adapters.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "STOCKS",
+       "kind": "var",
+       "signature": ":SessionKey<Array<SimulatedSheetStock>>",
+       "static": true,
+       "final": true,
+       "doc": "Physical sheet stocks constructed during environment build before tool and mission assembly."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Names the provider; its members are added under this id."
+      },
+      {
+       "name": "stocks",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Array<SimulatedSheetStock>",
+       "static": true,
+       "doc": "All live physical sheet stocks in the session."
+      },
+      {
+       "name": "stock",
+       "kind": "method",
+       "signature": "(members:SessionMembers, id:String):Null<SimulatedSheetStock>",
+       "static": true,
+       "doc": "The physical sheet stock for scene id `id`, or null when absent."
+      },
+      {
+       "name": "channels",
+       "kind": "method",
+       "signature": "(build:SessionBuild, controller:SessionController):Void",
+       "doc": "Before `controller`'s robot is built: declare the process channels it needs on that robot."
+      },
+      {
+       "name": "controllerBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void",
+       "doc": "After `controller`'s robot is built."
+      },
+      {
+       "name": "environmentBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "After every robot and the environment's free objects exist, before the robots' zone monitors."
+      },
+      {
+       "name": "sessionBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "After the robots' zone monitors: the tools, programs and people that act on the whole cell."
+      }
+     ]
+    },
+    {
      "name": "SheetSuctionPayload",
      "kind": "class",
      "file": "manufacturing/machinekit/process/src/machinekit/process/pressbrake/SheetSuctionPayload.hx",
@@ -48885,6 +49662,99 @@
       }
      ],
      "doc": "One current physical patch, with local millimetre geometry and its native carrier."
+    },
+    {
+     "name": "SimulatedSheetStock",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/src/machinekit/process/pressbrake/SimulatedSheetStock.hx",
+     "implements": [
+      "SessionMember"
+     ],
+     "doc": "Authored stock keeps one scene identity and native root while its physical wall bodies change.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sheet",
+       "kind": "var",
+       "signature": ":SimulatedSheet",
+       "final": true
+      },
+      {
+       "name": "session",
+       "kind": "var",
+       "signature": ":SimSession",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(record:SceneArtifactSheet, object:SceneObjectData, project:SessionBuildContext, session:SimSession, scene:SessionRuntimeGeometry)"
+      },
+      {
+       "name": "visualPose",
+       "kind": "method",
+       "signature": "(root:Transform3):{position:Array<Float>, rotation:Array<Float>}",
+       "doc": "Preserve the generated preview's origin instead of confusing it with the first wall's centre of mass."
+      },
+      {
+       "name": "collisionPieces",
+       "kind": "method",
+       "signature": "():Array<Array<Float>>",
+       "doc": "Actual stock geometry in its occurrence frame, using fresh physical child handles."
+      },
+      {
+       "name": "occurrencePose",
+       "kind": "method",
+       "signature": "():{position:Array<Float>, rotation:Array<Float>}"
+      },
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs before each tick, to supply what that tick will consume."
+      },
+      {
+       "name": "beforeReset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session is about to be reset, and its robots' runtimes still answer: stop what is running through\nthem (a cancel after the reset would stop the fresh runtime, or find it unready)."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session has just been reset to its start; return to it too."
+      },
+      {
+       "name": "capturePresentation",
+       "kind": "method",
+       "signature": "():SheetStockPresentation",
+       "doc": "Read native poses only on the physics owner; the UI receives ordinary immutable mesh data."
+      },
+      {
+       "name": "presentSnapshot",
+       "kind": "method",
+       "signature": "(snapshot:SheetStockPresentation):Void",
+       "doc": "Upload on the UI owner. Full frames remain correct even when intermediate captures were skipped."
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Deterministic stepping owns physics and presentation on the same thread."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(?releases:Array<() -> Void>):Void",
+       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+      }
+     ]
     },
     {
      "name": "SimulatedSheetStroke",

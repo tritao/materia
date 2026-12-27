@@ -30,6 +30,9 @@ class BlueprintMjcfExport {
   public static inline final DEFAULT_DENSITY_KG_M3:Float = 2700.0;
   public static inline final MIN_PROXY_THICKNESS_MM:Float = 1.0;
 
+  @:borrowed static function lookupCompiled(compiledOf:(String) -> Null<CompiledBlueprint>,
+      id:String):Null<CompiledBlueprint> return compiledOf(id);
+
   /** Measure OCCT collision proxy boxes (hash-deduplicated) and resolved port frames for articulation. */
   public static function collectOcctSimInputs(assembly:EvaluatedAssembly,
       compiledOf:(String) -> Null<CompiledBlueprint>):BlueprintSimInputs {
@@ -39,7 +42,7 @@ class BlueprintMjcfExport {
     final portsByBodyId = Map<String, Map<String, BlueprintPose>>();
 
     for (occ in assembly.resolved) {
-      final compiled = compiledOf(occ.id);
+      final compiled = lookupCompiled(compiledOf, occ.id);
       if (compiled == null) continue;
       var proxyBox = proxyBoxByHash.get(compiled.blueprintHash);
       if (proxyBox == null) {

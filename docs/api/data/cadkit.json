@@ -4893,6 +4893,12 @@
        "static": true
       },
       {
+       "name": "computeSweepFramesAxisLocked",
+       "kind": "method",
+       "signature": "(pts:Array<Vec3>, axisOrigin:Vec3, axisDir:Vec3, closed:Bool):Array<SweepFrame>",
+       "static": true
+      },
+      {
        "name": "resolveCircularPatternRadial",
        "kind": "method",
        "signature": "(unitAxis:Vec3, optionalRadial:Vec3):Vec3",
@@ -5143,7 +5149,7 @@
      "name": "FeatureGraphLowerer",
      "kind": "class",
      "file": "core/cadkit/ir/src/FeatureGraphLowerer.hx",
-     "doc": "Pure-data Layer-1 lowerer from `.part.hxon` documents (`block`, `cylinder`, primitive `sketch`\nincluding `rectangle`/`circle`/`rounded-rectangle`/`slot` + `extrude`/`revolve`, polygonal\n`profile` + `extrude`/`revolve`, unconstrained closed-loop `constrained` sketches with optional\ninner cutouts + `extrude`/`revolve`, `plain`/`counterbore` `hole`, `boolean`, `linearPattern`,\n`circularPattern`) into unified `FeatureGraph` IR.\n\nDocuments using B-Rep-only operations outside the flat batch IR (constraint-solved sketches,\narcs/circles in constrained sketches, fillets, chamfers, sweeps, lofts, shells, drafts, mirrors,\nsheet-metal, pinned assets, countersunk holes, non-mm units, or suppressed features) return\n`Ok(null)` so `cadkit` falls back cleanly to `DocumentHxon`.",
+     "doc": "Pure-data Layer-1 lowerer from `.part.hxon` documents (`block`, `cylinder`, primitive `sketch`\nincluding `rectangle`/`circle`/`rounded-rectangle`/`slot` + `extrude`/`revolve`, polygonal\n`profile` + `extrude`/`revolve`, unconstrained closed-loop `constrained` sketches with optional\ninner cutouts + `extrude`/`revolve`, `plain`/`counterbore`/`countersink` `hole`, `thread`,\n`boolean`, `linearPattern`, `circularPattern`) into unified `FeatureGraph` IR.\n\nDocuments using B-Rep-only operations outside the flat batch IR (constraint-solved sketches,\narcs/circles in constrained sketches, fillets, chamfers, sweeps, lofts, shells, drafts, mirrors,\nsheet-metal, pinned assets, countersunk holes, non-mm units, or suppressed features) return\n`Ok(null)` so `cadkit` falls back cleanly to `DocumentHxon`.",
      "fields": [
       {
        "name": "tryLowerSource",
@@ -5435,6 +5441,27 @@
        "final": true
       },
       {
+       "name": "HOLE_FLAG_NONE",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HOLE_FLAG_COUNTERBORE",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HOLE_FLAG_COUNTERSINK",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "FLAG_CIRCULAR_NO_ORIENT",
        "kind": "var",
        "signature": ":Int",
@@ -5450,6 +5477,13 @@
       },
       {
        "name": "FLAG_SWEEP_CLOSED",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FLAG_SWEEP_LOCK_AXIS",
        "kind": "var",
        "signature": ":Int",
        "static": true,
@@ -5798,6 +5832,18 @@
        "static": true
       },
       {
+       "name": "buildThreadToolProgram",
+       "kind": "method",
+       "signature": "(spec:ResolvedThreadSpec, originX:Float, originY:Float, originZ:Float, axisX:Float, axisY:Float, axisZ:Float, ?xAxisX:Float, ?xAxisY:Float, ?xAxisZ:Float):Result<FeatureGraphProgramData, String>",
+       "static": true
+      },
+      {
+       "name": "encodeThread",
+       "kind": "method",
+       "signature": "(state:FeatureGraphBuildState, f:BlueprintFeature, tag:String):Result<Int, String>",
+       "static": true
+      },
+      {
        "name": "encodeRib",
        "kind": "method",
        "signature": "(state:FeatureGraphBuildState, kind:String, f:BlueprintFeature, tag:String):Result<Int, String>",
@@ -5906,6 +5952,13 @@
        "signature": "(originX:Float, originY:Float, originZ:Float, axisX:Float, axisY:Float, axisZ:Float, radius:Float, endRadius:Float, height:Float, turns:Float, startAngleDeg:Float = 0.0, leftHanded:Bool = false, segmentsPerTurn:Int = FeatureGraphOpCode.DEFAULT_HELIX_SEGMENTS_PER_TURN, ?xAxisX:Float, ?xAxisY:Float, ?xAxisZ:Float):Result<{initialXAxis:{x:Float, y:Float, z:Float}, points:Array<{x:Float, y:Float, z:Float}>}, String>",
        "static": true,
        "doc": "Generate a deterministic parametric 3D helical polyline spine (constant or tapered conical\nradius, right-handed or left-handed, arbitrary 3D axis & start angle) for `CAD_FEATURE_OP_SWEEP`."
+      },
+      {
+       "name": "buildThreadToolProgram",
+       "kind": "method",
+       "signature": "(spec:ResolvedThreadSpec, originX:Float, originY:Float, originZ:Float, axisX:Float, axisY:Float, axisZ:Float, ?xAxisX:Float, ?xAxisY:Float, ?xAxisZ:Float):Result<FeatureGraphProgramData, String>",
+       "static": true,
+       "doc": "Build a standalone single-op axis-locked helical groove cutter `FeatureGraphProgramData`\nfrom a validated `ResolvedThreadSpec`, shared by `FeatureGraph` lowering and OCCT `ThreadFeature`."
       },
       {
        "name": "thickenOpenPolyline2D",
@@ -6047,6 +6100,29 @@
       }
      ],
      "doc": "Parsed helical cross-section profile loops and top-level height consumption marker."
+    },
+    {
+     "name": "HoleRecess",
+     "kind": "enum",
+     "file": "core/cadkit/ir/src/PartFeatureSemantics.hx",
+     "doc": "Resolved hole recess kind (plain cylindrical bore, stepped counterbore, or conical countersink).",
+     "fields": [
+      {
+       "name": "HolePlain",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "HoleCounterbore",
+       "kind": "case",
+       "signature": "(radius:Float, depth:Float)"
+      },
+      {
+       "name": "HoleCountersink",
+       "kind": "case",
+       "signature": "(radius:Float, angleDeg:Float, sinkDepth:Float)"
+      }
+     ]
     },
     {
      "name": "HxonBlockEntry",
@@ -6481,6 +6557,12 @@
        "kind": "method",
        "signature": "(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool",
        "static": true
+      },
+      {
+       "name": "lowerThread",
+       "kind": "method",
+       "signature": "(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool",
+       "static": true
       }
      ]
     },
@@ -6830,6 +6912,21 @@
        "final": true
       },
       {
+       "name": "DEFAULT_COUNTERSINK_ANGLE_DEG",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ISO_METRIC_MINOR_DIAMETER_FACTOR",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Standard ISO 68-1 / 724 metric 60° minor-diameter reduction factor (`5 * sqrt(3) / 8`)."
+      },
+      {
        "name": "MAX_DRAFT_ANGLE_DEG",
        "kind": "var",
        "signature": ":Float",
@@ -7171,6 +7268,34 @@
        "signature": "(axisX:Float, _axisY:Float, _axisZ:Float):{x:Float, y:Float, z:Float}",
        "static": true,
        "doc": "Deterministic fallback radial reference direction perpendicular to a unit pattern axis."
+      },
+      {
+       "name": "resolveHoleRecess",
+       "kind": "method",
+       "signature": "(boreRadius:Float, availableDepth:Float, rawStyle:Null<String>, recessDiameter:Null<Float>, recessDepth:Null<Float>, includedAngleDeg:Null<Float>, cboreRadius:Null<Float>, cboreDiameter:Null<Float>, cboreDepth:Null<Float>, csinkRadius:Null<Float>, csinkDiameter:Null<Float>, csinkAngleDeg:Null<Float>):Result<HoleRecess, String>",
+       "static": true,
+       "doc": "Resolve and validate hole recess parameters from either canonical `.part.hxon` `style` +\n`recess_*`/`included_angle` fields or explicit `counterbore_*`/`countersink_*` fields.\n\nEnforces mutual exclusion of counterbore and countersink, strict `recessRadius > boreRadius`,\n`0 < cboreDepth < availableDepth`, and `0 < csinkAngle < 180°` with `sinkDepth < availableDepth`."
+      },
+      {
+       "name": "defaultIsoMinorDiameter",
+       "kind": "method",
+       "signature": "(majorDiameter:Float, pitch:Float):Float",
+       "static": true,
+       "doc": "Default ISO 68-1 / 724 metric 60° minor diameter (`major - 1.08253 * pitch`)."
+      },
+      {
+       "name": "resolveThreadSpec",
+       "kind": "method",
+       "signature": "(majorDiameterOpt:Null<Float>, diameterOpt:Null<Float>, nominalDiameterOpt:Null<Float>, minorDiameterOpt:Null<Float>, pitch:Null<Float>, length:Null<Float>, internal:Bool, explicitLeftHanded:Null<Bool>, handedness:Null<String>, cosmetic:Bool, startAngleDeg:Float, segmentsPerTurn:Null<Float>):Result<ResolvedThreadSpec, String>",
+       "static": true,
+       "doc": "Resolve and validate a parametric external or internal 3D (or cosmetic) thread specification.\n\nDerives `minor_diameter` from the ISO 60° metric formula when omitted, validates non-self-intersecting\n60° groove depth against `pitch`, and clamps `segments_per_turn` into `[8, 128]`."
+      },
+      {
+       "name": "buildThreadGrooveProfile",
+       "kind": "method",
+       "signature": "(spec:ResolvedThreadSpec):{profile:Array<{x:Float, y:Float}>, spineRadius:Float}",
+       "static": true,
+       "doc": "Build the deterministic 60° ISO trapezoidal groove cutter 2D profile (CCW in local meridian\n`(u = radial outward from spine, v = axial)`) and spine radius for a `ResolvedThreadSpec`.\n\nIncludes a small non-coplanar radial clearance band outside the target cylinder surface so\nOCCT and Manifold boolean `CUT` operations are strictly watertight with zero coplanar slivers."
       }
      ]
     },
@@ -7465,6 +7590,80 @@
        "kind": "method",
        "signature": "(thickness:Float, signedThickness:Float, outward:Bool)",
        "doc": "Resolved shell thickness magnitude, signed OCCT thickness, and outward direction."
+      }
+     ]
+    },
+    {
+     "name": "ResolvedThreadSpec",
+     "kind": "class",
+     "file": "core/cadkit/ir/src/PartFeatureSemantics.hx",
+     "doc": "Complete validated parametric 3D or cosmetic thread specification shared across OCCT and FeatureGraph IR.",
+     "fields": [
+      {
+       "name": "majorDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minorDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "turns",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "internal",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "leftHanded",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "cosmetic",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "startAngleDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "segmentsPerTurn",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(majorDiameter:Float, minorDiameter:Float, pitch:Float, length:Float, turns:Float, internal:Bool, leftHanded:Bool, cosmetic:Bool, startAngleDeg:Float, segmentsPerTurn:Int)",
+       "doc": "Complete validated parametric 3D or cosmetic thread specification shared across OCCT and FeatureGraph IR."
       }
      ]
     },
@@ -23865,6 +24064,72 @@
      ]
     },
     {
+     "name": "ThreadFeature",
+     "kind": "class",
+     "file": "core/cadkit/src/cadkit/parametric/features/ThreadFeature.hx",
+     "extends": [
+      "Feature"
+     ],
+     "doc": "Parametric physical 3D (or cosmetic pass-through) helical thread feature evaluated natively in\nOCCT through the shared FeatureGraph axis-locked `SWEEP` groove cutter (zero duplicated thread\ngeometry math between OCCT and Manifold).",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Vector",
+       "final": true
+      },
+      {
+       "name": "xAxis",
+       "kind": "var",
+       "signature": ":Null<Vector>",
+       "final": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":ResolvedThreadSpec",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Vector",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":Null<Feature>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:ResolvedThreadSpec, origin:Vector, axis:Vector, xAxis:Null<Vector>, target:Null<Feature> = null)"
+      },
+      {
+       "name": "serializationType",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "dependencies",
+       "kind": "method",
+       "signature": "():Array<FeatureId>"
+      },
+      {
+       "name": "dependencyFeatures",
+       "kind": "method",
+       "signature": "():ReadonlyArray<Feature>"
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(context:EvaluationContext):EvaluationResult"
+      }
+     ]
+    },
+    {
      "name": "ToolCollectionFeature",
      "kind": "class",
      "file": "core/cadkit/src/cadkit/parametric/features/ToolCollectionFeature.hx",
@@ -38544,6 +38809,2253 @@
        "kind": "method",
        "signature": "(shape:Shape):Array<ResolvedThread>",
        "static": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cadkit.ui",
+   "types": [
+    {
+     "name": "AssemblyHierarchy",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/AssemblyHierarchy.hx",
+     "doc": "Authored occurrence ownership, independent of the solver's rigid bodies and joint roots.",
+     "fields": [
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":AssemblyDefinition",
+       "final": true
+      },
+      {
+       "name": "groups",
+       "kind": "var",
+       "signature": ":Map<String, AssemblyTreeGroup>",
+       "final": true
+      },
+      {
+       "name": "children",
+       "kind": "var",
+       "signature": ":Map<String, Array<String>>",
+       "final": true
+      },
+      {
+       "name": "parents",
+       "kind": "var",
+       "signature": ":Map<String, String>",
+       "final": true
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "(path:String = \"\"):String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:AssemblyDefinition, objectIds:Array<String>)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyTreeGroup",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/AssemblyHierarchy.hx",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "CadDocumentSession",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadDocumentSession.hx",
+     "doc": "Long-lived editor owner for one authored CadKit document and its published viewport result.",
+     "fields": [
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Document",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": "(default, null):Array<String>"
+      },
+      {
+       "name": "selectedTopology",
+       "kind": "var",
+       "signature": ":Null<TopologyFingerprint>"
+      },
+      {
+       "name": "previewResult",
+       "kind": "var",
+       "signature": "(default, null):Null<Shape>"
+      },
+      {
+       "name": "collisionBounds",
+       "kind": "var",
+       "signature": "(default, null):Null<CadCollisionBounds>",
+       "doc": "Box proxy of the published body; null while the part has no solid (empty, or only a sketch profile)."
+      },
+      {
+       "name": "lastPublicationSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "sheetFlatView",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":CadSessionModel",
+       "final": true
+      },
+      {
+       "name": "sheetFlatPattern",
+       "kind": "method",
+       "signature": "(feature:SheetFeature):FlatPattern",
+       "doc": "One immutable developed snapshot per published revision and selected sheet feature."
+      },
+      {
+       "name": "setSheetFlatView",
+       "kind": "method",
+       "signature": "(flat:Bool):Void",
+       "doc": "View state only; rebuilding derives the current flat solid from the authored sheet."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(model:CadSessionModel)"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "():GeometryData"
+      },
+      {
+       "name": "collisionHull",
+       "kind": "method",
+       "signature": "():CollisionHullResult",
+       "doc": "Convex collision envelope of the published CAD result, in viewport metres\nrelative to its collision-bounds centre. Rebuilds derive it from the current\nshape, rather than retaining geometry from an earlier document revision."
+      },
+      {
+       "name": "copyPublishedShape",
+       "kind": "method",
+       "signature": "():Shape",
+       "doc": "Return an owning snapshot that remains valid across the next recompute."
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "beginSketchEdit",
+       "kind": "method",
+       "signature": "(featureIndex:Int, ?draft:ConstrainedSketch):CadSketchEditSession",
+       "doc": "Open an isolated editable draft for a constrained-sketch feature."
+      },
+      {
+       "name": "beginNewSketchEdit",
+       "kind": "method",
+       "signature": "(?plane:Plane, units:String = \"mm\", ?draft:ConstrainedSketch):CadSketchEditSession",
+       "doc": "Start an unattached sketch draft; no feature exists until a valid profile is applied."
+      },
+      {
+       "name": "performanceMetrics",
+       "kind": "method",
+       "signature": "():CadPerformanceMetrics"
+      },
+      {
+       "name": "perform",
+       "kind": "method",
+       "signature": "(edit:(CadDocumentSession) -> Void):Void",
+       "doc": "Run an authored edit, stage its render result, then clear CadKit-local history."
+      },
+      {
+       "name": "rollTo",
+       "kind": "method",
+       "signature": "(index:Int):Void",
+       "doc": "Show the history after feature `index` (-1 for all of it) and publish that shape. The marker is view state, so it\nis not an authored edit: nothing enters history, and a failure restores the previous marker."
+      },
+      {
+       "name": "beginEvaluation",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Start a newer authored evaluation and return its cancellation ticket."
+      },
+      {
+       "name": "cancelPendingEvaluation",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Supersede any in-flight evaluation without touching the last published result."
+      },
+      {
+       "name": "isEvaluationCurrent",
+       "kind": "method",
+       "signature": "(ticket:Int):Bool"
+      },
+      {
+       "name": "beginPreview",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Start a preview generation. Older preview tickets can no longer publish."
+      },
+      {
+       "name": "publishPreview",
+       "kind": "method",
+       "signature": "(ticket:Int, shape:Shape):Bool",
+       "doc": "Retain and publish a preview only while its generation is still current."
+      },
+      {
+       "name": "setPreview",
+       "kind": "method",
+       "signature": "(shape:Null<Shape>):Void"
+      },
+      {
+       "name": "cancelPreview",
+       "kind": "method",
+       "signature": "(?ticket:Int):Void"
+      },
+      {
+       "name": "needsGeometryRefinement",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "requestRefinementFrame",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Defer refinement once so the just-published preview can be rendered."
+      },
+      {
+       "name": "refinePublishedGeometry",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Replace the coarse viewport mesh for the same published shape revision."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "CadImportedModel",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadImportedModel.hx",
+     "implements": [
+      "CadSessionModel"
+     ],
+     "doc": "Adapter for a self-contained STEP-import feature graph in an editor session.",
+     "fields": [
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Document",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(document:Document)"
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(path:String):CadImportedModel",
+       "static": true
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(graph:String):CadImportedModel",
+       "static": true
+      },
+      {
+       "name": "setMetadataText",
+       "kind": "method",
+       "signature": "(key:String, value:String, label:String = \"Document metadata\"):Void",
+       "doc": "Attach arbitrary key/value text metadata to this imported CAD document."
+      },
+      {
+       "name": "metadataText",
+       "kind": "method",
+       "signature": "(key:String):Null<String>",
+       "doc": "Read back text metadata attached under `key`, or null if absent."
+      },
+      {
+       "name": "getDocument",
+       "kind": "method",
+       "signature": "():Document"
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "geometryFor",
+       "kind": "method",
+       "signature": "(source:Shape, ?preview:Bool):GeometryData",
+       "doc": "Tessellate an owning result; preview requests the cheaper first-pass mesh."
+      },
+      {
+       "name": "collisionBoundsFor",
+       "kind": "method",
+       "signature": "(source:Shape):CadCollisionBounds"
+      },
+      {
+       "name": "tessellationSeconds",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "geometryConversionSeconds",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "sceneDimensions",
+       "kind": "method",
+       "signature": "():CadModelDimensions"
+      },
+      {
+       "name": "setSceneDimensions",
+       "kind": "method",
+       "signature": "(width:Float, height:Float, depth:Float):Void"
+      },
+      {
+       "name": "featureNames",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "faceFingerprint",
+       "kind": "method",
+       "signature": "(index:Int):TopologyFingerprint"
+      },
+      {
+       "name": "remapFace",
+       "kind": "method",
+       "signature": "(fingerprint:TopologyFingerprint):Int"
+      },
+      {
+       "name": "exportStep",
+       "kind": "method",
+       "signature": "(path:String):Void"
+      }
+     ]
+    },
+    {
+     "name": "CadSketchEditSession",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CadSketchEditSession.hx",
+     "doc": "Isolated constrained-sketch draft attached to a persistent editor CAD session.",
+     "fields": [
+      {
+       "name": "feature",
+       "kind": "var",
+       "signature": ":Null<ConstrainedSketchFeature>",
+       "final": true
+      },
+      {
+       "name": "draft",
+       "kind": "var",
+       "signature": ":SketchDraft",
+       "final": true
+      },
+      {
+       "name": "isNew",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "editor",
+       "kind": "var",
+       "signature": "(get, never):SketchEditor"
+      },
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "sketch",
+       "kind": "var",
+       "signature": "(get, never):SketchSession"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(owner:CadDocumentSession, ?feature:ConstrainedSketchFeature, ?initialSketch:ConstrainedSketch)"
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(change:(ConstrainedSketch) -> Void):Bool",
+       "doc": "Solve an isolated edit while leaving the published document untouched."
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Apply the current solved draft through document recompute and result publication."
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Discard the isolated draft without changing the authored document."
+      }
+     ]
+    },
+    {
+     "name": "FastPreviewController",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/FastPreviewController.hx",
+     "doc": "Shared Manifold fast-preview scene adapter, adaptive tessellation policy, and visual continuity\nhelpers used by both `.part.hxon` (`HxonPartProject`) and parametric assembly previews.",
+     "fields": [
+      {
+       "name": "MOVING_CIRCULAR_SEGMENTS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Fast interactive drag circular segment count (32 = smooth shading, minimal triangle count)."
+      },
+      {
+       "name": "SETTLED_CIRCULAR_SEGMENTS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Settled / high-detail preview circular segment count."
+      },
+      {
+       "name": "buildScenePreview",
+       "kind": "method",
+       "signature": "(objectId:String, label:String, snapshotKey:String, fastMesh:FastPreviewMesh, existing:Null<SceneItemView>, scale:Float = CadSceneGeometry.METRES_PER_MILLIMETRE):{geometry:GeometryData, item:SceneObjectData}",
+       "static": true,
+       "doc": "Convert a Manifold `FastPreviewMesh` into a centered `SceneObjectData` + `GeometryData`,\npreserving the existing scene object's real material RGB tint so Manifold->OCCT handoff\nhas zero color pop."
+      }
+     ]
+    },
+    {
+     "name": "HoleInput",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartHoleDraft.hx",
+     "implements": [
+      "Observable"
+     ],
+     "fields": [
+      {
+       "name": "original",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "editable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(key:String, label:String, value:Float, editable:Bool)"
+      }
+     ]
+    },
+    {
+     "name": "HxonDocumentKind",
+     "kind": "enum",
+     "file": "core/cadkit/ui/src/HxonDocumentSession.hx",
+     "doc": "Supported Materia HXON authoring document kinds.",
+     "fields": [
+      {
+       "name": "Part",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Assembly",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "HxonDocumentSession",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/HxonDocumentSession.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Unified editor session for Materia's part and structural assembly HXON formats:\n- `.part.hxon` (`cadkit.parametric.DocumentHxon`)\n- `.assembly.hxon` (`materia.hxon.AssemblyHxon`)\n\nArchitectural buildings use `archkit.Plan` (`bimkit.core.Building`) through `ArchitectureSession`.\nDelegates scene-tree projection, formula-aware inspector rows (`drivingTargets`),\n60 Hz interactive drag preview, lossless field/structural editing, and immutable\nundo/redo history to `std.schema.HxonSession<T>`, wiring each domain compiler and\nnative resource lifecycle via `HxonSessionHooks<T>`.",
+     "fields": [
+      {
+       "name": "DEFAULT_MAX_HISTORY",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": "(default, null):Null<DocumentVariant>",
+       "doc": "The files behind a composed document, or null for an ordinary one."
+      },
+      {
+       "name": "isVariantDocument",
+       "kind": "var",
+       "signature": "(get, never):Bool",
+       "doc": "Whether this session was opened from a `DocumentVariant` overlay `.hxon` file."
+      },
+      {
+       "name": "variantSourcePath",
+       "kind": "var",
+       "signature": "(get, never):Null<String>",
+       "doc": "Path of the active variant overlay file, or null for a standalone document."
+      },
+      {
+       "name": "variantBasePath",
+       "kind": "var",
+       "signature": "(get, never):Null<String>",
+       "doc": "Path of the root complete base document beneath this variant, or null for a standalone document."
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":HxonDocumentKind",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": "(get, never):Null<String>"
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "isDisposed",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": "(get, never):String",
+       "doc": "Committed lossless HXON source text (remains unchanged during an uncommitted drag preview)."
+      },
+      {
+       "name": "previewSource",
+       "kind": "var",
+       "signature": "(get, never):String",
+       "doc": "Live HXON source text, reflecting an active drag preview if one is in progress."
+      },
+      {
+       "name": "dirty",
+       "kind": "var",
+       "signature": "(get, never):Bool",
+       "doc": "Whether the committed HXON source differs from the last opened or saved snapshot."
+      },
+      {
+       "name": "isDragging",
+       "kind": "var",
+       "signature": "(get, never):Bool",
+       "doc": "Whether an interactive 60 Hz drag preview is currently active."
+      },
+      {
+       "name": "canUndo",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "canRedo",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "undoCount",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "redoCount",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "partDocument",
+       "kind": "var",
+       "signature": "(get, never):Null<DocumentHxon>",
+       "doc": "Live `.part.hxon` backend (preview during drag, committed otherwise), or `null` for non-part sessions."
+      },
+      {
+       "name": "assemblyDocument",
+       "kind": "var",
+       "signature": "(get, never):Null<AssemblyHxon>",
+       "doc": "Live `.assembly.hxon` backend (preview during drag, committed otherwise), or `null` for non-assembly sessions."
+      },
+      {
+       "name": "parsedDocument",
+       "kind": "var",
+       "signature": "(get, never):Null<Document>",
+       "doc": "Active parsed `std.document.Document` snapshot, or null when disposed."
+      },
+      {
+       "name": "sourceLocation",
+       "kind": "method",
+       "signature": "(id:String):Null<HxonSourceLocation>",
+       "doc": "Resolve exact HXON source location (`file`, `line`, `column`, `blockId`) for any block `#id`,\n2-segment block path (e.g. `param.reach`), or `part:<id>` scene key."
+      },
+      {
+       "name": "blockIdAtLine",
+       "kind": "method",
+       "signature": "(line:Int):Null<String>",
+       "doc": "Reverse lookup: authored HXON block `#id` (without `#`) covering 1-based `line` in this document, or null."
+      },
+      {
+       "name": "focusBlock",
+       "kind": "method",
+       "signature": "(id:String, ?codeState:HxonCodeState):Bool",
+       "doc": "Focus an authored `#id` (sketch, feature, constraint, parameter, or block path) in `codeState`\nagainst `previewSource` without modifying the document."
+      },
+      {
+       "name": "openPart",
+       "kind": "method",
+       "signature": "(source:String, ?path:String, ?onFailure:(String) -> Void):Result<HxonDocumentSession, String>",
+       "static": true,
+       "doc": "Open a `.part.hxon` parametric CAD document from source text."
+      },
+      {
+       "name": "adoptPart",
+       "kind": "method",
+       "signature": "(initial:DocumentHxon, ?path:String):HxonDocumentSession",
+       "static": true
+      },
+      {
+       "name": "openAssembly",
+       "kind": "method",
+       "signature": "(source:String, ?path:String):Result<HxonDocumentSession, String>",
+       "static": true,
+       "doc": "Open an `.assembly.hxon` kinematic assembly document from source text."
+      },
+      {
+       "name": "openSource",
+       "kind": "method",
+       "signature": "(source:String, ?path:String):Result<HxonDocumentSession, String>",
+       "static": true,
+       "doc": "Open any supported HXON document from source text, dispatching by filename suffix or root block header."
+      },
+      {
+       "name": "openPath",
+       "kind": "method",
+       "signature": "(path:String):Result<HxonDocumentSession, String>",
+       "static": true,
+       "doc": "Read and open a `.part.hxon` or `.assembly.hxon` file from disk."
+      },
+      {
+       "name": "save",
+       "kind": "method",
+       "signature": "():Result<Void, String>",
+       "doc": "Writes the document to its file and marks it saved. An edited variant changes only its own file."
+      },
+      {
+       "name": "saveAsResolved",
+       "kind": "method",
+       "signature": "(targetPath:String):Result<Void, String>",
+       "doc": "Explicitly export the flattened resolved document to `targetPath` without modifying or overwriting\nthe variant overlay file or any file it builds on."
+      },
+      {
+       "name": "markSaved",
+       "kind": "method",
+       "signature": "(?savedPath:String):Void",
+       "doc": "Mark the current committed source as saved, clearing the `dirty` flag."
+      },
+      {
+       "name": "sceneTree",
+       "kind": "method",
+       "signature": "():Array<HxonSceneNode>",
+       "doc": "Hierarchical pre-order scene-tree projection of all blocks in the active HXON document."
+      },
+      {
+       "name": "sceneNode",
+       "kind": "method",
+       "signature": "(blockId:String):Null<HxonSceneNode>",
+       "doc": "Look up a single scene-tree node by block `#id` or 2-segment path."
+      },
+      {
+       "name": "inspectorRows",
+       "kind": "method",
+       "signature": "(blockId:String):Array<HxonInspectorRow>",
+       "doc": "Build formula-aware inspector rows for a block, including resolved `drivingTargets`."
+      },
+      {
+       "name": "inspectorRow",
+       "kind": "method",
+       "signature": "(blockId:String, fieldName:String):Null<HxonInspectorRow>",
+       "doc": "Look up a single inspector row by block `#id` and field name."
+      },
+      {
+       "name": "drivingTargets",
+       "kind": "method",
+       "signature": "(blockId:String, fieldName:String):Array<HxonFieldTarget>",
+       "doc": "Resolve direct driving field targets for a specific block field (\"jump to driving field\")."
+      },
+      {
+       "name": "beginDrag",
+       "kind": "method",
+       "signature": "(blockId:String, fieldName:String):Result<Void, String>",
+       "doc": "Begin a 60 Hz interactive drag preview on an editable literal field."
+      },
+      {
+       "name": "updateDrag",
+       "kind": "method",
+       "signature": "(value:Value):Result<Void, String>",
+       "doc": "Advance the active drag preview to `value` without modifying committed `source` or undo history."
+      },
+      {
+       "name": "commitDrag",
+       "kind": "method",
+       "signature": "():Result<Void, String>",
+       "doc": "Commit the active drag preview to `source` via a single lossless edit and push ONE undo entry."
+      },
+      {
+       "name": "cancelDrag",
+       "kind": "method",
+       "signature": "():Result<Void, String>",
+       "doc": "Cancel the active drag preview and restore the exact pre-drag source and live geometry/state."
+      },
+      {
+       "name": "editSketchDimension",
+       "kind": "method",
+       "signature": "(sketchId:String, constraintId:String, text:String, expectedRevision:Int):Result<Void, String>",
+       "doc": "Interpret sketch input in the part's display units. Only the HXON session publishes the solve and history."
+      },
+      {
+       "name": "isReferenceDimension",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "drivenDimensionProblem",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Why a dimension with an expression cannot be typed over, and where to change it."
+      },
+      {
+       "name": "sketchDimensionValue",
+       "kind": "method",
+       "signature": "(sketchId:String, constraintId:String, text:String, expectedRevision:Int):Result<Value, String>"
+      },
+      {
+       "name": "sketchDimensionEdit",
+       "kind": "method",
+       "signature": "(sketchId:String, constraintId:String, text:String, expectedRevision:Int):Result<{field:String, value:Value}, String>"
+      },
+      {
+       "name": "editField",
+       "kind": "method",
+       "signature": "(blockId:String, fieldName:String, value:Value):Result<Void, String>",
+       "doc": "Losslessly edit a literal field via `Binding.edit`, preserving comments, formatting, and formulas."
+      },
+      {
+       "name": "setFieldExpression",
+       "kind": "method",
+       "signature": "(blockId:String, fieldName:String, exprText:String, ?replace:String):Result<Void, String>",
+       "doc": "Losslessly insert an unset optional field or replace a field's expression via `Document.setField`."
+      },
+      {
+       "name": "removeField",
+       "kind": "method",
+       "signature": "(blockId:String, fieldName:String):Result<Void, String>",
+       "doc": "Losslessly remove an optional field assignment via `Document.removeField`."
+      },
+      {
+       "name": "renameBlock",
+       "kind": "method",
+       "signature": "(blockId:String, newLabel:String):Result<Void, String>",
+       "doc": "Rename a block's primary label atomically via `StructureTransaction.Rename`, rewriting all references."
+      },
+      {
+       "name": "moveBlock",
+       "kind": "method",
+       "signature": "(blockId:String, targetParentId:String):Result<Void, String>",
+       "doc": "Reparent a block atomically via `StructureTransaction.Move`, preserving `#id`, comments, and formatting."
+      },
+      {
+       "name": "deleteBlock",
+       "kind": "method",
+       "signature": "(blockId:String):Result<Void, String>",
+       "doc": "Delete an unreferenced block atomically via `StructureTransaction.Delete`."
+      },
+      {
+       "name": "insertBlock",
+       "kind": "method",
+       "signature": "(parentBlockId:String, blockSource:String):Result<Void, String>",
+       "doc": "Insert a new child block fragment into `parentBlockId` atomically via `StructureTransaction.Insert`."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Result<Bool, String>",
+       "doc": "Undo the most recent committed edit, restoring exact HXON source, bindings, and live compiled model."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Result<Bool, String>",
+       "doc": "Redo the most recently undone edit, restoring exact HXON source, bindings, and live compiled model."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Release underlying native OCCT/BIM resources (idempotent)."
+      }
+     ]
+    },
+    {
+     "name": "HxonFieldTarget",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/HxonDocumentSession.hx",
+     "alias": "HxonFieldTarget",
+     "doc": "Resolved driving field target for \"jump to driving field\" navigation in the inspector."
+    },
+    {
+     "name": "HxonInspectorRow",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/HxonDocumentSession.hx",
+     "alias": "HxonInspectorRow",
+     "doc": "Inspector projection for one authored, defaulted, or unset optional field on an HXON block."
+    },
+    {
+     "name": "HxonSceneNode",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/HxonDocumentSession.hx",
+     "alias": "HxonSceneNode",
+     "doc": "Hierarchical scene-tree projection of an HXON block."
+    },
+    {
+     "name": "LatestWinsAsyncWorker",
+     "kind": "class",
+     "params": [
+      "T"
+     ],
+     "file": "core/cadkit/ui/src/FastPreviewController.hx",
+     "doc": "Single-flight, latest-wins coalescing async worker.\n\nGuarantees at most one job executes off-thread at a time: if newer drag ticks arrive while\na job is in flight, intermediate pending ticks are coalesced so only the latest state ever\nexecutes, and stale completions are discarded on the UI `scheduler`.\n\nWhen `scheduler == null` (headless/synchronous tests), runs synchronously so callers share\na single code path.",
+     "fields": [
+      {
+       "name": "inFlight",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "generation",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "submittedCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "executedCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "coalescedCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "deliveredCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "droppedStaleCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "submit",
+       "kind": "method",
+       "signature": "(scheduler:Null<Scheduler>, work:() -> T, onResult:(T) -> Void, ?onError:(String) -> Void, name:String = \"fast-preview\"):Void",
+       "doc": "Submit work; if a job is already running, supersedes any queued job (latest-wins)."
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cancel any queued work and invalidate any in-flight completion so stale results are ignored."
+      }
+     ]
+    },
+    {
+     "name": "LegacyAssemblyVisibility",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/LegacyAssemblyVisibility.hx",
+     "doc": "Resolve old body-based masks once when opening scenes saved before ownership-based trees.",
+     "fields": [
+      {
+       "name": "groups",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition):Map<String, Array<String>>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PartFeatureDraft",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartFeatureDraft.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "One unpublished operation. Only a successfully regenerated snapshot can be committed.",
+     "fields": [
+      {
+       "name": "solid",
+       "kind": "var",
+       "signature": "(get, never):Null<PartSolidDraft>"
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": "(get, never):Null<PartLengthDraft>"
+      },
+      {
+       "name": "hole",
+       "kind": "var",
+       "signature": "(get, never):Null<PartHoleDraft>"
+      },
+      {
+       "name": "replacement",
+       "kind": "var",
+       "signature": "(get, never):Null<PartReferenceDraft>"
+      },
+      {
+       "name": "validSource",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "pending",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "input",
+       "kind": "var",
+       "signature": ":PartFeatureInput",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(input:PartFeatureInput, ?source:String)"
+      },
+      {
+       "name": "queue",
+       "kind": "method",
+       "signature": "(now:Float):Void"
+      },
+      {
+       "name": "ready",
+       "kind": "method",
+       "signature": "(now:Float):Bool"
+      },
+      {
+       "name": "candidate",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "PartFeatureInput",
+     "kind": "interface",
+     "file": "core/cadkit/ui/src/PartFeatureDraft.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "candidate",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "PartHistories",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartHistories.hx",
+     "doc": "Recorded modeling histories of a generated project's parts. A part is opened as a live (but not authored) CAD session\nthe first time its history is needed; rolling it back shows an earlier shape, in the frame of the part's static\ngeometry, and rewrites that part's step rows to match.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(objectId:String, graph:String, origin:Array<Float>, scale:Float):Void",
+       "doc": "Remember the history of scene object `objectId`; `origin` and `scale` are the frame of its static geometry."
+      },
+      {
+       "name": "has",
+       "kind": "method",
+       "signature": "(objectId:String):Bool"
+      },
+      {
+       "name": "session",
+       "kind": "method",
+       "signature": "(objectId:String):CadDocumentSession",
+       "doc": "The part's live session, opened on first use."
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "featureIndex",
+       "kind": "method",
+       "signature": "(objectId:String, featureId:Int):Int",
+       "doc": "The step with document feature id `featureId` as an index into the document, or -1."
+      },
+      {
+       "name": "shownIndex",
+       "kind": "method",
+       "signature": "(objectId:String):Int",
+       "doc": "The index the view ends at: the marker, or the last feature when the whole history is shown."
+      },
+      {
+       "name": "restyleSteps",
+       "kind": "method",
+       "signature": "(objectId:String, occurrence:String, map:SceneSourceMap):Void",
+       "doc": "Make `map`'s step rows for this part describe the shape being shown: faces follow the shown shape, and steps after\nthe marker are labelled as rolled back and own no faces. The first call remembers the original rows."
+      }
+     ]
+    },
+    {
+     "name": "PartHoleDraft",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartHoleDraft.hx",
+     "implements": [
+      "Observable",
+      "PartFeatureInput"
+     ],
+     "doc": "Face-local coordinates and lengths use canonical mm. Bare lengths follow the document unit.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "style",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "fields",
+       "kind": "var",
+       "signature": ":Array<HoleInput>",
+       "final": true
+      },
+      {
+       "name": "styleEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "modeEditable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:HxonDocumentSession, id:String, ?create:(String) -> Result<String, String>, x:Float = 0, y:Float = 0)"
+      },
+      {
+       "name": "visible",
+       "kind": "method",
+       "signature": "(key:String):Bool"
+      },
+      {
+       "name": "candidate",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "PartLengthDraft",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartLengthDraft.hx",
+     "implements": [
+      "Observable",
+      "PartFeatureInput"
+     ],
+     "doc": "Rebuild every trial from the committed snapshot, preserving untouched units and expressions.",
+     "fields": [
+      {
+       "name": "canReverse",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "picks",
+       "kind": "var",
+       "signature": ":Null<HxonEdgePicks>",
+       "final": true
+      },
+      {
+       "name": "reversed",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:HxonDocumentSession, id:String, kind:String, ?create:(Float) -> Result<String, String>, ?edges:HxonEdgePicks)"
+      },
+      {
+       "name": "setInput",
+       "kind": "method",
+       "signature": "(text:String, reverse:Bool):Void"
+      },
+      {
+       "name": "candidate",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "PartLoftSections",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartLoftSections.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Ordered, distinct profile IDs. Unchanged sections retain authored labels and expressions.",
+     "fields": [
+      {
+       "name": "editable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "values",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "options",
+       "kind": "var",
+       "signature": ":Array<SolidOption>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon, id:String, loft:Null<LoftFeature>, options:Array<SolidOption>, reference:(Feature) -> String)"
+      },
+      {
+       "name": "choose",
+       "kind": "method",
+       "signature": "(index:Int, value:String):Void"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "remove",
+       "kind": "method",
+       "signature": "(index:Int):Void"
+      },
+      {
+       "name": "change",
+       "kind": "method",
+       "signature": "():Null<String>"
+      }
+     ]
+    },
+    {
+     "name": "PartReferenceDraft",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartReferenceDraft.hx",
+     "implements": [
+      "Observable",
+      "PartFeatureInput"
+     ],
+     "doc": "The producer mesh is the only shape on which a replacement index is meaningful.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "picking",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "repair",
+       "kind": "var",
+       "signature": ":HxonReferenceRepair",
+       "final": true
+      },
+      {
+       "name": "before",
+       "kind": "var",
+       "signature": ":Array<HxonPickTarget>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(repair:HxonReferenceRepair, before:Array<HxonPickTarget>)"
+      },
+      {
+       "name": "candidate",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "PartSolidDraft",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartSolidDraft.hx",
+     "implements": [
+      "Observable",
+      "PartFeatureInput"
+     ],
+     "doc": "Inputs are restricted to earlier active steps. Preserve untouched HXON references and expressions.",
+     "fields": [
+      {
+       "name": "choices",
+       "kind": "var",
+       "signature": ":Array<SolidChoice>",
+       "final": true
+      },
+      {
+       "name": "sections",
+       "kind": "var",
+       "signature": "(default, null):Null<PartLoftSections>"
+      },
+      {
+       "name": "pathLabel",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "dimensions",
+       "kind": "var",
+       "signature": ":Array<SolidDimension>",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "title",
+       "kind": "method",
+       "signature": "(kind:String):String",
+       "static": true
+      },
+      {
+       "name": "needsFace",
+       "kind": "method",
+       "signature": "(kind:String):Bool",
+       "static": true
+      },
+      {
+       "name": "isPath",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon, id:String):Bool",
+       "static": true
+      },
+      {
+       "name": "inputs",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon, steps:Array<HxonTimelineStep>, kind:String, ?until:String):Array<SolidOption>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:HxonDocumentSession, steps:Array<HxonTimelineStep>, id:String, kind:String, ?create:(String) -> Result<String, String>, ?preferred:String, ?support:HxonFaceSupport, ?edgeSource:HxonTimelineStep)"
+      },
+      {
+       "name": "validAngle",
+       "kind": "method",
+       "signature": "(radians:Float):Bool",
+       "static": true
+      },
+      {
+       "name": "candidate",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Result<String, String>"
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):Void"
+      }
+     ]
+    },
+    {
+     "name": "ProjectGeometryTool",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/ProjectGeometryTool.hx",
+     "implements": [
+      "SketchTool"
+     ],
+     "doc": "Pick on the solid in screen space, before projecting onto the sketch plane.",
+     "fields": [
+      {
+       "name": "hovered",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "edges",
+       "kind": "var",
+       "signature": "(default, null):Array<Array<Vector>>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, edges:Array<Array<Vector>>, accept:(Int) -> SketchActionResult, ?faces:ProjectionFaces)"
+      },
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, project:(Vector) -> Null<PerspectiveScreenPoint>):Bool"
+      },
+      {
+       "name": "highlighted",
+       "kind": "method",
+       "signature": "(i:Int):Bool"
+      },
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "pointerDown",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, event:SketchPointerEvent):Void"
+      },
+      {
+       "name": "pointerMove",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, event:SketchPointerEvent):Void"
+      },
+      {
+       "name": "pointerUp",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, event:SketchPointerEvent):Void"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "(editor:SketchEditor):Bool",
+       "doc": "Abandons a gesture in progress and returns true; false when there was nothing to abandon (the editor then steps back)."
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, key:String):Bool",
+       "doc": "A key by name (\"Enter\", \"Delete\", …); true when the tool used it."
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "():SketchPreview"
+      }
+     ]
+    },
+    {
+     "name": "ProjectionFaces",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/ProjectionFaces.hx",
+     "doc": "Pick on one or more upstream solid meshes. The final part can have different holes and face indices.",
+     "fields": [
+      {
+       "name": "outline",
+       "kind": "var",
+       "signature": ":(Int) -> Array<Array<Vector>>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(mesh:Null<Mesh>, scale:Float, outline:(Int) -> Array<Array<Vector>>, ?multiBodies:Array<ProjectionBodyMesh>)"
+      },
+      {
+       "name": "multi",
+       "kind": "method",
+       "signature": "(entries:Array<{faceCount:Int, mesh:Mesh, outline:(Int) -> Array<Array<Vector>>, scale:Float}>):ProjectionFaces",
+       "static": true
+      },
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, project:(Vector) -> Null<PerspectiveScreenPoint>):Int",
+       "doc": "Barycentric depth picks the front triangle across all upstream bodies and leaves openings empty."
+      }
+     ]
+    },
+    {
+     "name": "SheetMetalAuthoring",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SheetMetalAuthoring.hx",
+     "doc": "Unsaved form input; sheet-grade defaults or an explicit K factor produce typed stock.",
+     "fields": [
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kFactor",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "grainDegrees",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "angleDegrees",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "number",
+       "kind": "method",
+       "signature": "(value:String, label:String):Float",
+       "static": true
+      },
+      {
+       "name": "flangeLength",
+       "kind": "method",
+       "signature": "():Millimetres"
+      },
+      {
+       "name": "flangeAngle",
+       "kind": "method",
+       "signature": "():Radians"
+      },
+      {
+       "name": "flangeRadius",
+       "kind": "method",
+       "signature": "():Millimetres"
+      },
+      {
+       "name": "stock",
+       "kind": "method",
+       "signature": "(?customMaterials:Array<MaterialDef>):SheetMaterial"
+      }
+     ]
+    },
+    {
+     "name": "SketchAnnotationPainter",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SketchAnnotationPainter.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Draws a sketch's constraint glyphs and dimensions (see `SketchAnnotations`) over the canvas.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(fonts:FontCollection)"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases the shaped text."
+      },
+      {
+       "name": "constraintAt",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Null<String>",
+       "doc": "The constraint whose glyph or label is at a screen point, or null."
+      },
+      {
+       "name": "isDimensionAt",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Bool",
+       "doc": "Whether what `constraintAt` found is a dimension (its label can be dragged and typed over)."
+      },
+      {
+       "name": "displayGlyph",
+       "kind": "method",
+       "signature": "(raw:String):String",
+       "static": true,
+       "doc": "Map raw CadKit constraint glyph tokens to crisp engineering symbols for the 3D sketch overlay."
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(canvas:Canvas, annotations:Array<SketchAnnotation>, project:(Float, Float) -> Null<PerspectiveScreenPoint>, ?editing:String, editText:String = \"\", editError:String = \"\", ?selected:ReadonlyArray<String>):Void",
+       "doc": "Paints every annotation; `project` maps sketch units to screen pixels (null when behind the eye). The dimension named by\n`editing` shows `editText` with a caret (and `editError` under it) instead of its value."
+      },
+      {
+       "name": "paintHud",
+       "kind": "method",
+       "signature": "(canvas:Canvas, fields:Array<HudField>, focus:Int, x:Float, y:Float):Void",
+       "doc": "The heads-up fields of a gesture beside the cursor (`x`, `y` in pixels): \"length  12.5\", the focused one outlined, a locked one marked."
+      }
+     ]
+    },
+    {
+     "name": "SketchDraft",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SketchDraft.hx",
+     "doc": "One unpublished edit, including tools, local history and native picking resources.",
+     "fields": [
+      {
+       "name": "editor",
+       "kind": "var",
+       "signature": ":SketchEditor",
+       "final": true
+      },
+      {
+       "name": "projectGeometry",
+       "kind": "var",
+       "signature": ":Null<(Bool) -> ProjectGeometryTool>"
+      },
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "protectSourceConstraints",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Preserve constraints loaded from the source document during automatic repairs."
+      },
+      {
+       "name": "dimensionedTools",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Auto-dimension newly drawn rectangles, circles and fillets."
+      },
+      {
+       "name": "sketch",
+       "kind": "var",
+       "signature": "(get, never):SketchSession",
+       "doc": "Undo and redo can replace the editor's session."
+      },
+      {
+       "name": "canRepair",
+       "kind": "method",
+       "signature": "(ids:Array<String>):Bool",
+       "doc": "Automatic repairs must leave constraints from the opening source intact."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:ConstrainedSketch, protectSourceConstraints:Bool = false)"
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(change:(ConstrainedSketch) -> Void):Bool"
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "SketchEditController",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SketchEditController.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Shared sketch interaction. The document owner supplies placement and publishes accepted edits.",
+     "fields": [
+      {
+       "name": "sketchDraftRevision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "doc": "What the last sketch command said (an error, or a warning on success); empty when it said nothing."
+      },
+      {
+       "name": "refused",
+       "kind": "var",
+       "signature": "(get, never):Bool",
+       "doc": "Whether `message` says why the last command was refused, and is not a tool's advice or a warning on success."
+      },
+      {
+       "name": "previewRevision",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Bumped when the tool's preview (rubber band, snap marker) changes; the viewport repaints for it, nothing else rebuilds."
+      },
+      {
+       "name": "hoverId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "What the pointer is over (a point or an entity id), for the highlight; null when nothing."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(refresh:() -> Void)"
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(next:SketchDraft, locate:() -> SketchSpace):Void",
+       "doc": "Resolve placement on demand so the overlay follows the owning object's current transform."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(change:(ConstrainedSketch) -> Void):Void"
+      },
+      {
+       "name": "starterSketch",
+       "kind": "method",
+       "signature": "(side:Float = 20):ConstrainedSketch",
+       "static": true
+      },
+      {
+       "name": "canAddRectangle",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "addRectangle",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Add a fully constrained 20 mm starter rectangle to an otherwise empty draft."
+      },
+      {
+       "name": "addRectangleBetween",
+       "kind": "method",
+       "signature": "(startX:Float, startY:Float, endX:Float, endY:Float):Bool",
+       "doc": "Add a fully constrained rectangle in the current sketch plane."
+      },
+      {
+       "name": "canClearDraft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "clearDraft",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Clear all points, entities, and constraints from the active draft without leaving sketch mode."
+      },
+      {
+       "name": "editor",
+       "kind": "method",
+       "signature": "():Null<SketchEditor>",
+       "doc": "The headless editor over the active draft (tools, selection, undo), or null outside sketch edit."
+      },
+      {
+       "name": "toolName",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "The name of the active sketch tool (\"select\", \"line\", ...), or null outside sketch edit."
+      },
+      {
+       "name": "projectionTool",
+       "kind": "method",
+       "signature": "():Null<ProjectGeometryTool>"
+      },
+      {
+       "name": "supportsTool",
+       "kind": "method",
+       "signature": "(name:String):Bool"
+      },
+      {
+       "name": "removal",
+       "kind": "method",
+       "signature": "():Null<ContourRemoval>"
+      },
+      {
+       "name": "setTool",
+       "kind": "method",
+       "signature": "(action:String):Bool",
+       "doc": "Makes the tool of a keymap action (\"tool:line\") active; false for an action that is not a tool or outside sketch edit."
+      },
+      {
+       "name": "pointer",
+       "kind": "method",
+       "signature": "(phase:Int, x:Float, y:Float, pixel:Float, shift:Bool = false, ctrl:Bool = false, clicks:Int = 1):Bool",
+       "doc": "Feeds a pointer event in sketch coordinates to the active tool: phase 0 down, 1 move, 2 up. `pixel` is sketch units per screen pixel."
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "(name:String):Bool",
+       "doc": "A key by name (\"l\", \"Escape\", \"Enter\", \"ctrl+z\", ...) for the sketch scope; true when it was used."
+      },
+      {
+       "name": "beginDimensionEdit",
+       "kind": "method",
+       "signature": "(id:String):Bool",
+       "doc": "Starts typing over a dimension's value in place (a double click on its label); false when `id` is not a dimension."
+      },
+      {
+       "name": "editingDimension",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "dimensionText",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "dimensionError",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "hudFields",
+       "kind": "method",
+       "signature": "():Array<HudField>",
+       "doc": "The heads-up fields of the gesture in progress (what the tool is measuring), with typed text and focus; empty when none."
+      },
+      {
+       "name": "hudFocus",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "previewPattern",
+       "kind": "method",
+       "signature": "(group:String, command:String, key:String, text:Null<String>):Void"
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "():Null<SketchPreview>"
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "supportsCommand",
+       "kind": "method",
+       "signature": "(name:String, argument:String = \"\"):Bool",
+       "doc": "Runs a sketch command by name on the active draft and remembers what it said: \"constrain\" (argument: the kind), \"fully-define\",\n\"select-culprits\", \"resolve\" (the best resolution set), \"remove-redundant\", \"delete\", \"construction\", \"dimension\" (argument: id and\ntext, as \"id=text\"). True when it did something."
+      },
+      {
+       "name": "command",
+       "kind": "method",
+       "signature": "(name:String, argument:String = \"\"):Bool"
+      },
+      {
+       "name": "changed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The draft changed: the viewport and the selection-dependent UI refresh."
+      },
+      {
+       "name": "space",
+       "kind": "method",
+       "signature": "():Null<SketchSpace>"
+      },
+      {
+       "name": "overlay",
+       "kind": "method",
+       "signature": "(deflection:Float):Array<SketchOverlayCurve>",
+       "doc": "The draft's curves as display polylines within `deflection` sketch units (the native tessellation), with the free/constrained\nand selected state each is drawn by. Cached until the draft changes."
+      },
+      {
+       "name": "annotations",
+       "kind": "method",
+       "signature": "(pixel:Float):Array<SketchAnnotation>",
+       "doc": "The constraints of the draft laid out for display (glyphs and dimensions); `pixel` is sketch units per screen pixel."
+      },
+      {
+       "name": "labelOffset",
+       "kind": "method",
+       "signature": "(id:String):Array<Float>"
+      },
+      {
+       "name": "setLabelOffset",
+       "kind": "method",
+       "signature": "(id:String, x:Float, y:Float):Void"
+      },
+      {
+       "name": "selectConstraint",
+       "kind": "method",
+       "signature": "(id:String, additive:Bool):Bool",
+       "doc": "Selects a constraint (from clicking its glyph or label); `additive` toggles it within the selection."
+      },
+      {
+       "name": "selectedConstraints",
+       "kind": "method",
+       "signature": "():ReadonlyArray<String>"
+      },
+      {
+       "name": "setGrid",
+       "kind": "method",
+       "signature": "(enabled:Bool, metres:Float):Void",
+       "doc": "The grid spacing for snapping, in sketch units, from the viewport's grid (metres in the scene) and the sketch's own unit; 0 turns grid snapping off."
+      },
+      {
+       "name": "plane",
+       "kind": "method",
+       "signature": "():Null<Plane>"
+      },
+      {
+       "name": "snapshot",
+       "kind": "method",
+       "signature": "():Null<ConstrainedSketch>"
+      },
+      {
+       "name": "solution",
+       "kind": "method",
+       "signature": "():Null<SolvedSketch>"
+      },
+      {
+       "name": "canApply",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():Null<String>"
+      }
+     ]
+    },
+    {
+     "name": "SketchOverlayCurve",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SketchOverlayCurve.hx",
+     "doc": "One sketch curve ready to draw: its display polyline in sketch units and how it should look.",
+     "fields": [
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "The polyline as x, y pairs in sketch units."
+      },
+      {
+       "name": "free",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The constraints leave it free to move."
+      },
+      {
+       "name": "hovered",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The pointer is over it."
+      },
+      {
+       "name": "entityId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "construction",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "selected",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(entityId:String, points:Array<Float>, construction:Bool, free:Bool, selected:Bool, hovered:Bool = false)"
+      }
+     ]
+    },
+    {
+     "name": "SketchViewportInput",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SketchViewportInput.hx",
+     "doc": "Turning viewport events into what the sketch editor takes: sketch coordinates and key names.",
+     "fields": [
+      {
+       "name": "DOUBLE_CLICK_SECONDS",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Two presses this close in time (seconds) and place (pixels) make a double click."
+      },
+      {
+       "name": "DOUBLE_CLICK_PIXELS",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "toSketch",
+       "kind": "method",
+       "signature": "(space:SketchSpace, camera:PerspectiveCamera, localX:Float, localY:Float, width:Float, height:Float):Null<SketchViewportPoint>",
+       "static": true,
+       "doc": "The sketch-plane point under a viewport point, through the sketch's own space (so its unit and the part's placement count), with the size of\na pixel there; null when the view ray misses the plane (parallel or pointing away)."
+      },
+      {
+       "name": "keyName",
+       "kind": "method",
+       "signature": "(key:Key, modifiers:UiModifier):Null<String>",
+       "static": true,
+       "doc": "The sketch scope's name for a key (\"l\", \"Escape\", \"ctrl+z\", ...), or null for one it does not use. Keypad keys have the names of their\nmain-row counterparts, and a comma is a decimal point."
+      }
+     ]
+    },
+    {
+     "name": "SketchViewportPoint",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SketchViewportInput.hx",
+     "doc": "Where a viewport point is on the sketch plane, and how big a screen pixel is there (both in sketch units).",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pixel",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, pixel:Float)"
+      }
+     ]
+    },
+    {
+     "name": "SolidChoice",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartSolidDraft.hx",
+     "implements": [
+      "Observable"
+     ],
+     "fields": [
+      {
+       "name": "original",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "options",
+       "kind": "var",
+       "signature": ":Array<SolidOption>",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "editable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(key:String, label:String, options:Array<SolidOption>, value:String, editable:Bool)"
+      }
+     ]
+    },
+    {
+     "name": "SolidDimension",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartSolidDraft.hx",
+     "implements": [
+      "Observable"
+     ],
+     "fields": [
+      {
+       "name": "original",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "editable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(key:String, label:String, value:Float, editable:Bool)"
+      }
+     ]
+    },
+    {
+     "name": "SolidOption",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/PartSolidDraft.hx",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":String"
       }
      ]
     }

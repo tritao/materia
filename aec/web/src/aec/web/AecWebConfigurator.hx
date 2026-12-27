@@ -658,7 +658,7 @@ class AecWebConfigurator {
       }
     }
     var result = out.toString();
-    while (result.endsWith("-")) result = result.substring(0, result.length - 1);
+    while (result.endsWith("-")) result = result.removeSuffix("-");
     return result;
   }
 
