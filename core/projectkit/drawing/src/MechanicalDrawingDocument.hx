@@ -1,14 +1,28 @@
-package app.editor;
+package projectkit.drawing;
 
+import drawingkit.Sheet;
+import drawingkit.Sheet.DrawingRevision;
+import drawingkit.Sheet.PaperContent;
+import drawingkit.Sheet.SheetDetails;
+import drawingkit.Sheet.Viewport;
+import drawingkit.SheetAnnotations;
 import drawingkit.SheetAnnotations.AssocDimSpec;
 import drawingkit.SheetAnnotations.BalloonSpec;
 import drawingkit.SheetAnnotations.DetailCalloutSpec;
 import drawingkit.SheetAnnotations.DiameterDimSpec;
 import drawingkit.SheetAnnotations.GdtSpec;
 import drawingkit.SheetAnnotations.LinearDimSpec;
+import drawingkit.SheetAnnotations.SectionCutSpec;
+import drawingkit.SheetSnap;
+import drawingkit.SheetSnap.SheetSnapTarget;
+import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
+import projectkit.drawing.DrawingSvgExporter;
+import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
+import projectkit.drawing.DrawingSvgExporter.MechanicalSheetOptions;
 import std.document.Block as DocumentBlock;
 import std.document.Document;
 import std.expression.Context;
+import std.fs.Files;
 import std.schema.BlockHeader;
 import std.schema.Hxon;
 import std.schema.Schema;
@@ -144,6 +158,11 @@ struct DrawingDetailInput {
 @:Block("drawing")
 struct MechanicalDrawingInput {
   public final header:BlockHeader;
+  @:Doc("Optional relative or absolute path to the source .part.hxon, .assembly.hxon, or .mtrg file.")
+  public final source:String = "";
+  @:Range(0.0, 1.0)
+  @:Doc("Optional radial explode factor (0.0 .. 1.0) for assembly drawings.")
+  public final explode:Float = 0.0;
   @:Choice("A0,A1,A2,A3,A4,A5")
   @:Doc("ISO 216 paper format.")
   public final format:String = "A3";
@@ -198,6 +217,8 @@ struct MechanicalDrawingInput {
 /** Plain declarative snapshot of a 2D mechanical engineering drawing sheet (`.drawing.hxon`). */
 typedef MechanicalDrawingState = {
   final sheetNumber:String;
+  final source:String;
+  final explodeFactor:Float;
   final format:String;
   final portrait:Bool;
   final scaleFactor:Float;
@@ -223,10 +244,18 @@ typedef MechanicalDrawingState = {
   final detailViews:Array<DetailCalloutSpec>;
 }
 
+/** Output of `MechanicalDrawingDocument.composeSheet`. */
+typedef ComposedMechanicalSheet = {
+  final sheet:Sheet;
+  final scale:Float;
+  final sectionCutParentViewId:Null<String>;
+  final snapTargets:Array<SheetSnapTarget>;
+}
+
 /**
- * Declarative `.drawing.hxon` serializer & schema-validated parser backed by
- * `std.schema.Schema.fromType<MechanicalDrawingInput>()` and `std.schema.Hxon.bindDocument`.
- * Drives on-disk persistence, undo/redo snapshots, and `HxonAssist` code intelligence.
+ * Declarative `.drawing.hxon` serializer, schema-validated parser, and shared `drawingkit.Sheet`
+ * composer backed by `std.schema.Schema.fromType<MechanicalDrawingInput>()` and `SheetAnnotations`.
+ * Shared across the desktop app, `DrawingCommandHandler` (MCP), and direct headless CLI.
  */
 class MechanicalDrawingDocument {
   static final parsedSchema = switch Schema.fromType<MechanicalDrawingInput>("drawing") {
@@ -237,10 +266,30 @@ class MechanicalDrawingDocument {
   /** Struct-derived HXON schema for `.drawing.hxon` files (supports `HxonAssist` completion & hover). */
   public static function schema():Schema return parsedSchema;
 
+  /** Enabled standard view names for a parsed drawing state. */
+  public static function enabledViews(s:MechanicalDrawingState):Array<String> {
+    final views:Array<String> = [];
+    if (s.includeFront) views.push("Front");
+    if (s.includeTop) views.push("Top");
+    if (s.includeRight) views.push("Right");
+    if (s.includeIso) views.push("Isometric");
+    if (s.includeSection) views.push("Section A-A");
+    for (dv in s.detailViews) views.push(dv.id);
+    return views;
+  }
+
+  /** Total count of explicit annotations and detail callouts authored in the sheet. */
+  public static function annotationCount(s:MechanicalDrawingState):Int {
+    return s.balloons.length + s.gdtFrames.length + s.dimensions.length
+      + s.assocDimensions.length + s.diameterDims.length + s.detailViews.length;
+  }
+
   /** Serialize a `MechanicalDrawingState` to canonical `.drawing.hxon` source text. */
   public static function toHxon(s:MechanicalDrawingState):String {
     final out = new StringBuilder();
     out.append('drawing ${quote(s.sheetNumber)} {\n');
+    if (s.source != "") out.append('  source = ${quote(s.source)}\n');
+    if (s.explodeFactor > 1e-6) out.append('  explode = ${fmt(s.explodeFactor)}\n');
     out.append('  format = ${quote(s.format)}\n');
     out.append('  portrait = ${s.portrait}\n');
     out.append('  scale = ${fmt(s.scaleFactor)}\n');
@@ -296,6 +345,12 @@ class MechanicalDrawingDocument {
     }
     out.append("}\n");
     return out.toString();
+  }
+
+  /** Read, parse, and schema-validate a `.drawing.hxon` file from disk. */
+  public static function parseFile(path:String):Result<MechanicalDrawingState, String> {
+    final text = try Files.readText(path).mapErr(e -> 'Cannot read "$path": ${e.describe()}');
+    return parseHxon(text);
   }
 
   /** Parse and schema-validate `.drawing.hxon` source text into a `MechanicalDrawingState`. */
@@ -358,6 +413,8 @@ class MechanicalDrawingDocument {
     final axis = input.sectionAxis < 0 ? 0 : (input.sectionAxis > 2 ? 2 : input.sectionAxis);
     return Ok({
       sheetNumber: sheetNumber,
+      source: input.source,
+      explodeFactor: Math.max(0.0, Math.min(1.0, input.explode)),
       format: input.format,
       portrait: input.portrait,
       scaleFactor: Math.max(0.0, input.scale),
@@ -382,6 +439,108 @@ class MechanicalDrawingDocument {
       diameterDims: diameterDims,
       detailViews: detailViews
     });
+  }
+
+  /**
+   * Compose a complete `drawingkit.Sheet` from projected views and a `MechanicalDrawingState`,
+   * applying persisted viewport offsets, section cut arrows, circular detail views, snap extraction,
+   * auto-balloons, and all user annotations via `drawingkit.SheetAnnotations`.
+   */
+  public static function composeSheet(state:MechanicalDrawingState, views:Array<ProjectedDrawingView>,
+      boundsCenter:Array<Float>, title:String, bomRows:Array<DrawingBomRow>,
+      ?sheetTitleSuffix:String, ?revisionNote:String):Result<ComposedMechanicalSheet, String> {
+    final opts = new MechanicalSheetOptions(sheetId: state.sheetNumber,
+      project: title,
+      title: title + (sheetTitleSuffix ?? " · Engineering Drawing"),
+      number: state.sheetNumber,
+      format: state.format,
+      portrait: state.portrait,
+      scale: state.scaleFactor > 0.0 ? state.scaleFactor : null,
+      details: new SheetDetails(state.drawnBy, state.checkedBy, "Issued"),
+      revision: new DrawingRevision(state.revisionCode, "Current", revisionNote ?? "Associative 2D drawing"),
+      bomTitle: "PARTS LIST",
+      bomRows: state.showBom ? bomRows : null,
+      showDimensions: state.showDimensions);
+
+    final built = try DrawingSvgExporter.toSheetWithScale(views, opts);
+    final sheet = built.sheet;
+    final offsetMap = new Map<String, {dx:Float, dy:Float}>();
+    for (o in state.viewportOffsets) offsetMap.set(o.id, {dx: o.dx, dy: o.dy});
+
+    for (i in 0...sheet.views.length) {
+      final v = sheet.views[i];
+      final off = offsetMap.get(v.id);
+      if (off == null || (Math.abs(off.dx) < 1e-6 && Math.abs(off.dy) < 1e-6)) continue;
+      final nx = Math.max(10.0, Math.min(sheet.width - 10.0 - v.width, v.x + off.dx));
+      final ny = Math.max(10.0, Math.min(sheet.height - 32.0 - v.height, v.y + off.dy));
+      final content = new PaperContent(v.width, v.height, v.marks.copy(), v.markStyles);
+      sheet.views[i] = Viewport.paper(v.id, nx, ny, content, v.transform);
+    }
+
+    final sectionCutParentViewId = state.includeSection
+      ? appendSectionCut(sheet, views, boundsCenter, state.sectionAxis) : null;
+
+    for (dv in state.detailViews) {
+      final off = offsetMap.get(dv.id);
+      final detailVp = SheetAnnotations.buildDetailViewport(sheet, dv, off?.dx, off?.dy);
+      if (detailVp != null) sheet.views.push(detailVp);
+    }
+
+    final snapTargets = SheetSnap.extract(sheet);
+
+    if (state.showBalloons && bomRows.length > 0 && sheet.views.length > 0) {
+      final primary = sheet.views.find(v -> v.id != "bom") ?? sheet.views[0];
+      final count:Int = bomRows.length < 6 ? bomRows.length : 6;
+      for (i in 0...count) {
+        final row = bomRows[i];
+        final tx = primary.x + primary.width * (0.25 + 0.1 * i);
+        final ty = primary.y + primary.height * 0.35;
+        final bx = primary.x + primary.width + 6.0;
+        final by = primary.y + 8.0 + i * 9.5;
+        SheetAnnotations.appendBalloon(sheet, new BalloonSpec('auto_balloon_$i', row.item, bx, by, tx, ty));
+      }
+    }
+
+    for (b in state.balloons) SheetAnnotations.appendBalloon(sheet, b);
+    for (g in state.gdtFrames) SheetAnnotations.appendGdtFrame(sheet, g);
+    for (d in state.dimensions) SheetAnnotations.appendLinearDim(sheet, d, built.scale);
+    for (ad in state.assocDimensions) _ = SheetAnnotations.appendAssocDim(sheet, ad);
+    for (dd in state.diameterDims) _ = SheetAnnotations.appendDiameterDim(sheet, dd);
+
+    return Ok({
+      sheet: sheet,
+      scale: built.scale,
+      sectionCutParentViewId: sectionCutParentViewId,
+      snapTargets: snapTargets
+    });
+  }
+
+  static function appendSectionCut(sheet:Sheet, views:Array<ProjectedDrawingView>, boundsCenter:Array<Float>,
+      sectionAxis:Int):Null<String> {
+    final candidates = if (sectionAxis == 1)["Top", "Right"];
+    else if (sectionAxis == 0)["Front", "Top"];
+    else ["Front", "Right"];
+
+    var parentId:Null<String> = null;
+    for (cid in candidates) {
+      if (sheet.viewportById(cid)?.transform != null) {
+        parentId = cid;
+        break;
+      }
+    }
+    if (parentId == null) return null;
+    final proj = views.find(v -> v.viewId == parentId);
+    if (proj == null) return null;
+
+    final isHorizontal = (sectionAxis == 1 && parentId == "Top") || sectionAxis == 2;
+    final spec = if (isHorizontal) {
+      final cutY = sectionAxis == 1 ? boundsCenter[1] : boundsCenter[2];
+      new SectionCutSpec("A", parentId, proj.bounds.minX, cutY, proj.bounds.maxX, cutY, 0.0, 1.0);
+    } else {
+      final cutX = sectionAxis == 0 ? boundsCenter[0] : boundsCenter[1];
+      new SectionCutSpec("A", parentId, cutX, proj.bounds.minY, cutX, proj.bounds.maxY, 1.0, 0.0);
+    };
+    return SheetAnnotations.appendSectionCut(sheet, spec) ? parentId : null;
   }
 
   static function units():Context {

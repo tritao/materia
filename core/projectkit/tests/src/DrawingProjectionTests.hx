@@ -629,6 +629,35 @@ class DrawingProjectionTests {
     check(DrawingSvgExporter.writeFile(stdSheet, badPath).isErr(),
       "DrawingSvgExporter.writeFile rejects unsupported extensions");
 
+    // Declarative `.drawing.hxon` round-trip and shared `MechanicalDrawingDocument.composeSheet`.
+    var drawingSrc = 'drawing "M202" {\n'
+      + '  source = "large-block.part.hxon"\n'
+      + '  format = "A3"\n'
+      + '  section = true\n'
+      + '  drawn_by = "QA"\n'
+      + '  revision = "B"\n'
+      + '  balloon "1" #b1 { x = 120mm y = 40mm target_x = 100mm target_y = 60mm }\n'
+      + '  gdt #g1 { symbol = "⌖" tolerance = "∅0.1" datum_a = "A" x = 150mm y = 55mm target_x = 110mm target_y = 65mm }\n'
+      + '  detail "B" #d1 { parent = "Top" cx = 0mm cy = 0mm r = 12mm mag = 2.5 }\n'
+      + '}\n';
+    final parsedDrw = projectkit.drawing.MechanicalDrawingDocument.parseHxon(drawingSrc).unwrap();
+    check(parsedDrw.sheetNumber == "M202" && parsedDrw.source == "large-block.part.hxon"
+      && parsedDrw.includeSection && parsedDrw.drawnBy == "QA" && parsedDrw.revisionCode == "B"
+      && parsedDrw.balloons.length == 1 && parsedDrw.gdtFrames.length == 1 && parsedDrw.detailViews.length == 1,
+      "MechanicalDrawingDocument.parseHxon parses source, title block, annotations, and detail views");
+    final roundTripped = projectkit.drawing.MechanicalDrawingDocument.parseHxon(
+      projectkit.drawing.MechanicalDrawingDocument.toHxon(parsedDrw)
+    ).unwrap();
+    check(roundTripped.sheetNumber == "M202" && roundTripped.source == "large-block.part.hxon"
+      && roundTripped.detailViews.length == 1 && roundTripped.gdtFrames.length == 1,
+      "MechanicalDrawingDocument.toHxon round-trips declaratively");
+    final composed = projectkit.drawing.MechanicalDrawingDocument.composeSheet(parsedDrw, stdViews, [0.0, 0.0, 6.0],
+      "Large Block", bomRows).unwrap();
+    check(composed.sectionCutParentViewId == "Top"
+      && composed.sheet.viewportById("Detail B") != null
+      && composed.snapTargets.length > 0,
+      "MechanicalDrawingDocument.composeSheet attaches section cut, detail viewport, annotations, and snap targets");
+
     return assertions;
   }
 }

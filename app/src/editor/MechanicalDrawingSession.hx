@@ -5,22 +5,17 @@ import app.EditorScene;
 import app.drawing.DrawingCamera;
 import app.drawing.PaperSheetCanvas.PaperSnapReticle;
 import app.editor.FastPreviewController.LatestWinsAsyncWorker;
-import app.editor.MechanicalDrawingDocument.MechanicalDrawingState;
 import cadkit.Mesh;
 import cadkit.commands.CadExportHelpers;
 import drawingkit.Sheet;
 import drawingkit.Sheet.DrawingRevision;
-import drawingkit.Sheet.PaperContent;
 import drawingkit.Sheet.SheetDetails;
-import drawingkit.Sheet.Viewport;
-import drawingkit.SheetAnnotations;
 import drawingkit.SheetAnnotations.AssocDimSpec;
 import drawingkit.SheetAnnotations.BalloonSpec;
 import drawingkit.SheetAnnotations.DetailCalloutSpec;
 import drawingkit.SheetAnnotations.DiameterDimSpec;
 import drawingkit.SheetAnnotations.GdtSpec;
 import drawingkit.SheetAnnotations.LinearDimSpec;
-import drawingkit.SheetAnnotations.SectionCutSpec;
 import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSnap;
@@ -33,6 +28,8 @@ import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import projectkit.drawing.DrawingSvgExporter;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
 import projectkit.drawing.DrawingSvgExporter.MechanicalSheetOptions;
+import projectkit.drawing.MechanicalDrawingDocument;
+import projectkit.drawing.MechanicalDrawingDocument.MechanicalDrawingState;
 import std.Observable;
 import std.async.Scheduler;
 import std.bytes.Bytes;
@@ -81,6 +78,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   public final camera = new DrawingCamera();
 
   // Sheet layout & view options
+  public var sourcePath:String = "";
+  public var explodeFactor:Float = 0.0;
   public var format:String = "A3";
   public var portrait:Bool = false;
   /** `0.0` = automatic best-fit scale; otherwise explicit factor (e.g. `1.0` = 1:1, `0.5` = 1:2). */
@@ -707,48 +706,21 @@ class MechanicalDrawingSession implements Observable implements Disposable {
 
   function finalizeSheet(source:DrawingSourceSnapshot, views:Array<ProjectedDrawingView>,
       key:String):Result<Sheet, String> {
-    final opts = new MechanicalSheetOptions(sheetId: sheetNumber,
-      project: source.title,
-      title: source.title + " · Engineering Drawing",
-      number: sheetNumber,
-      format:,
-      portrait:,
-      scale: scaleFactor > 0.0 ? scaleFactor : null,
-      details: new SheetDetails(drawnBy, checkedBy, "Issued"),
-      revision: new DrawingRevision(revisionCode, "Current", "Associative 2D drawing"),
-      bomTitle: "PARTS LIST",
-      bomRows: showBom ? source.bomRows : null,
-      showDimensions:);
-
-    final built = switch DrawingSvgExporter.toSheetWithScale(views, opts) {
-      case Ok(s): s;
+    final composed = switch MechanicalDrawingDocument.composeSheet(snapshotState(), views, source.boundsCenter,
+      source.title, source.bomRows) {
+      case Ok(res): res;
       case Err(reason):
         lastError = reason;
         return Err(reason);
     };
-    final sheet = built.sheet;
-    cachedScaleFactor = built.scale;
-
-    applyViewportOffsets(sheet);
-    sectionCutParentViewId = includeSection ? appendSectionCut(sheet, views, source.boundsCenter) : null;
-
-    // Build any user-authored circular Detail Views (`Detail B`, …) with their persisted drag offsets.
-    for (dv in detailViews) {
-      final off = viewportOffsets.get(dv.id);
-      final detailVp = SheetAnnotations.buildDetailViewport(sheet, dv, off?.dx, off?.dy);
-      if (detailVp != null) sheet.views.push(detailVp);
-    }
-
-    lastSnapTargets = SheetSnap.extract(sheet);
-
-    appendAutoBalloons(sheet, source.bomRows);
-    appendAnnotations(sheet);
-
+    cachedScaleFactor = composed.scale;
+    sectionCutParentViewId = composed.sectionCutParentViewId;
+    lastSnapTargets = composed.snapTargets;
     lastError = "";
     cachedKey = key;
-    cachedSheet = sheet;
-    lastComposedSheet = sheet;
-    return Ok(sheet);
+    cachedSheet = composed.sheet;
+    lastComposedSheet = composed.sheet;
+    return Ok(composed.sheet);
   }
 
   function pushUndo():Void {
@@ -769,6 +741,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     for (k => v in viewportOffsets) offsets.push({id: k, dx: v.dx, dy: v.dy});
     return {
       sheetNumber: sheetNumber,
+      source: sourcePath,
+      explodeFactor: explodeFactor,
       format: format,
       portrait: portrait,
       scaleFactor: scaleFactor,
@@ -797,6 +771,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
 
   function applyState(s:MechanicalDrawingState):Void {
     sheetNumber = s.sheetNumber;
+    sourcePath = s.source;
+    explodeFactor = s.explodeFactor;
     format = s.format;
     portrait = s.portrait;
     scaleFactor = s.scaleFactor;
@@ -850,69 +826,6 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   function buildViewSpecs(center:Array<Float>):Array<DrawingViewSpec> {
     return DrawingProjection.standardViewSpecs(center, includeFront, includeTop, includeRight, includeIso,
       includeSection, sectionAxis, showHiddenLines);
-  }
-
-  function applyViewportOffsets(sheet:Sheet):Void {
-    for (i in 0...sheet.views.length) applySingleViewportOffset(sheet, i);
-  }
-
-  function applySingleViewportOffset(sheet:Sheet, i:Int):Void {
-    final v = sheet.views[i];
-    final off = viewportOffsets.get(v.id);
-    if (off == null || (Math.abs(off.dx) < 1e-6 && Math.abs(off.dy) < 1e-6)) return;
-    final nx = Math.max(10.0, Math.min(sheet.width - 10.0 - v.width, v.x + off.dx));
-    final ny = Math.max(10.0, Math.min(sheet.height - 32.0 - v.height, v.y + off.dy));
-    final content = new PaperContent(v.width, v.height, v.marks.copy(), v.markStyles);
-    sheet.views[i] = Viewport.paper(v.id, nx, ny, content, v.transform);
-  }
-
-  function appendSectionCut(sheet:Sheet, views:Array<ProjectedDrawingView>, boundsCenter:Array<Float>):Null<String> {
-    final candidates = if (sectionAxis == 1)["Top", "Right"];
-    else if (sectionAxis == 0)["Front", "Top"];
-    else ["Front", "Right"];
-
-    var parentId:Null<String> = null;
-    for (cid in candidates) {
-      if (sheet.viewportById(cid)?.transform != null) {
-        parentId = cid;
-        break;
-      }
-    }
-    if (parentId == null) return null;
-    final proj = views.find(v -> v.viewId == parentId);
-    if (proj == null) return null;
-
-    final isHorizontal = (sectionAxis == 1 && parentId == "Top") || sectionAxis == 2;
-    final spec = if (isHorizontal) {
-      final cutY = sectionAxis == 1 ? boundsCenter[1] : boundsCenter[2];
-      new SectionCutSpec("A", parentId, proj.bounds.minX, cutY, proj.bounds.maxX, cutY, 0.0, 1.0);
-    } else {
-      final cutX = sectionAxis == 0 ? boundsCenter[0] : boundsCenter[1];
-      new SectionCutSpec("A", parentId, cutX, proj.bounds.minY, cutX, proj.bounds.maxY, 1.0, 0.0);
-    };
-    return SheetAnnotations.appendSectionCut(sheet, spec) ? parentId : null;
-  }
-
-  function appendAutoBalloons(sheet:Sheet, bomRows:Array<DrawingBomRow>):Void {
-    if (!showBalloons || bomRows.length == 0 || sheet.views.length == 0) return;
-    final primary = sheet.views.find(v -> v.id != "bom") ?? sheet.views[0];
-    final count:Int = bomRows.length < 6 ? bomRows.length : 6;
-    for (i in 0...count) {
-      final row = bomRows[i];
-      final tx = primary.x + primary.width * (0.25 + 0.1 * i);
-      final ty = primary.y + primary.height * 0.35;
-      final bx = primary.x + primary.width + 6.0;
-      final by = primary.y + 8.0 + i * 9.5;
-      SheetAnnotations.appendBalloon(sheet, new BalloonSpec('auto_balloon_$i', row.item, bx, by, tx, ty));
-    }
-  }
-
-  function appendAnnotations(sheet:Sheet):Void {
-    for (b in balloons) SheetAnnotations.appendBalloon(sheet, b);
-    for (g in gdtFrames) SheetAnnotations.appendGdtFrame(sheet, g);
-    for (d in dimensions) SheetAnnotations.appendLinearDim(sheet, d, cachedScaleFactor);
-    for (ad in assocDimensions) _ = SheetAnnotations.appendAssocDim(sheet, ad);
-    for (dd in diameterDims) _ = SheetAnnotations.appendDiameterDim(sheet, dd);
   }
 
   /** Cheaply inspect the active source identity key before tessellating anything. */

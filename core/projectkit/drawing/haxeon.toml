@@ -7,4 +7,7 @@ name = "projectkit.drawing"
 
 [dependencies]
 drawingkit = { workspace = true }
+haxeon-document = { workspace = true }
+haxeon-expression = { workspace = true }
+haxeon-schema = { workspace = true }
 projectkit = { workspace = true }

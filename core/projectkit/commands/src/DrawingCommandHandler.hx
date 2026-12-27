@@ -1,17 +1,18 @@
 package projectkit.commands;
 
-import drawingkit.Sheet.DrawingRevision;
-import drawingkit.Sheet.SheetDetails;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.SceneArtifact.SceneArtifactPart;
+import projectkit.commands.DrawingCommandService.DrawingValidationResult;
 import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
 import projectkit.commands.DrawingCommandService.ExportDrawingResult;
+import projectkit.commands.DrawingCommandService.ValidateDrawingRequest;
 import projectkit.drawing.DrawingProjection;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import projectkit.drawing.DrawingSvgExporter;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
-import projectkit.drawing.DrawingSvgExporter.MechanicalSheetOptions;
-import materia.project.SceneArtifact.SceneArtifactPart;
+import projectkit.drawing.MechanicalDrawingDocument;
+import projectkit.drawing.MechanicalDrawingDocument.MechanicalDrawingState;
 import std.bytes.Bytes;
 
 /** Prepared single-part geometry payload for generic `DrawingCommandHandler`. */
@@ -45,12 +46,34 @@ interface DrawingSourceProvider {
   public function resolveAssembly():Null<DrawingAssemblyInput>;
 }
 
-/** Generic Materia command handler for `cad.export_drawing` (parts and posed/exploded assemblies). */
+/** Generic Materia command handler for `cad.validate_drawing` and `cad.export_drawing`. */
 class DrawingCommandHandler implements DrawingCommandService {
   final provider:DrawingSourceProvider;
 
   public function new(provider:DrawingSourceProvider) {
     this.provider = provider;
+  }
+
+  public function validateDrawing(request:ValidateDrawingRequest):Result<DrawingValidationResult, CommandError> {
+    if (request.path != null && request.source != null) {
+      return Err(CommandError("invalid_input", 'Provide either "path" or "source", not both'));
+    }
+    if (request.path == null && request.source == null) {
+      return Err(CommandError("invalid_input", 'Provide either "path" or "source"'));
+    }
+    final parsed = request.path != null
+      ? MechanicalDrawingDocument.parseFile(request.path)
+      : MechanicalDrawingDocument.parseHxon(request.source ?? "");
+    return switch parsed {
+      case Ok(state):
+        Ok(DrawingValidationResult(true, state.sheetNumber, state.format,
+          state.source == "" ? null : state.source,
+          MechanicalDrawingDocument.enabledViews(state),
+          MechanicalDrawingDocument.annotationCount(state),
+          null));
+      case Err(reason):
+        Ok(DrawingValidationResult(false, null, null, null, [], 0, reason));
+    };
   }
 
   public function exportDrawing(request:ExportDrawingRequest):Result<ExportDrawingResult, CommandError> {
@@ -59,7 +82,52 @@ class DrawingCommandHandler implements DrawingCommandService {
       return Err(CommandError("invalid_format",
         'Unsupported drawing export path "${request.path}" (expected .pdf, .svg, or .dxf)'));
     }
+    if (request.drawingPath != null && request.drawingSource != null) {
+      return Err(CommandError("invalid_input", 'Provide either "drawingPath" or "drawingSource", not both'));
+    }
 
+    final sheetState:MechanicalDrawingState = if (request.drawingPath != null) {
+      switch MechanicalDrawingDocument.parseFile(request.drawingPath) {
+        case Ok(s): s;
+        case Err(reason): return Err(CommandError("invalid_drawing", reason));
+      }
+    } else if (request.drawingSource != null) {
+      switch MechanicalDrawingDocument.parseHxon(request.drawingSource) {
+        case Ok(s): s;
+        case Err(reason): return Err(CommandError("invalid_drawing", reason));
+      }
+    } else {
+      {
+        sheetNumber: "M101",
+        source: "",
+        explodeFactor: request.explodeFactor,
+        format: request.format,
+        portrait: request.portrait,
+        scaleFactor: Math.max(0.0, request.scale),
+        sectionAxis: request.sectionAxis,
+        includeFront: true,
+        includeTop: true,
+        includeRight: true,
+        includeIso: true,
+        includeSection: request.includeSection,
+        showHiddenLines: request.showHiddenLines,
+        showDimensions: request.showDimensions,
+        showBom: request.showBom,
+        showBalloons: false,
+        drawnBy: "Materia",
+        checkedBy: "",
+        revisionCode: "A",
+        viewportOffsets: [],
+        balloons: [],
+        gdtFrames: [],
+        dimensions: [],
+        assocDimensions: [],
+        diameterDims: [],
+        detailViews: []
+      };
+    };
+
+    final effectiveExplode = request.explodeFactor > 1e-6 ? request.explodeFactor : sheetState.explodeFactor;
     final reqSource = request.source.toLowerCase();
     var sourceKind = "part";
     var artifact:Null<SceneArtifactPart> = null;
@@ -82,7 +150,7 @@ class DrawingCommandHandler implements DrawingCommandService {
         sourceKind = "assembly";
         metresPerUnit = asm.metresPerUnit;
         title = asm.title;
-        final merged = mergeAssembly(asm, request.explodeFactor);
+        final merged = mergeAssembly(asm, effectiveExplode);
         artifact = merged.artifact;
         boundsCenter = merged.center;
         bomRows = merged.bomRows;
@@ -94,8 +162,9 @@ class DrawingCommandHandler implements DrawingCommandService {
         'No evaluated $reqSource geometry is open to project into a 2D engineering drawing'));
     }
 
-    final specs = DrawingProjection.standardViewSpecs(boundsCenter, true, true, true, true,
-      request.includeSection, request.sectionAxis, request.showHiddenLines);
+    final specs = DrawingProjection.standardViewSpecs(boundsCenter, sheetState.includeFront, sheetState.includeTop,
+      sheetState.includeRight, sheetState.includeIso, sheetState.includeSection, sheetState.sectionAxis,
+      sheetState.showHiddenLines);
     final views:Array<ProjectedDrawingView> = [];
     for (spec in specs) {
       try {
@@ -105,33 +174,22 @@ class DrawingCommandHandler implements DrawingCommandService {
       }
     }
 
-    final opts = new MechanicalSheetOptions(sheetId: "M101",
-      project: title,
-      title: title + (sourceKind == "assembly" && request.explodeFactor > 0.01
-      ? " · Exploded Assembly Drawing" : " · Engineering Drawing"),
-      number: "M101",
-      format: request.format,
-      portrait: request.portrait,
-      scale: request.scale > 0.0 ? request.scale : null,
-      details: new SheetDetails("Materia", "", "Issued"),
-      revision: new DrawingRevision("A", "Current", "Headless drawing export"),
-      bomTitle: "PARTS LIST",
-      bomRows: request.showBom ? bomRows : null,
-      showDimensions: request.showDimensions);
-
-    final built = switch DrawingSvgExporter.toSheetWithScale(views, opts) {
+    final suffix = sourceKind == "assembly" && effectiveExplode > 0.01
+      ? " · Exploded Assembly Drawing" : " · Engineering Drawing";
+    final composed = switch MechanicalDrawingDocument.composeSheet(sheetState, views, boundsCenter, title, bomRows,
+      suffix, "Headless drawing export") {
       case Ok(res): res;
       case Err(reason): return Err(CommandError("layout_failed", reason));
     };
 
-    return switch DrawingSvgExporter.writeFile(built.sheet, request.path) {
+    return switch DrawingSvgExporter.writeFile(composed.sheet, request.path) {
       case Ok():
         Ok(ExportDrawingResult(request.path,
           sourceKind,
-          request.format,
-          built.scale,
-          built.sheet.views.length,
-          [for (v in built.sheet.views) v.id]));
+          sheetState.format,
+          composed.scale,
+          composed.sheet.views.length,
+          [for (v in composed.sheet.views) v.id]));
       case Err(reason):
         Err(CommandError("export_failed", reason));
     };

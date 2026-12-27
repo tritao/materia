@@ -2,6 +2,25 @@ package projectkit.commands;
 
 import std.rpc.ServiceDispatch;
 
+/** Parameters for `cad.validate_drawing`. Provide either `path` or `source`. */
+@:wire struct ValidateDrawingRequest {
+  /** Filesystem path to a `.drawing.hxon` mechanical drawing file. */
+  public final path:Null<String> = null;
+  /** Inline `.drawing.hxon` source text. */
+  public final source:Null<String> = null;
+}
+
+/** Result returned by `cad.validate_drawing`. */
+@:wire struct DrawingValidationResult {
+  public final valid:Bool;
+  public final sheetNumber:Null<String> = null;
+  public final format:Null<String> = null;
+  public final source:Null<String> = null;
+  public final views:Array<String>;
+  public final annotationCount:Int;
+  public final error:Null<String> = null;
+}
+
 /** Parameters for `cad.export_drawing` (full HLR/section/ISO-thread/BOM 2D engineering drawing). */
 @:wire struct ExportDrawingRequest {
   /** Destination file path ending in `.pdf`, `.svg`, or `.dxf`. */
@@ -26,6 +45,10 @@ import std.rpc.ServiceDispatch;
   @:min(0.0) @:max(1.0) public final explodeFactor:Float = 0.0;
   /** Optional explicit model-to-paper scale factor (<= 0 for automatic best fit). */
   public final scale:Float = 0.0;
+  /** Optional filesystem path to a `.drawing.hxon` sheet file controlling views, offsets, title block, and annotations. */
+  public final drawingPath:Null<String> = null;
+  /** Optional inline `.drawing.hxon` source text controlling views, offsets, title block, and annotations. */
+  public final drawingSource:Null<String> = null;
 }
 
 /** Result returned by `cad.export_drawing`. */
@@ -40,12 +63,20 @@ import std.rpc.ServiceDispatch;
 
 /**
  * Generic Materia 2D mechanical engineering drawing command service (routed to MCP, CLI, and app).
- * Works over both open CAD parts and open multi-part assemblies with optional radial explode.
+ * Works over both open CAD parts and open multi-part assemblies, with optional declarative `.drawing.hxon` sheets.
  */
 interface DrawingCommandService {
   /**
+   * Statelessly parse and schema-validate a `.drawing.hxon` mechanical drawing sheet file or inline source.
+   */
+  @:readOnly
+  @:name("cad.validate_drawing")
+  public function validateDrawing(request:ValidateDrawingRequest):Result<DrawingValidationResult, CommandError>;
+
+  /**
    * Project the open CAD part or assembly into orthographic / isometric / section views with hidden-line
-   * removal, ISO 6410-1 thread callouts, title block, and BOM table, and export to `.pdf`, `.svg`, or `.dxf`.
+   * removal, ISO 6410-1 thread callouts, title block, BOM table, and optional `.drawing.hxon` annotations,
+   * and export to `.pdf`, `.svg`, or `.dxf`.
    */
   @:name("cad.export_drawing")
   public function exportDrawing(request:ExportDrawingRequest):Result<ExportDrawingResult, CommandError>;
