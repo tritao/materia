@@ -5,10 +5,12 @@ import componentkit.ComponentContract.ParameterSource;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
+import kinematicskit.AssemblyMateInference.InferredJointKind;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.AssemblySchemaInput;
 import projectkit.authoring.ComponentLockfile;
 import projectkit.authoring.ComponentProjectDiscovery;
+import spatialkit.Vec3;
 import std.expression.Value;
 import std.fs.Files;
 import std.fs.Path;
@@ -3259,4 +3261,103 @@ assembly "Kin" {
   final cycEv = ComponentAssembly.open(cycSrc, reg).unwrap();
   Expect.that(cycEv.hasErrors());
   Expect.that(cycEv.diagnostics.exists(d -> d.code == "assembly.cyclicCoupling"));
+}
+
+@:test function evaluatedAssemblyInferredJointsAndConstrainedDrag():Void {
+  final reg = ComponentRegistry();
+  final housingDesc = ComponentDescriptor({id: "m3.housing", label: "Housing", version: "1.0", sourceKind: Code}, [],
+    [], (_, _) -> {
+      Ok(Blueprint("m3.housing", "1.0", FeatureGraph([]), [
+        BlueprintPort.datum("bore", "cadkit.axis", BlueprintPose.translate(25.0, -10.0, 30.0)),
+        BlueprintPort.datum("seat", "cadkit.frame", BlueprintPose.translate(25.0, -10.0, 30.0)),
+        BlueprintPort.datum("rail_top", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, 15.0)),
+        BlueprintPort.datum("rail_side", "cadkit.frame", BlueprintPose.fromEulerDeg(0.0, 40.0, 15.0, 0.0, 0.0, 90.0))
+      ], [], []));
+    });
+  final bearingDesc = ComponentDescriptor({id: "m3.bearing", label: "Bearing", version: "1.0", sourceKind: Code}, [],
+    [], (_, _) -> {
+      Ok(Blueprint("m3.bearing", "1.0", FeatureGraph([]), [
+        BlueprintPort.datum("shaft", "cadkit.axis", BlueprintPose.identity()),
+        BlueprintPort.datum("flange", "cadkit.frame", BlueprintPose.identity())
+      ], [], []));
+    });
+  final carriageDesc = ComponentDescriptor({id: "m3.carriage", label: "Carriage", version: "1.0", sourceKind: Code},
+    [], [], (_, _) -> {
+      Ok(Blueprint("m3.carriage", "1.0", FeatureGraph([]), [
+        BlueprintPort.datum("bottom", "cadkit.frame", BlueprintPose.identity()),
+        BlueprintPort.datum("side", "cadkit.frame", BlueprintPose.fromEulerDeg(0.0, 0.0, 0.0, 0.0, 0.0, 90.0))
+      ], [], []));
+    });
+  reg.register(housingDesc).unwrap();
+  reg.register(bearingDesc).unwrap();
+  reg.register(carriageDesc).unwrap();
+
+  final src =
+    'assembly "Inferred Bearing And Carriage" #m3_asm {
+  length_unit = "mm"
+  use "housing" { component = "m3.housing" version = "1.0" }
+  use "bearing" { component = "m3.bearing" version = "1.0" }
+  use "carriage" { component = "m3.carriage" version = "1.0" }
+
+  component "Housing" #housing { of = "housing" grounded = true x = 0mm y = 0mm z = 0mm }
+  component "Bearing" #bearing { of = "bearing" }
+  component "Carriage" #carriage { of = "carriage" }
+
+  mate "Bore" #m_bore { from = "housing.bore" to = "bearing.shaft" kind = "coaxial" }
+  mate "Seat" #m_seat { from = "housing.seat" to = "bearing.flange" kind = "planar" align = "face_to_face" }
+  mate "Rail Top" #m_rtop { from = "housing.rail_top" to = "carriage.bottom" kind = "planar" align = "coincident" }
+  mate "Rail Side" #m_rside { from = "housing.rail_side" to = "carriage.side" kind = "planar" align = "coincident" }
+}';
+
+  final ev = ComponentAssembly.open(src, reg).unwrap();
+  Expect.that(!ev.hasErrors(), 'unexpected diagnostics: ${[for (d in ev.diagnostics) d.describe()].join("; ")}');
+  Expect.equal(ev.inferredJoints.length, 2);
+
+  final rev = ev.inferredJoints.find(j -> j.childBody == "bearing")
+    ?? throw Exception("Missing inferred revolute joint for bearing");
+  Expect.equal(rev.kind, InferredJointKind.Revolute);
+  Expect.equal(rev.parentBody, "housing");
+  Expect.that(Math.abs(rev.pivot.x - 25.0) < 1e-3 && Math.abs(rev.pivot.y - (-10.0)) < 1e-3
+    && Math.abs(rev.pivot.z - 30.0) < 1e-3);
+  Expect.that(Math.abs(Math.abs(rev.axis.z) - 1.0) < 1e-4);
+
+  final pris = ev.inferredJoints.find(j -> j.childBody == "carriage")
+    ?? throw Exception("Missing inferred prismatic joint for carriage");
+  Expect.equal(pris.kind, InferredJointKind.Prismatic);
+  Expect.equal(pris.parentBody, "housing");
+  Expect.that(Math.abs(Math.abs(pris.axis.x) - 1.0) < 1e-4);
+
+  // Live constrained drag on bearing rim rotates it around (25, -10, 30) with < 1e-3mm drift
+  final bPose0 = ev.occurrence("bearing")?.pose ?? throw Exception("Missing bearing");
+  final rimPt0 = bPose0.transformPoint(30.0, 0.0, 0.0);
+  final bDrag = ev.beginConstrainedDrag("bearing", Vec3(rimPt0.x, rimPt0.y, rimPt0.z)).unwrap();
+  final bUpd = bDrag.moveTo(25.0, -10.0 + 30.0, 30.0 + 15.0);
+  Expect.that(bUpd.converged);
+  Expect.that(bUpd.maxPositionError < 1e-3);
+  final bPose1 = bUpd.assembly.occurrence("bearing")?.pose ?? throw Exception("Missing dragged bearing");
+  Expect.that(Math.abs(bPose1.ox - 25.0) < 1e-3 && Math.abs(bPose1.oy - (-10.0)) < 1e-3
+    && Math.abs(bPose1.oz - 30.0) < 1e-3);
+  Expect.that(bPose1.rotationErrorRad(bPose0) > 0.5);
+
+  // Committing dragged bearing persists pose + grounded=false so it stays rotatable on reopen!
+  final committedSrc = bDrag.buildCommitSource(src).unwrap();
+  final reopened = ComponentAssembly.open(committedSrc, reg).unwrap();
+  Expect.that(!reopened.hasErrors());
+  Expect.equal(reopened.inferredJoints.length, 2);
+  final bReopened = reopened.occurrence("bearing")?.pose ?? throw Exception("Missing reopened bearing");
+  Expect.that(bReopened.positionError(bPose1) < 1e-3);
+  Expect.that(bReopened.rotationErrorRad(bPose1) < 1e-3);
+
+  // Live constrained drag on carriage slides purely along X with < 1e-3mm plane drift
+  final cPose0 = reopened.occurrence("carriage")?.pose ?? throw Exception("Missing carriage");
+  final cDrag = reopened.beginConstrainedDrag("carriage", Vec3(cPose0.ox, cPose0.oy, cPose0.oz)).unwrap();
+  final cUpd = cDrag.moveTo(cPose0.ox + 55.0, cPose0.oy + 20.0, cPose0.oz - 12.0);
+  Expect.that(cUpd.converged);
+  Expect.that(cUpd.maxPositionError < 1e-3);
+  final cPose1 = cUpd.assembly.occurrence("carriage")?.pose ?? throw Exception("Missing dragged carriage");
+  Expect.that(Math.abs(cPose1.ox - (cPose0.ox + 55.0)) < 1e-2);
+  Expect.that(Math.abs(cPose1.oy - 40.0) < 1e-3 && Math.abs(cPose1.oz - 15.0) < 1e-3);
+
+  // Grounded housing rejects constrained drag cleanly
+  Expect.that(ev.beginConstrainedDrag("housing", Vec3(0.0, 0.0, 0.0)).isErr());
 }

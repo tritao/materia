@@ -31,6 +31,8 @@ import projectkit.authoring.ComponentLockfile;
 import projectkit.authoring.ComponentLockfile.LockTransition;
 import projectkit.authoring.ComponentLockfile.LockVerification;
 import projectkit.authoring.ComponentProjectDiscovery;
+import projectkit.authoring.ConstrainedAssemblyDrag;
+import projectkit.authoring.ConstrainedAssemblyDrag.ConstrainedAssemblyDragUpdate;
 import simkit.assembly.AssemblySimModel;
 import simkit.blueprint.BlueprintSimulationBridge.BlueprintSceneSource;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintBundleExportSummary;
@@ -143,6 +145,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   public private(set) var drawingRevision:Int = 0;
   public private(set) var integrityRevision:Int = 0;
   public private(set) var jointPreviewRevision:Int = 0;
+  public private(set) var constrainedDragActive:Bool = false;
+  public private(set) var constrainedDragRevision:Int = 0;
   public private(set) var liveJointClashCheck:Bool = true;
   public private(set) var liveJointClashCount:Int = 0;
   public private(set) var liveJointMaxOverlapMm3:Float = 0.0;
@@ -195,6 +199,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
 
   @:unobservable var assetStore:Null<AssetStore>;
   @:unobservable var authoredAssembly:Null<EvaluatedAssembly> = null;
+  @:unobservable var activeConstrainedDrag:Null<ConstrainedAssemblyDrag> = null;
+  @:unobservable var preConstrainedDragAssembly:Null<EvaluatedAssembly> = null;
   @:unobservable var parameterErrors:Map<String, String> = Map();
   @:unobservable final compilation:BlueprintCompilationStore;
   @:unobservable final preview:BlueprintPreviewController = BlueprintPreviewController();
@@ -534,10 +540,11 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     };
   }
 
-  /** Current evaluated ADR-006 assembly (including any live kinematic joint or Manifold parameter preview), or null when closed. */
+  /** Current evaluated ADR-006 assembly (including any live kinematic joint, constrained drag, or Manifold preview), or null when closed. */
   public function evaluated():Null<EvaluatedAssembly> {
     _ = revision;
     _ = jointPreviewRevision;
+    _ = constrainedDragRevision;
     _ = parameterPreviewRevision;
     return assembly;
   }
@@ -830,6 +837,95 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
         preview.jointOverrides = savedOverrides;
         Err(reason);
     };
+  }
+
+  /**
+   * Begin a live 60fps constrained viewport drag on `#occurrenceId` grabbed at world-space
+   * `(grabX, grabY, grabZ)` (assembly length units), updating occurrence poses without OCCT recompilation.
+   */
+  public function beginConstrainedDrag(occurrenceId:String, grabX:Float, grabY:Float,
+      grabZ:Float):Result<Bool, String> {
+    final current = assembly;
+    if (closed || current == null) return Err("No open blueprint assembly");
+    if (activeConstrainedDrag != null || constrainedDragActive) cancelConstrainedDrag();
+    final started = switch current.beginConstrainedDragAt(occurrenceId, grabX, grabY, grabZ) {
+      case Ok(drag): drag;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    preConstrainedDragAssembly = current;
+    activeConstrainedDrag = started;
+    constrainedDragActive = true;
+    lastError = null;
+    constrainedDragRevision++;
+    return Ok(true);
+  }
+
+  /**
+   * Update the active constrained drag toward world-space `(targetX, targetY, targetZ)` (assembly length units),
+   * updating occurrence poses in place at 60fps with zero OCCT recompilation.
+   */
+  public function updateConstrainedDrag(targetX:Float, targetY:Float,
+      targetZ:Float):Result<ConstrainedAssemblyDragUpdate, String> {
+    final drag = activeConstrainedDrag;
+    if (closed || drag == null) return Err("No active constrained drag");
+    final update = drag.moveTo(targetX, targetY, targetZ);
+    assembly = update.assembly;
+    lastError = null;
+    constrainedDragRevision++;
+    jointPreviewRevision++;
+    notifyChanged();
+    return Ok(update);
+  }
+
+  /**
+   * Commit the active constrained drag as ONE undoable AST edit into `.assembly.hxon`
+   * (persisting updated kinematic joint values and/or ungrounded free occurrence poses).
+   */
+  public function commitConstrainedDrag():Result<Bool, String> {
+    final drag = activeConstrainedDrag;
+    if (closed || drag == null) return Err("No active constrained drag");
+    final candidate = switch drag.buildCommitSource(source) {
+      case Ok(next): next;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    clearConstrainedDragState();
+    if (candidate == source) {
+      final base = authoredAssembly;
+      if (base != null) applyActiveAssembly(base);
+      constrainedDragRevision++;
+      jointPreviewRevision++;
+      notifyChanged();
+      return Ok(false);
+    }
+    return switch commitCandidate(candidate, "Constrained drag") {
+      case Ok(changed):
+        constrainedDragRevision++;
+        jointPreviewRevision++;
+        Ok(changed);
+      case Err(reason):
+        final base = authoredAssembly;
+        if (base != null) applyActiveAssembly(base);
+        constrainedDragRevision++;
+        jointPreviewRevision++;
+        notifyChanged();
+        Err(reason);
+    };
+  }
+
+  /** Cancel the active constrained drag and restore pre-drag poses cleanly with zero OCCT leaks. */
+  public function cancelConstrainedDrag():Void {
+    if (!constrainedDragActive && activeConstrainedDrag == null) return;
+    final restore = preConstrainedDragAssembly ?? authoredAssembly;
+    clearConstrainedDragState();
+    if (restore != null) assembly = restore;
+    lastError = null;
+    constrainedDragRevision++;
+    jointPreviewRevision++;
+    notifyChanged();
   }
 
   /** Add a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort` as one undo step. */
@@ -1341,6 +1437,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     onChanged = null;
     onIntegrityOverlayChanged = null;
     final oldPreviewOwned = clearPreviewState();
+    clearConstrainedDragState();
     compilation.close();
     BlueprintCompilationStore.disposeUnique(oldPreviewOwned);
     history.clear();
@@ -1364,6 +1461,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     drawingRevision++;
     integrityRevision++;
     jointPreviewRevision++;
+    constrainedDragRevision++;
     parameterPreviewRevision++;
     parameterErrorRevision++;
     authoringToolRevision++;
@@ -1374,6 +1472,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
 
   function installFullSessionReset(built:CompiledRevision, resetCompileCount:Bool):Void {
     history.clear();
+    clearConstrainedDragState();
     authoredAssembly = built.assembly;
     assembly = built.assembly;
     preview.resetJointOverrides();
@@ -1391,6 +1490,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     drawingRevision++;
     integrityRevision++;
     jointPreviewRevision++;
+    constrainedDragRevision++;
     parameterPreviewRevision++;
     parameterErrorRevision++;
   }
@@ -1493,6 +1593,12 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     return owned;
   }
 
+  function clearConstrainedDragState():Void {
+    activeConstrainedDrag = null;
+    preConstrainedDragAssembly = null;
+    if (constrainedDragActive) constrainedDragActive = false;
+  }
+
   function refreshLockfileCache():Void {
     lockfile.refreshCache(authoredAssembly ?? assembly);
     syncLockfileFields();
@@ -1506,6 +1612,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     final promotedPreview = options?.promotedPreview;
     final before = historyLabel == null ? null : currentSnapshot();
     source = candidateSource;
+    clearConstrainedDragState();
     final oldPreviewOwned = clearPreviewState();
     installAuthoredAssembly(built.assembly);
     compilation.installCompiled(built, false);
@@ -1532,6 +1639,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   }
 
   function restoreSnapshot(target:SessionSnapshot):Void {
+    clearConstrainedDragState();
     if (target.source == source) {
       final oldPreviewOwned = clearPreviewState();
       BlueprintCompilationStore.disposeUnique(oldPreviewOwned);
@@ -1586,7 +1694,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     return Ok(true);
   }
 
-  function commitCandidate(candidateSource:String):Result<Bool, String> {
+  function commitCandidate(candidateSource:String,
+      historyLabel:String = "Edit blueprint assembly"):Result<Bool, String> {
     if (candidateSource == source) {
       if (fastPreviewActive || preview.previewSourceText != null) {
         cancelParameterPreview();
@@ -1602,7 +1711,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
         return Err(reason);
     };
     commitBuiltRevision(candidateSource, built, {
-      historyLabel: "Edit blueprint assembly",
+      historyLabel: historyLabel,
       clearClashAndOverlay: true
     });
     return Ok(true);

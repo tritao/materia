@@ -11,6 +11,7 @@ componentkit = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }
 haxeon-schema = { workspace = true }
+kinematicskit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 scenekit = { workspace = true }
 simkit = { workspace = true }

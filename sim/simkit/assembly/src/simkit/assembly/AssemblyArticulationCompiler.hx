@@ -4,6 +4,8 @@ import cadkit.ir.FeatureGraphLowerer;
 import cadkit.ir.FeatureGraphProgram;
 import componentkit.Blueprint;
 import componentkit.ComponentRegistry;
+import kinematicskit.AssemblyMateInference.InferredJointKind;
+import kinematicskit.AssemblyMateInference.InferredMateJoint;
 import nativekit.sim.MotionType;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -16,6 +18,7 @@ import simkit.assembly.AssemblySimModel.AssemblyJointSpec;
 import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
 import simkit.assembly.AssemblySimModel.AssemblySimOptions;
 import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.expression.Value;
 import std.units.Angle;
 import std.units.Length;
@@ -65,6 +68,11 @@ class AssemblyArticulationCompiler {
 
     final occOrder:Array<String> = [for (occ in restAssembly.resolved) occ.id];
 
+    final inferredMateIds = Map<String, Bool>();
+    for (inf in restAssembly.inferredJoints) {
+      for (mid in inf.mateIds) inferredMateIds.set(mid, true);
+    }
+
     // Parse mates referencing two distinct resolved occurrences.
     final parsedMates:Array<{
       index:Int,
@@ -93,7 +101,12 @@ class AssemblyArticulationCompiler {
       }
       final kind = parseJointKind(m.kind);
       if (kind == null) {
-        warnings.push('Skipping mate "${mateDisplayName(m, i)}" with unsupported kind "${m.kind}"');
+        final ownerId = mateDisplayName(m, i);
+        final coveredByInferred = (m.id != null && inferredMateIds.exists(m.id))
+          || inferredMateIds.exists(ownerId) || inferredMateIds.exists(m.to);
+        if (!coveredByInferred) {
+          warnings.push('Skipping mate "$ownerId" with unsupported kind "${m.kind}"');
+        }
         continue;
       }
       parsedMates.push({
@@ -107,10 +120,12 @@ class AssemblyArticulationCompiler {
       });
     }
 
-    // Build an acyclic tree forest over top-level occurrences: kinematic mates first, then fixed mates.
+    // Build an acyclic tree forest over top-level occurrences: explicit kinematic mates, then fixed mates,
+    // then inferred 1-DOF geometric-mate joints (`planar + coaxial -> revolute`, `2x planar -> prismatic`).
     final parentEdgeByChild = Map<String, {
       index:Int,
-      mate:AssemblyMate,
+      mate:Null<AssemblyMate>,
+      inferred:Null<InferredMateJoint>,
       kind:AssemblyJointKind,
       parentId:String,
       parentPort:String,
@@ -129,10 +144,11 @@ class AssemblyArticulationCompiler {
     }
 
     function addTreeEdge(parentId:String, parentPort:String, childId:String, childPort:String,
-        kind:AssemblyJointKind, mate:AssemblyMate, index:Int):Void {
+        kind:AssemblyJointKind, mate:Null<AssemblyMate>, index:Int, ?inferred:InferredMateJoint):Void {
       parentEdgeByChild.set(childId, {
         index: index,
         mate: mate,
+        inferred: inferred,
         kind: kind,
         parentId: parentId,
         parentPort: parentPort,
@@ -167,6 +183,16 @@ class AssemblyArticulationCompiler {
       } else {
         warnings.push('Skipping redundant fixed mate "${mateDisplayName(entry.mate, entry.index)}" between #${entry.fromOcc} and #${entry.toOcc} (loop closure)');
       }
+    }
+
+    for (inf in restAssembly.inferredJoints) {
+      if (!restOccById.exists(inf.parentBody) || !restOccById.exists(inf.childBody)) continue;
+      if (parentEdgeByChild.exists(inf.childBody)) continue;
+      if (wouldCycle(inf.parentBody, inf.childBody)) continue;
+      final inferredKind = inf.kind == InferredJointKind.Revolute
+        ? AssemblyJointKind.Revolute
+        : AssemblyJointKind.Prismatic;
+      addTreeEdge(inf.parentBody, "", inf.childBody, "", inferredKind, null, -1, inf);
     }
 
     // Topological order (parents before children), preserving declaration order among siblings.
@@ -298,19 +324,40 @@ class AssemblyArticulationCompiler {
       if (incoming != null) {
         final parentOcc = restOccById.get(incoming.parentId);
         final parentT = bodyPoseById.get(incoming.parentId);
-        if (parentOcc != null && parentT != null) {
+        final inferred = incoming.inferred;
+        final explicitMate = incoming.mate;
+        if (parentOcc != null && parentT != null && inferred != null) {
+          final jointWorldBp = frameAlongAxis(inferred.pivot, inferred.axis);
+          final jointWorldT = AssemblyPoseMath.blueprintPoseToTransform3(jointWorldBp);
+          if (!isFiniteTransform(jointWorldT)) {
+            return Err('Inferred joint "${inferred.id}" resolved to a non-finite joint frame');
+          }
+          final frameA = parentT.inverse().compose(jointWorldT);
+          final frameB = worldT.inverse().compose(jointWorldT);
+          final axisParentVec = frameA.transformVector(0.0, 0.0, 1.0);
+          final axisParentLen = Math.sqrt(axisParentVec.x * axisParentVec.x + axisParentVec.y * axisParentVec.y
+            + axisParentVec.z * axisParentVec.z);
+          final apx = (Math.isFinite(axisParentLen) && axisParentLen > 1e-12) ? axisParentVec.x / axisParentLen : 0.0;
+          final apy = (Math.isFinite(axisParentLen) && axisParentLen > 1e-12) ? axisParentVec.y / axisParentLen : 0.0;
+          final apz = (Math.isFinite(axisParentLen) && axisParentLen > 1e-12) ? axisParentVec.z / axisParentLen : 1.0;
+
+          jointSpecs.push(AssemblyJointSpec(allocJointId(inferred.id), null,
+            'Inferred ${inferred.kind} (${inferred.childBody})', incoming.kind, incoming.parentId, bodyId, frameA,
+            frameB, [0.0, 0.0, 1.0], [apx, apy, apz], false, 0.0, 0.0, 0.0, 0.0, maxForce, jointDamping,
+            jointArmature));
+        } else if (parentOcc != null && parentT != null && explicitMate != null) {
           final jointWorldBp = resolveJointFrame(assembly, parentOcc, incoming.parentPort, occ, incoming.childPort,
             resolvedPortPoses);
           final jointWorldT = AssemblyPoseMath.blueprintPoseToTransform3(jointWorldBp);
           if (!isFiniteTransform(jointWorldT)) {
-            return Err('Mate "${mateDisplayName(incoming.mate, incoming.index)}" resolved to a non-finite joint frame');
+            return Err('Mate "${mateDisplayName(explicitMate, incoming.index)}" resolved to a non-finite joint frame');
           }
           final frameA = parentT.inverse().compose(jointWorldT);
           final frameB = worldT.inverse().compose(jointWorldT);
 
-          final axRaw = incoming.mate.axisX;
-          final ayRaw = incoming.mate.axisY;
-          final azRaw = incoming.mate.axisZ;
+          final axRaw = explicitMate.axisX;
+          final ayRaw = explicitMate.axisY;
+          final azRaw = explicitMate.axisZ;
           final aLen = Math.sqrt(axRaw * axRaw + ayRaw * ayRaw + azRaw * azRaw);
           final ax = (Math.isFinite(aLen) && aLen > 1e-12) ? axRaw / aLen : 0.0;
           final ay = (Math.isFinite(aLen) && aLen > 1e-12) ? ayRaw / aLen : 0.0;
@@ -323,36 +370,36 @@ class AssemblyArticulationCompiler {
           final apz = (Math.isFinite(axisParentLen) && axisParentLen > 1e-12) ? axisParentVec.z / axisParentLen : 1.0;
 
           final suppliedLimits = (incoming.kind == Revolute || incoming.kind == Prismatic)
-            && (incoming.mate.min != null || incoming.mate.max != null);
+            && (explicitMate.min != null || explicitMate.max != null);
           final hasValidLimits = (incoming.kind == Revolute || incoming.kind == Prismatic)
-            && incoming.mate.min != null && incoming.mate.max != null
-            && Math.isFinite(incoming.mate.min) && Math.isFinite(incoming.mate.max)
-            && incoming.mate.max > incoming.mate.min;
+            && explicitMate.min != null && explicitMate.max != null
+            && Math.isFinite(explicitMate.min) && Math.isFinite(explicitMate.max)
+            && explicitMate.max > explicitMate.min;
           if (suppliedLimits && !hasValidLimits) {
-            warnings.push('Mate "${mateDisplayName(incoming.mate, incoming.index)}" has invalid limits; treating joint as unlimited');
+            warnings.push('Mate "${mateDisplayName(explicitMate, incoming.index)}" has invalid limits; treating joint as unlimited');
           }
-          final lowerSi = hasValidLimits ? authoringValueToSi(incoming.kind, incoming.mate.min ?? 0.0) : 0.0;
-          final upperSi = hasValidLimits ? authoringValueToSi(incoming.kind, incoming.mate.max ?? 0.0) : 0.0;
-          final rawInit = useHome ? incoming.mate.home : incoming.mate.value;
+          final lowerSi = hasValidLimits ? authoringValueToSi(incoming.kind, explicitMate.min ?? 0.0) : 0.0;
+          final upperSi = hasValidLimits ? authoringValueToSi(incoming.kind, explicitMate.max ?? 0.0) : 0.0;
+          final rawInit = useHome ? explicitMate.home : explicitMate.value;
           var initSi = authoringValueToSi(incoming.kind, Math.isFinite(rawInit) ? rawInit : 0.0);
-          var homeSi = authoringValueToSi(incoming.kind, Math.isFinite(incoming.mate.home) ? incoming.mate.home : 0.0);
+          var homeSi = authoringValueToSi(incoming.kind, Math.isFinite(explicitMate.home) ? explicitMate.home : 0.0);
           if (hasValidLimits) {
             if (homeSi < lowerSi || homeSi > upperSi) {
-              warnings.push('Clamping out-of-range home value on mate "${mateDisplayName(incoming.mate, incoming.index)}" into [$lowerSi, $upperSi]');
+              warnings.push('Clamping out-of-range home value on mate "${mateDisplayName(explicitMate, incoming.index)}" into [$lowerSi, $upperSi]');
               homeSi = clamp(homeSi, lowerSi, upperSi);
             }
             if (initSi < lowerSi || initSi > upperSi) {
-              warnings.push('Clamping out-of-range initial value on mate "${mateDisplayName(incoming.mate, incoming.index)}" into [$lowerSi, $upperSi]');
+              warnings.push('Clamping out-of-range initial value on mate "${mateDisplayName(explicitMate, incoming.index)}" into [$lowerSi, $upperSi]');
               initSi = clamp(initSi, lowerSi, upperSi);
             }
           }
 
-          final mateId = incoming.mate.id;
+          final mateId = explicitMate.id;
           final preferredId = if (mateId != null && mateId.trim() != "") mateId.trim() else if (incoming.kind == Fixed)
             'fixed_${incoming.parentId}_$bodyId' else bodyId;
 
-          jointSpecs.push(AssemblyJointSpec(allocJointId(preferredId), incoming.mate.id,
-            mateDisplayName(incoming.mate, incoming.index), incoming.kind, incoming.parentId, bodyId, frameA, frameB,
+          jointSpecs.push(AssemblyJointSpec(allocJointId(preferredId), explicitMate.id,
+            mateDisplayName(explicitMate, incoming.index), incoming.kind, incoming.parentId, bodyId, frameA, frameB,
             [ax, ay, az], [apx, apy, apz], hasValidLimits, lowerSi, upperSi, initSi, homeSi,
             incoming.kind == Fixed ? 0.0 : maxForce, incoming.kind == Fixed ? 0.0 : jointDamping,
             incoming.kind == Fixed ? 0.0 : jointArmature));
@@ -477,6 +524,44 @@ class AssemblyArticulationCompiler {
     final portName = ref.slice(afterDot).trim();
     if (occId == "" || portName == "" || portName.contains(".")) return null;
     return {occId: occId, portName: portName};
+  }
+
+  static function frameAlongAxis(pivot:Vec3, rawAxis:Vec3):BlueprintPose {
+    final len = Math.sqrt(rawAxis.x * rawAxis.x + rawAxis.y * rawAxis.y + rawAxis.z * rawAxis.z);
+    final zx = len > 1e-12 ? rawAxis.x / len : 0.0;
+    final zy = len > 1e-12 ? rawAxis.y / len : 0.0;
+    final zz = len > 1e-12 ? rawAxis.z / len : 1.0;
+    final ax = Math.abs(zx);
+    final ay = Math.abs(zy);
+    final az = Math.abs(zz);
+    var hx = 0.0;
+    var hy = 0.0;
+    var hz = 0.0;
+    if (ax <= ay && ax <= az) {
+      hx = 1.0;
+    } else if (ay <= az) {
+      hy = 1.0;
+    } else {
+      hz = 1.0;
+    }
+    final along = hx * zx + hy * zy + hz * zz;
+    var xx = hx - along * zx;
+    var xy = hy - along * zy;
+    var xz = hz - along * zz;
+    final xLen = Math.sqrt(xx * xx + xy * xy + xz * xz);
+    if (xLen > 1e-12) {
+      xx /= xLen;
+      xy /= xLen;
+      xz /= xLen;
+    } else {
+      xx = 1.0;
+      xy = 0.0;
+      xz = 0.0;
+    }
+    final yx = zy * xz - zz * xy;
+    final yy = zz * xx - zx * xz;
+    final yz = zx * xy - zy * xx;
+    return BlueprintPose(pivot.x, pivot.y, pivot.z, xx, xy, xz, yx, yy, yz, zx, zy, zz);
   }
 
   static function resolveJointFrame(assembly:EvaluatedAssembly, parentOcc:ResolvedOccurrence, fromPortName:String,

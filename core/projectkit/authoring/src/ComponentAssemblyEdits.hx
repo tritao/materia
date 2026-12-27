@@ -353,6 +353,21 @@ internal class ComponentAssemblyEdits {
     return Ok(doc.source);
   }
 
+  internal static function setGrounded(source:String, occurrenceId:String, grounded:Bool):Result<String, String> {
+    if (occurrenceId.trim() == "") return Err("Component ID must not be empty");
+    var doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final blk = doc.byId(occurrenceId);
+    if (blk == null || blk.kind != "component") return Err('Unknown component #$occurrenceId');
+    doc = switch doc.setField(blk, "grounded", grounded ? "true" : "false") {
+      case Ok(next): next;
+      case Err(problem): return Err(problem.describe(doc.source));
+    };
+    _ = try ComponentAssembly.schema().validate(doc, ComponentAssembly.context(), blockPaths());
+    return Ok(doc.source);
+  }
+
   static final POSE_FIELDS = ["x", "y", "z", "yaw", "pitch", "roll"];
 
   internal static function clearPose(source:String, occurrenceId:String):Result<String, String> {

@@ -6,6 +6,7 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
 import kinematicskit.AssemblyConstraintSolver;
+import kinematicskit.AssemblyMateInference.InferredMateJoint;
 import kinematicskit.solve.ConstraintDiagnosis.DiagnosisReport;
 import projectkit.authoring.ComponentAssembly.AssemblyBomItem;
 import projectkit.authoring.ComponentAssembly.AssemblyConnection;
@@ -51,6 +52,22 @@ private typedef SolvePassResult = {
   final freeDofs:Int;
   final movableOccurrences:Array<String>;
   final pendingTopologyMates:Array<String>;
+  final inferredJoints:Array<InferredMateJoint>;
+}
+
+internal typedef BuiltConstraintMateMeta = {
+  final ownerId:String;
+  final offset:Int;
+  final mateKey:String;
+  final explicitValue:Bool;
+  final isKinematic:Bool;
+  final isGeometric:Bool;
+}
+
+internal typedef BuiltConstraintSystem = {
+  final bodies:Array<ConstraintBody>;
+  final mates:Array<ConstraintMate>;
+  final metaBySolverId:Map<String, BuiltConstraintMateMeta>;
 }
 
 /**
@@ -512,7 +529,8 @@ internal class ComponentAssemblyEval {
       constraintDiagnosis: solvedPass.constraintDiagnosis,
       freeDofs: solvedPass.freeDofs,
       movableOccurrences: solvedPass.movableOccurrences,
-      pendingTopologyMates: solvedPass.pendingTopologyMates
+      pendingTopologyMates: solvedPass.pendingTopologyMates,
+      inferredJoints: solvedPass.inferredJoints
     }));
   }
 
@@ -592,7 +610,8 @@ internal class ComponentAssemblyEval {
       constraintDiagnosis: solvedPass.constraintDiagnosis,
       freeDofs: solvedPass.freeDofs,
       movableOccurrences: solvedPass.movableOccurrences,
-      pendingTopologyMates: solvedPass.pendingTopologyMates
+      pendingTopologyMates: solvedPass.pendingTopologyMates,
+      inferredJoints: solvedPass.inferredJoints
     }));
   }
 
@@ -617,6 +636,7 @@ internal class ComponentAssemblyEval {
     var constraintDiagnosis:Null<DiagnosisReport> = null;
     var freeDofs = 0;
     var movableOccurrences:Array<String> = [];
+    var inferredJoints:Array<InferredMateJoint> = [];
     var finalResolved:Array<ResolvedOccurrence> = [];
 
     if (needsGeneralSolver(resolved, mates, extraPorts)) {
@@ -624,6 +644,7 @@ internal class ComponentAssemblyEval {
       constraintDiagnosis = generalResult.diagnosis;
       freeDofs = generalResult.freeDofs;
       movableOccurrences = generalResult.movableOccurrences;
+      inferredJoints = generalResult.inferredJoints;
       for (occ in resolved) {
         final solvedPose = generalResult.poses.get(occ.id) ?? occ.pose;
         restPoses.set(occ.id, solvedPose);
@@ -675,7 +696,8 @@ internal class ComponentAssemblyEval {
       constraintDiagnosis: constraintDiagnosis,
       freeDofs: freeDofs,
       movableOccurrences: movableOccurrences,
-      pendingTopologyMates: pendingTopologyMates
+      pendingTopologyMates: pendingTopologyMates,
+      inferredJoints: inferredJoints
     };
   }
 
@@ -731,12 +753,14 @@ internal class ComponentAssemblyEval {
     var nextConstraintDiagnosis = assembly.constraintDiagnosis;
     var nextFreeDofs = assembly.freeDofs;
     var nextMovable:Array<String> = [for (id in assembly.movableOccurrences) id];
+    var nextInferred:Array<InferredMateJoint> = [for (j in assembly.inferredJoints) j];
     final nextPoses = if (needsGeneralSolver(assembly.resolved, nextMates, extraPorts)) {
       final generalResult = solveGeneralMates(assembly.resolved, nextMates, assembly.lengthUnit, nextDiagnostics,
         extraPorts);
       nextConstraintDiagnosis = generalResult.diagnosis;
       nextFreeDofs = generalResult.freeDofs;
       nextMovable = generalResult.movableOccurrences;
+      nextInferred = generalResult.inferredJoints;
       generalResult.poses;
     } else {
       applyKinematicMates(assembly.resolved, nextMates, assembly.restPosesById, null, assembly.rigidChildrenById,
@@ -782,7 +806,8 @@ internal class ComponentAssemblyEval {
       constraintDiagnosis: nextConstraintDiagnosis,
       freeDofs: nextFreeDofs,
       movableOccurrences: nextMovable,
-      pendingTopologyMates: [for (id in assembly.pendingTopologyMates) id]
+      pendingTopologyMates: [for (id in assembly.pendingTopologyMates) id],
+      inferredJoints: nextInferred
     }));
   }
 
@@ -1851,21 +1876,19 @@ internal class ComponentAssemblyEval {
     return false;
   }
 
-  static function solveGeneralMates(resolved:ReadonlyArray<ResolvedOccurrence>, mates:ReadonlyArray<AssemblyMate>,
-      lengthUnit:String, diagnostics:Array<ComponentDiagnostic>,
-      ?extraPortFrames:Map<String, Map<String, BlueprintPose>>):{
-        poses:Map<String, BlueprintPose>,
-        diagnosis:Null<DiagnosisReport>,
-        freeDofs:Int,
-        movableOccurrences:Array<String>
-      } {
+  internal static function buildConstraintSystem(resolved:ReadonlyArray<ResolvedOccurrence>,
+      mates:ReadonlyArray<AssemblyMate>, extraPortFrames:Null<Map<String, Map<String, BlueprintPose>>>,
+      useCurrentPoses:Bool):BuiltConstraintSystem {
     final occById = Map<String, ResolvedOccurrence>();
     for (occ in resolved) occById.set(occ.id, occ);
 
-    // Seed from tree BFS (without emitting fast-path diagnostics) so numerical solve starts near the solution.
-    final seedDiag:Array<ComponentDiagnostic> = [];
-    final seedOffsets = Map<String, Int>();
-    final seedRigid = solveRigidMates(resolved, mates, seedOffsets, seedDiag, extraPortFrames);
+    final seedPoses:Null<Map<String, BlueprintPose>> = if (useCurrentPoses) {
+      null;
+    } else {
+      final seedDiag:Array<ComponentDiagnostic> = [];
+      final seedOffsets = Map<String, Int>();
+      solveRigidMates(resolved, mates, seedOffsets, seedDiag, extraPortFrames).poses;
+    };
 
     // Determine grounding per occurrence: explicit `grounded` wins; otherwise explicit pose acts as grounded seed.
     final isGrounded = Map<String, Bool>();
@@ -1876,9 +1899,9 @@ internal class ComponentAssemblyEval {
       isGrounded.set(occ.id, g);
     }
 
-    // Collect valid DatumFrame mates and assign unique solver IDs.
+    // Collect valid resolved-port mates and assign unique solver IDs.
     final constraintMates:Array<ConstraintMate> = [];
-    final metaBySolverId = Map<String, {ownerId:String, offset:Int}>();
+    final metaBySolverId = Map<String, BuiltConstraintMateMeta>();
     final usedIds = Map<String, Bool>();
     final adj = Map<String, Array<String>>();
     final inDeg = Map<String, Int>();
@@ -1910,7 +1933,14 @@ internal class ComponentAssemblyEval {
       final ownerId = mateOwnerId(m);
       final solverId = usedIds.exists(ownerId) ? '${ownerId}#${i}' : ownerId;
       usedIds.set(solverId, true);
-      metaBySolverId.set(solverId, {ownerId: ownerId, offset: m.offset});
+      metaBySolverId.set(solverId, {
+        ownerId: ownerId,
+        offset: m.offset,
+        mateKey: mateCanonicalKey(m),
+        explicitValue: m.explicitValue,
+        isKinematic: m.isKinematic(),
+        isGeometric: m.isGeometric()
+      });
 
       pushAdj(f.occId, t.occId);
       pushAdj(t.occId, f.occId);
@@ -2012,7 +2042,7 @@ internal class ComponentAssemblyEval {
           }
         }
       }
-      final seedPose = seedRigid.poses.get(occ.id) ?? occ.pose;
+      final seedPose = seedPoses?.get(occ.id) ?? occ.pose;
       bodies.push({
         id: occ.id,
         initialPose: blueprintPoseToTransform3(seedPose),
@@ -2021,7 +2051,25 @@ internal class ComponentAssemblyEval {
       });
     }
 
-    final solveResult = AssemblyConstraintSolver.solve(bodies, constraintMates, {lengthUnit: lengthUnit});
+    return {
+      bodies: bodies,
+      mates: constraintMates,
+      metaBySolverId: metaBySolverId
+    };
+  }
+
+  static function solveGeneralMates(resolved:ReadonlyArray<ResolvedOccurrence>, mates:ReadonlyArray<AssemblyMate>,
+      lengthUnit:String, diagnostics:Array<ComponentDiagnostic>,
+      ?extraPortFrames:Map<String, Map<String, BlueprintPose>>):{
+        poses:Map<String, BlueprintPose>,
+        diagnosis:Null<DiagnosisReport>,
+        freeDofs:Int,
+        movableOccurrences:Array<String>,
+        inferredJoints:Array<InferredMateJoint>
+      } {
+    final built = buildConstraintSystem(resolved, mates, extraPortFrames, false);
+    final metaBySolverId = built.metaBySolverId;
+    final solveResult = AssemblyConstraintSolver.solve(built.bodies, built.mates, {lengthUnit: lengthUnit});
     final solvedPoses = Map<String, BlueprintPose>();
     for (occ in resolved) {
       final t = solveResult.poses.get(occ.id);
@@ -2057,16 +2105,17 @@ internal class ComponentAssemblyEval {
       poses: solvedPoses,
       diagnosis: solveResult.diagnosis,
       freeDofs: solveResult.freeDofs,
-      movableOccurrences: solveResult.movableBodies
+      movableOccurrences: solveResult.movableBodies,
+      inferredJoints: [for (j in solveResult.inferredJoints) j]
     };
   }
 
-  static function blueprintPoseToTransform3(pose:BlueprintPose):Transform3 {
+  internal static function blueprintPoseToTransform3(pose:BlueprintPose):Transform3 {
     return AssemblyConstraintSolver.transformFromFrame12(pose.ox, pose.oy, pose.oz,
       [pose.xx, pose.xy, pose.xz, pose.yx, pose.yy, pose.yz, pose.zx, pose.zy, pose.zz]);
   }
 
-  static function transform3ToBlueprintPose(t:Transform3):BlueprintPose {
+  internal static function transform3ToBlueprintPose(t:Transform3):BlueprintPose {
     final f = AssemblyConstraintSolver.transformToFrame12(t);
     return BlueprintPose(f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11]);
   }
@@ -2076,7 +2125,7 @@ internal class ComponentAssemblyEval {
     return trimmed.startsWith("#") ? trimmed.removePrefix("#").trim() : trimmed;
   }
 
-  static function mateCanonicalKey(mate:AssemblyMate):String {
+  internal static function mateCanonicalKey(mate:AssemblyMate):String {
     if (mate.id != null && mate.id.trim() != "") return mate.id.trim();
     final toOcc = occurrenceIdFromPortRef(mate.to);
     if (toOcc != null && toOcc != "") return toOcc;

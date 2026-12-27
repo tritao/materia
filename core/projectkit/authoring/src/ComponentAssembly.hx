@@ -7,7 +7,10 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
 import componentkit.QuantityUnits;
+import kinematicskit.AssemblyConstrainedDrag.AssemblyConstrainedDragOptions;
+import kinematicskit.AssemblyMateInference.InferredMateJoint;
 import kinematicskit.solve.ConstraintDiagnosis.DiagnosisReport;
+import spatialkit.Vec3;
 import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.expression.Context;
@@ -623,7 +626,8 @@ typedef EvaluatedAssemblyData = {
   ?constraintDiagnosis:Null<DiagnosisReport>,
   ?freeDofs:Int,
   ?movableOccurrences:Array<String>,
-  ?pendingTopologyMates:Array<String>
+  ?pendingTopologyMates:Array<String>,
+  ?inferredJoints:Array<InferredMateJoint>
 }
 
 /** Pure-data evaluated view of a fixed-grammar HXON assembly against a scoped ComponentRegistry. */
@@ -647,6 +651,7 @@ class EvaluatedAssembly {
   public final freeDofs:Int;
   public final movableOccurrences:ReadonlyArray<String>;
   public final pendingTopologyMates:ReadonlyArray<String>;
+  public final inferredJoints:ReadonlyArray<InferredMateJoint>;
 
   final usesByAlias:Map<String, AssemblyUse>;
   final paramsByName:Map<String, AssemblyParam>;
@@ -679,6 +684,7 @@ class EvaluatedAssembly {
     freeDofs = data.freeDofs ?? 0;
     movableOccurrences = data.movableOccurrences ?? [];
     pendingTopologyMates = data.pendingTopologyMates ?? [];
+    inferredJoints = data.inferredJoints ?? [];
     usesByAlias = Map();
     for (u in data.uses) {
       if (!usesByAlias.exists(u.alias)) usesByAlias.set(u.alias, u);
@@ -788,7 +794,80 @@ class EvaluatedAssembly {
       constraintDiagnosis: constraintDiagnosis,
       freeDofs: freeDofs,
       movableOccurrences: [for (id in movableOccurrences) id],
-      pendingTopologyMates: [for (id in pendingTopologyMates) id]
+      pendingTopologyMates: [for (id in pendingTopologyMates) id],
+      inferredJoints: [for (j in inferredJoints) j]
+    });
+  }
+
+  /**
+   * Begin a pure-data, warm-started constrained viewport drag on `#occId` grabbed at world-space
+   * `grabPoint` (assembly length units), honoring all active geometric mates, loops, and joint limits.
+   */
+  public function beginConstrainedDrag(occId:String, grabPoint:Vec3,
+      ?options:AssemblyConstrainedDragOptions):Result<ConstrainedAssemblyDrag, String> {
+    return ConstrainedAssemblyDrag.begin(this, occId, grabPoint, options);
+  }
+
+  /** Convenience scalar-coordinate overload for `beginConstrainedDrag`. */
+  public function beginConstrainedDragAt(occId:String, grabX:Float, grabY:Float, grabZ:Float,
+      ?options:AssemblyConstrainedDragOptions):Result<ConstrainedAssemblyDrag, String> {
+    return ConstrainedAssemblyDrag.begin(this, occId, Vec3(grabX, grabY, grabZ), options);
+  }
+
+  internal function withDragPoses(nextPoses:Map<String, BlueprintPose>,
+      nextJointValues:Map<String, Float>):EvaluatedAssembly {
+    final updatedResolved:Array<ResolvedOccurrence> = [];
+    final updatedById = Map<String, ResolvedOccurrence>();
+    for (occ in resolved) {
+      final pose = nextPoses.get(occ.id) ?? occ.pose;
+      final shifted = occ.withPose(pose);
+      updatedResolved.push(shifted);
+      updatedById.set(shifted.id, shifted);
+    }
+    final updatedMates:Array<AssemblyMate> = [];
+    for (m in mates) {
+      if (m.isKinematic()) {
+        final key = ComponentAssemblyEval.mateCanonicalKey(m);
+        final nextVal = nextJointValues.get(key);
+        if (nextVal != null) {
+          updatedMates.push(m.withValue(nextVal));
+          continue;
+        }
+      }
+      updatedMates.push(m);
+    }
+    final portDiagnostics:Array<ComponentDiagnostic> = [];
+    final updatedPorts:Array<AssemblyPromotedPort> = [];
+    for (p in ports) {
+      final resolvedPort = ComponentAssemblyEval.resolvePromotedPort(p.name, p.target, p.offset, updatedById,
+        unresolvedById, portDiagnostics, resolvedPortFramesByOcc);
+      updatedPorts.push(AssemblyPromotedPort(p.name, p.target, resolvedPort, p.offset));
+    }
+    return EvaluatedAssembly({
+      name: name,
+      lengthUnit: lengthUnit,
+      source: source,
+      document: document,
+      uses: [for (u in uses) u],
+      params: [for (p in params) p],
+      variants: [for (v in variants) v],
+      resolved: updatedResolved,
+      unresolved: [for (u in unresolved) u],
+      mates: updatedMates,
+      couples: [for (c in couples) c],
+      connections: [for (c in connections) c],
+      bomItems: [for (b in bomItems) b],
+      ports: updatedPorts,
+      diagnostics: [for (d in diagnostics) d],
+      authoredPoses: authoredPosesById,
+      restPoses: restPosesById,
+      rigidChildren: rigidChildrenById,
+      resolvedPortFrames: resolvedPortFramesByOcc,
+      constraintDiagnosis: constraintDiagnosis,
+      freeDofs: freeDofs,
+      movableOccurrences: [for (id in movableOccurrences) id],
+      pendingTopologyMates: [for (id in pendingTopologyMates) id],
+      inferredJoints: [for (j in inferredJoints) j]
     });
   }
 

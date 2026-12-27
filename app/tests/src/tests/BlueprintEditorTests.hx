@@ -5173,6 +5173,194 @@ assembly "Locked Drive Cell" {
       + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
   }
 
+  static function inferredJointsMujocoPlayModeAndLiveConstrainedDrag():Void {
+    final baselineCounts = CadKit.resourceCountsGetChecked();
+    {
+      scoped var temp = TempDir.create("materia-m3-drag-infer").unwrap();
+      final dir = Files.canonical(temp.path).unwrap().toString();
+      final partsDir = Path.of(dir).join("parts").toString();
+      Files.createDirectory(partsDir).unwrap();
+
+      final housingPart =
+        'part "Bearing And Rail Housing" #m3_housing {
+  block "Base" #b1 { x = 160mm y = 120mm z = 20mm }
+  port "bore" #p_bore { kind = "cadkit.axis" anchor = "datum" x = 25mm y = -15mm z = 20mm }
+  port "seat" #p_seat { kind = "cadkit.frame" anchor = "datum" x = 25mm y = -15mm z = 20mm }
+  port "rail_top" #p_rtop { kind = "cadkit.frame" anchor = "datum" x = 0mm y = 0mm z = 20mm }
+  port "rail_side" #p_rside { kind = "cadkit.frame" anchor = "datum" x = 0mm y = 35mm z = 20mm axis = [0, 1, 0] }
+}';
+      final bearingPart =
+        'part "Seated Rotor" #m3_bearing {
+  cylinder "Hub" #c1 { radius = 16mm from = 0mm to = 10mm }
+  port "shaft" #p_shaft { kind = "cadkit.axis" anchor = "datum" x = 0mm y = 0mm z = 0mm }
+  port "flange" #p_flange { kind = "cadkit.frame" anchor = "datum" x = 0mm y = 0mm z = 0mm }
+}';
+      final carriagePart =
+        'part "Rail Carriage" #m3_carriage {
+  block "Block" #b1 { x = 30mm y = 24mm z = 14mm }
+  port "bottom" #p_bot { kind = "cadkit.frame" anchor = "datum" x = 0mm y = 0mm z = 0mm }
+  port "side" #p_side { kind = "cadkit.frame" anchor = "datum" x = 0mm y = 0mm z = 0mm axis = [0, 1, 0] }
+}';
+      Files.writeText(Path.of(partsDir).join("housing.part.hxon").toString(), housingPart).unwrap();
+      Files.writeText(Path.of(partsDir).join("bearing.part.hxon").toString(), bearingPart).unwrap();
+      Files.writeText(Path.of(partsDir).join("carriage.part.hxon").toString(), carriagePart).unwrap();
+
+      final asmSource =
+        'assembly "Inferred Bearing And Carriage" #m3_cell {
+  length_unit = "mm"
+  use "housing" { component = "parts/housing" version = "1.0.0" }
+  use "bearing" { component = "parts/bearing" version = "1.0.0" }
+  use "carriage" { component = "parts/carriage" version = "1.0.0" }
+
+  component "Housing" #housing { of = "housing" grounded = true x = 0mm y = 0mm z = 0mm }
+  component "Bearing" #bearing { of = "bearing" }
+  component "Carriage" #carriage { of = "carriage" }
+
+  mate "Bore Coaxial" #m_bore { from = "housing.bore" to = "bearing.shaft" kind = "coaxial" }
+  mate "Seat Planar" #m_seat { from = "housing.seat" to = "bearing.flange" kind = "planar" align = "face_to_face" }
+  mate "Rail Top" #m_rtop { from = "housing.rail_top" to = "carriage.bottom" kind = "planar" align = "coincident" }
+  mate "Rail Side" #m_rside { from = "housing.rail_side" to = "carriage.side" kind = "planar" align = "coincident" }
+}';
+      final asmPath = Path.of(dir).join("m3-cell.assembly.hxon").toString();
+      Files.writeText(asmPath, asmSource).unwrap();
+
+      // 1. Open in ProjectDocumentSession -> verify BlueprintSimulationBridge + MuJoCo Play Mode!
+      final session = ProjectDocumentSession(false);
+      defer session.dispose();
+      session.open(asmPath);
+
+      final bpSession = session.blueprintAssembly ?? throw Exception("Missing blueprintAssembly");
+      final opened = bpSession.evaluated() ?? throw Exception("Missing evaluated assembly");
+      check(opened.inferredJoints.length == 2,
+        'expected 2 inferred joints, got ${opened.inferredJoints.length}');
+
+      final simModel = session.blueprintSimModel ?? throw Exception("Missing blueprintSimModel");
+      check(simModel.actuatedJoints.length == 2,
+        'expected 2 actuated joints projected from geometric mates, got ${simModel.actuatedJoints.length}');
+      final revSpec = simModel.joint("bearing") ?? throw Exception("Missing inferred revolute joint for bearing");
+      final prisSpec = simModel.joint("carriage") ?? throw Exception("Missing inferred prismatic joint for carriage");
+      check(revSpec.kind == simkit.assembly.AssemblySimModel.AssemblyJointKind.Revolute,
+        "bearing inferred as Revolute in AssemblySimModel");
+      check(prisSpec.kind == simkit.assembly.AssemblySimModel.AssemblyJointKind.Prismatic,
+        "carriage inferred as Prismatic in AssemblySimModel");
+
+      final mjcfXml = AssemblyMjcf.emit(simModel).unwrap();
+      _ = AssemblyMjcf.validate(simModel, mjcfXml).unwrap();
+      check(mjcfXml.contains('type="hinge"') && mjcfXml.contains('type="slide"'),
+        "MJCF emits both inferred hinge and slide joints");
+
+      // Step inferred joints live in MuJoCo via AssemblySimBridge!
+      final bridge = AssemblySimBridge.fromModel(simModel, AssemblyBackend.Mujoco).unwrap();
+      defer bridge.dispose();
+      final movedInSim = bridge.driveToTargetsAuthoring([revSpec.id => 90.0, prisSpec.id => 45.0], 400, 1e-3);
+      check(movedInSim, "MuJoCo stepped inferred revolute & prismatic joints cleanly");
+      near(bridge.jointPositionAuthoring(revSpec.id), 90.0, "MuJoCo inferred bearing spun to 90deg", 1.5);
+      near(bridge.jointPositionAuthoring(prisSpec.id), 45.0, "MuJoCo inferred carriage slid to 45mm", 1.0);
+
+      // Verify ApplicationSimulation (MuJoCo Play Mode) builds and steps cleanly!
+      final world = RobotWorld();
+      defer world.close();
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      defer sim.dispose();
+      check(sim.rebuild(session.sensors, session.scene, session),
+        'Inferred-joint MuJoCo Play rebuild failed: ${sim.error}');
+      for (_ in 0...10) sim.step();
+      final snap = sim.capturePresentationSnapshot();
+      check(snap.environment.exists(p -> p.id == BlueprintScene.objectId("bearing"))
+        && snap.environment.exists(p -> p.id == BlueprintScene.objectId("carriage")),
+        "MuJoCo Play Mode snapshot publishes inferred bearing and carriage");
+      sim.clear();
+
+      // 2. Live constrained viewport drag in BlueprintAssemblySession: preview -> cancel -> drag -> commit -> undo!
+      final compileCountBefore = bpSession.compileCount;
+      final bearingPose0 = (bpSession.evaluated()?.occurrence("bearing")?.pose)
+        ?? throw Exception("Missing bearing rest pose");
+      final rim0 = bearingPose0.transformPoint(30.0, 0.0, 0.0);
+
+      // Drag + cancel restores exact pre-drag pose with 0 OCCT recompiles
+      check(bpSession.beginConstrainedDrag("bearing", rim0.x, rim0.y, rim0.z).unwrap(), "begin bearing drag");
+      check(bpSession.constrainedDragActive, "constrainedDragActive true");
+      final cancelStep = bpSession.updateConstrainedDrag(25.0, -15.0 + 30.0, 20.0 + 18.0).unwrap();
+      check(cancelStep.converged && cancelStep.maxPositionError < 1e-3,
+        'bearing drag converged with < 1e-3mm drift (err=${cancelStep.maxPositionError})');
+      check(bpSession.compileCount == compileCountBefore, "live drag performs 0 OCCT recompilations");
+      bpSession.cancelConstrainedDrag();
+      check(!bpSession.constrainedDragActive, "cancelConstrainedDrag clears active flag");
+      final bearingCanceled = (bpSession.evaluated()?.occurrence("bearing")?.pose)
+        ?? throw Exception("Missing canceled bearing pose");
+      check(bearingCanceled.positionError(bearingPose0) < 1e-6
+        && bearingCanceled.rotationErrorRad(bearingPose0) < 1e-6,
+        "cancelConstrainedDrag restored exact pre-drag bearing pose");
+
+      // Drag + commit + undo + redo on bearing!
+      check(bpSession.beginConstrainedDrag("bearing", rim0.x, rim0.y, rim0.z).unwrap(), "begin committed bearing drag");
+      _ = bpSession.updateConstrainedDrag(25.0 + 15.0, -15.0 + 25.0, 20.0 + 10.0).unwrap();
+      final dragFinal = bpSession.updateConstrainedDrag(25.0, -15.0 + 30.0, 20.0 + 10.0).unwrap();
+      check(dragFinal.converged && dragFinal.maxPositionError < 1e-3,
+        "bearing committed drag converged with < 1e-3mm drift");
+      final bearingDragged = (bpSession.evaluated()?.occurrence("bearing")?.pose)
+        ?? throw Exception("Missing dragged bearing pose");
+      near(bearingDragged.ox, 25.0, "dragged bearing stayed on bore X=25", 1e-3);
+      near(bearingDragged.oy, -15.0, "dragged bearing stayed on bore Y=-15", 1e-3);
+      near(bearingDragged.oz, 20.0, "dragged bearing stayed on seat Z=20", 1e-3);
+      check(bearingDragged.rotationErrorRad(bearingPose0) > 0.5, "dragged bearing rotated significantly");
+
+      check(bpSession.commitConstrainedDrag().unwrap(), "commitConstrainedDrag returned changed=true");
+      check(!bpSession.constrainedDragActive, "commitConstrainedDrag clears active flag");
+      check(bpSession.compileCount == compileCountBefore,
+        "commitConstrainedDrag reused cached OCCT solids (0 recompilations)");
+      final bearingCommitted = (bpSession.evaluated()?.occurrence("bearing")?.pose)
+        ?? throw Exception("Missing committed bearing pose");
+      check(bearingCommitted.positionError(bearingDragged) < 1e-3
+        && bearingCommitted.rotationErrorRad(bearingDragged) < 1e-3,
+        "committed bearing preserved exact dragged orientation and bore position");
+      check((bpSession.evaluated()?.inferredJoints?.length ?? 0) == 2,
+        "inferred joints preserved after constrained drag commit");
+
+      check(bpSession.undo().unwrap(), "undo constrained drag");
+      final bearingUndone = (bpSession.evaluated()?.occurrence("bearing")?.pose)
+        ?? throw Exception("Missing undone bearing pose");
+      check(bearingUndone.positionError(bearingPose0) < 1e-3
+        && bearingUndone.rotationErrorRad(bearingPose0) < 1e-3,
+        "undo restored pre-drag bearing pose");
+
+      check(bpSession.redo().unwrap(), "redo constrained drag");
+      final bearingRedone = (bpSession.evaluated()?.occurrence("bearing")?.pose)
+        ?? throw Exception("Missing redone bearing pose");
+      check(bearingRedone.positionError(bearingDragged) < 1e-3
+        && bearingRedone.rotationErrorRad(bearingDragged) < 1e-3,
+        "redo restored committed dragged bearing pose");
+
+      // Drag + commit + undo on carriage (2x planar -> pure X slide)!
+      final carPose0 = (bpSession.evaluated()?.occurrence("carriage")?.pose)
+        ?? throw Exception("Missing carriage rest pose");
+      check(bpSession.beginConstrainedDrag("carriage", carPose0.ox, carPose0.oy, carPose0.oz).unwrap(),
+        "begin carriage drag");
+      final carStep = bpSession.updateConstrainedDrag(carPose0.ox + 50.0, carPose0.oy + 20.0, carPose0.oz + 15.0)
+        .unwrap();
+      check(carStep.converged && carStep.maxPositionError < 1e-3, "carriage drag converged with < 1e-3mm drift");
+      check(bpSession.commitConstrainedDrag().unwrap(), "commit carriage drag");
+      final carCommitted = (bpSession.evaluated()?.occurrence("carriage")?.pose)
+        ?? throw Exception("Missing committed carriage pose");
+      near(carCommitted.ox, carPose0.ox + 50.0, "carriage slid +50mm along X", 1e-2);
+      near(carCommitted.oy, 35.0, "carriage stayed on Y=35 side plane", 1e-3);
+      near(carCommitted.oz, 20.0, "carriage stayed on Z=20 top plane", 1e-3);
+      check(bpSession.undo().unwrap(), "undo carriage drag");
+      final carUndone = (bpSession.evaluated()?.occurrence("carriage")?.pose)
+        ?? throw Exception("Missing undone carriage pose");
+      check(carUndone.positionError(carPose0) < 1e-3, "undo restored carriage pose");
+      check(bpSession.compileCount == compileCountBefore, "total OCCT recompiles during drag/commit/undo == 0");
+    }
+
+    final postCounts = CadKit.resourceCountsGetChecked();
+    check(postCounts.get_shapeCount() == baselineCounts.get_shapeCount()
+      && postCounts.get_meshCount() == baselineCounts.get_meshCount()
+      && postCounts.get_operationCount() == baselineCounts.get_operationCount(),
+      'Inferred joints + live constrained drag native leak: shapes ${baselineCounts.get_shapeCount()}->${postCounts.get_shapeCount()}, '
+      + 'meshes ${baselineCounts.get_meshCount()}->${postCounts.get_meshCount()}, '
+      + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -5207,5 +5395,6 @@ assembly "Locked Drive Cell" {
     desktopVariantSwitcherAndJobInspectorPanel();
     desktopExportActiveJobCamAndPanelStatus();
     coupledJointsMujocoPlayModeAndStage2TopologyMates();
+    inferredJointsMujocoPlayModeAndLiveConstrainedDrag();
   }
 }

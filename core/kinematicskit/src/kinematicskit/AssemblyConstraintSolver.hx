@@ -1,11 +1,13 @@
 package kinematicskit;
 
+import kinematicskit.AssemblyMateInference.InferredMateJoint;
 import kinematicskit.solve.ConstraintDiagnosis;
 import kinematicskit.solve.SparseRow;
 import spatialkit.LengthUnit;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** Supported geometric and kinematic mate kinds for `AssemblyConstraintSolver`. */
 enum abstract ConstraintMateKind(String) from String to String {
@@ -97,7 +99,8 @@ typedef AssemblyConstraintSolveResultData = {
   conflictingMates:Array<String>,
   unsatisfiedMates:Array<String>,
   diagnosis:DiagnosisReport,
-  degenerate:Bool
+  degenerate:Bool,
+  ?inferredJoints:Array<InferredMateJoint>
 }
 
 /** Structured outcome of `AssemblyConstraintSolver.solve`. */
@@ -117,6 +120,7 @@ class AssemblyConstraintSolveResult {
   public final unsatisfiedMates:Array<String>;
   public final diagnosis:DiagnosisReport;
   public final degenerate:Bool;
+  public final inferredJoints:ReadonlyArray<InferredMateJoint>;
 
   public function new(data:AssemblyConstraintSolveResultData) {
     status = data.status;
@@ -134,18 +138,17 @@ class AssemblyConstraintSolveResult {
     unsatisfiedMates = data.unsatisfiedMates;
     diagnosis = data.diagnosis;
     degenerate = data.degenerate;
+    inferredJoints = data.inferredJoints ?? [];
   }
 }
 
-private typedef ResolvedSolverSettings = {
+internal typedef ResolvedSolverSettings = {
   positionTolerance:Float,
   angularTolerance:Float,
   maxIterations:Int,
   initialDamping:Float,
   rankTolerance:Float
-}
-
-private typedef CompiledConstraintSystem = {
+} internal typedef CompiledConstraintSystem = {
   model:KinematicModel,
   problem:KinematicProblem,
   activeDofs:Array<Int>,
@@ -154,6 +157,14 @@ private typedef CompiledConstraintSystem = {
   treeJointMates:Array<ConstraintMate>,
   closureMates:Array<ConstraintMate>,
   scale:Float
+} internal typedef ClosureMateBinding = {
+  builder:KinematicModelBuilder,
+  mate:ConstraintMate,
+  fromIdx:Int,
+  toIdx:Int,
+  fromPortT:Transform3,
+  toPortT:Transform3,
+  framePrefix:String
 }
 
 private typedef SparseRowSystem = {
@@ -247,7 +258,8 @@ class AssemblyConstraintSolver {
         conflictingMates: [],
         unsatisfiedMates: [],
         diagnosis: emptyReport,
-        degenerate: false
+        degenerate: false,
+        inferredJoints: []
       });
     }
 
@@ -315,6 +327,7 @@ class AssemblyConstraintSolver {
     } else {
       [];
     };
+    final inferredJoints = converged ? AssemblyMateInference.inferAll(bodies, mates, poses, options) : [];
 
     return AssemblyConstraintSolveResult({
       status: status,
@@ -331,11 +344,12 @@ class AssemblyConstraintSolver {
       conflictingMates: conflicting,
       unsatisfiedMates: unsatisfied,
       diagnosis: report,
-      degenerate: degenerate
+      degenerate: degenerate,
+      inferredJoints: inferredJoints
     });
   }
 
-  static function resolveSettings(options:Null<AssemblyConstraintOptions>):ResolvedSolverSettings {
+  internal static function resolveSettings(options:Null<AssemblyConstraintOptions>):ResolvedSolverSettings {
     final lengthUnit = options?.lengthUnit ?? "mm";
     final metresPerUnit = LengthUnit.metresPerUnit(lengthUnit);
     final positionTolerance = options?.positionTolerance ?? (DEFAULT_POSITION_TOLERANCE_METRES / metresPerUnit);
@@ -357,7 +371,7 @@ class AssemblyConstraintSolver {
     };
   }
 
-  static function compileSystem(bodies:Array<ConstraintBody>, mates:Array<ConstraintMate>,
+  internal static function compileSystem(bodies:Array<ConstraintBody>, mates:Array<ConstraintMate>,
       settings:ResolvedSolverSettings):CompiledConstraintSystem {
     final builder = KinematicModelBuilder();
     final bodyById = Map<String, ConstraintBody>();
@@ -520,74 +534,15 @@ class AssemblyConstraintSolver {
       final toPortT = toBody.ports.get(mate.toPort);
       if (fromPortT == null || toPortT == null) continue;
 
-      final ox = mate.offsetX ?? 0.0;
-      final oy = mate.offsetY ?? 0.0;
-      final oz = mate.offsetZ ?? 0.0;
-      final rollDeg = mate.rollDeg ?? 0.0;
-      final axis = mate.axis ?? Vec3(0.0, 0.0, 1.0);
-      final alignNorm = mate.align != null ? mate.align.trim().toLowerCase() : "";
-      final explicitSign = if (alignNorm == "face_to_face") -1.0 else if (alignNorm == "coincident") 1.0 else 0.0;
-
-      final fAId = 'c_${frameCounter++}_a';
-      final fBId = 'c_${frameCounter++}_b';
-      var closureIdx = -1;
-      switch mate.kind {
-        case ConstraintMateKind.Fixed, ConstraintMateKind.Coincident:
-          final alignT = mateAlignmentTransform(mate.align, rollDeg, ox, oy, oz);
-          final frameA = builder.addFrame(fAId, fromIdx, fromPortT.compose(alignT));
-          final frameB = builder.addFrame(fBId, toIdx, toPortT);
-          closureIdx = builder.addClosure(mate.id, ClosureKind.Fixed, frameA, frameB);
-        case ConstraintMateKind.Coaxial:
-          final frameA = builder.addFrame(fAId, fromIdx, fromPortT.compose(Transform3.fromTranslation(ox, oy, oz)));
-          final frameB = builder.addFrame(fBId, toIdx, toPortT);
-          closureIdx = builder.addClosure(mate.id, ClosureKind.Cylindrical, frameA, frameB, axis);
-          if (explicitSign != 0.0) builder.setClosureAxisSign(closureIdx, explicitSign);
-        case ConstraintMateKind.Planar:
-          final targetDist = mate.distance ?? oz;
-          final frameA = builder.addFrame(fAId, fromIdx, fromPortT.compose(Transform3.fromTranslation(ox, oy, 0.0)));
-          final frameB = builder.addFrame(fBId, toIdx, toPortT);
-          closureIdx = builder.addClosure(mate.id, ClosureKind.Planar, frameA, frameB, axis, null, targetDist);
-          if (explicitSign != 0.0) builder.setClosureAxisSign(closureIdx, explicitSign);
-        case ConstraintMateKind.Parallel:
-          final frameA = builder.addFrame(fAId, fromIdx, fromPortT);
-          final frameB = builder.addFrame(fBId, toIdx, toPortT);
-          closureIdx = builder.addClosure(mate.id, ClosureKind.Parallel, frameA, frameB, axis);
-          if (explicitSign != 0.0) builder.setClosureAxisSign(closureIdx, explicitSign);
-        case ConstraintMateKind.Perpendicular:
-          final frameA = builder.addFrame(fAId, fromIdx, fromPortT);
-          final frameB = builder.addFrame(fBId, toIdx, toPortT);
-          closureIdx = builder.addClosure(mate.id, ClosureKind.Perpendicular, frameA, frameB, axis);
-        case ConstraintMateKind.Distance:
-          final rawDist = mate.distance ?? (mate.value ?? 0.0);
-          final frameA = builder.addFrame(fAId, fromIdx, fromPortT.compose(Transform3.fromTranslation(ox, oy, oz)));
-          final frameB = builder.addFrame(fBId, toIdx, toPortT);
-          if (Math.abs(rawDist) <= 1e-9) {
-            closureIdx = builder.addClosure(mate.id, ClosureKind.Spherical, frameA, frameB);
-          } else {
-            closureIdx = builder.addClosure(mate.id, ClosureKind.Distance, frameA, frameB, null, null,
-              Math.abs(rawDist));
-          }
-        case ConstraintMateKind.Angle:
-          final targetDeg = mate.angleDeg ?? (mate.value ?? 0.0);
-          final frameA = builder.addFrame(fAId, fromIdx, fromPortT);
-          final frameB = builder.addFrame(fBId, toIdx, toPortT);
-          closureIdx = builder.addClosure(mate.id, ClosureKind.Angle, frameA, frameB, axis, null,
-            targetDeg * DEG_TO_RAD);
-        case ConstraintMateKind.Spherical:
-          final frameA = builder.addFrame(fAId, fromIdx, fromPortT.compose(Transform3.fromTranslation(ox, oy, oz)));
-          final frameB = builder.addFrame(fBId, toIdx, toPortT);
-          closureIdx = builder.addClosure(mate.id, ClosureKind.Spherical, frameA, frameB);
-        case ConstraintMateKind.Prismatic:
-          final alignT = mateAlignmentTransform(mate.align, rollDeg, ox, oy, oz);
-          final frameA = builder.addFrame(fAId, fromIdx, fromPortT.compose(alignT));
-          final frameB = builder.addFrame(fBId, toIdx, toPortT);
-          closureIdx = builder.addClosure(mate.id, ClosureKind.Prismatic, frameA, frameB, axis);
-        case ConstraintMateKind.Revolute, ConstraintMateKind.Continuous:
-          final alignT = mateAlignmentTransform(mate.align, rollDeg, ox, oy, oz);
-          final frameA = builder.addFrame(fAId, fromIdx, fromPortT.compose(alignT));
-          final frameB = builder.addFrame(fBId, toIdx, toPortT);
-          closureIdx = builder.addClosure(mate.id, ClosureKind.Revolute, frameA, frameB, axis);
-      }
+      final closureIdx = addClosureMate({
+        builder: builder,
+        mate: mate,
+        fromIdx: fromIdx,
+        toIdx: toIdx,
+        fromPortT: fromPortT,
+        toPortT: toPortT,
+        framePrefix: 'c_${frameCounter++}'
+      });
       if (closureIdx >= 0) closureMates.push(mate);
     }
 
@@ -620,7 +575,85 @@ class AssemblyConstraintSolver {
     };
   }
 
-  static function characteristicScale(bodies:Array<ConstraintBody>):Float {
+  internal static function addClosureMate(binding:ClosureMateBinding):Int {
+    final builder = binding.builder;
+    final mate = binding.mate;
+    final fromIdx = binding.fromIdx;
+    final toIdx = binding.toIdx;
+    final fromPortT = binding.fromPortT;
+    final toPortT = binding.toPortT;
+    final ox = mate.offsetX ?? 0.0;
+    final oy = mate.offsetY ?? 0.0;
+    final oz = mate.offsetZ ?? 0.0;
+    final rollDeg = mate.rollDeg ?? 0.0;
+    final axis = mate.axis ?? Vec3(0.0, 0.0, 1.0);
+    final alignNorm = mate.align != null ? mate.align.trim().toLowerCase() : "";
+    final explicitSign = if (alignNorm == "face_to_face") -1.0 else if (alignNorm == "coincident") 1.0 else 0.0;
+
+    final fAId = '${binding.framePrefix}_a';
+    final fBId = '${binding.framePrefix}_b';
+    var closureIdx = -1;
+    switch mate.kind {
+      case ConstraintMateKind.Fixed, ConstraintMateKind.Coincident:
+        final alignT = mateAlignmentTransform(mate.align, rollDeg, ox, oy, oz);
+        final frameA = builder.addFrame(fAId, fromIdx, fromPortT.compose(alignT));
+        final frameB = builder.addFrame(fBId, toIdx, toPortT);
+        closureIdx = builder.addClosure(mate.id, ClosureKind.Fixed, frameA, frameB);
+      case ConstraintMateKind.Coaxial:
+        final frameA = builder.addFrame(fAId, fromIdx, fromPortT.compose(Transform3.fromTranslation(ox, oy, oz)));
+        final frameB = builder.addFrame(fBId, toIdx, toPortT);
+        closureIdx = builder.addClosure(mate.id, ClosureKind.Cylindrical, frameA, frameB, axis);
+        if (explicitSign != 0.0) builder.setClosureAxisSign(closureIdx, explicitSign);
+      case ConstraintMateKind.Planar:
+        final targetDist = mate.distance ?? oz;
+        final frameA = builder.addFrame(fAId, fromIdx, fromPortT.compose(Transform3.fromTranslation(ox, oy, 0.0)));
+        final frameB = builder.addFrame(fBId, toIdx, toPortT);
+        closureIdx = builder.addClosure(mate.id, ClosureKind.Planar, frameA, frameB, axis, null, targetDist);
+        if (explicitSign != 0.0) builder.setClosureAxisSign(closureIdx, explicitSign);
+      case ConstraintMateKind.Parallel:
+        final frameA = builder.addFrame(fAId, fromIdx, fromPortT);
+        final frameB = builder.addFrame(fBId, toIdx, toPortT);
+        closureIdx = builder.addClosure(mate.id, ClosureKind.Parallel, frameA, frameB, axis);
+        if (explicitSign != 0.0) builder.setClosureAxisSign(closureIdx, explicitSign);
+      case ConstraintMateKind.Perpendicular:
+        final frameA = builder.addFrame(fAId, fromIdx, fromPortT);
+        final frameB = builder.addFrame(fBId, toIdx, toPortT);
+        closureIdx = builder.addClosure(mate.id, ClosureKind.Perpendicular, frameA, frameB, axis);
+      case ConstraintMateKind.Distance:
+        final rawDist = mate.distance ?? (mate.value ?? 0.0);
+        final frameA = builder.addFrame(fAId, fromIdx, fromPortT.compose(Transform3.fromTranslation(ox, oy, oz)));
+        final frameB = builder.addFrame(fBId, toIdx, toPortT);
+        if (Math.abs(rawDist) <= 1e-9) {
+          closureIdx = builder.addClosure(mate.id, ClosureKind.Spherical, frameA, frameB);
+        } else {
+          closureIdx = builder.addClosure(mate.id, ClosureKind.Distance, frameA, frameB, null, null,
+            Math.abs(rawDist));
+        }
+      case ConstraintMateKind.Angle:
+        final targetDeg = mate.angleDeg ?? (mate.value ?? 0.0);
+        final frameA = builder.addFrame(fAId, fromIdx, fromPortT);
+        final frameB = builder.addFrame(fBId, toIdx, toPortT);
+        closureIdx = builder.addClosure(mate.id, ClosureKind.Angle, frameA, frameB, axis, null,
+          targetDeg * DEG_TO_RAD);
+      case ConstraintMateKind.Spherical:
+        final frameA = builder.addFrame(fAId, fromIdx, fromPortT.compose(Transform3.fromTranslation(ox, oy, oz)));
+        final frameB = builder.addFrame(fBId, toIdx, toPortT);
+        closureIdx = builder.addClosure(mate.id, ClosureKind.Spherical, frameA, frameB);
+      case ConstraintMateKind.Prismatic:
+        final alignT = mateAlignmentTransform(mate.align, rollDeg, ox, oy, oz);
+        final frameA = builder.addFrame(fAId, fromIdx, fromPortT.compose(alignT));
+        final frameB = builder.addFrame(fBId, toIdx, toPortT);
+        closureIdx = builder.addClosure(mate.id, ClosureKind.Prismatic, frameA, frameB, axis);
+      case ConstraintMateKind.Revolute, ConstraintMateKind.Continuous:
+        final alignT = mateAlignmentTransform(mate.align, rollDeg, ox, oy, oz);
+        final frameA = builder.addFrame(fAId, fromIdx, fromPortT.compose(alignT));
+        final frameB = builder.addFrame(fBId, toIdx, toPortT);
+        closureIdx = builder.addClosure(mate.id, ClosureKind.Revolute, frameA, frameB, axis);
+    }
+    return closureIdx;
+  }
+
+  internal static function characteristicScale(bodies:Array<ConstraintBody>):Float {
     var minX = 0.0;
     var minY = 0.0;
     var minZ = 0.0;
@@ -960,7 +993,7 @@ class AssemblyConstraintSolver {
     return result;
   }
 
-  static function extractPoses(bodies:Array<ConstraintBody>, bodyIndexById:Map<String, Int>,
+  internal static function extractPoses(bodies:Array<ConstraintBody>, bodyIndexById:Map<String, Int>,
       snapshot:KinematicSnapshot):Map<String, Transform3> {
     final poses = Map<String, Transform3>();
     for (body in bodies) {
@@ -970,7 +1003,7 @@ class AssemblyConstraintSolver {
     return poses;
   }
 
-  static function extractJointValues(treeJointMates:Array<ConstraintMate>, model:KinematicModel,
+  internal static function extractJointValues(treeJointMates:Array<ConstraintMate>, model:KinematicModel,
       snapshot:KinematicSnapshot):Map<String, Float> {
     final values = Map<String, Float>();
     for (mate in treeJointMates) {
