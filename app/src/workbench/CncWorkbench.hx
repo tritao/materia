@@ -67,6 +67,11 @@ class CncWorkbench {
           }));
         }
       }, null,
-        (host, availableWidth) -> host is ReferenceEditorApp ? HobberScenePanel.build(host, availableWidth) : null);
+        (host, availableWidth) -> host is ReferenceEditorApp ? HobberScenePanel.build(host, availableWidth) : null,
+        null, null, null, null, null, null, null, host -> {
+      if (host is ReferenceEditorApp && host.workspace.isOpen("cnc")) {
+        host.cncPanel.update(host.simulation, host.session);
+      }
+    });
   }
 }

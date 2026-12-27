@@ -89,6 +89,8 @@ class CadWorkbench {
       final scene = context.scene;
       final part = scene?.part;
       return scene != null && part != null ? new PartHandles(part, scene) : null;
+    }, null, host -> {
+      if (host is ReferenceEditorApp) MechanicalDrawingPanel.update(host);
     });
   }
 

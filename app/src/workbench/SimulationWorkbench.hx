@@ -4,6 +4,7 @@ import app.Main.ReferenceEditorApp;
 import app.editor.commands.SimulationCommands;
 import app.editor.machine.HumanWorkerKind;
 import app.editor.machine.SensorPanel;
+import app.editor.machine.TelemetryPanel;
 import app.simulation.LaserProfileSessionProvider;
 import app.simulation.WorkforceSessionProvider;
 import app.ui.EditorMode;
@@ -25,6 +26,7 @@ import processkit.session.SimulatedToolsSessionProvider;
 /** Built-in Simulation workbench: robots, tools, missions, laser profiles, and workforce orchestration. */
 class SimulationWorkbench {
   public static function create():Workbench {
+    var telemetry:Null<TelemetryPanel> = null;
     return new DeclaredWorkbench(new WorkbenchDescriptor("simulation", "Simulation", Simulation,
       "Run the scene's machines, robots and workers", true, [
         "sim.play",
@@ -62,11 +64,17 @@ class SimulationWorkbench {
           contents.push(DockPanelContent.observing("sensors",
             context -> host.scene.part == null ? SensorPanel.build(host, context)
             : new Text("Sensor editing is available in scene documents.")));
-          contents.push(DockPanelContent.observing("telemetry",
-            _ -> host.telemetry.build(host.currentFramePresentation,
-            host.appearance.theme.tokens.surface,
-            host.appearance.theme.tokens.textSecondary,
-            host.simulation)));
+          contents.push(DockPanelContent.observing("telemetry", _ -> {
+            var active = telemetry;
+            if (active == null) {
+              active = new TelemetryPanel(host.session.demoContent);
+              telemetry = active;
+            }
+            return active.build(host.currentFramePresentation,
+              host.appearance.theme.tokens.surface,
+              host.appearance.theme.tokens.textSecondary,
+              host.simulation);
+          }));
           contents.push(DockPanelContent.observing("mission",
             _ -> host.missionPanel.build(host.missionController, host.appearance.theme.tokens, () -> {
               host.workspace.open("cnc", "inspector");
@@ -95,6 +103,22 @@ class SimulationWorkbench {
         ];
       }
       return [];
+    }, null, null, null, null, null, host -> {
+      if (host is ReferenceEditorApp) {
+        if (host.workspace.isOpen("mission")) host.missionPanel.update(host.missionController);
+        if (host.workspace.isOpen("inspection-camera") || host.inspectionCamera.overlay) {
+          host.inspectionCamera.update(host);
+        }
+      }
+    }, (host, deltaSeconds) -> {
+      if (host is ReferenceEditorApp
+        && (host.workspace.isOpen("inspection-camera") || host.inspectionCamera.overlay)) {
+        if (host.inspectionCamera.advancePresentation(deltaSeconds)) host.invalidateView();
+        host.inspectionCamera.preparePresentationFrame();
+        if (!host.inspectionCamera.requestPaintPatch()) host.invalidateView();
+      }
+    }, host -> {
+      if (host is ReferenceEditorApp) host.inspectionCamera.dispose();
     });
   }
 }

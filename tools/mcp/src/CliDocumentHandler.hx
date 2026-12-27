@@ -1,3 +1,4 @@
+import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
 import std.fs.Path;
 import std.json.Json;
@@ -27,6 +28,15 @@ interface CliDocumentHandler {
     return Err('render requires a .part.hxon path (got "${args.path}")');
   function exportDocument(args:CliDocumentArgs, _session:McpSession):Result<String, String>
     return Err('Unsupported file type for export: "${args.path}"');
+}
+
+/** Capability carrying `CliDocumentHandler`s contributed by a `MateriaExtension` into `ExtensionCatalog`. */
+class CliHandlerCapability implements ExtensionCapability {
+  public final handlers:Array<CliDocumentHandler>;
+
+  public function new(handlers:Array<CliDocumentHandler>) {
+    this.handlers = handlers;
+  }
 }
 
 class CliJson {

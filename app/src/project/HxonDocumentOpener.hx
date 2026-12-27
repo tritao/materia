@@ -1,6 +1,11 @@
 package app.project;
 
+import app.bim.ArchitectureSession;
+import app.bim.SiteSession;
 import app.blueprint.BlueprintAssemblySession;
+import app.blueprint.ProjectRecipeController;
+import app.simulation.SensorConfiguration;
+import app.ui.EditorScene;
 import std.document.Document;
 
 /** Parsed HXON design document context passed to pluggable `HxonDocumentOpener`s. */
@@ -57,6 +62,54 @@ class HxonDocumentOpenerRegistry {
     }
     throw new Exception("Unsupported design document " + context.rootKind);
   }
+
+  /** Open a building `.hxon` source directly on `session`. */
+  public static function openBuilding(session:ProjectDocumentSession, absolute:Null<String>, source:String,
+      ?importBase:String):Void {
+    final editing = new ArchitectureSession(session, source, importBase ?? absolute, session.sharedBlueprintCache);
+    final owner = ProjectDocumentSession.createDocument();
+    var next:Null<EditorScene> = null;
+    var sensors:SensorConfiguration;
+    try {
+      final data = editing.geometry.prepare(editing.live, editing.live.building,
+        services: editing.shownServices());
+      next = new EditorScene(data.records, owner, null, data.meshes);
+      sensors = new SensorConfiguration(null, owner);
+    } catch (error:Exception) {
+      next?.dispose();
+      editing.dispose();
+      throw error;
+    }
+    try session.replace(next, sensors, absolute, null, owner) catch (error:Exception) {
+      editing.dispose();
+      throw error;
+    }
+    session.architecture = editing;
+  }
+
+  /** Open a multi-building `.site.hxon` source directly on `session`. */
+  public static function openSite(session:ProjectDocumentSession, absolute:Null<String>, source:String):Void {
+    final siteSession = new SiteSession(source, absolute, session.sharedBlueprintCache);
+    final owner = ProjectDocumentSession.createDocument();
+    var next:Null<EditorScene> = null;
+    var nextSensors:Null<SensorConfiguration> = null;
+    var handedOff = false;
+    try {
+      final prepared = siteSession.prepareScene();
+      next = new EditorScene(prepared.records, owner, null, prepared.meshes, viewOnly: true);
+      nextSensors = new SensorConfiguration(null, owner);
+      handedOff = true;
+      session.replace(next, nextSensors, absolute, null, owner);
+      session.site = siteSession;
+    } catch (error:Exception) {
+      if (!handedOff) {
+        next?.dispose();
+        nextSensors?.dispose();
+      }
+      siteSession.dispose();
+      throw error;
+    }
+  }
 }
 
 private class BuildingDocumentOpener implements HxonDocumentOpener {
@@ -64,7 +117,7 @@ private class BuildingDocumentOpener implements HxonDocumentOpener {
   public function id():String return "building";
   public function matches(context:HxonOpenContext):Bool return context.rootKind == "Building";
   public function open(context:HxonOpenContext):Void
-    context.session.openBuilding(context.absolute, context.source, context.importBase);
+    HxonDocumentOpenerRegistry.openBuilding(context.session, context.absolute, context.source, context.importBase);
 }
 
 private class SiteDocumentOpener implements HxonDocumentOpener {
@@ -72,7 +125,7 @@ private class SiteDocumentOpener implements HxonDocumentOpener {
   public function id():String return "site";
   public function matches(context:HxonOpenContext):Bool return context.rootKind == "Site";
   public function open(context:HxonOpenContext):Void
-    context.session.openSite(context.absolute, context.source);
+    HxonDocumentOpenerRegistry.openSite(context.session, context.absolute, context.source);
 }
 
 private class BlueprintAssemblyDocumentOpener implements HxonDocumentOpener {
@@ -90,5 +143,6 @@ private class MechanicalRecipeDocumentOpener implements HxonDocumentOpener {
   public function matches(context:HxonOpenContext):Bool
     return context.rootKind == "assembly" || context.rootKind == "components";
   public function open(context:HxonOpenContext):Void
-    context.session.openMechanical(context.absolute, context.document, context.parts, owner: context.owner);
+    ProjectRecipeController.openMechanical(context.session, context.absolute, context.document, context.parts,
+      owner: context.owner);
 }

@@ -7,9 +7,9 @@ import app.blueprint.BlueprintScene;
 import app.blueprint.GeneratedAssemblyScene;
 import app.blueprint.PartInsertion;
 import app.blueprint.ProjectBlueprintController;
+import app.blueprint.ProjectRecipeController;
 import app.blueprint.RecipeInspector;
 import app.blueprint.RecipeProject;
-import app.blueprint.RecipeScene;
 import app.cad.FamilyDraft;
 import app.cad.HxonPartProject;
 import app.cad.PatternDraft;
@@ -33,7 +33,6 @@ import componentkit.commands.BlueprintSimulationBridge.BlueprintGeometryCache;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
-import machinekit.assembly.InterferenceCheck;
 import machinekit.assembly.InterferenceCheck.InterferencePair;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import machinekit.document.MachineKitRecipes;
@@ -176,7 +175,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   internal final assemblyOccurrenceIds:Map<String, Bool> = new Map();
   internal final assemblyDependentJoints:Map<String, Bool> = new Map();
   internal var projectBaseline:Null<Array<SceneObjectData>> = null;
-  final demoContent:Bool;
+  internal final demoContent:Bool;
   internal var staleProjectEdits:Array<String> = [];
   internal var staleProjectRecord:Null<ProjectSceneRecord> = null;
   /** Saved configuration that belongs to a joint overlay the generator cannot currently resolve. */
@@ -195,7 +194,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     }));
   }
   public var onPartSaved:Null<(String) -> Void> = null;
-  public private(set) var assemblyRefreshError:Null<String> = null;
+  @:allow(app.blueprint.ProjectRecipeController) public private(set) var assemblyRefreshError:Null<String> = null;
   /** Non-blocking notice when the open HXON file changed on disk while unsaved local edits exist. */
   public private(set) var externalChangeNotice:Null<String> = null;
   internal function setPath(value:Null<String>):Void path = value;
@@ -267,7 +266,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     return publication;
   }
 
-  final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
+  @:allow(app.blueprint.ProjectRecipeController) final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
 
   public function new(demoContent:Bool = true,
       ?recipeRegistry:machinekit.component.ComponentRegistry) {
@@ -313,8 +312,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     scene.part?.beginProfile("XY");
   }
 
-  public private(set) var architecture:Null<ArchitectureSession>;
-  public private(set) var site:Null<SiteSession> = null;
+  @:allow(app.project.HxonDocumentOpenerRegistry) public private(set) var architecture:Null<ArchitectureSession>;
+  @:allow(app.project.HxonDocumentOpenerRegistry) public private(set) var site:Null<SiteSession> = null;
   @:unobservable internal var fileWatcher:Null<HxonFileWatcher> = null;
 
   final standardWorkbenches = BuiltinWorkbenches.standard();
@@ -337,7 +336,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   /** The files behind a composed document: its complete base, and the variants on top. Saving writes the last one only. */
-  public private(set) var variant:Null<DocumentVariant> = null;
+  @:allow(app.blueprint.ProjectRecipeController) public private(set) var variant:Null<DocumentVariant> = null;
 
   /** Whether the currently open document was loaded from a `DocumentVariant` overlay file. */
   public var isVariantDocument:Bool {
@@ -404,52 +403,13 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     default: null;
   };
 
-  internal function openBuilding(absolute:Null<String>, source:String, ?importBase:String):Void {
-    final editing = new ArchitectureSession(this, source, importBase ?? absolute, sharedBlueprintCache);
-    final owner = createDocument();
-    var next:Null<EditorScene> = null;
-    var sensors:SensorConfiguration;
-    try {
-      final data = editing.geometry.prepare(editing.live, editing.live.building,
-        services: editing.shownServices());
-      next = new EditorScene(data.records, owner, null, data.meshes);
-      sensors = new SensorConfiguration(null, owner);
-    } catch (error:Exception) {
-      next?.dispose();
-      editing.dispose();
-      throw error;
-    }
-    try replace(next, sensors, absolute, null, owner) catch (error:Exception) {
-      editing.dispose();
-      throw error;
-    }
-    architecture = editing;
-  }
+  internal function openBuilding(absolute:Null<String>, source:String, ?importBase:String):Void
+    HxonDocumentOpenerRegistry.openBuilding(this, absolute, source, importBase);
 
-  internal function openSite(absolute:Null<String>, source:String):Void {
-    final siteSession = new SiteSession(source, absolute, sharedBlueprintCache);
-    final owner = createDocument();
-    var next:Null<EditorScene> = null;
-    var nextSensors:Null<SensorConfiguration> = null;
-    var handedOff = false;
-    try {
-      final prepared = siteSession.prepareScene();
-      next = new EditorScene(prepared.records, owner, null, prepared.meshes, viewOnly: true);
-      nextSensors = new SensorConfiguration(null, owner);
-      handedOff = true;
-      replace(next, nextSensors, absolute, null, owner);
-      site = siteSession;
-    } catch (error:Exception) {
-      if (!handedOff) {
-        next?.dispose();
-        nextSensors?.dispose();
-      }
-      siteSession.dispose();
-      throw error;
-    }
-  }
+  internal function openSite(absolute:Null<String>, source:String):Void
+    HxonDocumentOpenerRegistry.openSite(this, absolute, source);
 
-  public private(set) var mechanical:Null<RecipeProject>;
+  @:allow(app.blueprint.ProjectRecipeController) public private(set) var mechanical:Null<RecipeProject>;
   @:unobservable public final sharedBlueprintCache:CompiledBlueprintCache = new CompiledBlueprintCache(128);
   public private(set) var blueprintAssembly:Null<BlueprintAssemblySession> = null;
   @:unobservable public private(set) var blueprintGeometryCache:Null<BlueprintGeometryCache> = null;
@@ -475,65 +435,33 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   /** Transient pairs for the current placement gesture, independent of the accepted assembly check. */
-  @:allow(app.blueprint.RecipeHandles) public private(set) var placementReport:Null<InterferenceReport>;
+  @:allow(app.blueprint.RecipeHandles) @:allow(app.blueprint.ProjectRecipeController) public private(set) var placementReport:Null<InterferenceReport>;
 
   /** Advisory result of the last interference check. It is never saved and is not part of history. */
-  var interference:Null<{revision:app.blueprint.RecipeProject.RecipeProjection, report:InterferenceReport}>;
+  @:allow(app.blueprint.ProjectRecipeController) var interference:Null<{
+    revision:app.blueprint.RecipeProject.RecipeProjection,
+    report:InterferenceReport
+  }>;
   /** Changes whenever the result or its highlighted pair does. */
-  public private(set) var interferenceRevision:Int = 0;
+  @:allow(app.blueprint.ProjectRecipeController) public private(set) var interferenceRevision:Int = 0;
 
   public function canCheckInterference():Bool return mechanical != null && mechanical.current.assembly != null;
 
   /** Check the accepted revision. Runs synchronously, so only call it for an explicit user action. */
-  public function checkInterference():InterferenceReport {
-    final project = mechanical ?? throw new Exception("No assembly to check");
-    final current = project.current;
-    final view = current.assembly ?? throw new Exception("No assembly to check");
-    invalidateInterference();
-    final report = InterferenceCheck.run([for (entry in view.occurrences()) {
-      id: entry.occurrenceId,
-      borrow: () -> current.occurrenceInstance(entry.path).shape()
-    }], view.engagementAllowance);
-    interference = {revision: current, report: report};
-    interferenceRevision++;
-    return report;
-  }
+  public function checkInterference():InterferenceReport return ProjectRecipeController.checkInterference(this);
 
   /** Null when there is no result for the revision now shown. */
-  public function interferenceReport():Null<InterferenceReport> {
-    final held = interference;
-    final project = mechanical;
-    return held == null || project == null || held.revision != project.current ? null : held.report;
-  }
+  public function interferenceReport():Null<InterferenceReport> return ProjectRecipeController.interferenceReport(this);
 
   /** Highlight both occurrences of a reported pair and select the first. */
-  public function selectInterference(pair:InterferencePair):Bool {
-    final report = interferenceReport();
-    if (report == null || !report.interfering.contains(pair)) return false;
-    final ids = [RecipeScene.objectId(pair.a), RecipeScene.objectId(pair.b)];
-    scene.select(ids[0]);
-    scene.highlightObjects(ids);
-    interferenceRevision++;
-    return true;
-  }
+  public function selectInterference(pair:InterferencePair):Bool
+    return ProjectRecipeController.selectInterference(this, pair);
 
   /** Discard the result and its highlight after anything moves or changes. */
-  public function invalidateInterference():Void {
-    if (interference == null) return;
-    interference = null;
-    scene.highlightObjects(null);
-    interferenceRevision++;
-  }
+  public function invalidateInterference():Void ProjectRecipeController.invalidateInterference(this);
 
   /** Manifest ID of the open assembly. With an occurrence path it identifies an occurrence in the project. */
-  public function mechanicalDocumentId():Null<String> {
-    final project = designProject;
-    if (mechanical == null || project == null || path == null) return null;
-    for (link in project.links) {
-      if (project.location(link) == path) return link.id;
-    }
-    return null;
-  }
+  public function mechanicalDocumentId():Null<String> return ProjectRecipeController.mechanicalDocumentId(this);
 
   /** Derived on each call; an open HXON recipe takes precedence over generated assembly data. */
   public function assemblyAuthority():AssemblyAuthority {
@@ -543,83 +471,42 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   /** Whether linked parts can be placed: a saveable assembly that has some. */
-  public function canSaveAssembly():Bool {
-    final project = mechanical;
-    return project != null && canSaveRecipeAssembly() && project.current.source.hasLinkedParts();
-  }
+  public function canSaveAssembly():Bool return ProjectRecipeController.canSaveAssembly(this);
 
   /** Whether the open recipe assembly is project-linked, so its source edits can be saved. */
-  public function canSaveRecipeAssembly():Bool {
-    final project = mechanical;
-    return project != null && project.current.source.document.roots[0].kind == "assembly" && designProject != null
-      && path != null;
-  }
+  public function canSaveRecipeAssembly():Bool return ProjectRecipeController.canSaveRecipeAssembly(this);
 
   /** The concentric mate of part `sceneId` that can be made a prismatic joint, or null. */
-  public function prismaticCandidate(sceneId:String):Null<machinekit.authoring.CoaxialMate> {
-    final project = mechanical;
-    if (project == null || !canSaveAssembly()) return null;
-    final source = project.current.source;
-    final member = project.current.memberOf(sceneId);
-    return source.coaxialMates().find(mate -> mate.child == member && source.prismaticRefusal(mate) == null);
-  }
+  public function prismaticCandidate(sceneId:String):Null<machinekit.authoring.CoaxialMate>
+    return ProjectRecipeController.prismaticCandidate(this, sceneId);
 
   /** Make the mate chosen on revision `base` a prismatic joint, as one undoable source edit. */
   public function makePrismatic(base:machinekit.authoring.RecipeDocument,
-      mate:machinekit.authoring.CoaxialMate):Result<Bool, String> {
-    final project = mechanical;
-    if (project == null || !canSaveAssembly()) return Err("Joints can be made only in a project-linked assembly");
-    if (project.current.source != base) return Err("Stale joint conversion");
-    return project.apply(base, base.makePrismatic(mate));
-  }
+      mate:machinekit.authoring.CoaxialMate):Result<Bool, String>
+    return ProjectRecipeController.makePrismatic(this, base, mate);
 
   /** The concentric mate of part `sceneId` that can be made a revolute joint, or null. */
-  public function revoluteCandidate(sceneId:String):Null<machinekit.authoring.CoaxialMate> {
-    final project = mechanical;
-    if (project == null || !canSaveAssembly()) return null;
-    final source = project.current.source;
-    final member = project.current.memberOf(sceneId);
-    return source.coaxialMates().find(mate -> mate.child == member && source.revoluteRefusal(mate) == null);
-  }
+  public function revoluteCandidate(sceneId:String):Null<machinekit.authoring.CoaxialMate>
+    return ProjectRecipeController.revoluteCandidate(this, sceneId);
 
   /** Make the mate chosen on revision `base` a revolute joint, as one undoable source edit. */
   public function makeRevolute(base:machinekit.authoring.RecipeDocument,
-      mate:machinekit.authoring.CoaxialMate):Result<Bool, String> {
-    final project = mechanical;
-    if (project == null || !canSaveAssembly()) return Err("Joints can be made only in a project-linked assembly");
-    if (project.current.source != base) return Err("Stale joint conversion");
-    return project.apply(base, base.makeRevolute(mate));
-  }
+      mate:machinekit.authoring.CoaxialMate):Result<Bool, String>
+    return ProjectRecipeController.makeRevolute(this, base, mate);
 
   /** Choices held by the screw inspector between rebuilds. */
   public var screwSeatChoice:Null<String>;
   public var screwLengthChoice:Null<Float>;
 
-  /**
-   * Seat one screw on the revision `base` the choice was made from, as one undoable source edit. Nothing changes
-   * when it is refused.
-   */
+  /** Seat one screw on the revision `base` the choice was made from, as one undoable source edit. */
   public function placeScrew(base:machinekit.authoring.RecipeDocument, plate:String, connector:String, size:String,
-      length:Float):Result<Bool, String> {
-    final project = mechanical;
-    if (project == null || !canSaveRecipeAssembly())
-      return Err("Screws can be placed only in a project-linked recipe assembly");
-    if (project.current.source != base) return Err("Stale screw placement");
-    return project.apply(base, project.current.motorMounts().placeScrew(plate, connector, size, length));
-  }
+      length:Float):Result<Bool, String>
+    return ProjectRecipeController.placeScrew(this, base, plate, connector, size, length);
 
-  /**
-   * Put one through bolt with washers and nut on the revision `base` the seat was chosen from, as one undoable source
-   * edit. Nothing changes when it is refused.
-   */
+  /** Put one through bolt with washers and nut on the revision `base` the seat was chosen from. */
   public function placeBoltStack(base:machinekit.authoring.RecipeDocument, plate:String,
-      connector:String):Result<Bool, String> {
-    final project = mechanical;
-    if (project == null || !canSaveRecipeAssembly())
-      return Err("Bolts can be placed only in a project-linked recipe assembly");
-    if (project.current.source != base) return Err("Stale bolt placement");
-    return project.apply(base, project.current.motorMounts().placeBoltStack(plate, connector));
-  }
+      connector:String):Result<Bool, String>
+    return ProjectRecipeController.placeBoltStack(this, base, plate, connector);
 
   internal function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>, ?owner:DesignProject,
       ?importBase:String):Void {
@@ -701,73 +588,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     return ProjectBlueprintController.inspectSelected(this);
 
   internal function openMechanical(absolute:Null<String>, parsed:std.document.Document, parts:Null<Map<String, String>>,
-      background:Bool = false, ?owner:DesignProject):Void {
-    // Open, reopen and refresh all decide the contract here, before any generator can run.
-    switch materia.hxon.AssemblyContract.resolve(parsed) {
-      case Ok(Recipe):
-      case Ok(Structural): throw new Exception(structuralCapability(parsed));
-      case Err(reason): throw new Exception(reason);
-    }
-    final registry = recipeRegistry
-      ?? (owner != null && parts != null ? ProjectFamilies.registry(owner, parsed, parts) : null);
-    final recipe = switch machinekit.authoring.RecipeDocument.loadRegistered(parsed, parts, registry, owner?.path) {
-      case Ok(value): value;
-      case Err(reason): throw new Exception(reason);
-    };
-    var next:Null<EditorScene> = null;
-    var revision = generation + 1;
-    final project = new RecipeProject("project", recipe, view -> {
-      final target = next;
-      if (target != null) {
-        final problem = variantProblem(view.source.document.source);
-        if (problem != null) return Err(problem);
-        final update = RecipeScene.prepare(view, ++revision);
-        // Visibility belongs to the view, independently of placement history.
-        for (record in update.records) {
-          final previous = target.object(record.id);
-          if (previous != null) {
-            record.visible = previous.visible;
-            record.hiddenBy = previous.hiddenBy.copy();
-          }
-        }
-        target.replaceGeneratedGeometry(update.records, update.meshes);
-        placementReport = null;
-        insertion = null;
-        invalidateInterference();
-        placementError = null;
-      }
-      return Ok();
-    }, MAX_HISTORY_ESTIMATED_BYTES);
-    var nextSensors:Null<SensorConfiguration> = null;
-    var handedOff = false;
-    try {
-      final data = RecipeScene.prepare(project.current, generation + 1);
-      next = new EditorScene(data.records, project.document, null, data.meshes, viewOnly: true);
-      next.prepareCadDetails();
-      nextSensors = new SensorConfiguration(null, project.document);
-      handedOff = true;
-      replace(next, nextSensors, absolute, null, project.document, background);
-      mechanical = project;
-    } catch (error:Exception) {
-      if (!handedOff) {
-        next?.dispose();
-        nextSensors?.dispose();
-      }
-      project.close();
-      throw error;
-    }
-  }
-
-  /** The structural compiler reports the document's own errors first. A valid one still has no solids. */
-  static function structuralCapability(parsed:std.document.Document):String {
-    final compiled = switch materia.hxon.AssemblyHxon.parse(parsed.source) {
-      case Ok(value): value;
-      case Err(reason): return "Structural assembly: " + reason;
-    };
-    return 'Structural assembly "${compiled.definition.id}" (${materia.hxon.AssemblyContract.STRUCTURAL}) has no '
-      + "geometry the project viewport can build: it describes components, connectors and joints, and part_source "
-      + "links are not loaded. The file was not changed. Edit it as HXON source.";
-  }
+      background:Bool = false, ?owner:DesignProject):Void
+    ProjectRecipeController.openMechanical(this, absolute, parsed, parts, background, owner);
 
   internal function openPart(absolute:Null<String>, source:String):Void {
     final owner = createDocument();
@@ -779,7 +601,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     }
   }
 
-  public private(set) var designProject:Null<DesignProject>;
+  @:allow(app.blueprint.ProjectRecipeController) public private(set) var designProject:Null<DesignProject>;
 
   /** Open the exact text checked by ProjectKit without a second, unbounded file read. */
   public function openLinked(selection:DesignProject.DesignSelection):Void {
@@ -791,55 +613,16 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     designProject = selection.project;
   }
 
-  static function usesFile(layers:Null<DocumentVariant>, saved:String):Bool
-    return layers != null && layers.layers.exists(layer -> layer.path == saved);
-
   /** Saved files this assembly uses that its geometry does not show yet. */
-  var pendingRefresh:Array<String> = [];
+  @:allow(app.blueprint.ProjectRecipeController) var pendingRefresh:Array<String> = [];
 
   /** Refresh a dependent tab, or keep the file for `retryRefresh` when that is not possible now. */
-  internal function refreshSavedPart(saved:String):Null<String> {
-    final project = designProject;
-    final assembly = mechanical;
-    if (project == null || assembly == null) return null;
-    final source = assembly.current.source;
-    if (saved == path) return null;
-    final uses = usesFile(variant, saved) || assembly.variantFiles.contains(saved)
-      || project.links.exists(link -> source.referencesPart(link.id) && project.location(link) == saved);
-    if (!uses) return null;
-    if (!pendingRefresh.contains(saved)) pendingRefresh.push(saved);
-    return retryRefresh(true);
-  }
+  internal function refreshSavedPart(saved:String):Null<String>
+    return ProjectRecipeController.refreshSavedPart(this, saved);
 
-  /**
-   * Rebuild from the pending files once nothing unsaved would be lost. This starts a new history. A failure returns its
-   * reason, and leaves the files pending and the previous projection live.
-   */
-  internal function retryRefresh(background:Bool = false):Null<String> {
-    final project = designProject;
-    if (pendingRefresh.length == 0 || project == null || mechanical == null) return null;
-    final link = project.links.find(candidate -> project.location(candidate) == path);
-    if (link == null) return null;
-    try {
-      if (isDirty()) throw new Exception("The assembly has unsaved changes. Save or undo them to refresh.");
-      if (recipeDraft?.live(this) == true && recipeDraft?.hasChanges() == true)
-        throw new Exception("Apply or cancel the component edit before refreshing.");
-      if (patternDraft?.live(this) == true)
-        throw new Exception("A pattern edit is open. Apply or cancel it, then save to refresh.");
-      final item = project.read(link.id).item;
-      if (ProjectPersistence.changedOnDisk(this, pendingRefresh) != null)
-        throw new Exception("The assembly changed on disk. Reopen it to load the changes.");
-      openMechanical(path, item.document, item.parts, background, project);
-      variant = item.variant;
-      savedSource = item.variant == null ? item.document.source : null;
-      if (mechanical != null) mechanical.variantFiles = DesignProject.variantFiles(item);
-      designProject = project;
-      return null;
-    } catch (failure:Exception) {
-      assemblyRefreshError = 'Showing previous geometry for ${link.label}. ${failure.message}';
-      return assemblyRefreshError;
-    }
-  }
+  /** Rebuild from pending files once nothing unsaved would be lost. */
+  internal function retryRefresh(background:Bool = false):Null<String>
+    return ProjectRecipeController.retryRefresh(this, background);
 
   internal function attachProject(project:DesignProject):Void {
     designProject = project.links.exists(link -> project.location(link) == path) ? project : null;

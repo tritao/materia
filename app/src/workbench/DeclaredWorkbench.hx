@@ -21,7 +21,7 @@ import std.collections.ReadonlyArray;
 /**
  * Reusable `Workbench` implementation for descriptor-driven workbenches: pairs a
  * `WorkbenchDescriptor`, command registration, dock panels, viewport chrome/overlays/handles,
- * inspector sections, workspace change hooks, object kinds, and simulation `SessionProvider`s.
+ * inspector sections, frame/dispose lifecycle hooks, object kinds, and simulation `SessionProvider`s.
  */
 class DeclaredWorkbench implements Workbench implements Observable {
   final description:WorkbenchDescriptor;
@@ -39,6 +39,9 @@ class DeclaredWorkbench implements Workbench implements Observable {
   final inspectorSelectedObjectRowsFn:Null<(WorkbenchHost, EditorSceneObject) -> Array<Keyed>>;
   final viewportHandlesFn:Null<(WorkbenchContext) -> Null<ViewportParameters>>;
   final onWorkspaceChangedFn:Null<(DockWorkspaceModel, WorkbenchHost) -> Void>;
+  final onFrameUpdateFn:Null<(WorkbenchHost) -> Void>;
+  final onPresentationTickFn:Null<(WorkbenchHost, Float) -> Void>;
+  final onDisposeFn:Null<(WorkbenchHost) -> Void>;
   var enabled:Bool;
 
   public function new(description:WorkbenchDescriptor, @:escaping register:(CommandRegistry, WorkbenchHost) -> Void,
@@ -52,7 +55,10 @@ class DeclaredWorkbench implements Workbench implements Observable {
       ?inspectorFooterSectionsFn:(WorkbenchHost) -> Array<{key:String, view:View}>,
       ?inspectorSelectedObjectRowsFn:(WorkbenchHost, EditorSceneObject) -> Array<Keyed>,
       ?viewportHandlesFn:(WorkbenchContext) -> Null<ViewportParameters>,
-      ?onWorkspaceChangedFn:(DockWorkspaceModel, WorkbenchHost) -> Void) {
+      ?onWorkspaceChangedFn:(DockWorkspaceModel, WorkbenchHost) -> Void,
+      ?onFrameUpdateFn:(WorkbenchHost) -> Void,
+      ?onPresentationTickFn:(WorkbenchHost, Float) -> Void,
+      ?onDisposeFn:(WorkbenchHost) -> Void) {
     this.description = description;
     this.register = register;
     this.kinds = kinds ?? [];
@@ -68,6 +74,9 @@ class DeclaredWorkbench implements Workbench implements Observable {
     this.inspectorSelectedObjectRowsFn = inspectorSelectedObjectRowsFn;
     this.viewportHandlesFn = viewportHandlesFn;
     this.onWorkspaceChangedFn = onWorkspaceChangedFn;
+    this.onFrameUpdateFn = onFrameUpdateFn;
+    this.onPresentationTickFn = onPresentationTickFn;
+    this.onDisposeFn = onDisposeFn;
     enabled = description.defaultEnabled;
   }
 
@@ -106,6 +115,21 @@ class DeclaredWorkbench implements Workbench implements Observable {
   public function onWorkspaceChanged(workspace:DockWorkspaceModel, host:WorkbenchHost):Void {
     final fn = onWorkspaceChangedFn;
     if (fn != null) fn(workspace, host);
+  }
+
+  public function onFrameUpdate(host:WorkbenchHost):Void {
+    final fn = onFrameUpdateFn;
+    if (fn != null) fn(host);
+  }
+
+  public function onPresentationTick(host:WorkbenchHost, deltaSeconds:Float):Void {
+    final fn = onPresentationTickFn;
+    if (fn != null) fn(host, deltaSeconds);
+  }
+
+  public function onDispose(host:WorkbenchHost):Void {
+    final fn = onDisposeFn;
+    if (fn != null) fn(host);
   }
 
   public function viewportHeader(host:WorkbenchHost, availableWidth:Float):Null<View> {

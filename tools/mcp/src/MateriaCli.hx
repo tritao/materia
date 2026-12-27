@@ -3,13 +3,19 @@ import AecCliHandlers.SiteCliHandler;
 import CadCliHandlers.DrawingCliHandler;
 import CadCliHandlers.PartCliHandler;
 import CliDocumentHandler.CliDocumentArgs;
+import CliDocumentHandler.CliHandlerCapability;
 import ProjectCliHandlers.BlueprintAssemblyCliHandler;
 import ProjectCliHandlers.LegacyAssemblyCliHandler;
 import ProjectCliHandlers.SceneCliHandler;
+import componentkit.commands.ExtensionCatalog;
+import componentkit.commands.ExtensionCatalog.ExtensionCapability;
+import componentkit.commands.ExtensionCatalog.MateriaExtension;
+import materia.extensions.MateriaExtensions;
 
 /**
  * Direct headless CLI (`check`, `inspect`, `render`, `export`) dispatching across registered
- * `CliDocumentHandler`s — zero MCP server overhead for coding agents, shell workflows, and CI.
+ * `CliDocumentHandler`s contributed through `ExtensionCatalog` (`CliHandlerCapability`) or
+ * registered directly — zero MCP server overhead for coding agents, shell workflows, and CI.
  */
 class MateriaCli {
   static final defaultHandlers:Array<CliDocumentHandler> = [
@@ -23,14 +29,42 @@ class MateriaCli {
   ];
   static final customHandlers:Array<CliDocumentHandler> = [];
 
-  /** Register an additional `CliDocumentHandler` checked ahead of built-in handlers. */
+  /** Register built-in CLI document handlers as a `MateriaExtension` capability on `catalog` (idempotent). */
+  public static function installBuiltinHandlers(?catalog:ExtensionCatalog):ExtensionCatalog {
+    final target = catalog ?? MateriaExtensions.builtin();
+    target.register(new BuiltinCliExtension(defaultHandlers));
+    return target;
+  }
+
+  /** Register an additional `CliDocumentHandler` checked ahead of extension/built-in handlers. */
   public static function registerHandler(handler:CliDocumentHandler):Void customHandlers.push(handler);
 
   /** Clear dynamically registered CLI handlers (primarily for tests). */
   public static function resetCustomHandlers():Void customHandlers.truncate(0);
 
-  /** All registered CLI document handlers in dispatch precedence order (custom before built-in). */
-  public static function handlers():Array<CliDocumentHandler> return customHandlers.concat(defaultHandlers);
+  /** All registered CLI document handlers in dispatch precedence order (custom, extension capabilities, built-in). */
+  public static function handlers(?catalog:ExtensionCatalog):Array<CliDocumentHandler> {
+    final active = catalog ?? installBuiltinHandlers();
+    final out:Array<CliDocumentHandler> = customHandlers.copy();
+    final seen = [for (h in out) h.id() => true];
+    for (cap in active.capabilities()) {
+      if (cap is CliHandlerCapability) {
+        for (h in cap.handlers) {
+          if (!seen.exists(h.id())) {
+            seen.set(h.id(), true);
+            out.push(h);
+          }
+        }
+      }
+    }
+    for (h in defaultHandlers) {
+      if (!seen.exists(h.id())) {
+        seen.set(h.id(), true);
+        out.push(h);
+      }
+    }
+    return out;
+  }
 
   public static function isSubcommand(arg:String):Bool {
     return switch arg {
@@ -45,22 +79,22 @@ class MateriaCli {
       "",
       "Direct CLI commands (file-first, JSON output, no MCP daemon):",
       "  check   <file> [--param k=v ...] [--sweep-samples 5] [--floor-z <mm>] [--json|--human]",
-      "                                       Validate .part.hxon, ADR-006 or legacy .assembly.hxon, .drawing.hxon, .site.hxon, or building .hxon",
+      "                                       Validate .part.hxon, ADR-006 or legacy .assembly.hxon, .drawing.hxon, or building .hxon",
       "  inspect <file> [--param k=v ...] [--topology] [--mass] [--density 7850] [--fast-preview] [--json|--human]",
-      "                                       Inspect timeline, params, occurrences, joints, bounds, BOM, mass, topology, drawing, site, or rooms",
+      "                                       Inspect timeline, params, occurrences, joints, bounds, BOM, mass, topology, drawing, or rooms",
       "  render  <file.part.hxon> --out <preview.svg> [--width 800] [--height 600]",
       "                                       Render headless 4-view orthographic SVG preview",
-      "  export  <file> [--format <fmt>] [--out <dest>] [--package <dir>] [--catalog <file>] [--formats pdf,svg,dxf]",
-      "          [--param k=v ...] [--source <part|scene>] [--section] [--section-axis 1] [--explode 0.0] [--sheet-flat] [--sheet <id>] [--overwrite]",
+      "  export  <file> [--format <fmt>] [--out <dest>] [--param k=v ...] [--source <part|scene>] [--section]",
+      "          [--section-axis 1] [--explode 0.0] [--sheet-flat] [--sheet <id>] [--overwrite]",
       "                                       Export ADR-006 machines (step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, bundle),",
-      "                                       parts (STEP, STL, flat DXF/SVG), 2D drawings (PDF/SVG/DXF), AEC sheets, or full AEC delivery packages",
+      "                                       parts (STEP, STL, flat DXF/SVG), 2D drawings (PDF/SVG/DXF), or AEC sheets",
       "  serve   [--part ...] [--project ...] [--building ...] [--domains cad,project,blueprint]",
       "                                       Start the MCP stdio JSON-RPC server (default when no command given)"
     ].join("\n");
   }
 
   /** Execute one CLI invocation (`["check", "part.part.hxon"]`, etc.) and return JSON output or an error. */
-  public static function execute(args:Array<String>):Result<String, String> {
+  public static function execute(args:Array<String>, ?catalog:ExtensionCatalog):Result<String, String> {
     if (args.length == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h") {
       return Ok(usage());
     }
@@ -69,35 +103,34 @@ class MateriaCli {
     return switch cmd {
       case "check": dispatch("check",
         "check requires a file path (.part.hxon, .assembly.hxon, .drawing.hxon, .site.hxon, or .hxon)",
-        rest, (h, a, s) -> h.check(a, s));
-      case "inspect": dispatch("inspect", "inspect requires a file path", rest, (h, a, s) -> h.inspect(a, s));
-      case "render": dispatch("render", "render requires a .part.hxon path", rest, (h, a, s) -> h.render(a, s));
+        rest, (h, a, s) -> h.check(a, s), catalog);
+      case "inspect": dispatch("inspect", "inspect requires a file path", rest, (h, a, s) -> h.inspect(a, s), catalog);
+      case "render": dispatch("render", "render requires a .part.hxon path", rest, (h, a, s) -> h.render(a, s),
+        catalog);
       case "export": dispatch("export", "export requires an input file path", rest,
-        (h, a, s) -> h.exportDocument(a, s));
+        (h, a, s) -> h.exportDocument(a, s), catalog);
       default: Err('Unknown command "$cmd"\n\n' + usage());
     };
   }
 
-  static function findHandler(path:String):Null<CliDocumentHandler> {
-    for (h in customHandlers) {
-      if (h.matches(path)) return h;
-    }
-    for (h in defaultHandlers) {
+  static function findHandler(path:String, ?catalog:ExtensionCatalog):Null<CliDocumentHandler> {
+    for (h in handlers(catalog)) {
       if (h.matches(path)) return h;
     }
     return null;
   }
 
   static function dispatch(verb:String, missingMessage:String, rawArgs:Array<String>,
-      invoke:(CliDocumentHandler, CliDocumentArgs, McpSession) -> Result<String, String>):Result<String, String> {
+      invoke:(CliDocumentHandler, CliDocumentArgs, McpSession) -> Result<String, String>,
+      ?catalog:ExtensionCatalog):Result<String, String> {
     final parsed = parseFlags(rawArgs);
     if (parsed.positional.length == 0) return Err(missingMessage);
     final path = parsed.positional[0];
-    final handler = findHandler(path);
+    final handler = findHandler(path, catalog);
     if (handler == null) {
       return Err('Unsupported file type for $verb: "$path" (expected .part.hxon, .assembly.hxon, .drawing.hxon, .site.hxon, or .hxon)');
     }
-    final session = new McpSession();
+    final session = new McpSession(catalog: catalog);
     defer session.dispose();
     return invoke(handler, new CliDocumentArgs(path, parsed.flags, parsed.params), session);
   }
@@ -139,4 +172,16 @@ class MateriaCli {
     }
     return {positional: positional, flags: flags, params: params};
   }
+}
+
+private class BuiltinCliExtension implements MateriaExtension {
+  final defaultHandlers:Array<CliDocumentHandler>;
+
+  public function new(defaultHandlers:Array<CliDocumentHandler>) {
+    this.defaultHandlers = defaultHandlers;
+  }
+
+  public function id():String return "materia.cli.builtin";
+
+  public function capabilities():Array<ExtensionCapability> return [new CliHandlerCapability(defaultHandlers)];
 }

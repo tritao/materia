@@ -94,6 +94,21 @@ class WorkbenchRegistry {
     for (w in workbenches) w.onWorkspaceChanged(workspace, host);
   }
 
+  /** Refreshes open panel state across all registered workbenches once per host frame. */
+  public function updateFrame(host:WorkbenchHost):Void {
+    for (w in workbenches) w.onFrameUpdate(host);
+  }
+
+  /** Advances live presentation views across all registered workbenches after the main viewport updates. */
+  public function tickPresentation(host:WorkbenchHost, deltaSeconds:Float):Void {
+    for (w in workbenches) w.onPresentationTick(host, deltaSeconds);
+  }
+
+  /** Releases workbench-owned UI/GPU resources during editor shutdown. */
+  public function disposeWorkbenches(host:WorkbenchHost):Void {
+    for (w in workbenches) w.onDispose(host);
+  }
+
   /** Registers every workbench's declared dock panel descriptors on `workspace`. */
   public function registerPanelDescriptors(workspace:DockWorkspaceModel):Void {
     for (w in workbenches) {

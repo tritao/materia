@@ -1606,7 +1606,10 @@ private class DemoMateriaExtension implements componentkit.commands.ExtensionCat
   public function new() {}
   public function id():String return "test.demo";
   public function capabilities():Array<componentkit.commands.ExtensionCatalog.ExtensionCapability>
-    return [new TestExtensionCapability("demo-cap")];
+    return [
+      new TestExtensionCapability("demo-cap"),
+      new CliDocumentHandler.CliHandlerCapability([new DemoCliHandler()])
+    ];
   public function commandDomains():Array<componentkit.commands.ExtensionCatalog.ExtensionCommandDomain> return [
     {
       name: "demo",
@@ -1636,9 +1639,8 @@ private class DemoCliHandler implements CliDocumentHandler {
   final ping = call(server, "demo.ping", "{}");
   Expect.equal(ping.field("pong")?.asText() ?? "", "ok");
 
-  MateriaCli.registerHandler(new DemoCliHandler());
-  defer MateriaCli.resetCustomHandlers();
-  final cliOut = Json.parse(MateriaCli.execute(["check", "sample.demo.hxon"]).unwrap()).unwrap();
+  // CLI discovers DemoCliHandler directly from the ExtensionCatalog capability without registerHandler().
+  final cliOut = Json.parse(MateriaCli.execute(["check", "sample.demo.hxon"], catalog).unwrap()).unwrap();
   Expect.equal(cliOut.field("kind")?.asText() ?? "", "demo");
   Expect.equal(cliOut.field("path")?.asText() ?? "", "sample.demo.hxon");
 }

@@ -178,6 +178,15 @@ interface Workbench {
   /** Called whenever dock workspace layout/panel visibility changes so workbenches can cancel transient tools. */
   public function onWorkspaceChanged(_workspace:DockWorkspaceModel, _host:WorkbenchHost):Void {}
 
+  /** Called once per host frame before rendering so workbenches can refresh their open panel state. */
+  public function onFrameUpdate(_host:WorkbenchHost):Void {}
+
+  /** Called once per host frame after the main viewport updates so workbenches can advance live overlays/views. */
+  public function onPresentationTick(_host:WorkbenchHost, _deltaSeconds:Float):Void {}
+
+  /** Called when the editor host shuts down so workbenches can release owned UI/GPU resources. */
+  public function onDispose(_host:WorkbenchHost):Void {}
+
   /** The dock panels this workbench declares so workspace layouts know them up front. */
   public function panelDescriptors():Array<DockPanelDescriptor> return [];
 

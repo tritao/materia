@@ -52,7 +52,6 @@ import app.editor.machine.FidelityPanel;
 import app.editor.machine.FidelityPanel.GeometryPreviewTransport;
 import app.editor.ProjectUiExtension;
 import app.editor.ReadScope;
-import app.editor.machine.TelemetryPanel;
 import app.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchRegistry;
 import cadkit.CadKitError;
@@ -472,7 +471,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var sceneGeneration:Int = 0;
   @:allow(tests.BlueprintEditorTests) @:allow(tests.LinkedPartSuppressionTests) @:allow(tests.PatternEditorTests) @:allow(InspectorResizeTests) @:allow(SceneTreeHoverTests) @:allow(app.editor.HierarchyPanel) @:allow(app.editor
     .commands.SceneObjectCommands) var treeModel:EditorSceneTree;
-  internal final telemetry:TelemetryPanel;
   internal final missionPanel = new app.editor.machine.MissionPanel();
   public private(set) var missionController:MissionController;
   public private(set) var projectVariants:ProjectVariantController;
@@ -733,7 +731,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       id -> onMissionSelect(id));
     treeModel = new EditorSceneTree(session.scene, session.projectAssemblyDefinition,
       domains.find(d -> d.isActive(session))?.hierarchyProvider(session));
-    telemetry = new TelemetryPanel(demo);
     workspace = createWorkspaceModel();
     shortcutBindings = new ShortcutBindings(commands, preferences.store);
 
@@ -892,9 +889,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (workspace.isOpen("machine-control")) machineControlPanel.update(this);
     else machineControlPanel.cancelGesture();
     machineControlPanel.updateLive(this, workspace.isOpen("machine-control"));
-    if (workspace.isOpen("mission")) missionPanel.update(missionController);
-    if (workspace.isOpen("cnc")) cncPanel.update(simulation, session);
-    app.editor.cad.MechanicalDrawingPanel.update(this);
     var preview = kinematicPreview;
     if (preview != null) {
       activeFramePresentation = new ApplicationPresentationSnapshot(null,
@@ -908,8 +902,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
     else if (simulation.isActive()) activeFramePresentation = simulation.capturePresentationSnapshot();
     else idleFramePresentation = simulation.capturePresentationSnapshot();
-    var cameraVisible = workspace.isOpen("inspection-camera") || inspectionCamera.overlay;
-    if (cameraVisible) inspectionCamera.update(this);
+    session.workbenches().updateFrame(this);
     viewport = perspectiveViewport;
     if (viewport != null) {
       configurePresentationViewport();
@@ -964,11 +957,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       viewport.preparePresentationFrame();
       if (!viewport.updateRetainedPaint()) invalidateView();
     }
-    if (cameraVisible) {
-      if (inspectionCamera.advancePresentation(deltaSeconds)) invalidateView();
-      inspectionCamera.preparePresentationFrame();
-      if (!inspectionCamera.requestPaintPatch()) invalidateView();
-    }
+    session.workbenches().tickPresentation(this, deltaSeconds);
   }
 
   /** Build the shared view tree for one host frame, after `updatePresentation`. */
@@ -1368,7 +1357,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     world.close();
     files?.dispose();
     perspectiveViewport?.dispose();
-    inspectionCamera.dispose();
+    session.workbenches().disposeWorkbenches(this);
     characterPreview?.dispose();
     for (tab in openTabs) tab.session.dispose();
     ui.dispose();
