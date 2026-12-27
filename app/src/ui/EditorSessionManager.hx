@@ -1070,6 +1070,7 @@ class EditorSessionManager {
     }
     SceneObjectCommands.install(app);
     EditorDocumentCommands.install(app);
+    for (domain in app.domains) domain.registerCommands(app.commands, app);
     app.commands.register(new Command("workspace.save", "Save workspace", () -> {
       app.saveWorkspace();
       app.log("Workspace saved");

@@ -14,6 +14,8 @@ import app.ui.EditorScene;
 import app.ui.EditorWorkspaceLayout;
 import app.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.Command;
+import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
@@ -332,4 +334,30 @@ class ArchitectureDomain implements EditorDomain {
   public function genericObjectEditLockReason(session:ProjectDocumentSession):Null<String>
     return session.architecture != null
       ? "This document is a building. Extrusions can be added to scene documents." : null;
+
+  public function canDeleteSelection(host:WorkbenchHost):Bool {
+    final editing = host.session.architecture, viewport = host.perspectiveViewport;
+    if (editing == null || host.documents.blocked() || (viewport != null && viewport.dragging())) return false;
+    final key = host.scene.treeSelectionKey();
+    return key.startsWith("hxon:") || key.startsWith("arch:space:") || editing.code.localRoom != "";
+  }
+
+  public function deleteSelection(host:WorkbenchHost):Bool {
+    final editing = host.session.architecture;
+    if (editing == null) return false;
+    final before = editing.plan;
+    if (editing.tool != "Select") editing.setTool("Select");
+    editing.deleteSelected();
+    if (editing.plan != before) return true;
+    if (editing.status != "") host.reportFailure(editing.status);
+    return false;
+  }
+
+  public function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void {
+    commands.register(new Command("scene.toggle-services", "Pipes and cables", () -> {
+      host.session.architecture?.toggleServices();
+      host.invalidateView();
+    }, null, () -> !host.documents.blocked() && host.session.architecture?.hasServices() == true,
+      () -> host.session.architecture?.servicesVisible == true));
+  }
 }

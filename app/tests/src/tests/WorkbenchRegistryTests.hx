@@ -70,6 +70,7 @@ class WorkbenchRegistryTests {
     building(editor);
     builtins();
     commands(editor);
+    extensionHooks();
   }
 
   static function registration():Void {
@@ -370,6 +371,39 @@ class WorkbenchRegistryTests {
     check(editor.commands.execute("scene.create-worker") && editor.scene.records().length == before + 1,
       "A command does not act on the open document");
   }
+
+  static function extensionHooks():Void {
+    BuiltinWorkbenches.registerPluginFactory(() -> new PlainWorkbench("plugin-bench", All));
+    try {
+      final standard = BuiltinWorkbenches.standard();
+      check(standard.byId("plugin-bench") != null, "Registered plugin workbench factory missing from standard()");
+    } catch (error:Exception) {
+      BuiltinWorkbenches.resetPluginFactories();
+      throw error;
+    }
+    BuiltinWorkbenches.resetPluginFactories();
+    check(BuiltinWorkbenches.standard().byId("plugin-bench") == null, "resetPluginFactories() did not clear plugin");
+
+    final opener = new StubDocumentOpener();
+    app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.register(opener);
+    final session = new ProjectDocumentSession(false);
+    defer session.dispose();
+    try {
+      final parsed = std.document.Document.parse('StubCustom "Demo" {}').unwrap();
+      app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry
+        .open(new app.project.HxonDocumentOpener.HxonOpenContext(session, null, 'StubCustom "Demo" {}', parsed,
+        "StubCustom", null, null, null));
+      check(opener.openedRoot == "StubCustom", "Custom HxonDocumentOpener did not intercept matching root");
+    } catch (error:Exception) {
+      app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.resetCustom();
+      throw error;
+    }
+    app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.resetCustom();
+
+    final workerActions = ObjectKindRegistry.require("human-worker").commandActions(session.scene, "worker");
+    check(workerActions.length == 4 && workerActions[0].group == "worker-steps",
+      "HumanWorkerKind did not return grouped ObjectKindActions");
+  }
 }
 
 /** Implements only what a workbench must. */
@@ -514,4 +548,14 @@ private class StubHandles implements ViewportParameters implements std.Disposabl
   public function move(dx:Float, dy:Float):Void {}
   public function finish(commit:Bool):Void {}
   public function dispose():Void {}
+}
+
+private class StubDocumentOpener implements app.project.HxonDocumentOpener {
+  public var openedRoot:String = "";
+  public function new() {}
+  public function id():String return "stub-doc";
+  public function matches(context:app.project.HxonDocumentOpener.HxonOpenContext):Bool
+    return context.rootKind == "StubCustom";
+  public function open(context:app.project.HxonDocumentOpener.HxonOpenContext):Void
+    openedRoot = context.rootKind;
 }

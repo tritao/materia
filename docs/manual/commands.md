@@ -163,10 +163,12 @@ Nudges move the selected object by 0.1 m, or 1 m with Shift.
 
 ## Objects
 
-Defined in `app/src/editor/SceneObjectCommands.hx`. `sheet.create-plan` is
-in `installCommands` in `app/src/Main.hx`. The Add menu is built by
-`app/src/editor/SceneAddMenu.hx` from `app/src/editor/ObjectKindRegistry.hx`; the
-Inspector buttons of this and the following tables by
+Defined in `app/src/editor/commands/SceneObjectCommands.hx` (with
+`sheet.create-plan` owned by `CadWorkbench` in
+`app/src/editor/commands/CadCommands.hx`). The Add menu is built by
+`app/src/editor/chrome/SceneAddMenu.hx` from `app/src/editor/ObjectKindRegistry.hx`;
+the Inspector buttons of this and the following tables come from each kind's
+`ObjectKindProvider.commandActions(...)` rendered by
 `app/src/editor/InspectorPanel.hx`.
 
 | ID | Label | Shortcut | Where |
@@ -185,7 +187,7 @@ workbench is turned off, as the document may still hold what they act on.
 
 ## Part design
 
-Defined in `app/src/editor/CadCommands.hx`.
+Defined in `app/src/editor/commands/CadCommands.hx`.
 
 | ID | Label | Shortcut | Where |
 |---|---|---|---|

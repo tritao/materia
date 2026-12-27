@@ -8,6 +8,7 @@ import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import app.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
@@ -61,4 +62,7 @@ interface EditorDomain {
   public function genericObjectEditLockReason(session:ProjectDocumentSession):Null<String>
     return allowsGenericObjectEdits(session) ? null
       : "This project's source file defines its parts. Extrusions can be added to scene documents.";
+  public function canDeleteSelection(_host:WorkbenchHost):Bool return false;
+  public function deleteSelection(_host:WorkbenchHost):Bool return false;
+  public function registerCommands(_commands:CommandRegistry, _host:WorkbenchHost):Void {}
 }

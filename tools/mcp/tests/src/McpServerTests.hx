@@ -1582,3 +1582,63 @@ function jsonText(text:String):String return Json.print(Text(text));
   Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
   Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
 }
+
+private class TestExtensionCapability implements componentkit.commands.ExtensionCatalog.ExtensionCapability {
+  public final tag:String;
+  public function new(tag:String) this.tag = tag;
+}
+
+@:wire struct DemoPingResponse {
+  public final pong:String;
+}
+
+interface DemoExtensionService {
+  @:readOnly @:name("demo.ping")
+  function ping():Result<DemoPingResponse, haxeon.mcp.CommandError>;
+}
+
+private class DemoExtensionHandler implements DemoExtensionService {
+  public function new() {}
+  public function ping():Result<DemoPingResponse, haxeon.mcp.CommandError> return Ok(DemoPingResponse("ok"));
+}
+
+private class DemoMateriaExtension implements componentkit.commands.ExtensionCatalog.MateriaExtension {
+  public function new() {}
+  public function id():String return "test.demo";
+  public function capabilities():Array<componentkit.commands.ExtensionCatalog.ExtensionCapability>
+    return [new TestExtensionCapability("demo-cap")];
+  public function commandDomains():Array<componentkit.commands.ExtensionCatalog.ExtensionCommandDomain> return [
+    {
+      name: "demo",
+      build: () -> std.rpc.ServiceDispatch.of<DemoExtensionService>(new DemoExtensionHandler())
+    }
+  ];
+}
+
+private class DemoCliHandler implements CliDocumentHandler {
+  public function new() {}
+  public function id():String return "demo";
+  public function matches(path:String):Bool return path.endsWith(".demo.hxon");
+  public function check(args:CliDocumentHandler.CliDocumentArgs, _session:McpSession):Result<String, String>
+    return Ok('{"kind":"demo","path":"${args.path}"}');
+}
+
+@:test function customMateriaExtensionPlugsIntoCatalogMcpAndCli():Void {
+  final catalog = materia.extensions.MateriaExtensions.createBuiltin();
+  Expect.that(catalog.register(new DemoMateriaExtension()));
+  Expect.that(!catalog.register(new DemoMateriaExtension()));
+  final foundCap = catalog.capabilities().find(c -> c is TestExtensionCapability);
+  Expect.that(foundCap != null);
+
+  final session = new McpSession(catalog: catalog);
+  defer session.dispose();
+  final server = session.protocol(["demo"]);
+  final ping = call(server, "demo.ping", "{}");
+  Expect.equal(ping.field("pong")?.asText() ?? "", "ok");
+
+  MateriaCli.registerHandler(new DemoCliHandler());
+  defer MateriaCli.resetCustomHandlers();
+  final cliOut = Json.parse(MateriaCli.execute(["check", "sample.demo.hxon"]).unwrap()).unwrap();
+  Expect.equal(cliOut.field("kind")?.asText() ?? "", "demo");
+  Expect.equal(cliOut.field("path")?.asText() ?? "", "sample.demo.hxon");
+}

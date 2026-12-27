@@ -1350,11 +1350,13 @@ Add `--gantry` to compare first and repeat loads of all three Gantry variants.
 `model/SceneReconciler` stages atomic updates across those records, CAD sessions,
 and SceneKit nodes. `editor/ScenePresentation` owns SceneKit state, materials,
 face hover, and publication.
-`editor/ScenePropertyProvider` builds inspector descriptors, with kind-specific
-fields contributed by `editor/ObjectKindRegistry`. `model/SelectionModel` owns
-object, feature, face, and edge selection with a separate revision.
-`editor/ObjectKindRegistry` supplies creation defaults, CAD sessions, kind-specific
-properties, menu entries, and hover support.
+`editor/ScenePropertyProvider` builds generic inspector descriptors, while each
+workbench contributes its own `ObjectKindProvider`s (creation defaults, CAD
+sessions, kind-specific properties, typed Inspector action buttons, menu entries,
+and hover support) into `editor/ObjectKindRegistry`. `model/SelectionModel` owns
+object, feature, face, and edge selection with a separate revision. See
+[docs/EXTENSIONS.md](../docs/EXTENSIONS.md) for the full headless and editor
+extension architecture.
 
 A **Stock simulation** object (Add ▸ Machining) cuts a machining program from a
 block of stock with StockKit and shows the result in place of a box. The app has
