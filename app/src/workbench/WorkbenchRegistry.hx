@@ -2,11 +2,14 @@ package app.workbench;
 
 import app.editor.ObjectKindProvider;
 import app.editor.chrome.RibbonBar.RibbonTab;
+import app.editor.viewport.ViewportOverlayLayer;
 import app.ui.ViewportParameters;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import haxeon.ui.core.CommandRegistry;
+import haxeon.ui.docking.DockWorkspace.DockPanelContent;
+import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.properties.PropertyDescriptor;
 import processkit.session.SessionProvider;
 import std.collections.ReadonlyArray;
@@ -57,6 +60,23 @@ class WorkbenchRegistry {
       rows:Array<PropertyDescriptor>):Void {
     for (w in forDomain(context.documentDomain)) w.inspectorProperties(context, selectedId, rows);
   }
+
+  /** Registers every workbench's declared dock panel descriptors on `workspace`. */
+  public function registerPanelDescriptors(workspace:DockWorkspaceModel):Void {
+    for (w in workbenches) {
+      for (descriptor in w.panelDescriptors()) workspace.register(descriptor);
+    }
+  }
+
+  /** Registers every workbench's dock panels and live contents on `workspace`. */
+  public function registerPanels(workspace:DockWorkspaceModel, contents:Array<DockPanelContent>,
+      host:WorkbenchHost):Void {
+    for (w in workbenches) w.registerPanels(workspace, contents, host);
+  }
+
+  /** Collects pluggable viewport overlays from every workbench matching `context.documentDomain`. */
+  public function collectViewportOverlays(context:WorkbenchContext):Array<ViewportOverlayLayer>
+    return [for (w in forDomain(context.documentDomain)) for (layer in w.viewportOverlays(context)) layer];
 
   /** The caller disposes the handles. */
   public function collectViewportHandles(context:WorkbenchContext):Array<ViewportParameters> {

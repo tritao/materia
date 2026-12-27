@@ -4,7 +4,6 @@ import app.Main.ReferenceEditorApp;
 import app.cad.PartHandles;
 import app.editor.HierarchyPanel;
 import app.editor.InspectorPanel;
-import app.editor.cad.MechanicalDrawingPanel;
 import app.editor.cad.SheetWorkflowPanel;
 import app.editor.chrome.ExampleCatalog;
 import app.editor.chrome.ExampleCatalog.ExampleEntry;
@@ -14,9 +13,6 @@ import app.editor.chrome.StartPanel;
 import app.editor.commands.EditorDocumentCommands;
 import app.editor.commands.SceneObjectCommands;
 import app.editor.commands.SceneViewCommands;
-import app.editor.extrusion.ExtrusionLibraryPanel;
-import app.editor.machine.SensorPanel;
-import app.editor.sketch.SketchPanel;
 import app.project.DesignProject;
 import app.project.DesignProject.DesignSelection;
 import app.project.DesignProject.ProjectStart;
@@ -32,6 +28,7 @@ import app.simulation.MissionController;
 import app.simulation.PrinterMirror;
 import app.simulation.SimulationBuildJob;
 import app.simulation.SimulationStopJob;
+import app.workbench.BuiltinWorkbenches;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -724,21 +721,13 @@ class EditorSessionManager {
     result.register(new DockPanelDescriptor("start", "Start", true, true, IconName.Grid));
     result.register(new DockPanelDescriptor("design-documents", "Documents", true, true, IconName.Hierarchy));
     result.register(new DockPanelDescriptor("hierarchy", "Hierarchy", false, true, IconName.Hierarchy));
-    result.register(new DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube));
     result.register(new DockPanelDescriptor("bim", "BIM", false, true, IconName.Building));
     result.register(new DockPanelDescriptor("perspective", "3D", false, true, IconName.Cube));
-    result.register(new DockPanelDescriptor("inspection-camera", "Inspection camera", true, true, IconName.Inspect));
     result.register(new DockPanelDescriptor("machine-control", "Machine", true, true, IconName.Settings));
     result.register(new DockPanelDescriptor("inspector", "Inspector", false, true, IconName.Sliders));
-    result.register(new DockPanelDescriptor("cutting-plan", "Cutting Plan", true, true, IconName.Grid));
-    result.register(new DockPanelDescriptor("drawing", "2D Drawing", true, true, IconName.Grid));
-    result.register(new DockPanelDescriptor("sketch", "Sketch", true, true, IconName.Grid));
-    result.register(new DockPanelDescriptor("sensors", "Sensors", false, true, IconName.Radar));
     result.register(new DockPanelDescriptor("console", "Console", true, true, IconName.Terminal));
-    result.register(new DockPanelDescriptor("telemetry", "Telemetry", true, true, IconName.Activity));
     result.register(new DockPanelDescriptor("project", "Project", true, true, IconName.Activity));
-    result.register(new DockPanelDescriptor("mission", "Mission", true, true, IconName.Activity));
-    result.register(new DockPanelDescriptor("cnc", "CNC", true, true, IconName.Terminal));
+    BuiltinWorkbenches.standard().registerPanelDescriptors(result);
     result.setDefaultLayout(EditorWorkspaceLayout.defaultLayout());
     return result;
   }
@@ -756,8 +745,7 @@ class EditorSessionManager {
     }), DockPanelContent.observing("start",
       context -> StartPanel.build(app, context),
       (context, width) -> StartPanel.build(app, context, width)), DockPanelContent.observing("hierarchy",
-      context -> HierarchyPanel.build(app, context)), DockPanelContent.observing("extrusions",
-      context -> ExtrusionLibraryPanel.build(app, context)), DockPanelContent.observingWithWidth("bim",
+      context -> HierarchyPanel.build(app, context)), DockPanelContent.observingWithWidth("bim",
       (context, _width) -> {
       final sections = app.activeDomain()?.projectSections(app.session, app.showDrawingPanel);
       if (sections != null) {
@@ -766,44 +754,14 @@ class EditorSessionManager {
       }
       return new Text("Open or create an .hxon building on the Start page to inspect its BIM hierarchy.");
     }), DockPanelContent.observingWithWidth("perspective", app.perspectivePanel),
-      DockPanelContent.observing("inspection-camera",
-      context -> {
-      return app.inspectionCamera.build(app);
-    }), DockPanelContent.observing("machine-control",
+      DockPanelContent.observing("machine-control",
       context -> app.kinematicPreview != null ? machinePreviewLock(app, context)
       : app.machineControlPanel.build(app, context)),
       DockPanelContent.observing("inspector", context -> InspectorPanel.build(app, context)),
-      DockPanelContent.observing("cutting-plan", _ -> SheetWorkflowPanel.panel(app)),
-      DockPanelContent.observing("drawing", context -> MechanicalDrawingPanel.build(app, context)),
-      DockPanelContent.observing("sketch", context -> SketchPanel.build(app, context)),
-      DockPanelContent.observing("sensors", context -> app.scene.part == null ? SensorPanel.build(app, context)
-      : new Text("Sensor editing is available in scene documents.")),
       DockPanelContent.observing("console", context -> consolePanel(app, context)),
-      DockPanelContent.observing("telemetry",
-      _ -> app.telemetry.build(app.currentFramePresentation,
-      app.appearance.theme.tokens.surface,
-      app.appearance.theme.tokens.textSecondary,
-      app.simulation)), DockPanelContent.observing("project",
+      DockPanelContent.observing("project",
       context -> ProjectVariantView.build(app.projectVariants, app.appearance.theme.tokens,
-      app.kinematicPreview != null, app.stopForVariants)),
-      DockPanelContent.observing("mission",
-      _ -> app.missionPanel.build(app.missionController, app.appearance.theme.tokens, () -> {
-        app.workspace.open("cnc", "inspector");
-        app.workspace.activate("cnc");
-        app.invalidateView();
-      })), DockPanelContent.observing("cnc", context -> {
-      var _ = app.printerRevision;
-      var hasPrinter = app.printerLink.active() || app.printerLink.error != null
-        || app.printerLink.errorMessage() != null;
-      return app.cncPanel.build(app.simulation,
-        app.appearance.theme.tokens,
-        hasPrinter ? app.printerLink.summary() : null,
-        hasPrinter ? app.printerLink : null,
-        () -> {
-          app.printerRevision++;
-          app.invalidateView();
-        });
-    })];
+      app.kinematicPreview != null, app.stopForVariants))];
   }
 
   /** Stands in for the machine controls during a geometry preview: they edit the design, not the pose on show. */

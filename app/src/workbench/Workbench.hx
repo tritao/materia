@@ -5,6 +5,7 @@ import app.editor.ObjectKindProvider;
 import app.editor.chrome.RibbonBar.RibbonTab;
 import app.editor.extrusion.ExtrusionBrowser;
 import app.editor.machine.FidelityPanel.GeometryPreviewTransport;
+import app.editor.viewport.ViewportOverlayLayer;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
 import app.project.SceneFileDialogs;
@@ -16,6 +17,8 @@ import app.ui.EditorScene;
 import app.ui.ViewportParameters;
 import app.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import haxeon.ui.core.CommandRegistry;
+import haxeon.ui.docking.DockNode.DockPanelDescriptor;
+import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
@@ -158,6 +161,16 @@ interface Workbench {
   /** Adds to, or reorders, the inspector rows of the selected object. */
   public function inspectorProperties(context:WorkbenchContext, selectedId:String,
       rows:Array<PropertyDescriptor>):Void {}
+
+  /** The dock panels this workbench declares so workspace layouts know them up front. */
+  public function panelDescriptors():Array<DockPanelDescriptor> return [];
+
+  /** Registers this workbench's dock panel descriptors and live contents on the host workspace. */
+  public function registerPanels(_workspace:DockWorkspaceModel, _contents:Array<DockPanelContent>,
+      _host:WorkbenchHost):Void {}
+
+  /** Optional 2D/3D-projected overlay layers drawn over `EditorPerspectiveViewport`. */
+  public function viewportOverlays(_context:WorkbenchContext):Array<ViewportOverlayLayer> return [];
 
   /** New viewport handles, which the caller disposes. */
   public function viewportHandles(context:WorkbenchContext):Null<ViewportParameters> return null;

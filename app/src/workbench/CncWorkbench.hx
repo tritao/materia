@@ -1,11 +1,15 @@
 package app.workbench;
 
+import app.Main.ReferenceEditorApp;
 import app.editor.commands.MachiningCommands;
 import app.simulation.CncSessionProvider;
 import app.simulation.PrintSessionProvider;
 import app.simulation.SheetStockSessionProvider;
 import app.simulation.StockSimulationSession;
 import app.simulation.WireCutSessionProvider;
+import haxeon.ui.docking.DockNode.DockPanelDescriptor;
+import haxeon.ui.docking.DockWorkspace.DockPanelContent;
+import haxeon.ui.icons.IconName;
 import hobber.session.HobbingSessionProvider;
 import machinekit.process.guard.EnclosureGuardSessionProvider;
 import machinekit.process.pressbrake.PressBrakeSessionProvider;
@@ -45,6 +49,22 @@ class CncWorkbench {
         new MachineDigitalProgramSessionProvider(),
         new HobbingSessionProvider(),
         new EnclosureGuardSessionProvider()
-      ]);
+      ], [new DockPanelDescriptor("cnc", "CNC", true, true, IconName.Terminal)], (_workspace, contents, host) -> {
+        if (host is ReferenceEditorApp) {
+          contents.push(DockPanelContent.observing("cnc", _ -> {
+            var _ = host.printerRevision;
+            var hasPrinter = host.printerLink.active() || host.printerLink.error != null
+              || host.printerLink.errorMessage() != null;
+            return host.cncPanel.build(host.simulation,
+              host.appearance.theme.tokens,
+              hasPrinter ? host.printerLink.summary() : null,
+              hasPrinter ? host.printerLink : null,
+              () -> {
+                host.printerRevision++;
+                host.invalidateView();
+              });
+          }));
+        }
+      });
   }
 }

@@ -468,15 +468,15 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var sceneGeneration:Int = 0;
   @:allow(tests.BlueprintEditorTests) @:allow(tests.LinkedPartSuppressionTests) @:allow(tests.PatternEditorTests) @:allow(InspectorResizeTests) @:allow(SceneTreeHoverTests) @:allow(app.editor.HierarchyPanel) @:allow(app.editor
     .commands.SceneObjectCommands) var treeModel:EditorSceneTree;
-  final telemetry:TelemetryPanel;
-  final missionPanel = new app.editor.machine.MissionPanel();
+  internal final telemetry:TelemetryPanel;
+  internal final missionPanel = new app.editor.machine.MissionPanel();
   public private(set) var missionController:MissionController;
   public private(set) var projectVariants:ProjectVariantController;
-  @:allow(tests.CncRetention) final cncPanel = new app.editor.machine.CncPanel();
+  @:allow(tests.CncRetention) internal final cncPanel = new app.editor.machine.CncPanel();
   public final drawingSession = new app.editor.cad.MechanicalDrawingSession();
   @:allow(tests.MachineControlRetention) @:allow(app.editor.commands.EditorDocumentCommands) final machineControlPanel =
     new app.editor.machine.MachineControlPanel();
-  @:allow(tests.HeadlessEditorProfile) final inspectionCamera = new app.editor.machine.InspectionCameraPanel();
+  @:allow(tests.HeadlessEditorProfile) internal final inspectionCamera = new app.editor.machine.InspectionCameraPanel();
   final sceneCard = new app.editor.viewport.SceneControlsCard();
   var inspectionCameraRequested = false;
   static inline final MAX_LOG_LINES:Int = 1000;
@@ -608,7 +608,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:unobservable var sensorProperties:Null<Array<haxeon.ui.properties.PropertyDescriptor>> = null;
   @:unobservable var sensorInspectorSensor:Null<robotkit.model.Sensor> = null;
   @:unobservable var sensorInspectorModel:Null<robotkit.model.RobotModel> = null;
-  var printerRevision:Int = 0;
+  internal var printerRevision:Int = 0;
   @:unobservable var reportedPrinterConfirmation:Null<processkit.moonraker.PrinterLink.PrinterConfirmation> = null;
   @:unobservable var reportedPrinterPhase:processkit.moonraker.PrinterLink.PrinterPhase =
     processkit.moonraker.PrinterLink.PrinterPhase.Disconnected;
@@ -621,7 +621,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:unobservable var idleFramePresentation:Null<ApplicationPresentationSnapshot> = null;
 
   @:allow(app.editor
-    .machine.InspectionCameraPanel) function currentFramePresentation():Null<ApplicationPresentationSnapshot>
+    .machine.InspectionCameraPanel) internal function currentFramePresentation():Null<ApplicationPresentationSnapshot>
     return simulation.isActive() || kinematicPreview != null ? activeFramePresentation : idleFramePresentation;
   @:unobservable var syncedPerspectiveViewport:Null<EditorPerspectiveViewport> = null;
   @:unobservable var syncedPerspectiveFrame:Null<ApplicationPresentationSnapshot> = null;
@@ -846,6 +846,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     updateCommandContext();
 
     workspacePanelContents = buildWorkspacePanelContents();
+    session.workbenches().registerPanels(workspace, workspacePanelContents, this);
     for (domain in domains) domain.registerPanels(workspace, workspacePanelContents, () -> session, files);
     workspace.listen(() -> {
       var viewport = perspectiveViewport;

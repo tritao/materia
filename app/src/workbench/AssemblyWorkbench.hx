@@ -1,7 +1,12 @@
 package app.workbench;
 
+import app.Main.ReferenceEditorApp;
 import app.editor.commands.AssemblyCommands;
+import app.editor.extrusion.ExtrusionLibraryPanel;
 import app.editor.extrusion.ExtrusionObjectKind;
+import haxeon.ui.docking.DockNode.DockPanelDescriptor;
+import haxeon.ui.docking.DockWorkspace.DockPanelContent;
+import haxeon.ui.icons.IconName;
 
 /** Built-in Assembly workbench: mates, interference checks, exports, and extrusion framing. */
 class AssemblyWorkbench {
@@ -28,6 +33,13 @@ class AssemblyWorkbench {
         "extrusion.mount-selected",
         "extrusion.detach",
         "motedis.browse"
-      ]), AssemblyCommands.register, [ExtrusionObjectKind.KIND]);
+      ]), AssemblyCommands.register, [ExtrusionObjectKind.KIND], null, [
+        new DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube)
+      ], (_workspace, contents, host) -> {
+        if (host is ReferenceEditorApp) {
+          contents.push(DockPanelContent.observing("extrusions",
+            context -> ExtrusionLibraryPanel.build(host, context)));
+        }
+      });
   }
 }
