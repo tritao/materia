@@ -112,7 +112,7 @@ class BuildingSceneMesh {
       indices.push(n + next);
       indices.push(n + i);
     }
-    return new IndexedTriangleMesh(positions, indices);
+    return IndexedTriangleMesh(positions, indices);
   }
 
   /** Extrude a 2D cross-section (`ProfilePoint`: u, z) along the perpendicular axis `[low, high]` (mm). */
@@ -153,7 +153,7 @@ class BuildingSceneMesh {
       indices.push(n + next);
       indices.push(next);
     }
-    return new IndexedTriangleMesh(positions, indices);
+    return IndexedTriangleMesh(positions, indices);
   }
 
   /** Connect two matching 3D polygon rings (`bot`, `top`) into a closed indexed wedge mesh. */
@@ -189,7 +189,7 @@ class BuildingSceneMesh {
       indices.push(n + next);
       indices.push(n + i);
     }
-    return new IndexedTriangleMesh(positions, indices);
+    return IndexedTriangleMesh(positions, indices);
   }
 
   /** Triangulate a round or rectangular sloped-base roof penetration sleeve. */
@@ -229,7 +229,8 @@ class BuildingSceneMesh {
       ? work.vertices : soil.vertices;
     final bottom = work == null ? site.low.z : work.low;
     final top = work == null ? site.high.z : work.high;
-    final lo = site.low, hi = site.high;
+    final lo = site.low;
+    final hi = site.high;
     final center = [(lo.x + hi.x) / 2.0, (lo.y + hi.y) / 2.0, (bottom + top) / 2.0];
     final size = [hi.x - lo.x, hi.y - lo.y, (top - bottom).max(1.0)];
     final positions:Array<Float> = [];
@@ -237,7 +238,9 @@ class BuildingSceneMesh {
     final indices:Array<Int> = [];
     var index = 0;
     for (f in faces) {
-      final a = vertices[f.a], b = vertices[f.b], c = vertices[f.c];
+      final a = vertices[f.a];
+      final b = vertices[f.b];
+      final c = vertices[f.c];
       final x = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y);
       final y = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z);
       final z = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
@@ -254,7 +257,7 @@ class BuildingSceneMesh {
         index++;
       }
     }
-    return new CenteredTriangleMesh(positions, normals, indices, center, size);
+    return CenteredTriangleMesh(positions, normals, indices, center, size);
   }
 
   /** Axis-aligned bounding box extents (mm) around a flat-ended tube along `(dx, dy, dz)`. */
@@ -295,7 +298,8 @@ class BuildingSceneMesh {
     }
     function normal(side:Int):Array<Float> {
       final angle = 2.0 * Math.PI * side / sides;
-      final c = Math.cos(angle), s = Math.sin(angle);
+      final c = Math.cos(angle);
+      final s = Math.sin(angle);
       return [for (i in 0...3) u[i] * c + v[i] * s];
     }
     function point(n:Array<Float>, end:Float):Array<Float> {
@@ -303,15 +307,18 @@ class BuildingSceneMesh {
     }
     final back = [for (c in w) -c];
     for (side in 0...sides) {
-      final n = normal(side), m = normal(side + 1);
-      final a = vertex(point(n, -1.0), n), b = vertex(point(m, -1.0), m);
-      final c = vertex(point(m, 1.0), m), d = vertex(point(n, 1.0), n);
+      final n = normal(side);
+      final m = normal(side + 1);
+      final a = vertex(point(n, -1.0), n);
+      final b = vertex(point(m, -1.0), m);
+      final c = vertex(point(m, 1.0), m);
+      final d = vertex(point(n, 1.0), n);
       face(a, b, c);
       face(a, c, d);
       face(vertex(point([0.0, 0.0, 0.0], 1.0), w), vertex(point(n, 1.0), w), vertex(point(m, 1.0), w));
       face(vertex(point([0.0, 0.0, 0.0], -1.0), back), vertex(point(m, -1.0), back), vertex(point(n, -1.0), back));
     }
-    return new CenteredTriangleMesh(positions, normals, indices, [0.0, 0.0, 0.0], tubeExtent(dx, dy, dz, radius));
+    return CenteredTriangleMesh(positions, normals, indices, [0.0, 0.0, 0.0], tubeExtent(dx, dy, dz, radius));
   }
 
   /** Centered UV sphere mesh (mm) of radius `radius`, used for service route bends and junctions. */
@@ -337,8 +344,10 @@ class BuildingSceneMesh {
     }
     for (ring in 0...rings) {
       for (side in 0...sides) {
-        final a = corner(ring, side), b = corner(ring + 1, side);
-        final c = corner(ring + 1, side + 1), d = corner(ring, side + 1);
+        final a = corner(ring, side);
+        final b = corner(ring + 1, side);
+        final c = corner(ring + 1, side + 1);
+        final d = corner(ring, side + 1);
         if (ring < rings - 1) {
           indices.push(a);
           indices.push(b);
@@ -351,7 +360,7 @@ class BuildingSceneMesh {
         }
       }
     }
-    return new CenteredTriangleMesh(positions, normals, indices, [0.0, 0.0, 0.0],
+    return CenteredTriangleMesh(positions, normals, indices, [0.0, 0.0, 0.0],
       [2.0 * radius, 2.0 * radius, 2.0 * radius]);
   }
 
@@ -363,7 +372,7 @@ class BuildingSceneMesh {
       final dy = s.b.y - s.a.y;
       final dz = s.b.z - s.a.z;
       final radius = s.diameter * 0.5;
-      out.push(new ServiceTubeSpec(serviceSegmentId(s),
+      out.push(ServiceTubeSpec(serviceSegmentId(s),
         'service-tube/$dx/$dy/$dz/${s.diameter}',
         '${s.label} / ${s.system} ${s.diameter} mm / ${s.index}',
         (s.a.x + s.b.x) * 0.5,
@@ -386,7 +395,7 @@ class BuildingSceneMesh {
       final segment = routes.at(p);
       if (p.device != "" || segment == null) {
         final label = p.device == "" ? "service point" : p.device;
-        out.push(new ServicePointSpec(servicePointId(p),
+        out.push(ServicePointSpec(servicePointId(p),
           null,
           '${p.label} / $label',
           p.x,
@@ -400,7 +409,7 @@ class BuildingSceneMesh {
       final widest = routes.segments.fold(0,
         (wide, s) -> s.a.id == p.id || s.b.id == p.id ? wide.max(s.diameter) : wide);
       final diameter = (widest * 1.3).max(30.0);
-      out.push(new ServicePointSpec(servicePointId(p),
+      out.push(ServicePointSpec(servicePointId(p),
         'service-node/$diameter',
         '${p.label} / service point',
         p.x,

@@ -50,7 +50,7 @@ function assertCleanBuildingScene(name:String, source:String, sourcePath:String,
     Expect.that(scene.meshes.exists(m -> m.kind == "roof_feature"), '$name dormer/roof feature mesh');
   }
   if (expectTwoStoreys) {
-    final storeys = new Map<String, Bool>();
+    final storeys = Map<String, Bool>();
     for (b in scene.boxes) {
       if (b.storey != "") storeys.set(b.storey, true);
     }
@@ -82,14 +82,14 @@ function assertCleanBuildingScene(name:String, source:String, sourcePath:String,
 }
 
 @:test function buildingSceneMeshGeneratesTerrainSoilAndRetainingWalls():Void {
-  final terrain = Terrain.create("plot", new SurveyFrame(0, 0, 0, 0), [
-    new SurveyPoint("p0", "SW", 0, 0, 0),
-    new SurveyPoint("p1", "SE", 20000, 0, 1000),
-    new SurveyPoint("p2", "NE", 20000, 15000, 1000),
-    new SurveyPoint("p3", "NW", 0, 15000, 0)
+  final terrain = Terrain.create("plot", SurveyFrame(0, 0, 0, 0), [
+    SurveyPoint("p0", "SW", 0, 0, 0),
+    SurveyPoint("p1", "SE", 20000, 0, 1000),
+    SurveyPoint("p2", "NE", 20000, 15000, 1000),
+    SurveyPoint("p3", "NW", 0, 15000, 0)
   ], 1000).unwrap();
   final earthworks = Earthworks.create(terrain, [], 500,
-    new Grading(true, 4000, 3000, 8000, 6000, 0, 0, "vertical", 1, 200, 0)).unwrap();
+    Grading(true, 4000, 3000, 8000, 6000, 0, 0, "vertical", 1, 200, 0)).unwrap();
 
   final soil = BuildingSceneMesh.terrain(terrain, earthworks, false);
   Expect.that(soil.positions.length > 0 && soil.positions.length == soil.normals.length);

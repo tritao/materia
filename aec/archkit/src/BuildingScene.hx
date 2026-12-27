@@ -133,7 +133,7 @@ class BuildingScene {
   public final pipes:Array<BuildingScenePipe>;
 
   public function new() {
-    bounds = new BuildingSceneBounds();
+    bounds = BuildingSceneBounds();
     boxes = [];
     meshes = [];
     pipes = [];
@@ -148,7 +148,7 @@ class BuildingScene {
   /** Build a complete pure-data 3D scene from a `Building`, optional MEP routes, and optional tagged steel framing. */
   public static function build(building:Building, ?routes:ServiceRoutes,
       ?steel:Array<TaggedOrientedBox>):BuildingScene {
-    final scene = new BuildingScene();
+    final scene = BuildingScene();
     scene.emitFoundations(building);
     for (storey in building.storeys) {
       scene.emitStoreyFloors(building, storey);
@@ -175,7 +175,7 @@ class BuildingScene {
       final a0 = box.axes[0];
       final a1 = box.axes[1];
       final a2 = box.axes[2];
-      boxes.push(new BuildingSceneBox(box.id,
+      boxes.push(BuildingSceneBox(box.id,
         'Steel member ${box.id}',
         entry.kind,
         "framing",
@@ -198,7 +198,7 @@ class BuildingScene {
     for (seg in routes.segments) {
       bounds.include(seg.a.x, seg.a.y, seg.a.z);
       bounds.include(seg.b.x, seg.b.y, seg.b.z);
-      pipes.push(new BuildingScenePipe('${seg.id}:${seg.index}',
+      pipes.push(BuildingScenePipe('${seg.id}:${seg.index}',
         '${seg.label} (${seg.system} Ø${seg.diameter}mm)',
         'mep_${seg.system}',
         seg.system,
@@ -233,9 +233,12 @@ class BuildingScene {
 
   function addAabb(id:String, label:String, kind:String, layer:String, storey:String, isRoof:Bool, color:Int,
       opacity:Float, x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float):Void {
-    final loX = x0.min(x1), hiX = x0.max(x1);
-    final loY = y0.min(y1), hiY = y0.max(y1);
-    final loZ = z0.min(z1), hiZ = z0.max(z1);
+    final loX = x0.min(x1);
+    final hiX = x0.max(x1);
+    final loY = y0.min(y1);
+    final hiY = y0.max(y1);
+    final loZ = z0.min(z1);
+    final hiZ = z0.max(z1);
     final hx = (hiX - loX) * 0.5;
     final hy = (hiY - loY) * 0.5;
     final hz = (hiZ - loZ) * 0.5;
@@ -244,14 +247,14 @@ class BuildingScene {
     final cy = (loY + hiY) * 0.5;
     final cz = (loZ + hiZ) * 0.5;
     bounds.includeBox(cx, cy, cz, hx, hy, hz);
-    boxes.push(new BuildingSceneBox(id, label, kind, layer, storey, isRoof, color, opacity, cx, cy, cz, hx, hy, hz));
+    boxes.push(BuildingSceneBox(id, label, kind, layer, storey, isRoof, color, opacity, cx, cy, cz, hx, hy, hz));
   }
 
   function addIndexedMesh(id:String, label:String, kind:String, layer:String, storey:String, isRoof:Bool,
       color:Int, opacity:Float, mesh:Null<IndexedTriangleMesh>):Void {
     if (mesh == null) return;
     bounds.includePositions(mesh.positions);
-    meshes.push(new BuildingSceneMeshItem(id, label, kind, layer, storey, isRoof, color, opacity, mesh.positions,
+    meshes.push(BuildingSceneMeshItem(id, label, kind, layer, storey, isRoof, color, opacity, mesh.positions,
       mesh.indices));
   }
 

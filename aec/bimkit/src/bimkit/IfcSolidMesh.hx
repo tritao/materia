@@ -24,7 +24,7 @@ class IfcSolidMesh {
       source:String):IfcPartGeometry {
     final vertices:Array<IfcPoint3> = [];
     final indices:Array<Int> = [];
-    final byPoint = new Map<GridVertexKey, Int>();
+    final byPoint = Map<GridVertexKey, Int>();
     final remap:Array<Int> = [];
     remap.reserve(vertexCount);
     for (i in 0...vertexCount) {
@@ -32,26 +32,26 @@ class IfcSolidMesh {
       final x = verticesBytes.getDouble(offset);
       final y = verticesBytes.getDouble(offset + 8);
       final z = verticesBytes.getDouble(offset + 16);
-      final key = new GridVertexKey(gridKey(x), gridKey(y), gridKey(z));
+      final key = GridVertexKey(gridKey(x), gridKey(y), gridKey(z));
       final known = byPoint.get(key);
       if (known == null) {
         final next = vertices.length;
         byPoint.set(key, next);
-        vertices.push(new IfcPoint3(x, y, z));
+        vertices.push(IfcPoint3(x, y, z));
         remap.push(next);
       } else {
         remap.push(known);
       }
     }
 
-    final edges = new Map<EdgeKey, Int>();
+    final edges = Map<EdgeKey, Int>();
     function edge(a:Int, b:Int):Void {
-      final key = a < b ? new EdgeKey(a, b) : new EdgeKey(b, a);
+      final key = a < b ? EdgeKey(a, b) : EdgeKey(b, a);
       final old = edges.get(key) ?? 0;
       final direction = a < b ? 1 : -1;
       if (old == 0) edges.set(key, direction);
       else if (old == -direction) edges.set(key, 2);
-      else throw new BimError('Nonmanifold IFC tessellation for $source');
+      else throw BimError('Nonmanifold IFC tessellation for $source');
     }
     final triCount = (indexCount / 3).toInt();
     indices.reserve(triCount * 3);
@@ -68,9 +68,9 @@ class IfcSolidMesh {
       indices.push(b);
       indices.push(c);
     }
-    if (indices.length == 0) throw new BimError('Open IFC tessellation for $source');
+    if (indices.length == 0) throw BimError('Open IFC tessellation for $source');
     for (value in edges) {
-      if (value != 2) throw new BimError('Open IFC tessellation for $source');
+      if (value != 2) throw BimError('Open IFC tessellation for $source');
     }
     return Tessellation(vertices, indices);
   }
@@ -80,11 +80,11 @@ class IfcSolidMesh {
       source:String):IfcPartGeometry {
     final vertices:Array<IfcPoint3> = [];
     final indices:Array<Int> = [];
-    final byPoint = new Map<GridVertexKey, Int>();
+    final byPoint = Map<GridVertexKey, Int>();
     final remap:Array<Int> = [];
     remap.reserve(rawVertices.length);
     for (v in rawVertices) {
-      final key = new GridVertexKey(gridKey(v.x), gridKey(v.y), gridKey(v.z));
+      final key = GridVertexKey(gridKey(v.x), gridKey(v.y), gridKey(v.z));
       final known = byPoint.get(key);
       if (known == null) {
         final next = vertices.length;
@@ -96,14 +96,14 @@ class IfcSolidMesh {
       }
     }
 
-    final edges = new Map<EdgeKey, Int>();
+    final edges = Map<EdgeKey, Int>();
     function edge(a:Int, b:Int):Void {
-      final key = a < b ? new EdgeKey(a, b) : new EdgeKey(b, a);
+      final key = a < b ? EdgeKey(a, b) : EdgeKey(b, a);
       final old = edges.get(key) ?? 0;
       final direction = a < b ? 1 : -1;
       if (old == 0) edges.set(key, direction);
       else if (old == -direction) edges.set(key, 2);
-      else throw new BimError('Nonmanifold IFC tessellation for $source');
+      else throw BimError('Nonmanifold IFC tessellation for $source');
     }
     final triCount = (rawIndices.length / 3).toInt();
     indices.reserve(triCount * 3);
@@ -120,9 +120,9 @@ class IfcSolidMesh {
       indices.push(b);
       indices.push(c);
     }
-    if (indices.length == 0) throw new BimError('Open IFC tessellation for $source');
+    if (indices.length == 0) throw BimError('Open IFC tessellation for $source');
     for (value in edges) {
-      if (value != 2) throw new BimError('Open IFC tessellation for $source');
+      if (value != 2) throw BimError('Open IFC tessellation for $source');
     }
     return Tessellation(vertices, indices);
   }

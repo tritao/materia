@@ -56,9 +56,9 @@ function countEntities(data:String, kind:String):Int return data.split("=" + kin
   Expect.equal(countEntities(plainIfc, "IFCMEMBER"), 0);
 
   // Single linear scan over the IFC4 text so checks do not repeatedly scan ~50 MB of mesh coordinates.
-  final counts = new Map<String, Int>();
+  final counts = Map<String, Int>();
   final memberLines:Array<String> = [];
-  final roleMatches = new Map<String, Bool>();
+  final roleMatches = Map<String, Bool>();
   for (line in ifc.lines()) {
     final eq = line.splitOnce("=");
     if (eq == null) continue;

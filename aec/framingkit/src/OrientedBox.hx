@@ -74,7 +74,7 @@ class OrientedBox {
 
   /** Every member of the walls, floors, ceilings and roofs, tagged with storey, semantic kind, and roof flag. */
   public static function taggedSteel(frame:ResolvedFraming):Array<TaggedOrientedBox> {
-    final hostMeta = new Map<String, {storey:String, kind:String, isRoof:Bool}>();
+    final hostMeta = Map<String, {storey:String, kind:String, isRoof:Bool}>();
     for (host in frame.hosts()) {
       final isRoof = host.isRoof();
       final kind = host.isWall() ? "steel_wall" : host.isFloor() ? "steel_floor" : "steel_roof";
@@ -91,9 +91,9 @@ class OrientedBox {
       final hostId = slash == null ? box.id : box.id.slice(box.id.startIndex(), slash);
       final tag = hostMeta.get(hostId) ?? hostMeta.get(box.id);
       if (tag != null) {
-        out.push(new TaggedOrientedBox(box, tag.storey, tag.kind, tag.isRoof));
+        out.push(TaggedOrientedBox(box, tag.storey, tag.kind, tag.isRoof));
       } else {
-        out.push(new TaggedOrientedBox(box, "", "steel_member", false));
+        out.push(TaggedOrientedBox(box, "", "steel_member", false));
       }
     }
     return out;

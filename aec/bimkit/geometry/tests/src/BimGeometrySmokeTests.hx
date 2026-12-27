@@ -21,7 +21,7 @@ function near(actual:Float, expected:Float, message:String):Void
 
 function propertyValue(element:cadkit.parametric.Element, name:String):String {
   final property = element.property(name);
-  if (property == null) throw new Exception("missing property " + name);
+  if (property == null) throw Exception("missing property " + name);
   return property.value.asString();
 }
 
@@ -41,7 +41,7 @@ function propertyValue(element:cadkit.parametric.Element, name:String):String {
 }
 
 @:test function repeatedWindowsExample():Void {
-  scoped var repeated = new RepeatedHostedWindows();
+  scoped var repeated = RepeatedHostedWindows();
   Expect.equal(repeated.windows.length, 4);
   final firstDef = repeated.windows[0].definitionId.value;
   for (win in repeated.windows) Expect.equal(win.definitionId.value, firstDef);
@@ -57,7 +57,7 @@ function propertyValue(element:cadkit.parametric.Element, name:String):String {
 }
 
 @:test function twoStoreyFixtureAndIfc():Void {
-  scoped var fixture = new BimBuildingFixture();
+  scoped var fixture = BimBuildingFixture();
   Expect.equal(propertyValue(fixture.project, "bim.class"), BimSchema.Project);
   Expect.equal(propertyValue(fixture.site, "bim.class"), BimSchema.Site);
   Expect.equal(propertyValue(fixture.building, "bim.class"), BimSchema.Building);
@@ -82,22 +82,22 @@ function propertyValue(element:cadkit.parametric.Element, name:String):String {
   Expect.equal(IfcExporter.encodeBuilding(fixture.live.building), ifc);
 
   var rejected = false;
-  try IfcExporter.encodeBuilding(fixture.live.building, new IfcExportOptions(timestamp: "not-a-timestamp"))
+  try IfcExporter.encodeBuilding(fixture.live.building, IfcExportOptions(timestamp: "not-a-timestamp"))
   catch (_:BimError) rejected = true;
   Expect.equal(rejected, true);
 }
 
 @:test function liveEditAndUndo():Void {
   function sample(winAlong:Int, winWidth:Int):Building {
-    final asm = new Assembly("a", "Wall", 200, [new Layer("m", "Masonry", 200)]);
-    final space = new Space("s1", "Room", "work", 0, 0, 5000, 4000);
-    final win = new Opening("w1", "Window", "window", winAlong, winWidth, 1200, 900, 60);
-    final wall = new Wall("wall1", "South", "s1", "south", "", asm, 0, 0, false, 5000, [win], 0, 0);
-    final storey = new Storey("g", "Ground", 0, 3000, 3000, [space], [], [], [wall]);
+    final asm = Assembly("a", "Wall", 200, [Layer("m", "Masonry", 200)]);
+    final space = Space("s1", "Room", "work", 0, 0, 5000, 4000);
+    final win = Opening("w1", "Window", "window", winAlong, winWidth, 1200, 900, 60);
+    final wall = Wall("wall1", "South", "s1", "south", "", asm, 0, 0, false, 5000, [win], 0, 0);
+    final storey = Storey("g", "Ground", 0, 3000, 3000, [space], [], [], [wall]);
     return Building.create("edit-smoke", "Edit Smoke", [storey]).unwrap();
   }
   final initial = sample(600, 1000);
-  final live = new LiveModel(initial);
+  final live = LiveModel(initial);
   defer live.close();
   final beforeIfc = live.exportIfc();
   final wall = live.element("wall1");

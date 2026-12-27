@@ -6,16 +6,16 @@ struct IfcPoint3 {
   public final y:Float;
   public final z:Float = 0.0;
 
-  public static inline function zero():IfcPoint3 return new IfcPoint3(0.0, 0.0, 0.0);
-  public static inline function unitX():IfcPoint3 return new IfcPoint3(1.0, 0.0, 0.0);
-  public static inline function unitY():IfcPoint3 return new IfcPoint3(0.0, 1.0, 0.0);
-  public static inline function unitZ():IfcPoint3 return new IfcPoint3(0.0, 0.0, 1.0);
+  public static inline function zero():IfcPoint3 return IfcPoint3(0.0, 0.0, 0.0);
+  public static inline function unitX():IfcPoint3 return IfcPoint3(1.0, 0.0, 0.0);
+  public static inline function unitY():IfcPoint3 return IfcPoint3(0.0, 1.0, 0.0);
+  public static inline function unitZ():IfcPoint3 return IfcPoint3(0.0, 0.0, 1.0);
 
   public inline function add(other:IfcPoint3):IfcPoint3
-    return new IfcPoint3(x + other.x, y + other.y, z + other.z);
+    return IfcPoint3(x + other.x, y + other.y, z + other.z);
 
   public inline function subtract(other:IfcPoint3):IfcPoint3
-    return new IfcPoint3(x - other.x, y - other.y, z - other.z);
+    return IfcPoint3(x - other.x, y - other.y, z - other.z);
 }
 
 /** Pure-data right-handed local placement frame (origin in mm, X-direction and Z-normal). */
@@ -25,7 +25,7 @@ struct IfcPlane {
   public final normal:IfcPoint3;
 
   public static inline function xy():IfcPlane
-    return new IfcPlane(IfcPoint3.zero(), IfcPoint3.unitX(), IfcPoint3.unitZ());
+    return IfcPlane(IfcPoint3.zero(), IfcPoint3.unitX(), IfcPoint3.unitZ());
 }
 
 /** Pure-data closed prism triangulation for sloped planar polygons (roof faces, sloped decks). */
@@ -46,8 +46,8 @@ internal class IfcPrismMesh {
     }
     if (Math.abs(area2) < 1e-6) return null;
     if (area2 < 0.0) pts.reverse();
-    final low = dz > 0.0 ? pts : [for (p in pts) new IfcPoint3(p.x, p.y, p.z + dz)];
-    final high = dz > 0.0 ? [for (p in pts) new IfcPoint3(p.x, p.y, p.z + dz)] : pts;
+    final low = dz > 0.0 ? pts : [for (p in pts) IfcPoint3(p.x, p.y, p.z + dz)];
+    final high = dz > 0.0 ? [for (p in pts) IfcPoint3(p.x, p.y, p.z + dz)] : pts;
     final n = low.length;
     final vertices:Array<IfcPoint3> = [];
     for (p in low) vertices.push(p);
@@ -100,9 +100,12 @@ internal class IfcPrismMesh {
         final prev = ring[(i + m - 1) % m];
         final curr = ring[i];
         final next = ring[(i + 1) % m];
-        final ax = xs[prev], ay = ys[prev];
-        final bx = xs[curr], by = ys[curr];
-        final cx = xs[next], cy = ys[next];
+        final ax = xs[prev];
+        final ay = ys[prev];
+        final bx = xs[curr];
+        final by = ys[curr];
+        final cx = xs[next];
+        final cy = ys[next];
         final cross = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
         if (cross <= 1e-9) continue;
         var inside = false;

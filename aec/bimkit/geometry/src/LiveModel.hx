@@ -84,9 +84,8 @@ class LiveModel implements std.Disposable {
     return IfcExporter.encodeBuilding(building, ifcExportOptions(timestamp));
 
   public function saveIfc(path:String, ?timestamp:String):Void {
-    switch IfcExporter.saveBuilding(building, path, ifcExportOptions(timestamp)) {
-      case Ok(_):
-      case Err(message): throw new BimError(message);
+    if (IfcExporter.saveBuilding(building, path, ifcExportOptions(timestamp)) is Err(message)) {
+      throw BimError(message);
     }
   }
 
@@ -95,8 +94,8 @@ class LiveModel implements std.Disposable {
   public function ifcExportOptions(?timestamp:String, ?wallParts:Map<String, Array<IfcWallPart>>,
       ?ceilings:Map<String, IfcCeiling>):IfcExportOptions {
     final parts = wallParts ?? [];
-    final solidMeshes = new Map<String, Array<IfcPartGeometry>>();
-    final joineryMeshes = new Map<String, Array<IfcPartGeometry>>();
+    final solidMeshes = Map<String, Array<IfcPartGeometry>>();
+    final joineryMeshes = Map<String, Array<IfcPartGeometry>>();
 
     function hasDecomposedParts(sourceId:String):Bool {
       final list = parts.get(sourceId);
@@ -152,7 +151,7 @@ class LiveModel implements std.Disposable {
     for (b in building.beams) tessellateElementSolids(b.spec.id);
     for (c in building.columns) tessellateElementSolids(c.id);
 
-    final knownOpenings = new Map<String, Bool>();
+    final knownOpenings = Map<String, Bool>();
     for (level in building.storeys) {
       for (w in level.walls) {
         final layered = hasDecomposedParts(w.id);
@@ -194,12 +193,12 @@ class LiveModel implements std.Disposable {
       final belowProp = openingEl.property("ifc.ArchKit.CutBelow");
       final cutBelow = belowProp != null && belowProp.type == QuantityKind.Length ? belowProp.value.asFloat() : 0.0;
       if (hasDecomposedParts(wallSource)) tessellateJoinery(openingSource);
-      extraOpenings.push(new IfcExtraOpening(openingSource, wallSource, instance.name, isDoor, rel.along, rel.sill,
+      extraOpenings.push(IfcExtraOpening(openingSource, wallSource, instance.name, isDoor, rel.along, rel.sill,
         instance.resolved("width"), instance.resolved("height"), instance.resolved("depth"),
         def.id.value, def.name, gap, cutBelow));
     }
 
-    return new IfcExportOptions(timestamp:,
+    return IfcExportOptions(timestamp:,
       wallParts:,
       ceilings:,
       solidMeshes:,

@@ -27,41 +27,41 @@ import std.test.Expect;
 function countEntities(ifc:String, kind:String):Int return ifc.split("=" + kind + "(").length - 1;
 
 function twoStoreyBuilding():Building {
-  final ext = new Assembly("ext", "Exterior Wall", 200, [
-    new Layer("brick", "Brick", 100),
-    new Layer("insul", "Mineral Wool", 50),
-    new Layer("block", "Concrete Block", 50)
+  final ext = Assembly("ext", "Exterior Wall", 200, [
+    Layer("brick", "Brick", 100),
+    Layer("insul", "Mineral Wool", 50),
+    Layer("block", "Concrete Block", 50)
   ]);
-  final part = new Assembly("part", "Interior Partition", 100, [new Layer("stud", "Timber Stud", 100)]);
-  final floorAsm = new Assembly("slab-asm", "Concrete Floor", 200, [new Layer("conc", "Concrete", 200)]);
+  final part = Assembly("part", "Interior Partition", 100, [Layer("stud", "Timber Stud", 100)]);
+  final floorAsm = Assembly("slab-asm", "Concrete Floor", 200, [Layer("conc", "Concrete", 200)]);
 
-  final lobby = new Space("lobby", "Lobby", "entry", 0, 0, 6000, 5000);
-  final office = new Space("office", "Office", "work", 0, 0, 6000, 5000);
+  final lobby = Space("lobby", "Lobby", "entry", 0, 0, 6000, 5000);
+  final office = Space("office", "Office", "work", 0, 0, 6000, 5000);
 
-  final win1 = new Opening("win-1", "North Window 01", "window", 900, 1200, 1400, 900, 80);
-  final win2 = new Opening("win-2", "North Window 02", "window", 3600, 1200, 1400, 900, 80);
-  final door1 = new Opening("door-1", "Lobby Door", "door", 900, 900, 2100, 0, 55);
-  final door2 = new Opening("door-2", "Upper Door", "door", 3000, 900, 2100, 0, 55);
+  final win1 = Opening("win-1", "North Window 01", "window", 900, 1200, 1400, 900, 80);
+  final win2 = Opening("win-2", "North Window 02", "window", 3600, 1200, 1400, 900, 80);
+  final door1 = Opening("door-1", "Lobby Door", "door", 900, 900, 2100, 0, 55);
+  final door2 = Opening("door-2", "Upper Door", "door", 3000, 900, 2100, 0, 55);
 
-  final gNorth = new Wall("g-north", "North Exterior Wall", "lobby", "north", "", ext, 0, 4800, false, 6000,
+  final gNorth = Wall("g-north", "North Exterior Wall", "lobby", "north", "", ext, 0, 4800, false, 6000,
     [win1, win2], 0, 0);
-  final gSouth = new Wall("g-south", "South Exterior Wall", "lobby", "south", "", ext, 0, 0, false, 6000, [], 0, 0);
-  final gInt = new Wall("g-int", "Ground Interior Wall", "lobby", "north", "", part, 1500, 2400, false, 3000,
+  final gSouth = Wall("g-south", "South Exterior Wall", "lobby", "south", "", ext, 0, 0, false, 6000, [], 0, 0);
+  final gInt = Wall("g-int", "Ground Interior Wall", "lobby", "north", "", part, 1500, 2400, false, 3000,
     [door1], 0, 0);
-  final uNorth = new Wall("u-north", "Upper North Wall", "office", "north", "", ext, 0, 4800, false, 6000, [], 0, 0);
-  final uSouth = new Wall("u-south", "Upper South Wall", "office", "south", "", ext, 0, 0, false, 6000, [door2], 0, 0);
+  final uNorth = Wall("u-north", "Upper North Wall", "office", "north", "", ext, 0, 4800, false, 6000, [], 0, 0);
+  final uSouth = Wall("u-south", "Upper South Wall", "office", "south", "", ext, 0, 0, false, 6000, [door2], 0, 0);
 
-  final ground = new Storey("ground", "Ground Storey", 0, 3200, 3000, [lobby], [],
-    [new Slab("g-slab", lobby, 200, null, floorAsm)], [gNorth, gSouth, gInt]);
-  final upper = new Storey("upper", "Upper Storey", 3200, 3000, 3000, [office], [],
-    [new Slab("u-slab", office, 200, null, floorAsm)], [uNorth, uSouth]);
+  final ground = Storey("ground", "Ground Storey", 0, 3200, 3000, [lobby], [],
+    [Slab("g-slab", lobby, 200, null, floorAsm)], [gNorth, gSouth, gInt]);
+  final upper = Storey("upper", "Upper Storey", 3200, 3000, 3000, [office], [],
+    [Slab("u-slab", office, 200, null, floorAsm)], [uNorth, uSouth]);
 
   return Building.create("studio-demo", "Studio Building", [ground, upper]).unwrap();
 }
 
 @:test function pureDataTwoStoreyIfc4Export():Void {
   final building = twoStoreyBuilding();
-  final ifc = IfcExporter.exportBuilding(building, new IfcExportOptions(timestamp: "2026-01-02T03:04:05")).unwrap();
+  final ifc = IfcExporter.exportBuilding(building, IfcExportOptions(timestamp: "2026-01-02T03:04:05")).unwrap();
 
   Expect.that(ifc.startsWith("ISO-10303-21;\nHEADER;\n"));
   Expect.that(ifc.contains("FILE_SCHEMA(('IFC4'));"));
@@ -99,45 +99,45 @@ function twoStoreyBuilding():Building {
   Expect.that(ifc.contains("=IFCWINDOW('" + winGuid + "',"));
 
   // Deterministic across repeated exports.
-  final again = IfcExporter.exportBuilding(building, new IfcExportOptions(timestamp: "2026-01-02T03:04:05")).unwrap();
+  final again = IfcExporter.exportBuilding(building, IfcExportOptions(timestamp: "2026-01-02T03:04:05")).unwrap();
   Expect.equal(again, ifc);
 
   // Invalid timestamp rejected cleanly via Result.Err and BimError.
-  Expect.that(IfcExporter.exportBuilding(building, new IfcExportOptions(timestamp: "not-a-timestamp")).isErr());
+  Expect.that(IfcExporter.exportBuilding(building, IfcExportOptions(timestamp: "not-a-timestamp")).isErr());
   var threw = false;
-  try IfcExporter.encodeBuilding(building, new IfcExportOptions(timestamp: "2026-02-30T00:00:00"))
+  try IfcExporter.encodeBuilding(building, IfcExportOptions(timestamp: "2026-02-30T00:00:00"))
   catch (_:BimError) threw = true;
   Expect.equal(threw, true);
 }
 
 @:test function pureDataRoofStairBeamColumnFootingAndPolygonExport():Void {
-  final ext = new Assembly("ext", "Wall", 200, [new Layer("m", "Masonry", 200)]);
-  final roofAsm = new Assembly("roof-asm", "Timber Roof", 240, [
-    new Layer("rafter", "Timber", 200),
-    new Layer("tile", "Clay Tile", 40)
+  final ext = Assembly("ext", "Wall", 200, [Layer("m", "Masonry", 200)]);
+  final roofAsm = Assembly("roof-asm", "Timber Roof", 240, [
+    Layer("rafter", "Timber", 200),
+    Layer("tile", "Clay Tile", 40)
   ]);
 
-  final lowerSpace = new Space("s1", "Ground Hall", "living", 0, 0, 8000, 6000);
-  final upperSpace = new Space("s2", "Upper Hall", "living", 0, 0, 8000, 6000);
+  final lowerSpace = Space("s1", "Ground Hall", "living", 0, 0, 8000, 6000);
+  final upperSpace = Space("s2", "Upper Hall", "living", 0, 0, 8000, 6000);
   final poly = PolygonRoom.create("poly1", "Octagon", [
-    new Corner("p1", "Edge 1", 10000, 0),
-    new Corner("p2", "Edge 2", 14000, 0),
-    new Corner("p3", "Edge 3", 14000, 4000),
-    new Corner("p4", "Edge 4", 10000, 4000)
+    Corner("p1", "Edge 1", 10000, 0),
+    Corner("p2", "Edge 2", 14000, 0),
+    Corner("p3", "Edge 3", 14000, 4000),
+    Corner("p4", "Edge 4", 10000, 4000)
   ], 200, 0, 3000, 200).unwrap();
 
-  final ground = new Storey("g", "Ground", 0, 3200, 3000, [lowerSpace], [],
-    [new Slab("slab-g", lowerSpace, 200)], [
-      new Wall("w-s", "South", "s1", "south", "", ext, 0, 0, false, 8000, [], 0, 0)
+  final ground = Storey("g", "Ground", 0, 3200, 3000, [lowerSpace], [],
+    [Slab("slab-g", lowerSpace, 200)], [
+      Wall("w-s", "South", "s1", "south", "", ext, 0, 0, false, 8000, [], 0, 0)
     ], [poly]);
-  final upper = new Storey("u", "Upper", 3200, 3000, 3000, [upperSpace], [],
-    [new Slab("slab-u", upperSpace, 200)], []);
+  final upper = Storey("u", "Upper", 3200, 3000, 3000, [upperSpace], [],
+    [Slab("slab-u", upperSpace, 200)], []);
 
-  final c1 = new Column("c1", "Column 1", ground, upper, 2000, 3000, 300, 300, new PadSpec(1200, 1200, 400));
-  final c2 = new Column("c2", "Column 2", ground, upper, 6000, 3000, 300, 300, new PadSpec(1200, 1200, 400));
-  final beam = new BeamSpec("b1", "Main Beam", "g", "c1", "c2", 300, 400);
-  final roof = new RoofSpec("r1", "Hip Roof", "u", "hip", "x", 30, 240, 300, assembly: roofAsm);
-  final stair = new StairSpec("st1", "Main Stair", "g", "u", 1000, 1000, "east", 3600, 1000, 16, 2100,
+  final c1 = Column("c1", "Column 1", ground, upper, 2000, 3000, 300, 300, PadSpec(1200, 1200, 400));
+  final c2 = Column("c2", "Column 2", ground, upper, 6000, 3000, 300, 300, PadSpec(1200, 1200, 400));
+  final beam = BeamSpec("b1", "Main Beam", "g", "c1", "c2", 300, 400);
+  final roof = RoofSpec("r1", "Hip Roof", "u", "hip", "x", 30, 240, 300, assembly: roofAsm);
+  final stair = StairSpec("st1", "Main Stair", "g", "u", 1000, 1000, "east", 3600, 1000, 16, 2100,
     "straight", 0, 0, 40, 0, 1000, 0, false, RailingSpec.preset("none", "match", "none", false));
 
   final building = Building.create("full-house", "Full House", [ground, upper], [c1, c2], [beam], [roof], [stair])
@@ -160,16 +160,16 @@ function twoStoreyBuilding():Building {
 }
 
 @:test function pureDataWallPartsCeilingsAndSolidMeshWelding():Void {
-  final asm = new Assembly("w", "Framed Wall", 150, [new Layer("core", "Steel", 150)]);
-  final room = new Space("r1", "Room", "work", 0, 0, 4000, 3000);
-  final wall = new Wall("w1", "Wall 1", "r1", "south", "", asm, 0, 0, false, 4000, [], 0, 0);
-  final storey = new Storey("g", "Ground", 0, 3000, 3000, [room], [], [new Slab("sl1", room, 200)], [wall]);
+  final asm = Assembly("w", "Framed Wall", 150, [Layer("core", "Steel", 150)]);
+  final room = Space("r1", "Room", "work", 0, 0, 4000, 3000);
+  final wall = Wall("w1", "Wall 1", "r1", "south", "", asm, 0, 0, false, 4000, [], 0, 0);
+  final storey = Storey("g", "Ground", 0, 3000, 3000, [room], [], [Slab("sl1", room, 200)], [wall]);
   final building = Building.create("parts-demo", "Parts Demo", [storey]).unwrap();
 
   // Build a closed unit cube via IfcSolidMesh.fromPoints to verify pure-data manifold welding.
   final cubePts = [
-    new IfcPoint3(0, 0, 0), new IfcPoint3(100, 0, 0), new IfcPoint3(100, 100, 0), new IfcPoint3(0, 100, 0),
-    new IfcPoint3(0, 0, 100), new IfcPoint3(100, 0, 100), new IfcPoint3(100, 100, 100), new IfcPoint3(0, 100, 100)
+    IfcPoint3(0, 0, 0), IfcPoint3(100, 0, 0), IfcPoint3(100, 100, 0), IfcPoint3(0, 100, 0),
+    IfcPoint3(0, 0, 100), IfcPoint3(100, 0, 100), IfcPoint3(100, 100, 100), IfcPoint3(0, 100, 100)
   ];
   final cubeTris = [
     0, 2, 1, 0, 3, 2,
@@ -181,25 +181,25 @@ function twoStoreyBuilding():Building {
   ];
   final welded = IfcSolidMesh.fromPoints(cubePts, cubeTris, "cube-fastener");
 
-  final parts = new Map<String, Array<IfcWallPart>>();
+  final parts = Map<String, Array<IfcWallPart>>();
   parts.set("w1", [
-    new IfcWallPart(IfcExporter.guidFor("parts-demo:stud-1"), "w1/stud-1", "Stud 1", "stud", Stud, "Steel",
+    IfcWallPart(IfcExporter.guidFor("parts-demo:stud-1"), "w1/stud-1", "Stud 1", "stud", Stud, "Steel",
       IfcPlane.xy(), Box(41, 90, 3000), profile: "C90S41", thickness: 1.2, length: 3000, volume: 819000,
       mark: "S1"),
-    new IfcWallPart(IfcExporter.guidFor("parts-demo:bolt-1"), "w1/bolt-1", "Anchor", "base-anchor",
-      AnchorBolt(12, 80), "Steel", new IfcPlane(new IfcPoint3(200, 45, 0), IfcPoint3.unitX(), IfcPoint3.unitZ()),
+    IfcWallPart(IfcExporter.guidFor("parts-demo:bolt-1"), "w1/bolt-1", "Anchor", "base-anchor",
+      AnchorBolt(12, 80), "Steel", IfcPlane(IfcPoint3(200, 45, 0), IfcPoint3.unitX(), IfcPoint3.unitZ()),
       welded, length: 80, volume: 1000000)
   ]);
-  final ceilings = new Map<String, IfcCeiling>();
-  ceilings.set("ceiling:sl1", new IfcCeiling("g", IfcExporter.guidFor("parts-demo:ceiling"), "sl1", "Ceiling",
-    new IfcPlane(new IfcPoint3(0, 0, 2700), IfcPoint3.unitX(), IfcPoint3.unitZ())));
+  final ceilings = Map<String, IfcCeiling>();
+  ceilings.set("ceiling:sl1", IfcCeiling("g", IfcExporter.guidFor("parts-demo:ceiling"), "sl1", "Ceiling",
+    IfcPlane(IfcPoint3(0, 0, 2700), IfcPoint3.unitX(), IfcPoint3.unitZ())));
   parts.set("ceiling:sl1", [
-    new IfcWallPart(IfcExporter.guidFor("parts-demo:board-1"), "sl1/board-1", "Gypsum Board", "finish", Panel,
-      "Gypsum", new IfcPlane(new IfcPoint3(2000, 1500, 0), IfcPoint3.unitX(), IfcPoint3.unitZ()),
+    IfcWallPart(IfcExporter.guidFor("parts-demo:board-1"), "sl1/board-1", "Gypsum Board", "finish", Panel,
+      "Gypsum", IfcPlane(IfcPoint3(2000, 1500, 0), IfcPoint3.unitX(), IfcPoint3.unitZ()),
       Box(4000, 3000, 12.5), thickness: 12.5, area: 12000000, volume: 150000000)
   ]);
 
-  final ifc = IfcExporter.exportBuilding(building, new IfcExportOptions(wallParts: parts, ceilings:)).unwrap();
+  final ifc = IfcExporter.exportBuilding(building, IfcExportOptions(wallParts: parts, ceilings:)).unwrap();
   Expect.equal(countEntities(ifc, "IFCMEMBER"), 1);
   Expect.equal(countEntities(ifc, "IFCMECHANICALFASTENER"), 1);
   Expect.equal(countEntities(ifc, "IFCCOVERING"), 1);

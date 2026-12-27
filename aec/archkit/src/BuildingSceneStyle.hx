@@ -147,7 +147,7 @@ class BuildingSceneStyle {
       else if (part.label == "Soffit") 0xe9dfca
       else 0x536675;
     final tint = material == null ? fallback : MaterialProperties.rgb(material);
-    return new BuildingElementSpec(part.id, roof.spec.label + " / " + part.label, tint, true,
+    return BuildingElementSpec(part.id, roof.spec.label + " / " + part.label, tint, true,
       glass ? WindowGlass : None);
   }
 
@@ -166,7 +166,7 @@ class BuildingSceneStyle {
     final appearance = if (group == ":derived:rail" && finish == "steel") MachinedSteel
       else if (group == ":derived:rail" && finish == "aluminium") Aluminium
       else None;
-    return new BuildingElementSpec(stair.spec.id + group, stair.spec.label + " / " + label, color, true, appearance);
+    return BuildingElementSpec(stair.spec.id + group, stair.spec.label + " / " + label, color, true, appearance);
   }
 
   /** Display descriptors for every visual sub-part of a door or window opening. */
@@ -175,17 +175,17 @@ class BuildingSceneStyle {
     final out:Array<BuildingOpeningPartSpec> = [];
     final label = levelLabel + " / " + opening.label + " " + opening.kind;
     if (opening.kind == "window") {
-      out.push(new BuildingOpeningPartSpec(opening.id, label, OpeningFields.tint(opening.materials?.panel, 0x93c6dc),
+      out.push(BuildingOpeningPartSpec(opening.id, label, OpeningFields.tint(opening.materials?.panel, 0x93c6dc),
         BUCKET_INFILL, WindowGlass, 0));
     } else {
-      out.push(new BuildingOpeningPartSpec(opening.id, label, OpeningFields.tint(opening.materials?.panel, 0xb06c39),
+      out.push(BuildingOpeningPartSpec(opening.id, label, OpeningFields.tint(opening.materials?.panel, 0xb06c39),
         BUCKET_INFILL, None, 0));
     }
     if (opening.lintelHeight > 0 || opening.sillThickness > 0) {
       final trimLabel = opening.lintelHeight == 0 ? "sill"
         : opening.sillThickness == 0 ? "lintel"
         : "sill and lintel";
-      out.push(new BuildingOpeningPartSpec(opening.id + ":derived:trim", label + " / " + trimLabel,
+      out.push(BuildingOpeningPartSpec(opening.id + ":derived:trim", label + " / " + trimLabel,
         OpeningFields.tint(opening.materials?.trim, 0xaaa79f), BUCKET_TRIM, None, 0));
     }
     final joinery = opening.trim;
@@ -194,7 +194,7 @@ class BuildingSceneStyle {
       final tint = OpeningFields.finish(material, finish);
       final appearance = if (material == null && finish != "timber")(finish == "aluminium" ? Aluminium : Painted)
         else None;
-      out.push(new BuildingOpeningPartSpec(opening.id + ":derived:" + part, label + " / " + part, tint, bucket,
+      out.push(BuildingOpeningPartSpec(opening.id + ":derived:" + part, label + " / " + part, tint, bucket,
         appearance, casingCount));
     }
     pushFinished("frame", BUCKET_FRAME, opening.frameFinish, opening.materials?.frame);
@@ -216,19 +216,19 @@ class BuildingSceneStyle {
       final color = glass ? 0x9bcfd9
         : frame ? 0x455664
         : assemblyFinishRgb(part.assembly, true, part.id == deck.id ? 0xb6b8b8 : 0xd4d0c8);
-      return new BuildingElementSpec(part.id, level.label + " / " + part.label, color, true,
+      return BuildingElementSpec(part.id, level.label + " / " + part.label, color, true,
         glass ? WindowGlass : None);
     }
     final ceiling = part.id.contains(":derived:ceiling-");
     final color = part.floor ? assemblyFinishRgb(part.assembly, !ceiling, ceiling ? 0xeeeae0 : 0x91a7ac) : 0xdacdb9;
-    return new BuildingElementSpec(part.id, level.label + " / " + part.label, color, true, None);
+    return BuildingElementSpec(part.id, level.label + " / " + part.label, color, true, None);
   }
 
   /** World-space center and box extents (in mm) of a wall-hosted component (framing, sheathing, cabinetry). */
   public static function wallComponentPlacement(levelElevation:Int, wall:Wall,
       item:WallComponent):BuildingBoxPlacement {
     final along = item.along + item.width * 0.5;
-    return new BuildingBoxPlacement(wall.vertical ? wall.x - item.offset : wall.left() + along,
+    return BuildingBoxPlacement(wall.vertical ? wall.x - item.offset : wall.left() + along,
       wall.vertical ? wall.bottom() + along : wall.y + item.offset,
       levelElevation + item.base + item.height * 0.5,
       wall.vertical ? item.depth : item.width,
@@ -278,22 +278,22 @@ class BuildingSceneStyle {
   public static function furnitureStyle(role:String, label:String):BuildingFurnitureStyle {
     final lower = label.toLowerCase();
     return switch role {
-      case "sink", "hob", "dishwasher", "corner": new BuildingFurnitureStyle(0xd6cec2, 864.0, 1.0, true);
+      case "sink", "hob", "dishwasher", "corner": BuildingFurnitureStyle(0xd6cec2, 864.0, 1.0, true);
       case "storage":
         lower.contains("wardrobe")
-          ? new BuildingFurnitureStyle(0xb8a895, 2150.0, 1.0, false)
-          : new BuildingFurnitureStyle(0xd6cec2, 864.0, 1.0, true);
-      case "pantry": new BuildingFurnitureStyle(0xc8bfb2, 2100.0, 1.0, false);
-      case "fridge": new BuildingFurnitureStyle(0xcbd5e1, 1950.0, 1.0, false);
-      case "shower": new BuildingFurnitureStyle(0xa5f3fc, 1950.0, 0.45, false);
-      case "wc": new BuildingFurnitureStyle(0xf1f5f9, 420.0, 1.0, false);
-      case "basin": new BuildingFurnitureStyle(0xe2e8f0, 840.0, 1.0, false);
-      case "washer": new BuildingFurnitureStyle(0xe2e8f0, 850.0, 1.0, false);
-      case "water-heater": new BuildingFurnitureStyle(0xcbd5e1, 1550.0, 1.0, false);
+          ? BuildingFurnitureStyle(0xb8a895, 2150.0, 1.0, false)
+          : BuildingFurnitureStyle(0xd6cec2, 864.0, 1.0, true);
+      case "pantry": BuildingFurnitureStyle(0xc8bfb2, 2100.0, 1.0, false);
+      case "fridge": BuildingFurnitureStyle(0xcbd5e1, 1950.0, 1.0, false);
+      case "shower": BuildingFurnitureStyle(0xa5f3fc, 1950.0, 0.45, false);
+      case "wc": BuildingFurnitureStyle(0xf1f5f9, 420.0, 1.0, false);
+      case "basin": BuildingFurnitureStyle(0xe2e8f0, 840.0, 1.0, false);
+      case "washer": BuildingFurnitureStyle(0xe2e8f0, 850.0, 1.0, false);
+      case "water-heater": BuildingFurnitureStyle(0xcbd5e1, 1550.0, 1.0, false);
       default:
         lower.contains("wardrobe")
-          ? new BuildingFurnitureStyle(0xb8a895, 2150.0, 1.0, false)
-          : new BuildingFurnitureStyle(0xc7bdb0, 900.0, 1.0, false);
+          ? BuildingFurnitureStyle(0xb8a895, 2150.0, 1.0, false)
+          : BuildingFurnitureStyle(0xc7bdb0, 900.0, 1.0, false);
     };
   }
 }
