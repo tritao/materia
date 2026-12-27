@@ -3,6 +3,8 @@ package cadkit.ui;
 import app.core.drawing.PaperSheetCanvas.PaperSnapReticle;
 import app.core.drawing.SheetToolController;
 import app.core.drawing.SheetToolController.SheetAnnotationTool;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
+import app.core.workbench.Workbench.WorkbenchHost;
 import cadkit.Shape;
 import cadkit.commands.CadExportHelpers;
 import cadkit.ui.FastPreviewController.LatestWinsAsyncWorker;
@@ -124,6 +126,14 @@ private typedef AsyncProjectionOutcome = {
  * - Native PDF/A-2b (`SheetPdf`), SVG (`SheetSvg`), and R12 ASCII DXF (`SheetDxf`) export.
  */
 class MechanicalDrawingSession implements Observable implements Disposable {
+  /** Host extension slot key storing the per-host 2D mechanical drawing session. */
+  public static final HOST_KEY = ExtensionKey<MechanicalDrawingSession>("cad.drawing-session",
+    raw -> raw as? MechanicalDrawingSession);
+
+  /** Returns the per-host 2D mechanical drawing session, creating and registering it on first access. */
+  public static function of(host:WorkbenchHost):MechanicalDrawingSession
+    return host.extensions.getOrCreate(HOST_KEY, () -> MechanicalDrawingSession());
+
   static inline final MAX_HISTORY:Int = 64;
 
   public final camera = DrawingCamera();

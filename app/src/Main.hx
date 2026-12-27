@@ -27,8 +27,6 @@ import app.core.ui.EditorWorkspaceLayout;
 import app.ui.PresentationViewportController;
 import app.core.ui.SceneSurface;
 import projectkit.scene.HxonFileWatcher;
-import machinekit.ui.MachineControlModel;
-import machinekit.ui.MachineControlPanel;
 import machinekit.ui.MachineControlPanel.MachineControlHost;
 import machinekit.ui.MissionController;
 import processkit.moonraker.PrinterLink;
@@ -64,18 +62,17 @@ import app.editor.chrome.EditorToolbar;
 import app.editor.chrome.ExampleCatalog;
 import app.editor.chrome.ExampleCatalog.ExampleEntry;
 import machinekit.ui.FidelityPanel;
-import machinekit.ui.FidelityPanel.FidelityPreviewHost;
 import machinekit.ui.FidelityPanel.GeometryPreviewTransport;
 import app.editor.InspectorPanel;
 import app.editor.InspectorPanel.RecentInspector;
 import app.editor.ProjectUiExtension;
 import app.core.ui.ReadScope;
 import app.editor.blueprint.ProjectVariantModel;
+import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.workbench.DocumentDomain.DocumentDomainHandler;
 import app.workbench.DocumentDomain.WorkbenchDomains;
-import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
-import app.workbench.WorkbenchCapabilities.ExtrusionWorkbenchHost;
+import app.workbench.SimulationWorkbench;
 import app.workbench.WorkbenchCapabilities.PrinterWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.SimulationWorkbenchHost;
 import app.core.workbench.WorkbenchRegistry;
@@ -83,7 +80,6 @@ import cadkit.CadKitError;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.RecomputeError;
 import cadkit.ui.SketchCommands;
-import cadkit.ui.SketchCommands.SketchViewportHost;
 import haxeon.editor.TextDocument;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutAxis;
@@ -211,7 +207,7 @@ class EditorSession {
 }
 
 /** Shared/app integration object passed to a platform frame loop. */
-class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements EditorWorkbenchHost implements ExtrusionWorkbenchHost implements ExtrusionPanelHost implements PrinterWorkbenchHost implements SimulationWorkbenchHost implements FidelityPreviewHost implements SketchViewportHost implements MachineControlHost implements SensorPanelHost implements Observable implements std.Disposable {
+class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements ExtrusionPanelHost implements PrinterWorkbenchHost implements SimulationWorkbenchHost implements MachineControlHost implements SensorPanelHost implements Observable implements std.Disposable {
   public function lookAtSketch():Bool return perspectiveViewport?.lookAtSketch() ?? false;
   public function toggleSketchSlice():Void perspectiveViewport?.toggleSlice();
   public function isSketchSliced():Bool return perspectiveViewport?.isSliced() == true;
@@ -323,6 +319,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   internal var statusCopiedAt:Float = -100.0;
 
   public final ui:UiContext;
+  public final extensions = ExtensionMap();
   internal var appearance:EditorAppearance;
   public final commands:CommandRegistry;
   public final workspace:DockWorkspaceModel;
@@ -403,7 +400,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   public function openGeometryPreview():Void {
     if (simulation.isActive()) throw "Stop the current simulation before opening geometry preview";
-    machineControlPanel.commitGesture();
+    SimulationWorkbench.existingMachineControlPanel(this)?.commitGesture();
     final candidate = ProjectKinematicPreview(session, scene, simulation.timestep);
     closeGeometryPreview();
     kinematicPreview = candidate;
@@ -498,13 +495,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public final files:Null<SceneFileDialogs>;
   internal var sceneGeneration:Int = 0;
   internal var treeModel:EditorSceneTree;
-  internal final missionPanel = machinekit.ui.MissionPanel();
   public private(set) var missionController:MissionController;
   public private(set) var projectVariants:ProjectVariantController;
   public final designVariantModel:ProjectVariantModel;
-  internal final cncPanel = machinekit.ui.CncPanel();
-  public final drawingSession = cadkit.ui.MechanicalDrawingSession();
-  internal final machineControlPanel = MachineControlPanel();
   internal final inspectionCamera = app.editor.viewport.InspectionCameraPanel();
   internal final sceneCard = app.editor.viewport.SceneControlsCard();
   internal var inspectionCameraRequested = false;
@@ -576,7 +569,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   // Mode to return to when the simulation stops after Play switched into Simulate.
   internal var modeBeforePlay:Null<EditorMode> = null;
   public final catalogBrowser = app.core.ui.CatalogBrowser();
-  public final extrusionBrowser = ExtrusionBrowser();
+  public var extrusionBrowser:ExtrusionBrowser {
+    get return ExtrusionBrowser.of(this);
+  }
   internal var componentLab:Null<ComponentLab> = null;
   internal var characterPreview:Null<CharacterPreview> = null;
   public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
@@ -655,8 +650,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     final recipeRegistry = options?.recipeRegistry;
     this.recipeRegistry = recipeRegistry;
     this.hostContext = hostContext;
-    cncPanel.attachReport(app.workbench.CncWorkbench.hobbingReport());
-    machineControlPanel.attachExtension(app.workbench.CncWorkbench.hobberCupControls());
     var renderRoot:() -> View = () -> Text("");
     root = TrackedScope("editor", () -> renderRoot());
     #if !wasm
@@ -906,7 +899,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     workspace.listen(queueWorkspaceSave);
     printerLink.onStatus = status -> SimulationSessionController.followPrinter(this, status);
     printerLink.onEvent = (text, failed) -> SimulationSessionController.printerReported(this, text, failed);
-    cncPanel.printerControls = machinekit.ui.CncPanel.PrinterControls(printerLink, commands);
     EditorSessionManager.installCommands(this);
     shortcutBindings = ShortcutBindings(commands, preferences.store);
   }
@@ -967,9 +959,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** The sketch command scope (its tool letters, Escape, undo) is active exactly while a sketch is being edited. */
   var sketchScopeActive:Bool = false;
-  /** Which sections of the sketch panel are folded away (by name), and a revision for reactive rebuilds. */
-  internal var sketchFolded:Map<String, Bool> = Map();
-  internal var sketchPanelRevision:Int = 0;
 
   function syncSketchScope():Void {
     final sketching = scene.hasActiveSketchEdit();
@@ -1145,7 +1134,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   public function dispose():Void {
     hxonWatcher.dispose();
-    drawingSession.dispose();
     closeGeometryPreview();
     settingsPanel?.dispose();
     ExampleLoadController.abandonStartJob(this);
@@ -1169,6 +1157,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     files?.dispose();
     perspectiveViewport?.dispose();
     session.workbenches().disposeWorkbenches(this);
+    extensions.dispose();
     characterPreview?.dispose();
     for (tab in openTabs) tab.session.dispose();
     ui.dispose();
@@ -1354,8 +1343,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     && (perspectiveViewport == null || !perspectiveViewport.dragging());
 
   internal function commitActiveDrag():Void {
-    var changed = machineControlPanel.dragging();
-    machineControlPanel.commitGesture();
+    final machinePanel = SimulationWorkbench.existingMachineControlPanel(this);
+    var changed = machinePanel != null && machinePanel.dragging();
+    machinePanel?.commitGesture();
     final viewport = perspectiveViewport;
     if (viewport != null && viewport.dragging()) {
       final pointer = viewport.commitDrag();
@@ -1378,8 +1368,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** Abandons the pointer gesture in progress. An open sketch stays open: only Cancel sketch or Discard drops it. */
   internal function cancelActiveDrag():Void {
     var viewport = perspectiveViewport;
-    if (viewport != null && extrusionBrowser.picking) viewport.cancelExtrusionPick();
-    machineControlPanel.cancelGesture();
+    if (viewport != null && extensions.get(ExtrusionBrowser.HOST_KEY)?.picking == true) viewport.cancelExtrusionPick();
+    SimulationWorkbench.existingMachineControlPanel(this)?.cancelGesture();
     viewport = perspectiveViewport;
     if (viewport != null && viewport.dragging()) {
       final pointer = viewport.cancelDrag();

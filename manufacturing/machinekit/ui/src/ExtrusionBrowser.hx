@@ -1,5 +1,7 @@
 package machinekit.ui;
 
+import app.core.workbench.ExtensionSlots.ExtensionKey;
+import app.core.workbench.Workbench.WorkbenchHost;
 import cadkit.Mesh;
 import machinekit.extrusion.ExtrusionAccessory;
 import machinekit.extrusion.ExtrusionLibrary;
@@ -11,6 +13,14 @@ import std.Observable;
 
 /** Retained browser state; geometry is generated once per selected part and applied cut length. */
 class ExtrusionBrowser implements Observable {
+  /** Host extension slot key storing the per-host extrusion library browser. */
+  public static final HOST_KEY = ExtensionKey<ExtrusionBrowser>("assembly.extrusion-browser",
+    raw -> raw as? ExtrusionBrowser);
+
+  /** Returns the per-host extrusion library browser, creating and registering it on first access. */
+  public static function of(host:WorkbenchHost):ExtrusionBrowser
+    return host.extensions.getOrCreate(HOST_KEY, () -> ExtrusionBrowser());
+
   public var query:String = "";
   public var series:String = "";
   public var kind:String = "";

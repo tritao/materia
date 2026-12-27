@@ -5,6 +5,7 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import machinekit.ui.MissionPanel;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import tests.HeadlessEditorProfile.Target;
 
@@ -166,7 +167,7 @@ import tests.HeadlessEditorProfile.Target;
         throw "Mission fixture failed to advance: "
           + player.failure;
       }
-      if (editor.missionPanel.scroll.offsetY <= 0) throw "Mission did not follow the current step";
+      if (MissionPanel.of(editor).scroll.offsetY <= 0) throw "Mission did not follow the current step";
       final root = editor.ui.root;
       var row:Null<RenderNode> = null;
       if (root != null) {
@@ -190,7 +191,7 @@ import tests.HeadlessEditorProfile.Target;
       HeadlessEditorProfile.click(editor, Target.button(["Follow current step"]));
       step("mission-follow", cycle);
       if (text("Follow current step") != null
-        || !editor.missionPanel.following) {
+        || !MissionPanel.of(editor).following) {
         throw "Mission did not resume following";
       }
       while (!player.finished && player.failure == null && ticks++ < 300) {

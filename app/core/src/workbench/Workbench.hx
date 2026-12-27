@@ -8,6 +8,7 @@ import app.core.ui.AppPreferences;
 import app.core.ui.SceneSurface;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.core.ui.ViewportParameters;
+import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import haxeon.ui.core.BuildContext;
@@ -48,6 +49,7 @@ interface WorkbenchHost {
   public var sceneSurface:SceneSurface {
     get;
   }
+  public final extensions:ExtensionMap;
   public final workspace:DockWorkspaceModel;
   public final commands:CommandRegistry;
   public private(set) var preferences:AppPreferences;
@@ -64,6 +66,36 @@ interface WorkbenchHost {
 
   /** Writes plain text to the host clipboard. */
   public function copyToClipboard(text:String):Void;
+
+  /** Opens an external URL in the platform browser/shell; returns true when launched. */
+  public function openExternalUrl(url:String):Bool;
+
+  /** Cancels an active UI pointer capture at `(x, y)` for `pointerId`. */
+  public function cancelPointer(pointerId:Int, x:Float, y:Float):Void;
+
+  /** Whether a live 3D perspective viewport is attached to this host. */
+  public function hasViewport():Bool;
+
+  /** Orients the 3D viewport camera to face the active sketch plane; returns true when applied. */
+  public function lookAtSketch():Bool;
+
+  /** Toggles section slicing at the active sketch plane in the 3D viewport. */
+  public function toggleSketchSlice():Void;
+
+  /** Whether the 3D viewport is currently sliced at the active sketch plane. */
+  public function isSketchSliced():Bool;
+
+  /** Whether an interactive section cut plane is currently active in the 3D viewport. */
+  public function isSectionActive():Bool;
+
+  /** Opens or focuses a section plane through `sceneObjectId` in the 3D viewport. */
+  public function inspectSection(sceneObjectId:String):Void;
+
+  /** Flips the orientation of the active 3D viewport section plane. */
+  public function flipSection():Void;
+
+  /** Closes the active 3D viewport section plane, optionally refitting the scene. */
+  public function closeSection(fitAll:Bool = false):Void;
 
   /** Most recent reported failure message currently shown in the status bar, or null. */
   public function lastFailureMessage():Null<String>;
@@ -82,6 +114,12 @@ interface WorkbenchHost {
 
   /** Whether a simulation is currently active (running or paused). */
   public function isSimulationActive():Bool;
+
+  /** Whether a simulation build or stop transition is currently in flight. */
+  public function isSimulationTransitioning():Bool;
+
+  /** Whether a simulation stop transition is currently in flight. */
+  public function isSimulationStopping():Bool;
 
   /** Whether the simulation may be started, stopped or stepped now. */
   public function canSimulate():Bool;
@@ -149,6 +187,9 @@ interface Workbench {
 
   /** Called whenever dock workspace layout/panel visibility changes so workbenches can cancel transient tools. */
   public function onWorkspaceChanged(_workspace:DockWorkspaceModel, _host:WorkbenchHost):Void {}
+
+  /** Called when the active document generation is replaced so workbenches can invalidate cached UI state. */
+  public function onDocumentChanged(_host:WorkbenchHost):Void {}
 
   /** Called once per host frame before rendering so workbenches can refresh their open panel state. */
   public function onFrameUpdate(_host:WorkbenchHost):Void {}

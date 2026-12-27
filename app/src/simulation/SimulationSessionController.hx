@@ -6,6 +6,8 @@ import machinekit.process.perception.LaserProfileSessionProvider;
 
 import app.Main.ReferenceEditorApp;
 import app.ui.EditorSessionManager;
+import app.workbench.CncWorkbench;
+import app.workbench.SimulationWorkbench;
 import machinekit.ui.LiveControls;
 import machinekit.ui.PrinterMirror;
 import processkit.moonraker.MoonrakerStatus;
@@ -17,7 +19,7 @@ import processkit.moonraker.MoonrakerStatus;
 class SimulationSessionController {
   /** Prepare without blocking transport input; install only a complete candidate on this thread. */
   public static function prepare(app:ReferenceEditorApp, ?after:() -> Void):Void {
-    app.machineControlPanel.commitGesture();
+    SimulationWorkbench.existingMachineControlPanel(app)?.commitGesture();
     app.closeGeometryPreview("the simulation is being built");
     if (app.simulationBuild != null) return;
     final stop = app.simulationStop;
@@ -203,7 +205,7 @@ class SimulationSessionController {
     final why = app.printerMirrorBlocked();
     if (why != null) throw 'Cannot mirror the machine: $why';
     app.mirrored = PrinterMirror(app.session);
-    app.cncPanel.mirrorNote = ReferenceEditorApp.PRINTER_MIRRORING;
+    CncWorkbench.panelFor(app).mirrorNote = ReferenceEditorApp.PRINTER_MIRRORING;
   }
 
   public static function stopPrinterMirror(app:ReferenceEditorApp, ?why:String):String {
@@ -221,7 +223,7 @@ class SimulationSessionController {
         }
       }
     }
-    app.cncPanel.mirrorNote = why == null ? null : note;
+    CncWorkbench.panelFor(app).mirrorNote = why == null ? null : note;
     return note;
   }
 
@@ -234,7 +236,7 @@ class SimulationSessionController {
       try {
         final limit = mirror.follow(status);
         if (limit != null) {
-          app.cncPanel.mirrorNote = '${ReferenceEditorApp.PRINTER_MIRRORING} $limit';
+          CncWorkbench.panelFor(app).mirrorNote = '${ReferenceEditorApp.PRINTER_MIRRORING} $limit';
           app.log(limit);
         }
       } catch (error:Exception) why = error.message;

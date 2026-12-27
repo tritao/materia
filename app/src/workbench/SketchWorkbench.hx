@@ -1,6 +1,8 @@
 package app.workbench;
 
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
+import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
 
 import app.Main.ReferenceEditorApp;
@@ -15,6 +17,28 @@ import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Stack.StackChild;
+import std.Observable;
+
+/** Per-host folded-section state for the Sketch dock panel, stored in `WorkbenchHost.extensions`. */
+class SketchPanelState implements Observable {
+  public static final KEY = ExtensionKey<SketchPanelState>("sketch.panel-state", raw -> raw as? SketchPanelState);
+
+  /** Which sections of the sketch panel are folded away (by name). */
+  public final folded:Map<String, Bool> = Map();
+  /** Monotonic revision for reactive rebuilds when sections fold or unfold. */
+  public var revision:Int = 0;
+
+  public function new() {}
+
+  public function toggle(name:String):Void {
+    if (folded.exists(name)) folded.remove(name);
+    else folded.set(name, true);
+    revision++;
+  }
+
+  public static function of(host:WorkbenchHost):SketchPanelState
+    return host.extensions.getOrCreate(KEY, () -> SketchPanelState());
+}
 
 /** Built-in Sketch workbench: 2D profile drawing, geometric constraints, HUD, and solver diagnostics. */
 class SketchWorkbench {
@@ -24,13 +48,11 @@ class SketchWorkbench {
       {panels: [DockPanelDescriptor("sketch", "Sketch", true, true, IconName.Grid)],
       registerPanels: (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {
-          contents.push(DockPanelContent.observing("sketch",
-            context -> SketchPanel.build(host, host.scene, SketchCommands.tools(), host.sketchFolded,
-            host.sketchPanelRevision, name -> {
-              if (host.sketchFolded.exists(name)) host.sketchFolded.remove(name);
-              else host.sketchFolded.set(name, true);
-              host.sketchPanelRevision++;
-            }, context)));
+          contents.push(DockPanelContent.observing("sketch", context -> {
+            final state = SketchPanelState.of(host);
+            return SketchPanel.build(host, host.scene, SketchCommands.tools(), state.folded, state.revision,
+              state.toggle, context);
+          }));
         }
       },
         viewportHudLayers: (host, availableWidth) -> {

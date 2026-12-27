@@ -233,8 +233,7 @@ class EditorSessionManager {
     app.attachSceneRecorder();
     app.cancelActiveDrag();
     if (app.sceneGeneration != app.session.generation) {
-      app.drawingSession.invalidate();
-      app.extrusionBrowser.clearDocumentContext();
+      app.session.workbenches().notifyDocumentChanged(app);
       app.syncDomainLayout();
       app.projectUiExtension?.dispose();
       app.projectUiExtension = null;
@@ -293,7 +292,7 @@ class EditorSessionManager {
   /** Switches dock layout and toolbar emphasis; the document, selection, and history are untouched. */
   public static function switchMode(app:ReferenceEditorApp, next:EditorMode):Void {
     if (next == app.mode) return;
-    app.machineControlPanel.cancelGesture();
+    app.workbench.SimulationWorkbench.existingMachineControlPanel(app)?.cancelGesture();
     if (next != EditorMode.Simulate) app.closeGeometryPreview("Simulate mode was left");
     app.modeSnapshots.set(app.mode.id, app.layoutSnapshot());
     app.setMode(next);

@@ -92,6 +92,11 @@ class WorkbenchRegistry {
     for (w in workbenches) w.onWorkspaceChanged(workspace, host);
   }
 
+  /** Notifies all registered workbenches that the active document generation was replaced. */
+  public function notifyDocumentChanged(host:WorkbenchHost):Void {
+    for (w in workbenches) w.onDocumentChanged(host);
+  }
+
   /** Refreshes open panel state across all registered workbenches once per host frame. */
   public function updateFrame(host:WorkbenchHost):Void {
     for (w in workbenches) w.onFrameUpdate(host);

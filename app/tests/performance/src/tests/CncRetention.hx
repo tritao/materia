@@ -1,6 +1,7 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
+import app.workbench.CncWorkbench;
 import cadkit.modeling.AssemblyModel;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -146,13 +147,13 @@ import toolpathkit.motion.CncSessionProvider;
         HeadlessEditorProfile.beginActionCensus("cnc-select");
         select(2);
         step("cnc-select", cycle);
-        if (editor.cncPanel.selectedLine != 3) throw "CNC preview selection did not change";
+        if (CncWorkbench.panelFor(editor).selectedLine != 3) throw "CNC preview selection did not change";
         final job = CncJobCapability.of(editor.session);
         if (job == null) throw "Missing CNC fixture job";
         HeadlessEditorProfile.beginActionCensus("cnc-source");
         job.source = "; replacement\n" + job.source;
         step("cnc-source", cycle);
-        if (editor.cncPanel.selectedLine != 0 || text("    1  ; replacement") == null)
+        if (CncWorkbench.panelFor(editor).selectedLine != 0 || text("    1  ; replacement") == null)
           throw "CNC source replacement kept old rows or selection";
         if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session))
           throw "CNC simulation failed: " + editor.simulation.error;
@@ -169,7 +170,7 @@ import toolpathkit.motion.CncSessionProvider;
           step(player.currentLine != priorLine ? "cnc-progress" : "cnc-progress-idle", cycle);
         }
         if (player.failure != null || player.currentLine < 22) throw "CNC fixture did not advance: " + player.failure;
-        if (editor.cncPanel.scroll.offsetY <= 0) throw "CNC did not follow its executing line";
+        if (CncWorkbench.panelFor(editor).scroll.offsetY <= 0) throw "CNC did not follow its executing line";
         HeadlessEditorProfile.beginActionCensus("cnc-hold");
         HeadlessEditorProfile.click(editor, Target.button(["Hold"]));
         step("cnc-hold", cycle);

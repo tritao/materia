@@ -3799,7 +3799,8 @@ assembly "Locked Drive Cell" {
     final collected:Array<String> = [];
     final ui = UiContext(null, TestPaths.hostFonts());
     final frame = LayoutFrame(1100, 800);
-    final root = ui.submit(ContextView(ctx -> MechanicalDrawingPanel.build(editor, editor.drawingSession, editor.scene,
+    final root = ui.submit(ContextView(ctx -> MechanicalDrawingPanel.build(editor,
+      cadkit.ui.MechanicalDrawingSession.of(editor), editor.scene,
       editor.session.blueprintAssembly, ctx)), frame);
     root.walk(node -> {
       final txt = node.text;
@@ -3823,7 +3824,7 @@ assembly "Locked Drive Cell" {
 
       final bp = editor.session.blueprintAssembly
         ?? throw Exception("ReferenceEditorApp did not open xyz-stage as blueprintAssembly");
-      final drawing = editor.drawingSession;
+      final drawing = cadkit.ui.MechanicalDrawingSession.of(editor);
 
       // 1. Lazy skip when the 2D Drawing dock is closed (zero HLR work during hidden frames or live drags!)
       check(!editor.workspace.isOpen("drawing") && !ViewportAnnotations.panelVisible(editor.workspace.root, "drawing"),

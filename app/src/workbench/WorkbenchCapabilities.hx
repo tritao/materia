@@ -12,7 +12,6 @@ import app.simulation.ApplicationSimulation;
 import app.simulation.ProjectKinematicPreview;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
-import machinekit.ui.ExtrusionBrowser;
 import machinekit.ui.FidelityPanel.GeometryPreviewTransport;
 import nativekit.sim.SimulationFidelity;
 import processkit.moonraker.PrinterLink;
@@ -48,11 +47,6 @@ class WorkbenchSessionProviders {
     }
     return result;
   }
-}
-
-/** Host capability exposing the extrusion library browser to assembly workbenches. */
-interface ExtrusionWorkbenchHost extends EditorWorkbenchHost {
-  public final extrusionBrowser:ExtrusionBrowser;
 }
 
 /** Host capability exposing live printer link and mirroring controls to CNC/printing workbenches. */

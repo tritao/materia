@@ -1,6 +1,7 @@
 package app.workbench;
 
 import app.core.workbench.Workbench;
+import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
 
 import app.Main.ReferenceEditorApp;
@@ -25,6 +26,8 @@ import haxeon.ui.widgets.text.Text;
 import humankit.sim.WorkforceSessionProvider;
 import humankit.ui.HumanWorkerKind;
 import machinekit.process.perception.LaserProfileSessionProvider;
+import machinekit.ui.MachineControlPanel;
+import machinekit.ui.MissionPanel;
 import machinekit.ui.SensorPanel;
 import machinekit.ui.TelemetryPanel;
 import processkit.session.MissionSessionProvider;
@@ -34,6 +37,19 @@ import processkit.session.SimulatedToolsSessionProvider;
 /** Built-in Simulation workbench: robots, tools, missions, laser profiles, and workforce orchestration. */
 class SimulationWorkbench {
   static final workerKind = HumanWorkerKind();
+
+  /** Returns the per-host `MachineControlPanel`, creating and attaching its machine extensions on first access. */
+  public static function machineControlPanel(host:WorkbenchHost):MachineControlPanel {
+    return host.extensions.getOrCreate(MachineControlPanel.HOST_KEY, () -> {
+      final panel = MachineControlPanel();
+      panel.attachExtension(CncWorkbench.hobberCupControls());
+      return panel;
+    });
+  }
+
+  /** Returns the per-host `MachineControlPanel` if it has already been created, without allocating one. */
+  public static function existingMachineControlPanel(host:WorkbenchHost):Null<MachineControlPanel>
+    return host.extensions.get(MachineControlPanel.HOST_KEY);
 
   public static function create():Workbench {
     var telemetry:Null<TelemetryPanel> = null;
@@ -77,7 +93,7 @@ class SimulationWorkbench {
         if (host is ReferenceEditorApp) {
           contents.push(DockPanelContent.observing("machine-control",
             context -> host.kinematicPreview != null ? machinePreviewLock(host, context)
-            : host.machineControlPanel.build(host, context)));
+            : machineControlPanel(host).build(host, context)));
           contents.push(DockPanelContent.observing("inspection-camera", _ -> host.inspectionCamera.build(host)));
           contents.push(DockPanelContent.observing("sensors",
             context -> host.scene.part == null ? sensorPanel.build(host, context)
@@ -94,7 +110,7 @@ class SimulationWorkbench {
               host.simulation);
           }));
           contents.push(DockPanelContent.observing("mission",
-            _ -> host.missionPanel.build(host.missionController, host.appearance.theme.tokens, () -> {
+            _ -> MissionPanel.of(host).build(host.missionController, host.appearance.theme.tokens, () -> {
               host.workspace.open("cnc", "inspector");
               host.workspace.activate("cnc");
               host.invalidateView();
@@ -123,12 +139,16 @@ class SimulationWorkbench {
       }
       return [];
     },
+      onDocumentChanged: host -> {
+      existingMachineControlPanel(host)?.cancelGesture();
+    },
       onFrameUpdate: host -> {
       if (host is ReferenceEditorApp) {
-        if (host.workspace.isOpen("machine-control")) host.machineControlPanel.update(host);
-        else host.machineControlPanel.cancelGesture();
-        host.machineControlPanel.updateLive(host, host.workspace.isOpen("machine-control"));
-        if (host.workspace.isOpen("mission")) host.missionPanel.update(host.missionController);
+        final machineOpen = host.workspace.isOpen("machine-control");
+        if (machineOpen) machineControlPanel(host).update(host);
+        else existingMachineControlPanel(host)?.cancelGesture();
+        existingMachineControlPanel(host)?.updateLive(host, machineOpen);
+        if (host.workspace.isOpen("mission")) MissionPanel.of(host).update(host.missionController);
         if (host.workspace.isOpen("inspection-camera") || host.inspectionCamera.overlay) {
           host.inspectionCamera.update(host);
         }

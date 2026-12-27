@@ -4,6 +4,7 @@ import app.core.ui.EditorStyles;
 import app.core.ui.MachineAngleControl;
 import app.core.ui.MachineControlSlider;
 import app.core.ui.ReadScope;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
@@ -48,14 +49,7 @@ interface MachineControlHost extends WorkbenchHost {
     get;
   }
 
-  public function isSimulationStopping():Bool;
-  public function cancelPointer(pointerId:Int, x:Float, y:Float):Void;
   public function beginAssemblyJointEdit(jointId:String):JointEditHandle;
-  public function hasViewport():Bool;
-  public function isSectionActive():Bool;
-  public function inspectSection(sceneObjectId:String):Void;
-  public function flipSection():Void;
-  public function closeSection(fitAll:Bool = false):Void;
 }
 
 /**
@@ -68,6 +62,10 @@ interface MachineControlExtension {
 
 /** Manual travel testing in design mode, independent of the selected component. */
 class MachineControlPanel implements Observable {
+  /** Host extension slot key storing the per-host manual machine control panel. */
+  public static final HOST_KEY = ExtensionKey<MachineControlPanel>("simulation.machine-control-panel",
+    raw -> raw as? MachineControlPanel);
+
   var drafts:Map<String, String> = [];
   /** Axes with detents that the user has set to turn freely instead of clicking into their positions. */
   var freeAxes:Map<String, Bool> = [];

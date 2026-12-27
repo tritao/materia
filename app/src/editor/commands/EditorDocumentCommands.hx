@@ -1,6 +1,7 @@
 package app.editor.commands;
 
 import app.Main.ReferenceEditorApp;
+import app.workbench.SimulationWorkbench;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiEvent.UiModifier;
@@ -28,8 +29,9 @@ class EditorDocumentCommands {
         app.invalidateView();
         return;
       }
-      if (app.machineControlPanel.dragging()) {
-        app.machineControlPanel.cancelGesture();
+      final machinePanel = SimulationWorkbench.existingMachineControlPanel(app);
+      if (machinePanel != null && machinePanel.dragging()) {
+        machinePanel.cancelGesture();
         app.invalidateView();
         return;
       }
@@ -38,14 +40,14 @@ class EditorDocumentCommands {
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override undone");
     }, Shortcut(UiKey.Z, UiModifier.Control), () -> !app.documents.blocked() && historyBlock(app) == null
       && (sketching(app) ? app.scene.sketchEditor()?.canUndo() == true
-      : app.session.canUndo() || app.machineControlPanel.dragging())));
+      : app.session.canUndo() || SimulationWorkbench.existingMachineControlPanel(app)?.dragging() == true)));
     app.commands.register(Command("editor.redo", "Redo", () -> {
       if (sketching(app)) {
         app.scene.sketchRedo();
         app.invalidateView();
         return;
       }
-      app.machineControlPanel.cancelGesture();
+      SimulationWorkbench.existingMachineControlPanel(app)?.cancelGesture();
       app.runSceneEdit("Could not redo", () -> app.session.redo());
       app.project.TabSessionController.retryPendingRefresh(app);
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override redone");

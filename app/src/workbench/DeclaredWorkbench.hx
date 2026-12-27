@@ -40,6 +40,7 @@ typedef DeclaredWorkbenchContributions = {
   ?inspectorSelectedObjectRows:(WorkbenchHost, SceneItemView) -> Array<Keyed>,
   ?viewportHandles:(WorkbenchContext) -> Null<ViewportParameters>,
   ?onWorkspaceChanged:(DockWorkspaceModel, WorkbenchHost) -> Void,
+  ?onDocumentChanged:(WorkbenchHost) -> Void,
   ?onFrameUpdate:(WorkbenchHost) -> Void,
   ?onPresentationTick:(WorkbenchHost, Float) -> Void,
   ?onDispose:(WorkbenchHost) -> Void
@@ -66,6 +67,7 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
   final inspectorSelectedObjectRowsFn:Null<(WorkbenchHost, SceneItemView) -> Array<Keyed>>;
   final viewportHandlesFn:Null<(WorkbenchContext) -> Null<ViewportParameters>>;
   final onWorkspaceChangedFn:Null<(DockWorkspaceModel, WorkbenchHost) -> Void>;
+  final onDocumentChangedFn:Null<(WorkbenchHost) -> Void>;
   final onFrameUpdateFn:Null<(WorkbenchHost) -> Void>;
   final onPresentationTickFn:Null<(WorkbenchHost, Float) -> Void>;
   final onDisposeFn:Null<(WorkbenchHost) -> Void>;
@@ -88,6 +90,7 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
     this.inspectorSelectedObjectRowsFn = contributions?.inspectorSelectedObjectRows;
     this.viewportHandlesFn = contributions?.viewportHandles;
     this.onWorkspaceChangedFn = contributions?.onWorkspaceChanged;
+    this.onDocumentChangedFn = contributions?.onDocumentChanged;
     this.onFrameUpdateFn = contributions?.onFrameUpdate;
     this.onPresentationTickFn = contributions?.onPresentationTick;
     this.onDisposeFn = contributions?.onDispose;
@@ -131,6 +134,11 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
   public function onWorkspaceChanged(workspace:DockWorkspaceModel, host:WorkbenchHost):Void {
     final fn = onWorkspaceChangedFn;
     if (fn != null) fn(workspace, host);
+  }
+
+  public function onDocumentChanged(host:WorkbenchHost):Void {
+    final fn = onDocumentChangedFn;
+    if (fn != null) fn(host);
   }
 
   public function onFrameUpdate(host:WorkbenchHost):Void {

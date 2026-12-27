@@ -120,7 +120,9 @@ class SceneViewCommands {
       app.cancelActiveDrag();
 
     }, Shortcut(UiKey.Escape), () -> (app.perspectiveViewport != null
-      && app.perspectiveViewport.dragging()) || app.extrusionBrowser.picking || app.scene.hasActiveSketchEdit()));
+      && app.perspectiveViewport.dragging())
+      || app.extensions.get(machinekit.ui.ExtrusionBrowser.HOST_KEY)?.picking == true
+      || app.scene.hasActiveSketchEdit()));
   }
 
   static function registerGridSpacing(app:ReferenceEditorApp, id:String, label:String, spacing:Float):Void {

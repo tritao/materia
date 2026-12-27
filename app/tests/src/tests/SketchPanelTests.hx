@@ -2,6 +2,7 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
+import app.workbench.SketchWorkbench.SketchPanelState;
 import cadkit.sketch.edit.SketchEditor;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -71,8 +72,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(drawHeader != null, "the draw section is open and has a header");
     final scrollArea = UiQuery.ancestor(Present.of(drawHeader), AccessibilityRole.ScrollArea);
     check(scrollArea != null, "the sketch panel lives inside a scroll area");
-    editor.sketchFolded.set("create", true);
-    editor.sketchPanelRevision++;
+    final sketchState = SketchPanelState.of(editor);
+    sketchState.toggle("create");
     editor.invalidateView();
     tree = editor.submit(frame);
     var panelScroll = UiQuery.ancestor(UiQuery.require(tree, "+ DRAW", AccessibilityRole.Button),
@@ -80,8 +81,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(panelScroll != null && UiQuery.find(panelScroll, "Line", AccessibilityRole.Button) == null
       && UiQuery.find(panelScroll, "Trim", AccessibilityRole.Button) != null,
       "folding the draw section hides only its tools");
-    editor.sketchFolded.remove("create");
-    editor.sketchPanelRevision++;
+    sketchState.toggle("create");
     editor.invalidateView();
     tree = editor.submit(frame);
     panelScroll = UiQuery.ancestor(UiQuery.require(tree, "- DRAW", AccessibilityRole.Button),

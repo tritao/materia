@@ -9,13 +9,6 @@ import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiKey;
 
-/** Optional host capability for sketch-specific 3D viewport actions (look-at and section slice). */
-interface SketchViewportHost {
-  public function lookAtSketch():Bool;
-  public function toggleSketchSlice():Void;
-  public function isSketchSliced():Bool;
-}
-
 /** The sketch tool, constraint and repair commands: what the sketch panel's buttons run (and what a command palette lists). */
 class SketchCommands {
   /** The tools, in the order the panel lists them: the tool's name, its label, and its group. */
@@ -96,7 +89,6 @@ class SketchCommands {
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
     final partScene = () -> host.sceneSurface as? CadPartSceneSurface;
     final controller = () -> partScene()?.sketchControllerRef();
-    final viewport = host as? SketchViewportHost;
     final canEditDraft = (scene:CadPartSceneSurface) -> scene.activePart() == null ? host.canEditObjects()
       : !host.isDocumentBlocked() && !host.isSimulationActive();
     commands.register(Command("scene.create-sketch", "Create constrained sketch", () -> {
@@ -177,10 +169,10 @@ class SketchCommands {
     // Always available while sketching, even with nothing to undo: Ctrl+Z must not fall through to the document's undo, which would drop the draft.
     add("sketch.undo", "Undo", () -> controller()?.undo(), shared);
     add("sketch.redo", "Redo", () -> controller()?.redo(), shared);
-    add("sketch.look-at", "Look at sketch", () -> viewport?.lookAtSketch(), shared);
+    add("sketch.look-at", "Look at sketch", () -> _ = host.lookAtSketch(), shared);
     add("sketch.slice", "Slice: cut away the model in front of the sketch",
-      () -> viewport?.toggleSketchSlice(), shared,
-      () -> viewport?.isSketchSliced() == true);
+      () -> host.toggleSketchSlice(), shared,
+      () -> host.isSketchSliced());
     simple("sketch.copy", "Copy", "copy");
     simple("sketch.paste", "Paste", "paste");
     add("sketch.escape", "Cancel the gesture, then the tool, then the selection",

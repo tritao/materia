@@ -528,6 +528,26 @@ class WorkbenchRegistryTests {
     scene.dispose();
     check(sceneExt.disposed == 1 && !scene.extensions.has(resourceKey),
       "EditorScene.dispose() did not dispose extensions");
+
+    // WorkbenchHost.extensions disposes on ReferenceEditorApp.dispose(), and notifyDocumentChanged dispatches.
+    final hostEditor = ReferenceEditorApp(null, "build/workbench-registry-test/host-extensions.json");
+    final hostSurface:WorkbenchHost = hostEditor;
+    final hostExt = TrackedDisposableExtension("host-1", log);
+    hostSurface.extensions.set(resourceKey, hostExt);
+    check(hostEditor.extensions.get(resourceKey) == hostExt,
+      "WorkbenchHost.extensions did not expose host extension");
+    var documentChanges = 0;
+    final docRegistry = WorkbenchRegistry();
+    docRegistry.register(app.workbench.DeclaredWorkbench(WorkbenchDescriptor("doc-hook", "Doc Hook", Cad, "", true, []),
+      (_, _) -> {}, {onDocumentChanged: notified -> {
+        if (notified == hostSurface) documentChanges++;
+      }
+    }));
+    docRegistry.notifyDocumentChanged(hostSurface);
+    check(documentChanges == 1, "WorkbenchRegistry.notifyDocumentChanged did not invoke onDocumentChanged");
+    hostEditor.dispose();
+    check(hostExt.disposed == 1 && !hostEditor.extensions.has(resourceKey),
+      "ReferenceEditorApp.dispose() did not dispose host extensions");
   }
 }
 

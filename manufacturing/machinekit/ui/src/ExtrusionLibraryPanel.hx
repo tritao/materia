@@ -33,7 +33,9 @@ import std.bytes.Bytes;
 
 /** Host surface implemented directly by `ReferenceEditorApp` for extrusion and Motedis catalog panels. */
 interface ExtrusionPanelHost extends WorkbenchHost {
-  public final extrusionBrowser:ExtrusionBrowser;
+  public var extrusionBrowser:ExtrusionBrowser {
+    get;
+  }
   public final catalogBrowser:CatalogBrowser;
   public var extrusionScene:ExtrusionSceneSurface {
     get;
@@ -50,10 +52,8 @@ interface ExtrusionPanelHost extends WorkbenchHost {
   public function extrusionFrameProblems(proposed:ExtrusionFrameBuilder):Array<String>;
   public function resizeExtrusionFrame(proposed:ExtrusionFrameBuilder):Bool;
   public function openGeneratedFrameArtifact(bytes:Bytes, path:String):Void;
-  public function hasViewport():Bool;
   public function beginExtrusionPick(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void;
   public function cancelExtrusionPick():Void;
-  public function openExternalUrl(url:String):Bool;
 }
 
 /** Catalog source adapter registering the extrusion and supplier catalog inside `CatalogBrowser`. */

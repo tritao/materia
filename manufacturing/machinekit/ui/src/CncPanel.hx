@@ -1,6 +1,7 @@
 package machinekit.ui;
 
 import app.core.ui.EqualInputs;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -54,6 +55,8 @@ class PrinterControls {
  * print job also has a section for the real printer.
  */
 class CncPanel implements Observable {
+  /** Host extension slot key storing the per-host CNC dock panel. */
+  public static final HOST_KEY = ExtensionKey<CncPanel>("cnc.panel", raw -> raw as? CncPanel);
   public static inline final ROW_HEIGHT = 24.0;
   final scroll = ScrollController();
   final model = GcodeListModel();

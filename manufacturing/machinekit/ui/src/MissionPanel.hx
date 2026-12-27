@@ -1,5 +1,7 @@
 package machinekit.ui;
 
+import app.core.workbench.ExtensionSlots.ExtensionKey;
+import app.core.workbench.Workbench.WorkbenchHost;
 import std.Observable;
 
 import haxeon.ui.Insets;
@@ -33,6 +35,13 @@ import toolpathkit.motion.CncSessionProvider;
 
 /** Mission monitor, with recovery from a failed step. Other execution stays on the shared simulation transport. */
 class MissionPanel implements Observable {
+  /** Host extension slot key storing the per-host mission monitor panel. */
+  public static final HOST_KEY = ExtensionKey<MissionPanel>("simulation.mission-panel", raw -> raw as? MissionPanel);
+
+  /** Returns the per-host mission monitor panel, creating and registering it on first access. */
+  public static function of(host:WorkbenchHost):MissionPanel
+    return host.extensions.getOrCreate(HOST_KEY, () -> MissionPanel());
+
   public static inline final ROW_HEIGHT = 32.0;
   final scroll = ScrollController();
   final model = MissionListModel();

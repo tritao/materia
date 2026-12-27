@@ -30,7 +30,6 @@ interface FidelityPreviewHost extends WorkbenchHost {
   }
   public private(set) var previewTransport:Null<GeometryPreviewTransport>;
 
-  public function isSimulationTransitioning():Bool;
   public function previewBlockFor(level:SimulationFidelity):Null<String>;
   public function activeFidelityLabel():String;
   public function kinematicPreviewCursor():Null<KinematicPreview>;

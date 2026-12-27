@@ -21,6 +21,7 @@ import machinekit.process.pressbrake.PressBrakeSessionProvider;
 import machinekit.process.pressbrake.SheetStockSessionProvider;
 import machinekit.process.program.MachineDigitalProgramSessionProvider;
 import machinekit.process.program.MachineProgramSessionProvider;
+import machinekit.ui.CncPanel;
 import machinekit.ui.MachineControlPanel.MachineControlExtension;
 import machinekit.ui.SimulationControlSurface.MachineProcessReport;
 import machinekit.ui.StockSimulationKind;
@@ -37,6 +38,16 @@ class CncWorkbench {
 
   /** Creates a `MachineControlExtension` presenting flexspline cup controls inside `MachineControlPanel`. */
   public static function hobberCupControls():MachineControlExtension return HobberCupControls();
+
+  /** Returns the per-host `CncPanel`, creating and wiring its hobbing report and printer controls on first access. */
+  public static function panelFor(host:ReferenceEditorApp):CncPanel {
+    return host.extensions.getOrCreate(CncPanel.HOST_KEY, () -> {
+      final panel = CncPanel();
+      panel.attachReport(hobbingReport());
+      panel.printerControls = CncPanel.PrinterControls(host.printerLink, host.commands);
+      return panel;
+    });
+  }
 
   public static function create():Workbench {
     return DeclaredWorkbench(WorkbenchDescriptor("cnc", "CNC", Machining,
@@ -78,7 +89,7 @@ class CncWorkbench {
             final _ = host.printerRevision;
             final hasPrinter = host.printerLink.active() || host.printerLink.error != null
               || host.printerLink.errorMessage() != null;
-            return host.cncPanel.build(host.simulation,
+            return panelFor(host).build(host.simulation,
               host.appearance.theme.tokens,
               hasPrinter ? host.printerLink.summary() : null,
               hasPrinter ? host.printerLink : null,
@@ -93,7 +104,7 @@ class CncWorkbench {
         ? HobberScenePanel.build(host, host.simulation, host.session, availableWidth) : null,
         onFrameUpdate: host -> {
       if (host is ReferenceEditorApp && host.workspace.isOpen("cnc")) {
-        host.cncPanel.update(host.simulation, host.session);
+        panelFor(host).update(host.simulation, host.session);
       }
     }
     });

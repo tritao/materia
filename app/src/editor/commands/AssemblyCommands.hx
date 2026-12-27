@@ -5,9 +5,9 @@ import app.core.workbench.Workbench.WorkbenchHost;
 import app.recipe.InterferenceResults;
 import app.recipe.MatePickTool;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
-import app.workbench.WorkbenchCapabilities.ExtrusionWorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
+import machinekit.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import simkit.blueprint.ui.BlueprintAssemblyExporter;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
@@ -24,7 +24,7 @@ class AssemblyCommands {
   }
 
   static function registerEditor(commands:CommandRegistry, host:EditorWorkbenchHost):Void {
-    final extrusionHost:Null<ExtrusionWorkbenchHost> = host is ExtrusionWorkbenchHost ? host : null;
+    final extrusionHost:Null<ExtrusionPanelHost> = host is ExtrusionPanelHost ? host : null;
     commands.register(Command("extrusion.mount-selected", "Mount selected extrusion accessory…", () -> {
       if (extrusionHost == null) return;
       try {

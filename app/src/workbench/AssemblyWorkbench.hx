@@ -11,6 +11,7 @@ import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.layout.Stack.StackChild;
+import machinekit.ui.ExtrusionBrowser;
 import machinekit.ui.ExtrusionLibraryPanel.ExtrusionCatalogSource;
 import machinekit.ui.ExtrusionObjectKind;
 import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
@@ -83,6 +84,9 @@ class AssemblyWorkbench {
       if (!workspace.isOpen("extrusions") && host is app.workbench.WorkbenchCapabilities.EditorWorkbenchHost) {
         host.perspectiveViewport?.cancelPointPick();
       }
+    },
+      onDocumentChanged: host -> {
+      host.extensions.get(ExtrusionBrowser.HOST_KEY)?.clearDocumentContext();
     }
     });
   }

@@ -15,6 +15,7 @@ import app.ui.EditorScene.EditorSceneObject;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import cadkit.ui.HxonPartProject;
 import cadkit.ui.MechanicalDrawingPanel;
+import cadkit.ui.MechanicalDrawingSession;
 import cadkit.ui.PartContextPopover;
 import cadkit.ui.PartHandles;
 import cadkit.ui.PartInspector;
@@ -65,7 +66,7 @@ class CadWorkbench {
         contents.push(DockPanelContent.observing("cutting-plan", _ -> SheetWorkflowPanel.panel(host)));
         if (host is ReferenceEditorApp) {
           contents.push(DockPanelContent.observing("drawing",
-            context -> MechanicalDrawingPanel.build(host, host.drawingSession, host.scene,
+            context -> MechanicalDrawingPanel.build(host, MechanicalDrawingSession.of(host), host.scene,
             host.session.blueprintAssembly, context)));
         }
       },
@@ -111,9 +112,14 @@ class CadWorkbench {
       final part = scene.part;
       return part != null ? PartHandles(part, scene) : null;
     },
+      onDocumentChanged: host -> {
+      host.extensions.get(MechanicalDrawingSession.HOST_KEY)?.invalidate();
+    },
       onFrameUpdate: host -> {
-      if (host is ReferenceEditorApp)
-        MechanicalDrawingPanel.update(host, host.drawingSession, host.scene, host.session.blueprintAssembly);
+      if (host is ReferenceEditorApp) {
+        MechanicalDrawingPanel.update(host, MechanicalDrawingSession.of(host), host.scene,
+          host.session.blueprintAssembly);
+      }
     }
     });
   }
