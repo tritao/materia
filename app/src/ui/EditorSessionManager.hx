@@ -720,7 +720,6 @@ class EditorSessionManager {
     result.register(new DockPanelDescriptor("hierarchy", "Hierarchy", false, true, IconName.Hierarchy));
     result.register(new DockPanelDescriptor("bim", "BIM", false, true, IconName.Building));
     result.register(new DockPanelDescriptor("perspective", "3D", false, true, IconName.Cube));
-    result.register(new DockPanelDescriptor("machine-control", "Machine", true, true, IconName.Settings));
     result.register(new DockPanelDescriptor("inspector", "Inspector", false, true, IconName.Sliders));
     result.register(new DockPanelDescriptor("console", "Console", true, true, IconName.Terminal));
     result.register(new DockPanelDescriptor("project", "Project", true, true, IconName.Activity));
@@ -751,28 +750,11 @@ class EditorSessionManager {
       }
       return new Text("Open or create an .hxon building on the Start page to inspect its BIM hierarchy.");
     }), DockPanelContent.observingWithWidth("perspective", app.perspectivePanel),
-      DockPanelContent.observing("machine-control",
-      context -> app.kinematicPreview != null ? machinePreviewLock(app, context)
-      : app.machineControlPanel.build(app, context)),
       DockPanelContent.observing("inspector", context -> InspectorPanel.build(app, context)),
       DockPanelContent.observing("console", context -> consolePanel(app, context)),
       DockPanelContent.observing("project",
       context -> ProjectVariantView.build(app.projectVariants, app.appearance.theme.tokens,
       app.kinematicPreview != null, app.stopForVariants))];
-  }
-
-  /** Stands in for the machine controls during a geometry preview: they edit the design, not the pose on show. */
-  static function machinePreviewLock(app:ReferenceEditorApp, context:BuildContext):View {
-    var style = new LayoutStyle {
-      width = LayoutAxis.grow(),
-      childGap = 8.0,
-      padding = new Insets(12.0, 12.0, 12.0, 12.0)
-    };
-    return new Column([
-      new Keyed("heading", app.sectionHeading("MACHINE CONTROL")),
-      new Keyed("reason", new Text("Axis controls are locked during a geometry preview.")),
-      new Keyed("lock", HierarchyPanel.simulationLockHint(app, context))
-    ], style);
   }
 
   /** Retained by what it observes; the log's text area observes its document. */

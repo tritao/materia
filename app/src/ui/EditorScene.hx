@@ -13,17 +13,14 @@ import app.model.SceneCadFeatures;
 import app.model.SceneModel;
 import app.model.SceneObjectMutations;
 import app.model.ScenePickingAndSketch;
-import app.model.ScenePropertyFields;
 import app.model.SceneReconciler;
 import app.model.SceneReferenceRepair;
 import app.model.SceneReferenceRepair.PendingReferenceChoice;
 import app.model.SceneRuntimeGeometry;
 import app.model.SelectionModel;
 import app.project.SceneAssemblyDrag;
-import app.project.SceneCollision;
 import app.project.SceneCollision.SceneCollisionPair;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
-import app.simulation.PrintedPatternTextures;
 import app.simulation.PrintedPatternTextures.PatternTexture;
 import app.simulation.StockSimulationSession;
 import cadkit.Shape;
@@ -63,8 +60,6 @@ import nativekit.scene.Transform;
 import projectkit.scene.ProjectSceneId;
 import projectkit.scene.SceneObjectData;
 import projectkit.scene.WorkerObjectData;
-import spatialkit.Millimetres;
-import spatialkit.Radians;
 import spatialkit.Transform3;
 import std.Observable;
 import std.collections.ReadonlyArray;
@@ -760,35 +755,6 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function canCreatePocket():Bool return SceneCadFeatures.canCreatePocket(this);
 
-  /**
-    The selected CAD feature's references that need a look: broken ones (ambiguous, lost, or made by a deleted feature),
-    with the elements an ambiguous one could mean, and ones found again only by their shape.
-   */
-  public function selectedReferenceIssues():Array<CadReferenceIssue> return SceneReferenceRepair.selectedReferenceIssues(this);
-
-  /** Point the selected feature's reference `referenceIndex` at its candidate `candidateIndex`, as one undoable edit. */
-  public function repairSelectedReference(referenceIndex:Int,
-      candidateIndex:Int):Bool return SceneReferenceRepair.repairSelectedReference(this, referenceIndex,
-    candidateIndex);
-
-  /** Point the selected feature's reference `referenceIndex` at the face or edge picked in the viewport (TN9). */
-  public function repairSelectedReferenceWithPick(referenceIndex:Int):Bool return SceneReferenceRepair.repairSelectedReferenceWithPick(this,
-    referenceIndex);
-
-  /** A topological name in words, its feature tags shown as the features: a named step by its label, others as "box 1 › top". */
-  public function elementLabel(id:String, name:String):String return SceneReferenceRepair.elementLabel(this, id, name);
-
-  /** The picked face or edge of the selected part in words, or null when nothing is picked. */
-  public function selectedElementLabel():Null<String> return SceneReferenceRepair.selectedElementLabel(this);
-
-  /** Describe a broken support-face identity on the selected sketch feature. */
-  public function selectedSketchSupportStatus():Null<String> return SceneReferenceRepair.selectedSketchSupportStatus(this);
-
-  public function canRepairSelectedSketchSupportFace():Bool return SceneReferenceRepair.canRepairSelectedSketchSupportFace(this);
-
-  /** Rebind the selected sketch to the explicitly picked support face. */
-  public function repairSelectedSketchSupportFace():Bool return SceneReferenceRepair.repairSelectedSketchSupportFace(this);
-
   /** Cut the selected face-supported sketch through its source solid. */
   public function createPocket():Bool return SceneCadFeatures.createPocket(this);
 
@@ -911,17 +877,6 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       undo:(CadDocumentSession) -> Void):(CadDocumentSession) -> Void return SceneReferenceRepair.offeringChoice(this,
     id,
     label, redo, undo);
-
-  /** The edit waiting for the user to say which element a reference means, as a message and candidate descriptions. */
-  public function pendingReferenceChoice():Null<{message:String,
-    candidates:Array<String>}> return SceneReferenceRepair.pendingReferenceChoice(this);
-
-  /** Apply the pending edit with its reference pointed at candidate `candidate`, as one undoable edit. */
-  public function resolvePendingReferenceChoice(candidate:Int):Bool return SceneReferenceRepair.resolvePendingReferenceChoice(this,
-    candidate);
-
-  /** Drop the pending choice, putting back what the failed edit left behind. */
-  public function cancelPendingReferenceChoice():Void SceneReferenceRepair.cancelPendingReferenceChoice(this);
 
   /** Set any feature's named parameter (`slot.x`, `block.x`) as one undoable edit. */
   public function setCadFeatureParameter(id:String, featureId:Int, parameter:String,
@@ -1547,48 +1502,6 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function properties():Array<PropertyDescriptor> return ScenePropertyProvider.build(this);
 
-  internal function appendSketchDraftProperties(result:Array<PropertyDescriptor>,
-      draft:CadSketchEditSession, prefix:String):Void ScenePropertyFields.appendSketchDraftProperties(this, result,
-    draft, prefix);
-
-  internal function dimensionProperty(id:String, axis:Int,
-      prefix:String):PropertyDescriptor return ScenePropertyFields.dimensionProperty(this, id, axis, prefix);
-
-  internal function cadProperty(id:String, name:String, label:String, signed:Bool,
-      prefix:String):PropertyDescriptor return ScenePropertyFields.cadProperty(this, id, name, label, signed, prefix);
-
-  internal function bracketProperty(id:String,
-      key:String,
-      label:String,
-      read:(CadBracketModel) -> Float,
-      write:(Float) -> Void,
-      prefix:String):PropertyDescriptor return ScenePropertyFields.bracketProperty(this, id, key, label, read, write,
-    prefix);
-
-  internal function extrusionDepthProperty(id:String, featureId:Int,
-      prefix:String):PropertyDescriptor return ScenePropertyFields.extrusionDepthProperty(this, id, featureId, prefix);
-
-  internal function filletRadiusProperty(id:String, featureId:Int,
-      prefix:String):PropertyDescriptor return ScenePropertyFields.filletRadiusProperty(this, id, featureId, prefix);
-
-  internal function boolProperty(id:String,
-      key:String,
-      label:String,
-      read:(EditorSceneObject) -> Bool,
-      category:String,
-      prefix:String):PropertyDescriptor return ScenePropertyFields.boolProperty(this, id, key, label, read, category,
-    prefix);
-  internal function numberProperty(id:String,
-      key:String,
-      label:String,
-      read:(EditorSceneObject) -> Float,
-      min:Float,
-      max:Float,
-      unit:String,
-      category:String,
-      prefix:String):PropertyDescriptor return ScenePropertyFields.numberProperty(this, id, key, label, read, min, max,
-    unit, category, prefix);
-
   internal function requiredObject(id:String):EditorSceneObject {
     var item = object(id);
     if (item == null) throw "Unknown scene object: " + id;
@@ -1691,9 +1604,6 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     }
     return channels;
   }
-
-  internal function positionProperty(id:String, axis:Int,
-      prefix:String):PropertyDescriptor return ScenePropertyFields.positionProperty(this, id, axis, prefix);
 
   public function records():Array<SceneObjectData> return model.records();
 

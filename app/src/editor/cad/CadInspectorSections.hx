@@ -2,6 +2,7 @@ package app.editor.cad;
 
 import app.Main.ReferenceEditorApp;
 import app.model.SceneCadFeatures;
+import app.model.SceneReferenceRepair;
 import app.ui.EditorScene.EditorSceneObject;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -130,21 +131,22 @@ class CadInspectorSections {
         app.sceneAction("scene.edit-sketch", "Edit sketch", IconName.Inspect)));
     }
     // An edit waiting for the user to say which element a reference means (TN7).
-    final pending = scene.pendingReferenceChoice();
+    final pending = SceneReferenceRepair.pendingReferenceChoice(scene);
     if (pending != null) {
       rows.push(new Keyed("pending-choice-status", new Text(pending.message)));
       for (candidate in 0...pending.candidates.length) {
         rows.push(new Keyed("pending-choice-" + candidate,
           new Button("Use " + pending.candidates[candidate], null, () -> {
-            app.runSceneEdit("Could not apply the edit", () -> app.scene.resolvePendingReferenceChoice(candidate));
+            app.runSceneEdit("Could not apply the edit",
+              () -> SceneReferenceRepair.resolvePendingReferenceChoice(app.scene, candidate));
           })));
       }
       rows.push(new Keyed("pending-choice-cancel", new Button("Keep the previous model", null, () -> {
-        app.scene.cancelPendingReferenceChoice();
+        SceneReferenceRepair.cancelPendingReferenceChoice(app.scene);
       })));
     }
     // References that need a look (TN5): what each lost, with a button per element it could mean now.
-    final referenceIssues = scene.selectedReferenceIssues();
+    final referenceIssues = SceneReferenceRepair.selectedReferenceIssues(scene);
     for (issue in referenceIssues) {
       final key = "reference-" + issue.index;
       rows.push(new Keyed(key + "-status", new Text(issue.message)));
@@ -153,26 +155,26 @@ class CadInspectorSections {
         rows.push(new Keyed(key + "-candidate-" + candidate,
           new Button("Use " + issue.candidates[candidate], null, () -> {
             app.runSceneEdit("Could not repair reference",
-              () -> app.scene.repairSelectedReference(referenceIndex, candidate));
+              () -> SceneReferenceRepair.repairSelectedReference(app.scene, referenceIndex, candidate));
           })));
       }
       if (issue.pickable) {
         final pickedIndex = issue.index;
         rows.push(new Keyed(key + "-picked", new Button("Use the selected " + issue.kind, null, () -> {
           app.runSceneEdit("Could not repair reference",
-            () -> app.scene.repairSelectedReferenceWithPick(pickedIndex));
+            () -> SceneReferenceRepair.repairSelectedReferenceWithPick(app.scene, pickedIndex));
         })));
       }
     }
-    final supportStatus = scene.selectedSketchSupportStatus();
+    final supportStatus = SceneReferenceRepair.selectedSketchSupportStatus(scene);
     if (supportStatus != null) {
       if (referenceIssues.length == 0) rows.push(new Keyed("sketch-support-status", new Text(supportStatus)));
-      if (scene.canRepairSelectedSketchSupportFace()) {
+      if (SceneReferenceRepair.canRepairSelectedSketchSupportFace(scene)) {
         rows.push(new Keyed("repair-sketch-support",
           app.sceneAction("scene.repair-sketch-support-face", "Repair support face", IconName.Inspect)));
       }
     }
-    final pickedLabel = scene.selectedElementLabel();
+    final pickedLabel = SceneReferenceRepair.selectedElementLabel(scene);
     if (pickedLabel != null) rows.push(new Keyed("picked-element", new Text(pickedLabel)));
     if (scene.isCadPart(selected.id) && scene.hasCadOutput(selected.id)) {
       rows.push(new Keyed("face-selection",

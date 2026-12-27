@@ -98,9 +98,10 @@ class SketchCommands {
     commands.register(new Command("scene.repair-sketch-support-face",
       "Repair selected sketch support face", () -> {
         host.runSceneEdit("Could not repair sketch support face",
-          () -> host.scene.repairSelectedSketchSupportFace());
+          () -> app.model.SceneReferenceRepair.repairSelectedSketchSupportFace(host.scene));
 
-      }, null, () -> host.canEditObjects() && host.scene.canRepairSelectedSketchSupportFace()));
+      }, null,
+        () -> host.canEditObjects() && app.model.SceneReferenceRepair.canRepairSelectedSketchSupportFace(host.scene)));
     commands.register(new Command("scene.apply-sketch", "Apply sketch draft", () -> {
       host.runSceneEdit("Could not apply sketch draft", () -> host.scene.applySelectedSketchEdit());
 

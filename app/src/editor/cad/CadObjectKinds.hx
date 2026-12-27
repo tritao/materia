@@ -150,29 +150,30 @@ private class CadObjectKind implements ObjectKindProvider {
     }
     switch kind {
       case "cad-plate":
-        result.push(scene.cadProperty(id, CadPlateModel.HOLE_DIAMETER, "Hole diameter", false, prefix));
-        result.push(scene.cadProperty(id, CadPlateModel.HOLE_X, "Hole X", true, prefix));
-        result.push(scene.cadProperty(id, CadPlateModel.HOLE_Y, "Hole Y", true, prefix));
+        result.push(ScenePropertyFields.cadProperty(scene, id, CadPlateModel.HOLE_DIAMETER, "Hole diameter", false,
+          prefix));
+        result.push(ScenePropertyFields.cadProperty(scene, id, CadPlateModel.HOLE_X, "Hole X", true, prefix));
+        result.push(ScenePropertyFields.cadProperty(scene, id, CadPlateModel.HOLE_Y, "Hole Y", true, prefix));
       case "cad-bracket":
-        result.push(scene.bracketProperty(id, "wall", "Wall thickness", model -> model.wallThickness(),
-          value -> scene.setBracketWallThickness(id, value), prefix));
-        result.push(scene.bracketProperty(id, "hole-radius", "Hole radius", model -> model.holeRadius(),
-          value -> scene.setBracketHoleRadius(id, value), prefix));
+        result.push(ScenePropertyFields.bracketProperty(scene, id, "wall", "Wall thickness",
+          model -> model.wallThickness(), value -> scene.setBracketWallThickness(id, value), prefix));
+        result.push(ScenePropertyFields.bracketProperty(scene, id, "hole-radius", "Hole radius",
+          model -> model.holeRadius(), value -> scene.setBracketHoleRadius(id, value), prefix));
       default:
     }
     ScenePropertyFields.appendSheetProperties(scene, result, id, prefix);
     final selectedFeature = scene.selectedCadFeature(id);
     if (selectedFeature is ExtrudeFeature && selectedFeature.active) {
       if (selectedFeature.amount != null) {
-        result.push(scene.extrusionDepthProperty(id, selectedFeature.id.toInt(), prefix));
+        result.push(ScenePropertyFields.extrusionDepthProperty(scene, id, selectedFeature.id.toInt(), prefix));
       }
     }
     if (selectedFeature != null && selectedFeature.active && (selectedFeature is FilletFeature)) {
-      result.push(scene.filletRadiusProperty(id, selectedFeature.id.toInt(), prefix));
+      result.push(ScenePropertyFields.filletRadiusProperty(scene, id, selectedFeature.id.toInt(), prefix));
     }
     final sketchEdit = scene.activeSketchEdit;
     if (sketchEdit != null && scene.activeSketchObjectId == id) {
-      scene.appendSketchDraftProperties(result, sketchEdit, prefix);
+      ScenePropertyFields.appendSketchDraftProperties(scene, result, sketchEdit, prefix);
     }
     return ScenePropertyProvider.common(scene, id, prefix, result);
   }

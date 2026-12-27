@@ -476,7 +476,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public private(set) var projectVariants:ProjectVariantController;
   @:allow(tests.CncRetention) internal final cncPanel = new app.editor.machine.CncPanel();
   public final drawingSession = new app.editor.cad.MechanicalDrawingSession();
-  @:allow(tests.MachineControlRetention) @:allow(app.editor.commands.EditorDocumentCommands) final machineControlPanel =
+  @:allow(tests.MachineControlRetention) @:allow(app.editor
+    .commands.EditorDocumentCommands) @:allow(app.workbench.SimulationWorkbench) final machineControlPanel =
     new app.editor.machine.MachineControlPanel();
   @:allow(tests.HeadlessEditorProfile) internal final inspectionCamera = new app.editor.machine.InspectionCameraPanel();
   final sceneCard = new app.editor.viewport.SceneControlsCard();
@@ -886,9 +887,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (workspace.isOpen("start")) preferences.refreshRecentAvailability();
     projectVariants.update();
     updateProjectUiExtension();
-    if (workspace.isOpen("machine-control")) machineControlPanel.update(this);
-    else machineControlPanel.cancelGesture();
-    machineControlPanel.updateLive(this, workspace.isOpen("machine-control"));
     var preview = kinematicPreview;
     if (preview != null) {
       activeFramePresentation = new ApplicationPresentationSnapshot(null,
@@ -1618,7 +1616,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     return EditorSessionManager.consolePanel(this, context);
 
   @:allow(app.editor.ObservableInspectorHeading) @:allow(app.editor.InspectorPanel) @:allow(app.editor
-    .machine.MachineControlPanel) @:allow(app.editor.RecipeDomain) @:allow(app.workbench.CadWorkbench) function sectionHeading(label:String,
+    .machine.MachineControlPanel) @:allow(app.editor.RecipeDomain) @:allow(app.workbench.CadWorkbench) @:allow(app.workbench.SimulationWorkbench) function sectionHeading(label:String,
       ?style:LayoutStyle):Text {
     return new Text(label, style, appearance.theme.tokens.textSecondary,
       TextStyleOverride.text(Length.px(11.0), Length.px(0.8)));

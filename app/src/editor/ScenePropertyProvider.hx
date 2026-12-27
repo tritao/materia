@@ -1,6 +1,7 @@
 package app.editor;
 
 import app.editor.viewport.ViewportPresentation;
+import app.model.ScenePropertyFields;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
 import haxeon.ui.properties.PropertyDescriptor;
@@ -50,7 +51,7 @@ class ScenePropertyProvider {
       }
     }, name));
     if (!scene.kinematicOccurrences.exists(id) && !scene.extrusionPlacement.isMounted(id)) {
-      for (axis in 0...2) result.push(scene.positionProperty(id, axis, prefix));
+      for (axis in 0...2) result.push(ScenePropertyFields.positionProperty(scene, id, axis, prefix));
     }
     final partNumber = scene.partNumbers.get(id);
     if (partNumber != null) {
@@ -66,7 +67,7 @@ class ScenePropertyProvider {
     }
     final provider = ObjectKindRegistry.find(scene.requiredObject(id).kind);
     if (provider == null || provider.showsDimensions()) {
-      for (axis in 0...3) result.push(scene.dimensionProperty(id, axis, prefix));
+      for (axis in 0...3) result.push(ScenePropertyFields.dimensionProperty(scene, id, axis, prefix));
     }
     for (property in kindProperties) result.push(property);
     final visibility = new PropertyDescriptorOptions();
@@ -195,19 +196,19 @@ class ScenePropertyProvider {
     if (assemblyProperties != null) {
       for (property in assemblyProperties(id)) result.push(property);
     }
-    result.push(scene.boolProperty(id,
+    result.push(ScenePropertyFields.boolProperty(scene, id,
       "collision",
       "Collision",
       item -> item.collisionEnabled,
       "Physics",
       prefix));
-    result.push(scene.boolProperty(id,
+    result.push(ScenePropertyFields.boolProperty(scene, id,
       "dynamic",
       "Dynamic body",
       item -> item.dynamicBody,
       "Physics",
       prefix));
-    result.push(scene.numberProperty(id,
+    result.push(ScenePropertyFields.numberProperty(scene, id,
       "mass",
       "Mass",
       item -> item.mass,

@@ -1,6 +1,7 @@
 package app.workbench;
 
 import app.Main.ReferenceEditorApp;
+import app.editor.HierarchyPanel;
 import app.editor.commands.SimulationCommands;
 import app.editor.machine.HumanWorkerKind;
 import app.editor.machine.SensorPanel;
@@ -10,7 +11,10 @@ import app.simulation.WorkforceSessionProvider;
 import app.ui.EditorMode;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
+import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.RootModifier;
+import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
@@ -54,12 +58,16 @@ class SimulationWorkbench {
         new LaserProfileSessionProvider(),
         new WorkforceSessionProvider()
       ], [
+        new DockPanelDescriptor("machine-control", "Machine", true, true, IconName.Settings),
         new DockPanelDescriptor("inspection-camera", "Inspection camera", true, true, IconName.Inspect),
         new DockPanelDescriptor("sensors", "Sensors", false, true, IconName.Radar),
         new DockPanelDescriptor("telemetry", "Telemetry", true, true, IconName.Activity),
         new DockPanelDescriptor("mission", "Mission", true, true, IconName.Activity)
       ], (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {
+          contents.push(DockPanelContent.observing("machine-control",
+            context -> host.kinematicPreview != null ? machinePreviewLock(host, context)
+            : host.machineControlPanel.build(host, context)));
           contents.push(DockPanelContent.observing("inspection-camera", _ -> host.inspectionCamera.build(host)));
           contents.push(DockPanelContent.observing("sensors",
             context -> host.scene.part == null ? SensorPanel.build(host, context)
@@ -105,6 +113,9 @@ class SimulationWorkbench {
       return [];
     }, null, null, null, null, null, host -> {
       if (host is ReferenceEditorApp) {
+        if (host.workspace.isOpen("machine-control")) host.machineControlPanel.update(host);
+        else host.machineControlPanel.cancelGesture();
+        host.machineControlPanel.updateLive(host, host.workspace.isOpen("machine-control"));
         if (host.workspace.isOpen("mission")) host.missionPanel.update(host.missionController);
         if (host.workspace.isOpen("inspection-camera") || host.inspectionCamera.overlay) {
           host.inspectionCamera.update(host);
@@ -120,5 +131,18 @@ class SimulationWorkbench {
     }, host -> {
       if (host is ReferenceEditorApp) host.inspectionCamera.dispose();
     });
+  }
+
+  static function machinePreviewLock(app:ReferenceEditorApp, context:BuildContext):View {
+    final style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      childGap = 8.0,
+      padding = new Insets(12.0, 12.0, 12.0, 12.0)
+    };
+    return new Column([
+      new Keyed("heading", app.sectionHeading("MACHINE CONTROL")),
+      new Keyed("reason", new Text("Axis controls are locked during a geometry preview.")),
+      new Keyed("lock", HierarchyPanel.simulationLockHint(app, context))
+    ], style);
   }
 }
