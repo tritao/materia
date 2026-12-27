@@ -62,7 +62,7 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   final added = ProjectFiles.edit(path, removed.source,
     AddLink("Pivot lug", "core/cadkit/examples/lug.part.hxon")).unwrap();
   Expect.equal(added.documents.length, 3);
-  Expect.that(added.documents[2].link.id != "c1" && added.documents[2].link.kind.match(Part));
+  Expect.that(added.documents[2].link.id != "c1" && added.documents[2].link.kind == Part);
   rejects(ProjectFiles.edit(path, removed.source, RenameLink("a1", "Old")), "manifest changed");
   Expect.equal(Files.readText(path).unwrap(), added.source);
   Files.writeText(path, mixed).unwrap();
@@ -114,7 +114,10 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   rejects(ProjectReader.parseHxon(mixed.replace("aec/archkit/examples/house.hxon",
     "manufacturing/machinekit/tests/authoring/motor-mount.hxon")), "Duplicate source");
   rejects(ProjectReader.parseHxon(mixed.replace("lug.part.hxon", "lug.hxon")), "invalid part");
-  rejects(ProjectReader.parseHxon(mixed.replace('"part"', '"unsupported"')), '"unsupported" is not allowed');
+  rejects(ProjectReader.parseHxon(mixed.replace('"part"', '"unsupported"')), "invalid unsupported filename");
+  rejects(ProjectReader.parseHxon(mixed.replace('"building"', '""')), "kind");
+  rejects(ProjectReader.parseHxon(mixed.replace('"building"', '"   "')), "kind");
+  rejects(ProjectReader.parseHxon(mixed.replace('"building"', '"bad kind"')), "invalid kind");
   rejects(ProjectReader.parseHxon(mixed.replace("version = 1", "version = 2")), "version");
   rejects(ProjectReader.parseHxon(mixed.replace("version = 1", "version = run()")), "literal");
   rejects(ProjectReader.parseHxon(mixed.replace("version = 1", 'version = 1 manifest = "other"')), "manifest");
@@ -193,7 +196,7 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   final opened = ProjectFiles.open(path).unwrap();
   Expect.equal(opened.model.name, 'Studio "A"');
   Expect.equal(opened.documents.length, 1);
-  Expect.that(opened.documents[0].link.kind.match(Part));
+  Expect.that(opened.documents[0].link.kind == Part);
   Expect.equal(opened.documents[0].link.id, created.documents[0].link.id);
   Expect.that(ProjectFiles.create(path, "Other", "Part", "lug.part.hxon").isErr());
   Expect.equal(Files.readText(path).unwrap(), created.source);
@@ -281,7 +284,7 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   Files.writeText(wide, 'variant "Wide" { base = "lug.part.hxon" set "a1" { width = 9mm } }').unwrap();
   final created = ProjectFiles.create(path, "Studio", "Wide lug", "wide.part.hxon").unwrap();
   final item = ProjectFiles.open(path).unwrap().documents[0];
-  Expect.that(item.link.kind.match(Part));
+  Expect.that(item.link.kind == Part);
   Expect.equal(item.document.byId("a1")?.field("width")?.text() ?? "", "9mm");
   Expect.equal(item.variant?.summary() ?? "", "Lug + Wide");
   Expect.equal([for (layer in item.variant?.layers ?? []) layer.path].join(","), '$base,$wide');
@@ -431,4 +434,95 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   // Whitespace-only entries in dynamicParts are rejected.
   rejects(ProjectReader.parse("robot.project.hxon",
     generator.replace("version = 1", 'version = 1\ndynamicParts = ["  "]')), "Invalid string in dynamicParts");
+}
+
+@:test function openDocumentKindsAndDeclarativeVariants():Void {
+  final source =
+    'project "Desktop CNC Router" {
+  version = 1
+  root = #a1
+  defaultVariant = "mount-plate"
+
+  document "CNC Router" #a1 { kind = "assembly" source = "cnc-router.assembly.hxon" }
+  document "Mount Plate" #p1 { kind = "part" source = "parts/mount-plate.part.hxon" }
+  document "Mount Plate Job" #j1 { kind = "machining-job" source = "jobs/mount-plate.job.hxon" }
+  document "Shop Site" #s1 { kind = "site" source = "site/shop.site.hxon" }
+  document "Safety Policy" #pol1 { kind = "policy" source = "policies/safety.policy.hxon" }
+
+  variant "mount-plate" {
+    label = "NEMA 23 Mount Plate"
+    root = #a1
+    documents = [#j1, #pol1]
+    summary = "Router configured with mount plate machining job and safety policy."
+  }
+
+  variant "site-study" {
+    label = "Shop Floor Study"
+    kind = "study"
+    documents = [#s1]
+    summary = "Inherits project root with shop floor site overlay."
+  }
+}';
+  final model = ProjectReader.parse("materia.project.hxon", source).unwrap();
+  Expect.equal(model.defaultVariant ?? "", "mount-plate");
+  Expect.equal(model.variants.length, 2);
+  switch model.content {
+    case Documents(root, links):
+      Expect.equal(root.id, "a1");
+      Expect.equal(root.kindName, "assembly");
+      Expect.equal(links.length, 5);
+      Expect.that(links[2].kind == null && links[2].kindName == "machining-job");
+      Expect.that(links[3].kind == null && links[3].kindName == "site");
+      Expect.that(links[4].kind == null && links[4].kindName == "policy");
+    case Generator(_): throw Exception("Expected documents");
+  }
+
+  // Default variant resolution
+  final defResolved = model.resolveVariant().unwrap();
+  Expect.equal(defResolved.variant?.id ?? "", "mount-plate");
+  Expect.equal(defResolved.root.id, "a1");
+  Expect.equal(defResolved.attachments.length, 2);
+  Expect.equal(defResolved.attachments[0].id, "j1");
+  Expect.equal(defResolved.attachments[1].id, "pol1");
+
+  // Explicit variant inheriting project root
+  final studyResolved = model.resolveVariant("site-study").unwrap();
+  Expect.equal(studyResolved.variant?.kind ?? "", "study");
+  Expect.equal(studyResolved.root.id, "a1");
+  Expect.equal(studyResolved.attachments.length, 1);
+  Expect.equal(studyResolved.attachments[0].kindName, "site");
+
+  // Unknown variant rejected cleanly
+  rejects(model.resolveVariant("missing"), "Unknown variant");
+
+  // Reject dangling #doc refs, duplicate refs, unknown defaultVariant, and legacy entrypoint on document project
+  rejects(ProjectReader.parseHxon(source.replace("documents = [#j1, #pol1]", "documents = [#missing]")),
+    "No block has the ID #missing");
+  rejects(ProjectReader.parseHxon(source.replace("root = #a1\n    documents", "root = #missing\n    documents")),
+    "No block has the ID #missing");
+  rejects(ProjectReader.parseHxon(source.replace("documents = [#j1, #pol1]", "documents = [#j1, #j1]")),
+    "duplicate document #j1");
+  rejects(ProjectReader.parseHxon(source.replace('defaultVariant = "mount-plate"', 'defaultVariant = "unknown"')),
+    "Unknown defaultVariant");
+  rejects(ProjectReader.parseHxon(source.replace('root = #a1\n    documents', 'entrypoint = "build"\n    documents')),
+    "entrypoint is only valid in a generator project");
+  rejects(ProjectReader.parseHxon(generator.replace('entrypoint = "standard"', 'documents = ["a1"]')),
+    "no block has the ID #a1");
+
+  // Staging open document kinds via ProjectFiles.open works cleanly
+  scoped var temp = TempDir.create().unwrap();
+  final projPath = temp.path.join("materia.project.hxon");
+  Files.writeText(projPath,
+    'project "Open" {\n  version = 1\n  root = #a1\n  document "Asm" #a1 { kind = "assembly" source = "a.assembly.hxon" }\n  document "Job" #j1 { kind = "machining-job" source = "job.job.hxon" }\n  variant "v1" { label = "V1" root = #a1 documents = [#j1] summary = "Test" }\n}\n')
+    .unwrap();
+  Files.writeText(temp.path.join("a.assembly.hxon"), 'assembly "Asm" {}').unwrap();
+  Files.writeText(temp.path.join("job.job.hxon"), 'machiningJob "Job" { version = 1 }').unwrap();
+  final opened = ProjectFiles.open(projPath).unwrap();
+  Expect.equal(opened.documents.length, 2);
+  final j1 = opened.byId("j1");
+  Expect.that(j1 != null);
+  if (j1 != null) {
+    Expect.equal(j1.link.kindName, "machining-job");
+    Expect.equal(j1.document.roots[0].kind, "machiningJob");
+  }
 }

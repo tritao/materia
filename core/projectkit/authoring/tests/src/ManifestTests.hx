@@ -52,6 +52,6 @@ final fixture = Embed.text("../../../../../manufacturing/machinekit/examples/lin
   final next = original.edit([{field: label, text: '"Extended"'}]).unwrap();
   final updated = ProjectReader.parseGenerator(next.source).unwrap();
   Expect.equal(next.source, source.replace('"Hobber Y v2 (30 mm)"', '"Extended"'));
-  Expect.equal(updated.variants[1].entrypoint, "hobber-y");
+  Expect.equal(updated.variants[1].entrypoint ?? "", "hobber-y");
   Expect.equal(original.source, source);
 }

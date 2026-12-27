@@ -4,8 +4,10 @@ import CadCliHandlers.DrawingCliHandler;
 import CadCliHandlers.PartCliHandler;
 import CliDocumentHandler.CliDocumentArgs;
 import CliDocumentHandler.CliHandlerCapability;
+import CliDocumentHandler.DocumentKindCliAdapter;
 import ProjectCliHandlers.BlueprintAssemblyCliHandler;
 import ProjectCliHandlers.LegacyAssemblyCliHandler;
+import ProjectCliHandlers.ProjectCliHandler;
 import ProjectCliHandlers.SceneCliHandler;
 import componentkit.commands.ExtensionCatalog;
 import componentkit.commands.ExtensionCatalog.ExtensionCapability;
@@ -19,6 +21,7 @@ import materia.extensions.MateriaExtensions;
  */
 class MateriaCli {
   static final defaultHandlers:Array<CliDocumentHandler> = [
+    ProjectCliHandler(),
     PartCliHandler(),
     BlueprintAssemblyCliHandler(),
     LegacyAssemblyCliHandler(),
@@ -43,11 +46,22 @@ class MateriaCli {
   /** Clear dynamically registered CLI handlers (primarily for tests). */
   public static function resetCustomHandlers():Void customHandlers.truncate(0);
 
-  /** All registered CLI document handlers in dispatch precedence order (custom, extension capabilities, built-in). */
+  /**
+   * All registered CLI document handlers in dispatch precedence order:
+   * custom handlers -> extension `DocumentKindContribution` adapters -> extension
+   * `CliHandlerCapability` handlers -> built-in handlers (keeping catch-all `BuildingCliHandler` last).
+   */
   public static function handlers(?catalog:ExtensionCatalog):Array<CliDocumentHandler> {
     final active = catalog ?? installBuiltinHandlers();
     final out:Array<CliDocumentHandler> = customHandlers.copy();
     final seen = [for (h in out) h.id() => true];
+    for (docKind in active.documentKinds()) {
+      final adapter = DocumentKindCliAdapter(docKind);
+      if (!seen.exists(adapter.id())) {
+        seen.set(adapter.id(), true);
+        out.push(adapter);
+      }
+    }
     for (cap in active.capabilities()) {
       if (cap is CliHandlerCapability) {
         for (h in cap.handlers) {
@@ -114,7 +128,7 @@ class MateriaCli {
     };
   }
 
-  static function findHandler(path:String, ?catalog:ExtensionCatalog):Null<CliDocumentHandler> {
+  public static function findHandler(path:String, ?catalog:ExtensionCatalog):Null<CliDocumentHandler> {
     for (h in handlers(catalog)) {
       if (h.matches(path)) return h;
     }

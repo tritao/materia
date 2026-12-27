@@ -36,7 +36,6 @@ struct ProjectFamilySchema {
 @:Labels(1)
 struct ProjectDocumentSchema {
   public final header:BlockHeader;
-  @:Choice("building,assembly,part")
   public final kind:String;
   public final source:String;
   public final family:Array<ProjectFamilySchema>;
@@ -58,7 +57,11 @@ struct ProjectVariantSchema {
   public final header:BlockHeader;
   public final label:String;
   @:Doc("The label of an entrypoint block.")
-  public final entrypoint:String;
+  public final entrypoint:Null<String>;
+  @:Reference("document")
+  public final root:Null<String>;
+  @:Reference("document")
+  public final documents:Null<Array<String>>;
   @:Choice("configuration,study")
   public final kind:String = "configuration";
   public final summary:String;
@@ -142,7 +145,8 @@ class ProjectReader {
           case Text(_), Reference(_), Boolean(_), Decimal(_, ""):
           case Items(values):
             for (item in values) {
-              if (!item.match(Text(_))) return Err('Expected literal strings in ${field.name}');
+              if (!item.match(Text(_)) && !item.match(Reference(_)))
+                return Err('Expected literal strings or references in ${field.name}');
             }
           default: return Err('Expected literal ${field.name} at byte ${field.start}');
         }
@@ -156,39 +160,98 @@ class ProjectReader {
     if (input.document.length == 0) return Err("Expected at least one document");
     if (input.manifest != null) return Err("Unexpected manifest in a document project");
     if (input.defaultEntrypoint != null) return Err("Unexpected defaultEntrypoint in a document project");
-    if (input.defaultVariant != null) return Err("Unexpected defaultVariant in a document project");
     if (input.dynamicParts != null) return Err("Unexpected dynamicParts in a document project");
     if (input.robotMotions != null) return Err("Unexpected robotMotions in a document project");
     if (input.entrypoint.length > 0) return Err("Unexpected entrypoint in a document project");
-    if (input.variant.length > 0) return Err("Unexpected variant in a document project");
     if (input.uiExtension.length > 0) return Err("Unexpected uiExtension in a document project");
     final rootId = try nonEmpty(input.root, "root");
     final paths = Map<String, String>();
+    final docsById = Map<String, ProjectLink>();
     final documents:Array<ProjectLink> = [];
     for (entry in input.document) {
       final id = entry.header.id;
       if (id == null) return Err('Missing document #ID for "${entry.header.labels[0]}"');
       final source = try nonEmpty(entry.source, 'Document #$id source');
-      final linkKind:DocumentKind = switch entry.kind {
+      final rawKind = try nonEmpty(entry.kind, 'Document #$id kind');
+      final kindName = rawKind.trim();
+      if (!ProjectModel.isValidKind(kindName)) return Err('Document #$id has invalid kind "$rawKind"');
+      final linkKind:Null<DocumentKind> = switch kindName {
         case "building": Building;
         case "assembly": Assembly;
         case "part": Part;
-        default: return Err('Document #$id has unknown kind "${entry.kind}"');
+        default: null;
       };
       _ = try checkSource(source).mapErr(e -> 'Document #$id $e');
       if (source.endsWith(".part.hxon") != (linkKind == Part))
-        return Err('Document #$id has an invalid ${entry.kind} filename: $source');
-      if (paths.exists(source)) return Err('Duplicate source "$source" for #${paths.get(source)} and #$id');
+        return Err('Document #$id has an invalid $kindName filename: $source');
+      final existingId = paths.get(source);
+      if (existingId != null) return Err('Duplicate source "$source" for #$existingId and #$id');
       paths.set(source, id);
       if (entry.family.length > 1) return Err('Document #$id has a duplicate family');
       if (entry.family.length == 1 && linkKind != Part) return Err('Document #$id: only a part can declare a family');
       final declaredFamily:Null<ProjectFamily> = entry.family.length == 0 ? null
         : try family(entry.family[0]).mapErr(e -> 'Document #$id family: $e');
-      documents.push({id: id, label: entry.header.labels[0], source: source, kind: linkKind, family: declaredFamily});
+      final link:ProjectLink = {
+        id: id,
+        label: entry.header.labels[0],
+        source: source,
+        kind: linkKind,
+        kindName: kindName,
+        family: declaredFamily
+      };
+      docsById.set(id, link);
+      documents.push(link);
     }
-    final root = documents.find(link -> link.id == rootId);
+    final root = docsById.get(rootId);
     if (root == null) return Err('Unknown root document "$rootId"');
-    return Ok(ProjectModel(input.header.labels[0], Documents(root, documents)));
+    final variantIds = Map<String, Bool>();
+    final variants:Array<ProjectVariant> = [];
+    for (variant in input.variant) {
+      final id = variant.header.labels[0];
+      if (!ProjectModel.isValidId(id) || variantIds.exists(id)) {
+        return Err("Invalid or duplicate variant " + id);
+      }
+      if (variant.entrypoint != null) {
+        return Err('Variant "$id": entrypoint is only valid in a generator project');
+      }
+      if (variant.kind != "configuration" && variant.kind != "study") {
+        return Err("Unknown variant kind " + variant.kind);
+      }
+      final variantRoot:Null<String> = variant.root == null ? null : try nonEmpty(variant.root, 'variant "$id" root');
+      if (variantRoot != null && !docsById.exists(variantRoot)) {
+        return Err('Variant "$id" references unknown root document #$variantRoot');
+      }
+      final attachedDocs:Array<String> = [];
+      final seenDocs = Map<String, Bool>();
+      if (variant.documents != null) {
+        for (docId in variant.documents) {
+          final trimmed = try nonEmpty(docId, 'variant "$id" document reference');
+          if (!docsById.exists(trimmed)) {
+            return Err('Variant "$id" references unknown document #$trimmed');
+          }
+          if (seenDocs.exists(trimmed)) {
+            return Err('Variant "$id" lists duplicate document #$trimmed');
+          }
+          seenDocs.set(trimmed, true);
+          attachedDocs.push(trimmed);
+        }
+      }
+      variantIds.set(id, true);
+      variants.push({
+        id: id,
+        label: try nonEmpty(variant.label, 'variant "$id" label'),
+        entrypoint: null,
+        root: variantRoot,
+        documents: attachedDocs,
+        kind: variant.kind,
+        summary: try nonEmpty(variant.summary, 'variant "$id" summary')
+      });
+    }
+    final defaultVariant = input.defaultVariant == null ? null : try nonEmpty(input.defaultVariant, "defaultVariant");
+    if (defaultVariant != null && !variantIds.exists(defaultVariant)) {
+      return Err("Unknown defaultVariant " + defaultVariant);
+    }
+    return Ok(ProjectModel(input.header.labels[0], Documents(root, documents), defaultVariant, variants));
   }
 
   static function family(decl:ProjectFamilySchema):Result<ProjectFamily, String> {
@@ -241,10 +304,15 @@ class ProjectReader {
     final variants:Array<ProjectVariant> = [];
     for (variant in input.variant) {
       final id = variant.header.labels[0];
+      if (variant.root != null || variant.documents != null) {
+        return Err('Variant "$id": root and documents are only valid in a document project');
+      }
       variants.push({
         id: id,
         label: try nonEmpty(variant.label, 'variant "$id" label'),
         entrypoint: try nonEmpty(variant.entrypoint, 'variant "$id" entrypoint'),
+        root: null,
+        documents: [],
         kind: variant.kind,
         summary: try nonEmpty(variant.summary, 'variant "$id" summary')
       });

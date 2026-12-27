@@ -6,6 +6,8 @@ import app.blueprint.BlueprintAssemblySession;
 import app.blueprint.ProjectRecipeController;
 import app.simulation.SensorConfiguration;
 import app.ui.EditorScene;
+import componentkit.commands.DocumentKindContribution;
+import componentkit.commands.ExtensionCatalog;
 import std.document.Document;
 
 /** Parsed HXON design document context passed to pluggable `HxonDocumentOpener`s. */
@@ -47,7 +49,16 @@ class HxonDocumentOpenerRegistry {
   /** Clear dynamically registered custom openers (primarily for tests). */
   public static function resetCustom():Void customOpeners.truncate(0);
 
-  /** Open `context` using the first matching opener, throwing if none recognize the root kind. */
+  /** Find a registered `DocumentKindContribution` matching `rootKind` or `path` via `ExtensionCatalog`. */
+  public static function findDocumentKind(rootKind:String, ?path:String,
+      ?catalog:ExtensionCatalog):Null<DocumentKindContribution> {
+    final active = catalog ?? ExtensionCatalog.builtin();
+    final byRoot = active.findDocumentKindForRoot(rootKind);
+    if (byRoot != null) return byRoot;
+    return path == null ? null : active.findDocumentKind(path);
+  }
+
+  /** Open `context` using the first matching opener, or a registered `DocumentKindContribution` on `ExtensionCatalog`. */
   public static function open(context:HxonOpenContext):Void {
     for (opener in customOpeners) {
       if (opener.matches(context)) {
@@ -61,7 +72,35 @@ class HxonDocumentOpenerRegistry {
         return;
       }
     }
+    final contribution = findDocumentKind(context.rootKind, context.absolute);
+    if (contribution != null) {
+      openRegisteredDocumentKind(context, contribution);
+      return;
+    }
     throw Exception("Unsupported design document " + context.rootKind);
+  }
+
+  static function openRegisteredDocumentKind(context:HxonOpenContext, contribution:DocumentKindContribution):Void {
+    switch contribution.check(context.absolute, context.source) {
+      case Ok(res) if (!res.valid):
+        throw Exception('Invalid ${contribution.kind()} document: ${res.errors.join("; ")}');
+      case Err(reason):
+        throw Exception('Could not open ${contribution.kind()} document: $reason');
+      case Ok(_):
+    }
+    // When opened inside a design project, open the project's root design and attach this overlay.
+    if (context.owner != null && context.absolute != null) {
+      final owner = context.owner;
+      final rootLink = owner.links.find(link -> link.id == owner.rootId);
+      if (rootLink != null && owner.location(rootLink) != context.absolute) {
+        context.session.openLinked(owner.read(rootLink.id));
+        context.session.setAttachedDocuments([context.absolute]);
+        return;
+      }
+    }
+    final doc = ProjectDocumentSession.createDocument();
+    context.session.replace(EditorScene([], doc), SensorConfiguration(null, doc), context.absolute, null, doc);
+    context.session.setAttachedDocuments(context.absolute == null ? [] : [context.absolute]);
   }
 
   /** Open a building `.hxon` source directly on `session`. */

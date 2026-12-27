@@ -42,6 +42,9 @@ interface MateriaExtension {
 
   /** Optional domain-specific capabilities contributed by this extension. */
   function capabilities():Array<ExtensionCapability> return [];
+
+  /** Optional open HXON document kinds and project attachment validators contributed by this extension. */
+  function documentKinds():Array<DocumentKindContribution> return [];
 }
 
 /**
@@ -54,7 +57,9 @@ class ExtensionCatalog {
 
   static final sharedBuiltin:ExtensionCatalog = ExtensionCatalog();
 
-  public function new() {}
+  public function new() {
+    register(MachiningJobExtension());
+  }
 
   /** Shared process-wide catalog populated by the application or CLI composition root. */
   public static function builtin():ExtensionCatalog return sharedBuiltin;
@@ -105,6 +110,38 @@ class ExtensionCatalog {
       for (cap in ext.capabilities()) out.push(cap);
     }
     return out;
+  }
+
+  /** All open HXON document kinds contributed across registered plugins. */
+  public function documentKinds():Array<DocumentKindContribution> {
+    final out:Array<DocumentKindContribution> = [];
+    for (ext in extensions) {
+      for (docKind in ext.documentKinds()) out.push(docKind);
+    }
+    return out;
+  }
+
+  /** Find the first registered document kind matching `kindOrPath` (by kind ID or filename suffix). */
+  public function findDocumentKind(kindOrPath:String):Null<DocumentKindContribution> {
+    final norm = kindOrPath.trim().toLowerCase();
+    if (norm == "") return null;
+    final all = documentKinds();
+    for (docKind in all) {
+      if (docKind.kind().toLowerCase() == norm) return docKind;
+    }
+    for (docKind in all) {
+      if (docKind.matchesPath(kindOrPath)) return docKind;
+    }
+    return null;
+  }
+
+  /** Find the first registered document kind matching an HXON root block kind (e.g. `"machiningJob"`). */
+  public function findDocumentKindForRoot(rootKind:String):Null<DocumentKindContribution> {
+    if (rootKind.trim() == "") return null;
+    for (docKind in documentKinds()) {
+      if (docKind.matchesRoot(rootKind)) return docKind;
+    }
+    return null;
   }
 
   /** Register all blueprints from every registered extension into `registry`. */

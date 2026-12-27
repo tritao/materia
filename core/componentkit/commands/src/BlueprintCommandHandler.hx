@@ -78,6 +78,12 @@ class BlueprintCommandHandler implements BlueprintCommandService {
   public static function isBlueprintAssemblySource(source:String):Bool
     return ComponentProjectDiscovery.isBlueprintAssembly(source);
 
+  /** Evaluate an ADR-006 `.assembly.hxon` file with optional `--param` overrides for attachment validation. */
+  public function evaluateAssembly(path:String,
+      ?params:Array<BlueprintParamOverride>):Result<EvaluatedAssembly, CommandError> {
+    return loadAssembly(path, null, null, params).map(loaded -> loaded.assembly);
+  }
+
   /** Parse CLI `--param name=value` entries into typed `BlueprintParamOverride` records. */
   public static function parseCliParams(rawParams:Array<String>):Result<Array<BlueprintParamOverride>, String> {
     final out:Array<BlueprintParamOverride> = [];

@@ -5,4 +5,13 @@ project "Desktop CNC Router" {
   document "CNC Router Assembly" #a1 { kind = "assembly" source = "cnc-router.assembly.hxon" }
 
   document "NEMA 23 Mount Plate" #p1 { kind = "part" source = "parts/nema-mount-plate.part.hxon" }
+
+  document "Mount Plate Job" #j1 { kind = "machining-job" source = "jobs/mount-plate.job.hxon" }
+
+  variant "mount-plate" {
+    label = "NEMA 23 Mount Plate"
+    root = #a1
+    documents = [#j1]
+    summary = "Desktop CNC router configured with the NEMA 23 mount plate machining job."
+  }
 }

@@ -65,13 +65,15 @@ class ProjectFiles {
     final prefix = 'Document #${link.id} (${link.source}): ';
     final design = try readDesign(root, directory, link.source, template).mapErr(e -> prefix + e);
     final doc = design.document;
-    final expected = switch link.kind {
+    final expected:Null<String> = switch link.kind {
       case Building: "Building";
       case Assembly: "assembly";
       case Part: "part";
+      case null: null;
     };
-    if (doc.roots.length != 1 || doc.roots[0].kind != expected)
+    if (expected != null && (doc.roots.length != 1 || doc.roots[0].kind != expected))
       return Err(prefix + "expected one " + expected + " block");
+    if (expected == null && doc.roots.length != 1) return Err(prefix + "expected one root block");
     return Ok({link: link, document: doc, variant: design.variant, parts: [], partLayers: []});
   }
 

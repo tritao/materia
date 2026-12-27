@@ -1646,3 +1646,129 @@ private class DemoCliHandler implements CliDocumentHandler {
   Expect.equal(cliOut.field("kind")?.asText() ?? "", "demo");
   Expect.equal(cliOut.field("path")?.asText() ?? "", "sample.demo.hxon");
 }
+
+private class PolicyDocumentKind implements componentkit.commands.DocumentKindContribution {
+  public function new() {}
+  public function kind():String return "policy";
+  public function matchesPath(path:String):Bool return path.toLowerCase().endsWith(".policy.hxon");
+  public function matchesRoot(rootKind:String):Bool return rootKind == "policy";
+
+  public function check(path:Null<String>,
+      source:String):Result<componentkit.commands.DocumentKindContribution.DocumentKindCheckResult, String> {
+    final ok = source.contains("policy ");
+    final summary = JsonValue.Object(JsonObject.of([
+      std.json.JsonField("kind", Text("policy")),
+      std.json.JsonField("path", path == null ? Null : Text(path))
+    ]));
+    return Ok(componentkit.commands.DocumentKindContribution.DocumentKindCheckResult("policy", ok, summary,
+      ok ? [] : ["Missing policy root"]));
+  }
+
+  public function inspect(path:Null<String>, _source:String):Result<JsonValue, String> {
+    return Ok(JsonValue.Object(JsonObject.of([
+      std.json.JsonField("kind", Text("policy")),
+      std.json.JsonField("path", path == null ? Null : Text(path))
+    ])));
+  }
+
+  public function validateAttachment(path:Null<String>, source:String,
+      assembly:projectkit.authoring.ComponentAssembly.EvaluatedAssembly):Result<componentkit.commands.DocumentKindContribution.DocumentKindCheckResult, String> {
+    final base = try check(path, source);
+    final summary = JsonValue.Object(JsonObject.of([
+      std.json.JsonField("kind", Text("policy")),
+      std.json.JsonField("assembly", Text(assembly.name))
+    ]));
+    return Ok(componentkit.commands.DocumentKindContribution.DocumentKindCheckResult("policy", base.valid, summary,
+      base.errors));
+  }
+}
+
+private class PolicyExtension implements componentkit.commands.ExtensionCatalog.MateriaExtension {
+  public function new() {}
+  public function id():String return "test.policy";
+  public function documentKinds():Array<componentkit.commands.DocumentKindContribution>
+    return [PolicyDocumentKind()];
+}
+
+@:test function cncRouterProjectVariantCheckInspectAndEnvelopeValidation():Void {
+  final projectPath = repoFile("machines/cnc-router/materia.project.hxon");
+  final jobPath = repoFile("machines/cnc-router/jobs/mount-plate.job.hxon");
+
+  // 1. Standalone machining-job check & inspect dispatched via ExtensionCatalog DocumentKindContribution
+  final jobCheck = Json.parse(MateriaCli.execute(["check", jobPath]).unwrap()).unwrap();
+  Expect.equal(jobCheck.field("kind")?.asText() ?? "", "machining-job");
+  Expect.that(jobCheck.field("valid")?.asBool() == true);
+  final jobInspect = Json.parse(MateriaCli.execute(["inspect", jobPath]).unwrap()).unwrap();
+  Expect.equal(jobInspect.field("kind")?.asText() ?? "", "machining-job");
+  Expect.equal(jobInspect.field("stock")?.field("material")?.asText() ?? "", "aluminum-6061-t6");
+
+  // 2. Full project variant check: evaluates cnc-router.assembly.hxon (Pinned lockfile!),
+  // validates mount-plate.job.hxon bindings + cutting envelope, with 0 OCCT handle leaks!
+  final beforeCounts = CadKit.resourceCountsGetChecked();
+  final checkRaw = MateriaCli.execute(["check", projectPath, "--variant", "mount-plate"]).unwrap();
+  final checkJson = Json.parse(checkRaw).unwrap();
+  Expect.equal(checkJson.field("kind")?.asText() ?? "", "project");
+  Expect.equal(checkJson.field("projectKind")?.asText() ?? "", "documents");
+  Expect.that(checkJson.field("valid")?.asBool() == true);
+  Expect.equal(checkJson.field("variant")?.field("id")?.asText() ?? "", "mount-plate");
+  final rootJson = checkJson.field("root");
+  Expect.that(rootJson?.field("valid")?.asBool() == true);
+  Expect.equal(rootJson?.field("result")?.field("lockfile")?.field("status")?.asText() ?? "", "pinned");
+  final attachments = checkJson.field("attachments")?.asList() ?? [];
+  Expect.equal(attachments.length, 1);
+  Expect.equal(attachments[0].field("kind")?.asText() ?? "", "machining-job");
+  Expect.that(attachments[0].field("valid")?.asBool() == true);
+
+  // 3. Project variant inspect emits variants, root assembly, and attached machining-job metadata
+  final inspectRaw = MateriaCli.execute(["inspect", projectPath, "--variant", "mount-plate"]).unwrap();
+  final inspectJson = Json.parse(inspectRaw).unwrap();
+  Expect.equal(inspectJson.field("kind")?.asText() ?? "", "project");
+  Expect.equal(inspectJson.field("selectedVariant")?.field("id")?.asText() ?? "", "mount-plate");
+  final variantsList = inspectJson.field("variants")?.asList() ?? [];
+  Expect.equal(variantsList.length, 1);
+  Expect.equal(variantsList[0].field("id")?.asText() ?? "", "mount-plate");
+  Expect.equal(inspectJson.field("root")?.field("kind")?.asText() ?? "", "assembly");
+  Expect.equal(inspectJson.field("root")?.field("inspection")?.field("name")?.asText() ?? "", "Desktop CNC Router");
+  final inspectedAttachments = inspectJson.field("attachments")?.asList() ?? [];
+  Expect.equal(inspectedAttachments.length, 1);
+  Expect.equal(inspectedAttachments[0].field("kind")?.asText() ?? "", "machining-job");
+  Expect.equal(inspectedAttachments[0].field("inspection")?.field("label")?.asText() ?? "",
+    "NEMA 23 Mount Plate Machining");
+
+  // 4. Parametric envelope failure check: shrinking x_gantry.travel below 120mm cutting envelope fails cleanly!
+  final shrunkRes = MateriaCli.execute([
+    "check",
+    projectPath,
+    "--variant",
+    "mount-plate",
+    "--param",
+    "x_gantry.travel=80mm"
+  ]);
+  Expect.that(shrunkRes.isErr());
+  final shrunkErr = switch shrunkRes {
+    case Err(msg): msg;
+    case Ok(_): "";
+  };
+  final shrunkJson = Json.parse(shrunkErr).unwrap();
+  Expect.that(shrunkJson.field("valid")?.asBool() == false);
+  final shrunkAtts = shrunkJson.field("attachments")?.asList() ?? [];
+  Expect.equal(shrunkAtts.length, 1);
+  Expect.that(shrunkAtts[0].field("valid")?.asBool() == false);
+  Expect.that(shrunkErr.contains("travel envelope exceeded"));
+
+  // 5. Zero OCCT handle leaks across all project check / inspect / failure paths
+  final afterCounts = CadKit.resourceCountsGetChecked();
+  Expect.equal(afterCounts.get_shapeCount(), beforeCounts.get_shapeCount());
+  Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
+  Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
+
+  // 6. Custom DocumentKindContribution plugs into CLI automatically without any custom CliDocumentHandler
+  scoped var temp = TempDir.create().unwrap();
+  final policyFile = temp.path.join("safety.policy.hxon");
+  Files.writeText(policyFile, 'policy "Shop Safety" { version = 1 }').unwrap();
+  final catalog = materia.extensions.MateriaExtensions.createBuiltin();
+  Expect.that(catalog.register(PolicyExtension()));
+  final polCheck = Json.parse(MateriaCli.execute(["check", policyFile.toString()], catalog).unwrap()).unwrap();
+  Expect.equal(polCheck.field("kind")?.asText() ?? "", "policy");
+  Expect.that(polCheck.field("valid")?.asBool() == true);
+}

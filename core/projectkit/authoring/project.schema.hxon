@@ -21,7 +21,7 @@ schema "project" {
   block "document" {
     labels = 1
     children = ["family"]
-    field "kind" { type = "String" values = ["building", "assembly", "part"] }
+    field "kind" { type = "String" }
     field "source" { type = "String" }
   }
   block "family" {
@@ -44,7 +44,13 @@ schema "project" {
   block "variant" {
     labels = 1
     field "label" { type = "String" }
-    field "entrypoint" { type = "String" description = "The label of an entrypoint block." }
+    field "entrypoint" {
+      type = "Null<String>"
+      required = false
+      description = "The label of an entrypoint block."
+    }
+    field "root" { type = "Null<reference:document>" required = false }
+    field "documents" { type = "Null<List<reference:document>>" required = false }
     field "kind" { type = "String" default = "configuration" values = ["configuration", "study"] }
     field "summary" { type = "String" }
   }

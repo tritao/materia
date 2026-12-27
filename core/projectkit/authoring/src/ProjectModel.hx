@@ -3,18 +3,61 @@ package projectkit.authoring;
 /** A validated declaration. No runtime, filesystem or editor state. */
 class ProjectModel {
   public final version:Int;
+  /** Declarative variants on a document project (or mirrored generator variants). */
+  public final variants:Array<ProjectVariant>;
 
-  internal function new(public final name:String, public final content:ProjectContent) {
+  internal function new(public final name:String, public final content:ProjectContent,
+      public final ?defaultVariant:String, ?variants:Array<ProjectVariant>) {
     this.version = 1;
+    this.variants = variants ?? [];
   }
 
   static final validId = pattern("[A-Za-z0-9_][A-Za-z0-9_-]*");
+  static final validKind = pattern("[A-Za-z0-9_][A-Za-z0-9._-]*");
   static final identifier = pattern("[A-Za-z_][A-Za-z0-9_]*");
+
+  internal static function isValidId(value:String):Bool return validId.matchesWhole(value);
+
+  internal static function isValidKind(value:String):Bool return validKind.matchesWhole(value);
 
   internal static function pattern(source:String):std.regex.Regex return switch std.regex.Regex.compile(source) {
     case Ok(regex): regex;
     case Err(error): throw Exception('Invalid pattern "$source": $error');
   };
+
+  /**
+   * Resolve a declarative variant on a document project, returning its root document and attached
+   * overlay documents. When `variantId` is omitted, uses `defaultVariant` if declared, otherwise
+   * falls back to the project's default `root` with no attachments.
+   */
+  public function resolveVariant(?variantId:String):Result<ResolvedProjectVariant, String> {
+    return switch content {
+      case Generator(_):
+        Err('Project "$name" is a generator project; declarative variant resolution requires a document project');
+      case Documents(defaultRoot, links):
+        final requested = variantId ?? defaultVariant;
+        if (requested == null) {
+          return Ok({variant: null, root: defaultRoot, attachments: []});
+        }
+        final selected = variants.find(v -> v.id == requested);
+        if (selected == null) return Err('Unknown variant "$requested" in project "$name"');
+        final rootLink = if (selected.root == null) {
+          defaultRoot;
+        } else {
+          final targetId = selected.root;
+          final found = links.find(link -> link.id == targetId);
+          if (found == null) return Err('Variant "${selected.id}" references unknown root document #$targetId');
+          found;
+        };
+        final attachments:Array<ProjectLink> = [];
+        for (docId in selected.documents) {
+          final found = links.find(link -> link.id == docId);
+          if (found == null) return Err('Variant "${selected.id}" references unknown document #$docId');
+          attachments.push(found);
+        }
+        Ok({variant: selected, root: rootLink, attachments: attachments});
+    };
+  }
 
   internal static function generator(name:String, build:ProjectGenerator):Result<ProjectModel, String> {
     final entries = Map<String, Bool>();
@@ -36,8 +79,10 @@ class ProjectModel {
     for (variant in build.variants) {
       final id = variant.id;
       if (!validId.matchesWhole(id) || variants.exists(id)) return Err("Invalid or duplicate variant " + id);
-      if (!entries.exists(variant.entrypoint))
-        return Err("Unknown entrypoint " + variant.entrypoint + " for variant " + id);
+      final ep = variant.entrypoint;
+      if (ep == null || !entries.exists(ep)) {
+        return Err('Unknown entrypoint ${ep ?? "(none)"} for variant $id');
+      }
       if (variant.kind != "configuration"
         && variant.kind != "study") {
         return Err("Unknown variant kind " + variant.kind);
@@ -47,7 +92,7 @@ class ProjectModel {
     final selected = build.defaultVariant;
     if (selected == null && build.variants.length > 0) return Err("Missing defaultVariant");
     if (selected != null && !variants.exists(selected)) return Err("Unknown defaultVariant " + selected);
-    return Ok(ProjectModel(name, Generator(build)));
+    return Ok(ProjectModel(name, Generator(build), build.defaultVariant, build.variants));
   }
 }
 
@@ -65,10 +110,20 @@ enum DocumentKind {
 typedef ProjectLink = {
   final id:String;
   final label:String;
-  final kind:DocumentKind;
+  /** Built-in design kind (`Building`, `Assembly`, `Part`), or `null` for open extension document kinds. */
+  final kind:Null<DocumentKind>;
+  /** Canonical open document kind identifier (e.g. `"assembly"`, `"part"`, `"site"`, `"machining-job"`). */
+  final kindName:String;
   final source:String;
   /** Declared by a part that is published as a family, otherwise absent. */
   final ?family:ProjectFamily;
+}
+
+/** Resolved declarative variant composition on a document project. */
+typedef ResolvedProjectVariant = {
+  final variant:Null<ProjectVariant>;
+  final root:ProjectLink;
+  final attachments:Array<ProjectLink>;
 }
 
 /** A declaration only. The consuming kit reads the parameters and builds the family. */
@@ -103,7 +158,9 @@ typedef ProjectVariant = {
   final id:String;
   final label:String;
   final summary:String;
-  final entrypoint:String;
+  final entrypoint:Null<String>;
+  final root:Null<String>;
+  final documents:Array<String>;
   final kind:String;
 }
 

@@ -88,6 +88,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public private(set) var projectReference:Null<String> = null;
   /** Selected configuration or study in the source project. */
   public private(set) var projectVariant:Null<String> = null;
+  /** Attached overlay document paths active for the open declarative project variant. */
+  public private(set) var attachedDocuments:Array<String> = [];
   internal var initialAssemblyState:Null<AssemblyStateRecord> = null;
   /** Source definition bound to the runtime; compiled models own a separate snapshot. */
   internal var assemblyRuntimeDefinition:Null<AssemblyDefinition> = null;
@@ -203,6 +205,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   internal function setRecipeDocument(value:Null<cadkit.parametric.Document>):Void recipeDocument = value;
   internal function setProjectReference(value:Null<String>):Void projectReference = value;
   internal function setProjectVariant(value:Null<String>):Void projectVariant = value;
+  internal function setAttachedDocuments(paths:Array<String>):Void attachedDocuments = paths.copy();
   internal function setPresentationGeometryFingerprint(value:String):Void presentationGeometryFingerprint = value;
   internal function setNavigation(value:Null<Array<materia.project.SceneSourceMap.SceneNavigation>>):Void
     navigation = value;
@@ -632,15 +635,33 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   /** Open a linked `.project.hxon` design project or HXON document. */
   public function openProject(file:String):Bool return tryOpenDesign(file);
 
+  /** Open a linked `.project.hxon` design project using an optional declarative `variant` ID. */
+  public function openDesignVariant(file:String, ?variantId:String):Bool {
+    if (!file.endsWith(".project.hxon")) return tryOpenDesign(file);
+    final absolute = FileAccess.canonical(file);
+    final opened = switch projectkit.authoring.ProjectFiles.open(absolute) {
+      case Ok(files): files;
+      case Err(reason): throw Exception('Could not open $absolute: $reason');
+    };
+    if (opened.model.content.match(Generator(_))) return false;
+    final resolved = switch opened.model.resolveVariant(variantId) {
+      case Ok(v): v;
+      case Err(reason): throw Exception(reason);
+    };
+    final selection = DesignProject.inspect(file);
+    if (selection == null) return false;
+    final rootSelection = resolved.root.id == selection.item.link.id
+      ? selection : selection.project.read(resolved.root.id);
+    openLinked(rootSelection);
+    projectVariant = resolved.variant?.id;
+    attachedDocuments = [for (att in resolved.attachments) selection.project.location(att)];
+    return true;
+  }
+
   public function tryOpenDesign(file:String):Bool {
     if (!file.endsWith(".hxon")) return false;
-    if (file.endsWith(".project.hxon")) {
-      final selection = DesignProject.inspect(file);
-      if (selection == null) return false;
-      openLinked(selection);
-    } else {
-      open(file);
-    }
+    if (file.endsWith(".project.hxon")) return openDesignVariant(file);
+    open(file);
     return true;
   }
 

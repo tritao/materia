@@ -1,0 +1,84 @@
+// Machining job overlay for cutting the NEMA 23 Mount Plate on the Desktop CNC Router.
+machiningJob "NEMA 23 Mount Plate Machining" {
+  version = 1
+  units = "mm"
+
+  machine {
+    tool_port = "tool_tip"
+    work_origin_port = "base"
+    spindle_occurrence = "spindle"
+  }
+
+  axis "x" {
+    joint = "j_x_axis"
+    stage = "x_gantry"
+  }
+
+  axis "y" {
+    stage = "y_left"
+  }
+
+  axis "z" {
+    joint = "j_z_axis"
+    stage = "z_axis"
+  }
+
+  stock "6061-T6 Plate Blank" {
+    material = "aluminum-6061-t6"
+    x = 120mm
+    y = 100mm
+    z = 22mm
+    origin = [0mm, 0mm, 0mm]
+  }
+
+  tool "6mm 3-Flute Carbide Endmill" #t1 {
+    diameter = 6mm
+    flutes = 3
+    rpm = 16000
+  }
+
+  tool "5.5mm Carbide Drill" #t2 {
+    diameter = 5.5mm
+    flutes = 2
+    rpm = 10000
+  }
+
+  operation "Top Face Mill" #op_face {
+    kind = "facing"
+    tool = #t1
+    feedrate = 1200
+    depth = 2mm
+    stepdown = 1mm
+    bounds_x = 120mm
+    bounds_y = 100mm
+  }
+
+  operation "NEMA 23 Pilot Recess" #op_pilot {
+    kind = "pocket"
+    tool = #t1
+    feedrate = 900
+    depth = 4mm
+    stepdown = 1mm
+    bounds_x = 38.3mm
+    bounds_y = 38.3mm
+  }
+
+  operation "4x M5 Bolt Clearance Holes" #op_bolts {
+    kind = "drill"
+    tool = #t2
+    feedrate = 450
+    depth = 18mm
+    bounds_x = 47.14mm
+    bounds_y = 47.14mm
+  }
+
+  operation "Outer Perimeter Profile" #op_profile {
+    kind = "profile"
+    tool = #t1
+    feedrate = 1000
+    depth = 18mm
+    stepdown = 2mm
+    bounds_x = 110mm
+    bounds_y = 90mm
+  }
+}

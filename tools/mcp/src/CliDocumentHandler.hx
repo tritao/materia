@@ -1,5 +1,7 @@
+import componentkit.commands.DocumentKindContribution;
 import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
+import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
 import std.json.JsonField;
@@ -34,6 +36,39 @@ interface CliDocumentHandler {
 class CliHandlerCapability implements ExtensionCapability {
 
   public function new(public final handlers:Array<CliDocumentHandler>) {}
+}
+
+/**
+ * Generic CLI adapter wrapping any `DocumentKindContribution` registered on `ExtensionCatalog`
+ * so open document kinds (`.job.hxon`, `.policy.hxon`, etc.) gain `check` and `inspect`
+ * automatically without writing a parallel `CliDocumentHandler` per format.
+ */
+class DocumentKindCliAdapter implements CliDocumentHandler {
+
+  public function new(final contribution:DocumentKindContribution) {}
+
+  public function id():String return "document-kind:" + contribution.kind();
+
+  public function matches(path:String):Bool return contribution.matchesPath(path);
+
+  public function check(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
+    final source = try Files.readText(args.path).mapErr(e -> 'Cannot read "${args.path}": ${e.describe()}');
+    final res = try contribution.check(args.path, source);
+    final json = Json.print(CliJson.obj([
+      JsonField("kind", Text(res.kind)),
+      JsonField("path", Text(args.path)),
+      JsonField("valid", Bool(res.valid)),
+      JsonField("summary", res.summary ?? Null),
+      JsonField("errors", List([for (err in res.errors) Text(err)]))
+    ]));
+    return res.valid ? Ok(json) : Err(json);
+  }
+
+  public function inspect(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
+    final source = try Files.readText(args.path).mapErr(e -> 'Cannot read "${args.path}": ${e.describe()}');
+    final value = try contribution.inspect(args.path, source);
+    return Ok(Json.print(value));
+  }
 }
 
 class CliJson {
