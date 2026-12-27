@@ -35,4 +35,6 @@ interface ObjectKindProvider {
   public function hasGeneratedGeometry():Bool;
   public function supportsSketchEdit():Bool;
   public function isPrimitive():Bool;
+  /** Whether generic width/height/depth dimension rows appear in the Inspector for this kind. */
+  public function showsDimensions():Bool return true;
 }

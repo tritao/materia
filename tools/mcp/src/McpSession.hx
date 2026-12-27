@@ -69,7 +69,7 @@ class McpSession implements std.Disposable {
     cad = new CadCommandHandler(part, hxonPart, this.catalog.partExtensions());
     sheet = new SheetCommandHandler(() -> cad.hxonDocument);
     arch = new ArchCommandHandler(plan, variant == null ? null : new VariantFiles(variant).text,
-      this.catalog.buildingExtensions());
+      MateriaExtensions.buildingExtensions(this.catalog));
     this.project = new ProjectCommandHandler(project, new OpenDocuments(cad, arch, cnc),
       projectVariant == null ? null : new VariantFiles(projectVariant).text);
     stock = new StockCommandHandler(new StockDocuments(cad, cnc));

@@ -2,6 +2,8 @@ package materia.extensions;
 
 import archkit.AecComponentRegistry;
 import archkit.BuildingExtension;
+import archkit.FramingExtension;
+import archkit.Plan;
 import cabinetrykit.KitchenCabinetBlueprint;
 import cadkit.parametric.PartHxonExtension;
 import cadkit.sheetmetal.SheetCommandHandler;
@@ -9,6 +11,7 @@ import cadkit.sheetmetal.SheetCommandService.sheetCommands;
 import cadkit.sheetmetal.SheetHxon;
 import componentkit.ComponentRegistry;
 import componentkit.commands.ExtensionCatalog;
+import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import componentkit.commands.ExtensionCatalog.ExtensionCommandDomain;
 import componentkit.commands.ExtensionCatalog.ExtensionSessionAccess;
 import componentkit.commands.ExtensionCatalog.MateriaExtension;
@@ -16,6 +19,16 @@ import deliverykit.commands.AecCommandHandler;
 import deliverykit.commands.AecCommandService.aecCommands;
 import framingkit.authoring.FramingAuthoring;
 import machinekit.blueprints.MachineKitBlueprints;
+import std.document.ImportResolver;
+
+/** Capability wrapper carrying `archkit.BuildingExtension`s without coupling `core/componentkit/commands` to `archkit`. */
+class BuildingExtensionCapability implements ExtensionCapability {
+  public final extensions:Array<BuildingExtension>;
+
+  public function new(extensions:Array<BuildingExtension>) {
+    this.extensions = extensions;
+  }
+}
 
 /**
  * Built-in Materia domain extension bundle composed above the domain kits so
@@ -39,6 +52,36 @@ class MateriaExtensions {
 
   /** Fresh `ExtensionCatalog` populated with all built-in Materia extensions. */
   public static function createBuiltin():ExtensionCatalog return install(new ExtensionCatalog());
+
+  /** All registered `archkit.BuildingExtension`s across `catalog` (defaulting to `builtin()`). */
+  public static function buildingExtensions(?catalog:ExtensionCatalog):Array<BuildingExtension> {
+    final source = catalog ?? builtin();
+    final out:Array<BuildingExtension> = [];
+    for (cap in source.capabilities()) {
+      if (cap is BuildingExtensionCapability) {
+        for (ext in cap.extensions) out.push(ext);
+      }
+    }
+    return out;
+  }
+
+  /** First registered `FramingExtension` in `catalog` (defaulting to `builtin()`), if any. */
+  public static function framingExtension(?catalog:ExtensionCatalog):Null<FramingExtension> {
+    for (ext in buildingExtensions(catalog)) {
+      if (ext is FramingExtension) return ext;
+    }
+    return null;
+  }
+
+  /** Load an architectural `.hxon` plan with all registered `BuildingExtension`s active. */
+  public static function loadPlan(source:String, ?catalog:ExtensionCatalog):Result<Plan, String>
+    return Plan.load(source, framingExtension(catalog), buildingExtensions(catalog));
+
+  /** Load an architectural `.hxon` plan with relative imports and all registered `BuildingExtension`s active. */
+  public static function loadPlanWithImports(source:String, escaping resolveImport:ImportResolver,
+      sourcePath:String = "", ?catalog:ExtensionCatalog):Result<Plan, String>
+    return Plan.loadWithImports(source, resolveImport, sourcePath, framingExtension(catalog),
+      buildingExtensions(catalog));
 }
 
 private class SheetMetalExtension implements MateriaExtension {
@@ -61,7 +104,9 @@ private class FramingExtensionPlugin implements MateriaExtension {
 
   public function id():String return "framingkit.authoring";
 
-  public function buildingExtensions():Array<BuildingExtension> return FramingAuthoring.extensions();
+  public function capabilities():Array<ExtensionCapability> return [
+    new BuildingExtensionCapability(FramingAuthoring.extensions())
+  ];
 }
 
 private class AecDeliveryExtension implements MateriaExtension {

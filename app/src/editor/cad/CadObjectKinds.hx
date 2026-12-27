@@ -6,13 +6,19 @@ import app.editor.ObjectKindProvider;
 import app.editor.ObjectKindProvider.ObjectKindAction;
 import app.editor.ScenePropertyProvider;
 import app.model.SceneCadFeatures;
+import app.model.ScenePropertyFields;
 import app.ui.EditorScene;
+import cadkit.parametric.features.ExtrudeFeature;
+import cadkit.parametric.features.FilletFeature;
 import cadkit.scene.CadBracketModel;
 import cadkit.scene.CadPartModel;
 import cadkit.scene.CadPlateModel;
 import cadkit.scene.CadSessionModel;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyDescriptor;
+import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.properties.PropertyValue.PropertyType;
 import projectkit.scene.SceneObjectData;
 
 /** CAD scene object kinds (`cad-part`, `cad-plate`, `cad-bracket`, `cad-step`, `cad-preview`) owned by `CadWorkbench`. */
@@ -26,6 +32,22 @@ class CadObjectKinds {
   ];
 
   public static function all():Array<ObjectKindProvider> return shared.copy();
+
+  /** Appends read-only supplier metadata rows for imported STEP or supplier extrusion models. */
+  public static function appendSupplierProperties(scene:EditorScene, id:String, prefix:String,
+      correspondence:String, result:Array<PropertyDescriptor>):Void {
+    final model = scene.cadSession(id).model;
+    if (!(model is CadImportedModel)) return;
+    final product = model.supplierProduct();
+    if (product == null) return;
+    final supplierOptions = new PropertyDescriptorOptions {category = "Supplier", readOnly = true};
+    function field(key:String, label:String, text:String):Void result.push(new PropertyDescriptor(prefix + key, label,
+      PropertyType.Text, () -> PropertyValue.Text(text), (_, _) -> {}, supplierOptions));
+    field("supplier-sku", "Motedis SKU", product.sku);
+    field("supplier-article", "Article number", product.articleNumber);
+    field("supplier-url", "Product page", product.productUrl);
+    field("supplier-cad", "CAD correspondence", correspondence);
+  }
 }
 
 private class CadObjectKind implements ObjectKindProvider {
@@ -55,6 +77,7 @@ private class CadObjectKind implements ObjectKindProvider {
   public function hasGeneratedGeometry():Bool return kind == "cad-preview";
   public function supportsSketchEdit():Bool return kind == "cad-part";
   public function isPrimitive():Bool return false;
+  public function showsDimensions():Bool return kind != "cad-step" && kind != "cad-part";
 
   public function createDefaultRecord(id:String):SceneObjectData {
     switch kind {
@@ -121,6 +144,10 @@ private class CadObjectKind implements ObjectKindProvider {
 
   public function properties(scene:EditorScene, id:String, prefix:String):Array<PropertyDescriptor> {
     final result:Array<PropertyDescriptor> = [];
+    if (kind == "cad-step") {
+      CadObjectKinds.appendSupplierProperties(scene, id, prefix, "User-selected STEP; not independently verified",
+        result);
+    }
     switch kind {
       case "cad-plate":
         result.push(scene.cadProperty(id, CadPlateModel.HOLE_DIAMETER, "Hole diameter", false, prefix));
@@ -132,6 +159,20 @@ private class CadObjectKind implements ObjectKindProvider {
         result.push(scene.bracketProperty(id, "hole-radius", "Hole radius", model -> model.holeRadius(),
           value -> scene.setBracketHoleRadius(id, value), prefix));
       default:
+    }
+    ScenePropertyFields.appendSheetProperties(scene, result, id, prefix);
+    final selectedFeature = scene.selectedCadFeature(id);
+    if (selectedFeature is ExtrudeFeature && selectedFeature.active) {
+      if (selectedFeature.amount != null) {
+        result.push(scene.extrusionDepthProperty(id, selectedFeature.id.toInt(), prefix));
+      }
+    }
+    if (selectedFeature != null && selectedFeature.active && (selectedFeature is FilletFeature)) {
+      result.push(scene.filletRadiusProperty(id, selectedFeature.id.toInt(), prefix));
+    }
+    final sketchEdit = scene.activeSketchEdit;
+    if (sketchEdit != null && scene.activeSketchObjectId == id) {
+      scene.appendSketchDraftProperties(result, sketchEdit, prefix);
     }
     return ScenePropertyProvider.common(scene, id, prefix, result);
   }

@@ -2,6 +2,7 @@ package app.editor.extrusion;
 
 import app.cad.CadDocumentSession;
 import app.cad.CadExtrusionModel;
+import app.editor.cad.CadObjectKinds;
 import app.ui.EditorScene;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
@@ -24,6 +25,7 @@ class ExtrusionObjectKind implements ObjectKindProvider {
   public function hasGeneratedGeometry():Bool return false;
   public function supportsSketchEdit():Bool return false;
   public function isPrimitive():Bool return false;
+  public function showsDimensions():Bool return false;
 
   public function commands(scene:EditorScene, id:String):Array<String> {
     if (scene.extrusionPlacement.isMounted(id)) return ["extrusion.detach"];
@@ -48,6 +50,10 @@ class ExtrusionObjectKind implements ObjectKindProvider {
     var result:Array<PropertyDescriptor> = [];
     var model = scene.cadSession(id).model as? CadExtrusionModel
       ?? throw new Exception('Expected CadExtrusionModel for "$id"');
+    CadObjectKinds.appendSupplierProperties(scene, id, prefix,
+      model.supplierHardware() != null ? "Pinned supplier hardware CAD and nominal mounting frames"
+      : "Verified nominal supplier profile section",
+      result);
     if (model.length() != null) {
       var options = new PropertyDescriptorOptions {
         category = "Extrusion",

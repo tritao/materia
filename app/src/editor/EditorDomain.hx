@@ -45,4 +45,9 @@ interface EditorDomain {
   public function projectSections(session:ProjectDocumentSession,
       openPanel:(String) -> Void):Null<Array<ProjectBrowserSection>>;
   public function inspectorView(_host:WorkbenchHost, _context:BuildContext):Null<View> return null;
+  public function canHandleEscape(_session:ProjectDocumentSession):Bool return false;
+  public function handleEscape(_session:ProjectDocumentSession):Bool return false;
+  public function designModeOnly(_session:ProjectDocumentSession):Bool return false;
+  public function statusGridLabel(_session:ProjectDocumentSession):Null<String> return null;
+  public function statusWorldLabel(_session:ProjectDocumentSession, _variantStack:String):Null<String> return null;
 }

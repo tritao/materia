@@ -6,9 +6,17 @@ import app.editor.machine.HumanWorkerKind;
 import app.editor.machine.SensorPanel;
 import app.simulation.LaserProfileSessionProvider;
 import app.simulation.WorkforceSessionProvider;
+import app.ui.EditorMode;
+import haxeon.ui.Insets;
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.core.RootModifier;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
+import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.layout.Column;
+import haxeon.ui.widgets.layout.SizedBox;
+import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
 import processkit.session.MissionSessionProvider;
 import processkit.session.RobotMotionSessionProvider;
@@ -66,6 +74,27 @@ class SimulationWorkbench {
               host.invalidateView();
             })));
         }
-      });
+      }, null, null, null, (host, availableWidth) -> {
+      if (host is ReferenceEditorApp && host.mode == EditorMode.Simulate && host.inspectionCamera.overlay) {
+        final cameraWidth = Math.min(480.0, Math.max(260.0, availableWidth > 0 ? availableWidth * 0.4 : 360));
+        final cameraLayer = ReferenceEditorApp.fillStyle();
+        cameraLayer.padding = new Insets(0, 54, 0, 10);
+        final passThrough = new RootModifier();
+        passThrough.hitTestSelf = false;
+        return [
+          new StackChild("inspection-camera-overlay",
+            passThrough.modify(new Column([
+              new Keyed("camera",
+                new SizedBox(host.inspectionCamera.build(host, true), LayoutAxis.grow(), LayoutAxis.grow(0, 320)))
+            ], cameraLayer)),
+            Math.max(10, (availableWidth > 0 ? availableWidth : 400) - cameraWidth - 10),
+            0,
+            3,
+            LayoutAxis.fixed(cameraWidth),
+            LayoutAxis.grow())
+        ];
+      }
+      return [];
+    });
   }
 }

@@ -1,11 +1,11 @@
-import CliDocumentHandler.BlueprintAssemblyCliHandler;
-import CliDocumentHandler.BuildingCliHandler;
+import AecCliHandlers.BuildingCliHandler;
+import AecCliHandlers.SiteCliHandler;
+import CadCliHandlers.DrawingCliHandler;
+import CadCliHandlers.PartCliHandler;
 import CliDocumentHandler.CliDocumentArgs;
-import CliDocumentHandler.DrawingCliHandler;
-import CliDocumentHandler.LegacyAssemblyCliHandler;
-import CliDocumentHandler.PartCliHandler;
-import CliDocumentHandler.SceneCliHandler;
-import CliDocumentHandler.SiteCliHandler;
+import ProjectCliHandlers.BlueprintAssemblyCliHandler;
+import ProjectCliHandlers.LegacyAssemblyCliHandler;
+import ProjectCliHandlers.SceneCliHandler;
 
 /**
  * Direct headless CLI (`check`, `inspect`, `render`, `export`) dispatching across registered

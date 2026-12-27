@@ -291,4 +291,35 @@ class ArchitectureDomain implements EditorDomain {
     }
     return null;
   }
+
+  public function canHandleEscape(session:ProjectDocumentSession):Bool {
+    final building = session.architecture;
+    if (building == null) return false;
+    return building.displayMenuOpen || building.checksOpen
+      || (building.tool != "Select" && !ArchKitPanel.isDocumentView(building.tool));
+  }
+
+  public function handleEscape(session:ProjectDocumentSession):Bool {
+    final building = session.architecture;
+    if (building == null) return false;
+    if (building.displayMenuOpen || building.checksOpen) building.closePopovers();
+    else ArchKitPanel.leaveTool(building);
+    return true;
+  }
+
+  public function designModeOnly(session:ProjectDocumentSession):Bool return session.architecture != null;
+
+  public function statusGridLabel(session:ProjectDocumentSession):Null<String> {
+    final building = session.architecture;
+    if (building == null) return null;
+    return "Plan grid " + (building.camera.grid ? "On" : "Off") + " · Snap "
+      + (building.camera.snap ? "On" : "Off");
+  }
+
+  public function statusWorldLabel(session:ProjectDocumentSession, variantStack:String):Null<String> {
+    if (session.architecture != null) return variantStack == "" ? "Building" : "Building · " + variantStack;
+    final openSite = session.site;
+    if (openSite != null) return 'Site · ${openSite.document.site.buildings.length} buildings';
+    return null;
+  }
 }

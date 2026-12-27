@@ -84,9 +84,12 @@ function openPlan(building:Null<String>):Result<Null<OpenedPlan>, String> {
   if (building == null) return Ok(null);
   final catalog = MateriaExtensions.builtin();
   final variant = try DocumentVariant.load(absolute(building));
-  if (variant != null) return Ok(OpenedPlan(try catalog.loadPlan(variant.source).mapErr(variant.explain), variant));
+  if (variant != null) {
+    return Ok(OpenedPlan(try MateriaExtensions.loadPlan(variant.source, catalog).mapErr(variant.explain), variant));
+  }
   return Ok(OpenedPlan(try
-    catalog.loadPlan(try Files.readText(building).mapErr(error -> 'Cannot read $building: $error')), null));
+    MateriaExtensions.loadPlan(try Files.readText(building).mapErr(error -> 'Cannot read $building: $error'), catalog),
+    null));
 }
 
 struct OpenedPart {

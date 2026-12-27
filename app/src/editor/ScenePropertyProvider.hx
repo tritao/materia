@@ -1,12 +1,8 @@
 package app.editor;
 
-import app.editor.extrusion.ExtrusionObjectKind;
 import app.editor.viewport.ViewportPresentation;
-import app.model.ScenePropertyFields;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
-import cadkit.parametric.features.ExtrudeFeature;
-import cadkit.parametric.features.FilletFeature;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
@@ -68,52 +64,11 @@ class ScenePropertyProvider {
           () -> PropertyValue.Text(text), (_, _) -> {}, identity));
       }
     }
-    final importedShape = scene.requiredObject(id).kind == "cad-step"
-      || scene.requiredObject(id).kind == ExtrusionObjectKind.KIND;
-    final genericPart = scene.requiredObject(id).kind == "cad-part";
-    if (importedShape) {
-      final model = scene.cadSession(id).model;
-      if ((model is app.cad.CadImportedModel)) {
-        final product = model.supplierProduct();
-        if (product != null) {
-          final supplierOptions = new PropertyDescriptorOptions {category = "Supplier", readOnly = true};
-          function field(key:String, label:String, text:String):Void result.push(new PropertyDescriptor(prefix + key,
-            label, PropertyType.Text, () -> PropertyValue.Text(text), (_, _) -> {}, supplierOptions));
-          field("supplier-sku", "Motedis SKU", product.sku);
-          field("supplier-article", "Article number", product.articleNumber);
-          field("supplier-url", "Product page", product.productUrl);
-          field("supplier-cad", "CAD correspondence", scene.requiredObject(id).kind == "cad-step"
-            ? "User-selected STEP; not independently verified"
-            : (model is app.cad.CadExtrusionModel) && model.supplierHardware() != null
-            ? "Pinned supplier hardware CAD and nominal mounting frames"
-            : "Verified nominal supplier profile section");
-        }
-      }
-    }
-    if (!importedShape && !genericPart) {
+    final provider = ObjectKindRegistry.find(scene.requiredObject(id).kind);
+    if (provider == null || provider.showsDimensions()) {
       for (axis in 0...3) result.push(scene.dimensionProperty(id, axis, prefix));
     }
     for (property in kindProperties) result.push(property);
-    ScenePropertyFields.appendSheetProperties(scene, result, id, prefix);
-    final selectedFeature = scene.selectedCadFeature(id);
-    if (selectedFeature is ExtrudeFeature && selectedFeature.active) {
-      if (selectedFeature.amount != null) {
-        result.push(scene.extrusionDepthProperty(id, selectedFeature.id.toInt(),
-          prefix));
-      }
-    }
-    if (selectedFeature != null && selectedFeature.active
-      && (selectedFeature is FilletFeature)) {
-      result.push(scene.filletRadiusProperty(id,
-        selectedFeature.id.toInt(),
-        prefix));
-    }
-    final sketchEdit = scene.activeSketchEdit;
-    if (sketchEdit != null && scene.activeSketchObjectId == id) {
-      scene.appendSketchDraftProperties(result,
-        sketchEdit,
-        prefix);
-    }
     final visibility = new PropertyDescriptorOptions();
     visibility.category = "Rendering";
     result.push(new PropertyDescriptor(prefix + "visible",

@@ -7,7 +7,6 @@ import app.ui.AppPreferences;
 import app.ui.AppSettings;
 import app.simulation.ApplicationPresentationSnapshot;
 import app.simulation.ApplicationSimulation;
-import app.bim.ArchKitPanel;
 import app.project.DesignProject;
 import app.ui.EditorAppearance;
 import app.ui.EditorLauncher;
@@ -1053,9 +1052,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   static inline final PLAN_SCOPE = "plan";
   var planScopeActive:Bool = false;
 
-  /** The plan's command scope is active exactly while a building is open. */
+  /** The plan's command scope is active whenever the active domain owns Escape handling. */
   function syncPlanScope():Void {
-    final open = session.architecture != null;
+    final open = activeDomain()?.designModeOnly(session) == true;
     if (open == planScopeActive) return;
     planScopeActive = open;
     if (open) commands.pushScope(PLAN_SCOPE);
@@ -1068,24 +1067,18 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     || visibilityPopupVisible || viewportOptionsVisible || viewAngleMenuVisible;
 
   /**
-   * Whether Escape has a plan popover to close or a drawing tool to leave when the plan does not have the focus, as after
+   * Whether Escape has a domain popover to close or a tool to leave when the canvas does not have the focus, as after
    * a click on a button that then disappears. A focused text field keeps the key, and so does a drag in the 3D view.
    */
   function canLeavePlanTool():Bool {
-    final building = session.architecture;
-    if (building == null || overlayOpen() || perspectiveViewport?.dragging() == true) return false;
+    if (overlayOpen() || perspectiveViewport?.dragging() == true) return false;
     if (ui.focus.focusedNode()?.semantics?.role == AccessibilityRole.TextField) return false;
-    return building.displayMenuOpen || building.checksOpen
-      || (building.tool != "Select" && !ArchKitPanel.isDocumentView(building.tool));
+    return activeDomain()?.canHandleEscape(session) == true;
   }
 
-  /** What Escape does in the plan: closes its open popover, or else leaves the tool. */
+  /** What Escape does for the active domain: closes its open popover, or leaves the active tool. */
   function leavePlanTool():Void {
-    final building = session.architecture;
-    if (building == null) return;
-    if (building.displayMenuOpen || building.checksOpen) building.closePopovers();
-    else ArchKitPanel.leaveTool(building);
-    invalidateView();
+    if (activeDomain()?.handleEscape(session) == true) invalidateView();
   }
 
   /** Convenience entry point for a NativeKit host's layout phase. */
@@ -1952,7 +1945,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   @:allow(app.editor.machine.SensorPanel) @:allow(app.editor.InspectorPanel) @:allow(app.editor
-    .cad.SheetWorkflowPanel) @:allow(app.workbench.CadWorkbench) static function fillStyle():LayoutStyle {
+    .cad.SheetWorkflowPanel) @:allow(app.workbench.CadWorkbench) @:allow(app.workbench.SimulationWorkbench) static function fillStyle():LayoutStyle {
     var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return style;
   }

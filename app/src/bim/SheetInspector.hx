@@ -79,9 +79,8 @@ class SheetInspector {
   }
 
   static function loadPlanForExport(source:String, sourcePath:Null<String>):Result<Plan, String> {
-    final catalog = MateriaExtensions.builtin();
-    if (sourcePath == null || sourcePath.trim() == "") return catalog.loadPlan(source);
-    return catalog.loadPlanWithImports(source,
+    if (sourcePath == null || sourcePath.trim() == "") return MateriaExtensions.loadPlan(source);
+    return MateriaExtensions.loadPlanWithImports(source,
       target -> Files.readText(std.fs.Path.of(target)).mapErr(e -> '$e'), sourcePath.replace("\\", "/"));
   }
 

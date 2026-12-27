@@ -174,9 +174,9 @@ class EditorChrome {
       childGap = 2.0
     };
     var buttons:Array<Keyed> = [];
-    final building = app.session.architecture != null;
+    final designOnly = app.activeDomain()?.designModeOnly(app.session) == true;
     for (candidate in EditorMode.all()) {
-      if (!building || candidate == EditorMode.Design) {
+      if (!designOnly || candidate == EditorMode.Design) {
         buttons.push(new Keyed(candidate.id,
           toolbarTool(app, "editor.mode." + candidate.id,
           candidate.label,
@@ -217,7 +217,7 @@ class EditorChrome {
       ],
         style);
     }
-    if (app.session.architecture != null) return new Row([], style);
+    if (app.activeDomain()?.designModeOnly(app.session) == true) return new Row([], style);
     var running = app.simulation.isRunning() || app.geometryPlaying();
     // Labels appear when the bar has room; every button always explains itself on hover.
     var items:Array<Keyed> = [new Keyed("play-pause",
@@ -461,26 +461,24 @@ class EditorChrome {
     return left;
   }
 
-  /** The grid and snapping that drawing uses: the 2D plan's for a building, otherwise the 3D view's. */
+  /** The grid and snapping that drawing uses: the active domain's if provided, otherwise the 3D view's. */
   static function statusGridLabel(app:ReferenceEditorApp):String {
-    final building = app.session.architecture;
-    if (building != null) {
-      return "Plan grid " + (building.camera.grid ? "On" : "Off") + " · Snap "
-        + (building.camera.snap ? "On" : "Off");
-    }
+    final custom = app.activeDomain()?.statusGridLabel(app.session);
+    if (custom != null) return custom;
     return "Grid " + app.gridSpacingLabel() + " m · Snap " + (app.gridSnapEnabled ? "On" : "Off");
   }
 
-  /** The simulation and robot state, or only the document's kind for a building, which has neither. */
+  /** The simulation and robot state, or the active domain's status label. */
   public static function statusRuntimeLabel(app:ReferenceEditorApp):String {
     var preview = app.kinematicPreview;
     if (preview != null) return "Kinematic · " + preview.cursor.status();
     final layers = app.session.variant;
     // The status bar has one line, so a long stack is shortened there. The project browser and the tab's tooltip list it whole.
     final stack = layers == null ? "" : shortenLabel(layers.summary(), app.viewportWidth >= 900.0 ? 72 : 28);
-    if (app.session.architecture != null) return stack == "" ? "Building" : "Building · " + stack;
-    final openSite = app.session.site;
-    if (openSite != null) return 'Site · ${openSite.document.site.buildings.length} buildings';
+    for (domain in app.domains) {
+      final label = domain.statusWorldLabel(app.session, stack);
+      if (label != null) return label;
+    }
     if (stack != "") return "Variant · " + stack;
     var mode = app.simulation.isRunning() ? "Running" : app.simulation.isActive() ? "Paused" : "Design";
     if (app.simulation.isActive() && app.simulation.pending(app.sensors, app.scene)) mode += " · Rebuild pending";

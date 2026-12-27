@@ -1,7 +1,6 @@
 package app.editor.chrome;
 
 import app.Main.ReferenceEditorApp;
-import app.editor.blueprint.BlueprintContextBar;
 import app.editor.machine.MissionStatusView;
 import app.editor.viewport.PresentationControls;
 import app.editor.viewport.SceneControlsCard;
@@ -15,7 +14,6 @@ import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.Length;
 import haxeon.ui.TextLayout;
 import haxeon.ui.core.BuildContext;
-import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
@@ -245,18 +243,7 @@ class EditorToolbar {
     ];
     final workbenchLayers = app.session.workbenches().collectViewportHudLayers(app,
       availableWidth > 0 ? availableWidth : app.viewportWidth);
-    var hasPartPopover = false;
-    for (layer in workbenchLayers) {
-      if (layer.key == "part-context-popover") hasPartPopover = true;
-      layers.push(layer);
-    }
-    if (!hasPartPopover) {
-      final bpContext = BlueprintContextBar.buildLayer(app);
-      if (bpContext != null) {
-        layers.push(new StackChild("blueprint-context-bar", bpContext, 0.0, 0.0, 3,
-          LayoutAxis.grow(), LayoutAxis.grow(), false));
-      }
-    }
+    for (layer in workbenchLayers) layers.push(layer);
     var variantState = app.projectVariants.snapshot();
     var sceneControls:Array<Keyed> = [];
     var activeViewport = app.perspectiveViewport;
@@ -298,23 +285,6 @@ class EditorToolbar {
         LayoutAxis.grow(),
         LayoutAxis.grow(),
         false));
-    }
-    if (app.mode == EditorMode.Simulate && app.inspectionCamera.overlay) {
-      var cameraWidth = Math.min(480.0, Math.max(260.0, availableWidth > 0 ? availableWidth * 0.4 : 360));
-      // The layer is as high as the 3D view, so the picture shrinks to end inside it. Around the picture the pointer
-      // reaches the view.
-      var cameraLayer = ReferenceEditorApp.fillStyle();
-      cameraLayer.padding = new Insets(0, 54, 0, 10);
-      var passThrough = new RootModifier();
-      passThrough.hitTestSelf = false;
-      layers.push(new StackChild("inspection-camera-overlay",
-        passThrough.modify(new Column([new Keyed("camera", new SizedBox(app.inspectionCamera.build(app, true),
-        LayoutAxis.grow(), LayoutAxis.grow(0, 320)))], cameraLayer)),
-        Math.max(10, (availableWidth > 0 ? availableWidth : 400) - cameraWidth - 10),
-        0,
-        3,
-        LayoutAxis.fixed(cameraWidth),
-        LayoutAxis.grow()));
     }
     return layers;
   }

@@ -1,12 +1,8 @@
 package componentkit.commands;
 
-import archkit.BuildingExtension;
-import archkit.FramingExtension;
-import archkit.Plan;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.PartHxonExtension;
 import componentkit.ComponentRegistry;
-import std.document.ImportResolver;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
 
 /** Named MCP / RPC command domain contributed by a `MateriaExtension`. */
@@ -20,10 +16,13 @@ typedef ExtensionSessionAccess = {
   final currentPartHxon:() -> Null<DocumentHxon>;
 }
 
+/** Marker interface for domain-specific extension capabilities carried by `ExtensionCatalog` without core coupling. */
+interface ExtensionCapability {}
+
 /**
  * Headless extension contract implemented by built-in domain kits and future external plugins
- * to register HXON part extensions, building extensions, blueprint descriptors, and MCP command
- * domains in one place.
+ * to register HXON part extensions, blueprint descriptors, MCP command domains, and typed
+ * domain capabilities in one place.
  */
 interface MateriaExtension {
   /** Stable unique identifier for this extension (e.g. `"cadkit.sheetmetal"`, `"framingkit.authoring"`). */
@@ -31,9 +30,6 @@ interface MateriaExtension {
 
   /** Parametric `.part.hxon` block extensions contributed by this extension. */
   function partExtensions():Array<PartHxonExtension> return [];
-
-  /** Architectural `archkit.Plan` extensions contributed by this extension. */
-  function buildingExtensions():Array<BuildingExtension> return [];
 
   /** Register blueprint component descriptors contributed by this extension into `registry`. */
   function registerBlueprints(_registry:ComponentRegistry):Result<Void, String> return Ok();
@@ -43,6 +39,9 @@ interface MateriaExtension {
 
   /** Optional session-bound MCP / JSON-RPC command domains contributed by this extension. */
   function sessionCommandDomains(_access:ExtensionSessionAccess):Array<ExtensionCommandDomain> return [];
+
+  /** Optional domain-specific capabilities contributed by this extension. */
+  function capabilities():Array<ExtensionCapability> return [];
 }
 
 /**
@@ -81,23 +80,6 @@ class ExtensionCatalog {
     return out;
   }
 
-  /** All contributed `archkit.BuildingExtension`s across registered plugins. */
-  public function buildingExtensions():Array<BuildingExtension> {
-    final out:Array<BuildingExtension> = [];
-    for (ext in extensions) {
-      for (bExt in ext.buildingExtensions()) out.push(bExt);
-    }
-    return out;
-  }
-
-  /** First registered `FramingExtension`, if any. */
-  public function framingExtension():Null<FramingExtension> {
-    for (ext in buildingExtensions()) {
-      if (ext is FramingExtension) return ext;
-    }
-    return null;
-  }
-
   /** All stateless MCP / JSON-RPC command domains across registered plugins. */
   public function commandDomains():Array<ExtensionCommandDomain> {
     final out:Array<ExtensionCommandDomain> = [];
@@ -116,6 +98,15 @@ class ExtensionCatalog {
     return out;
   }
 
+  /** All domain-specific capabilities contributed across registered plugins. */
+  public function capabilities():Array<ExtensionCapability> {
+    final out:Array<ExtensionCapability> = [];
+    for (ext in extensions) {
+      for (cap in ext.capabilities()) out.push(cap);
+    }
+    return out;
+  }
+
   /** Register all blueprints from every registered extension into `registry`. */
   public function registerBlueprints(registry:ComponentRegistry):Result<Array<String>, String> {
     for (ext in extensions) {
@@ -127,13 +118,4 @@ class ExtensionCatalog {
   /** Parse a `.part.hxon` source with all registered `PartHxonExtension`s active. */
   public function parsePart(source:String):Result<DocumentHxon, String>
     return DocumentHxon.parse(source, extensions: partExtensions());
-
-  /** Load an architectural `.hxon` plan with all registered `BuildingExtension`s active. */
-  public function loadPlan(source:String):Result<Plan, String>
-    return Plan.load(source, framingExtension(), buildingExtensions());
-
-  /** Load an architectural `.hxon` plan with relative imports and all registered `BuildingExtension`s active. */
-  public function loadPlanWithImports(source:String, escaping resolveImport:ImportResolver,
-      sourcePath:String = ""):Result<Plan, String>
-    return Plan.loadWithImports(source, resolveImport, sourcePath, framingExtension(), buildingExtensions());
 }

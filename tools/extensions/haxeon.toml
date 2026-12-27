@@ -14,6 +14,7 @@ componentkit = { workspace = true }
 "componentkit.commands" = { workspace = true }
 "deliverykit.commands" = { workspace = true }
 "framingkit.authoring" = { workspace = true }
+haxeon-document = { workspace = true }
 haxeon-mcp = { workspace = true }
 machinekit-core = { workspace = true }
 

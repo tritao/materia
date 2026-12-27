@@ -1,12 +1,15 @@
 package app.workbench;
 
 import app.Main.ReferenceEditorApp;
+import app.editor.blueprint.BlueprintContextBar;
 import app.editor.commands.AssemblyCommands;
 import app.editor.extrusion.ExtrusionLibraryPanel;
 import app.editor.extrusion.ExtrusionObjectKind;
+import haxeon.ui.LayoutAxis;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
+import haxeon.ui.widgets.layout.Stack.StackChild;
 
 /** Built-in Assembly workbench: mates, interference checks, exports, and extrusion framing. */
 class AssemblyWorkbench {
@@ -40,7 +43,18 @@ class AssemblyWorkbench {
           contents.push(DockPanelContent.observing("extrusions",
             context -> ExtrusionLibraryPanel.build(host, context)));
         }
-      }, null, null, null, null, null, null, null, null, (workspace, host) -> {
+      }, null, null, null, (host, _width) -> {
+      if (host is ReferenceEditorApp && host.scene.part == null) {
+        final bpContext = BlueprintContextBar.buildLayer(host);
+        if (bpContext != null) {
+          return [
+            new StackChild("blueprint-context-bar", bpContext, 0.0, 0.0, 3,
+              LayoutAxis.grow(), LayoutAxis.grow(), false)
+          ];
+        }
+      }
+      return [];
+    }, null, null, null, null, (workspace, host) -> {
       if (!workspace.isOpen("extrusions")) host.perspectiveViewport?.cancelPointPick();
     });
   }

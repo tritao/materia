@@ -7,7 +7,6 @@ name = "componentkit.commands"
 
 [dependencies]
 haxeon-mcp = { workspace = true }
-archkit = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.commands" = { workspace = true }
 "cadkit.scene" = { workspace = true }
