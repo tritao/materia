@@ -66,8 +66,6 @@ drawingkit = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
-camkit = { workspace = true }
-cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
 machinekit-hydraulic = { workspace = true }

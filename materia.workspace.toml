@@ -225,12 +225,12 @@ layers = [
   ["aec/*", "collisionkit-native", "cadkit", "manufacturingkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
   # L4: CAD-backed & runtime-backed domain extensions
   ["robotics/robotkit/*", "archkit.commands", "cadkit.commands", "cadkit.sheetmetal", "codes-pt", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-actuator", "machinekit-catalog", "machinekit-core", "machinekit-guarding", "machinekit-operator", "machinekit-panels"],
-  # L5: Domain delivery, autonomy & MachineKit component/drive base
-  ["bimkit.geometry", "deliverykit", "robotkit-autonomy", "robotkit-recording", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-sizing"],
+  # L5: Domain delivery, autonomy, sourcing & MachineKit component/drive/subsystem base
+  ["bimkit.geometry", "deliverykit", "robotkit-autonomy", "robotkit-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-sizing", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
   # L6: AEC export, Robotics runtime/sim & MachineKit assembly core
   ["archkit-ifc", "robotkit-sim", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
-  # L7: Process skills, robot umbrella, sourcing & MachineKit domain subsystems
-  ["manufacturing/machinekit/*", "robotkit", "robotkit-inference", "processkit", "humankit-facility", "materia-sourcing"],
+  # L7: Process skills, robot umbrella & MachineKit assembly-backed domain subsystems
+  ["manufacturing/machinekit/*", "robotkit", "robotkit-inference", "processkit", "humankit-facility"],
   # L8: Session & CAD bridges
   ["processkit-session", "cadbridge", "cadbridge-process", "machinekit-motion"],
   # L9: Cell/motion/human simulation integration

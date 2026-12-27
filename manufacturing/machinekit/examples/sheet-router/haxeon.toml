@@ -12,7 +12,6 @@ materialkit = { workspace = true }
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-hmi = { workspace = true }
-machinekit-robot = { workspace = true }
 machinekit-routing = { workspace = true }
 machinekit-welding = { workspace = true }
 motionkit-robot = { workspace = true }

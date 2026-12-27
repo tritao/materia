@@ -6,8 +6,6 @@ name = "machinekit-panels"
 
 [dependencies]
 materialkit = { workspace = true }
-projectkit = { workspace = true }
-
 [format]
 indent = "spaces"
 indentWidth = 2

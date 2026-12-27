@@ -8,7 +8,6 @@ name = "machinekit.authoring"
 [dependencies]
 materialkit = { workspace = true }
 "machinekit" = { workspace = true }
-"machinekit-core" = { workspace = true }
 "componentkit" = { workspace = true }
 "cadkit" = { workspace = true }
 "projectkit" = { workspace = true }

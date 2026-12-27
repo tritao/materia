@@ -9,7 +9,6 @@ name = "casting-shop"
 cadkit = { workspace = true }
 camkit = { workspace = true }
 cnckit = { workspace = true }
-machinekit = { workspace = true }
 machinekit-tooling = { workspace = true }
 manufacturingkit = { workspace = true }
 projectkit = { workspace = true }

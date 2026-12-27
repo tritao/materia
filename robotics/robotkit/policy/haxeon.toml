@@ -9,8 +9,6 @@ haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }
 haxeon-schema = { workspace = true }
 robotkit-core = { workspace = true }
-spatialkit = { workspace = true }
-
 [[generate]]
 kind = "hxon-schema"
 input = "schemas/policy.schema.hxon"
