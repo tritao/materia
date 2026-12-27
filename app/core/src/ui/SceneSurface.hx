@@ -36,6 +36,8 @@ interface SceneSurface {
   public var selectedId:String {
     get;
   }
+  public private(set) var highlightedObjects:Null<Array<String>>;
+  public private(set) var diagnosticHighlights:Null<Map<String, String>>;
 
   public function select(id:String):Bool;
   public function treeSelectionKey():String;
@@ -44,6 +46,7 @@ interface SceneSurface {
   public function sceneItems():Array<SceneItemView>;
   public function records():Array<SceneObjectData>;
   public function highlightObjects(ids:Null<Array<String>>):Void;
+  public function setDiagnosticHighlights(highlights:Null<Map<String, String>>):Void;
   public function replaceGeneratedGeometry(data:Array<SceneObjectData>, geometry:Map<String, GeometryData>):Void;
 }
 

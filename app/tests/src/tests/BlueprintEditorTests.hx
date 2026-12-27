@@ -1,19 +1,19 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.blueprint.BlueprintAssemblyExporter;
-import app.blueprint.BlueprintAssemblyExporter.BlueprintExportKind;
-import app.blueprint.BlueprintAssemblySession;
-import app.blueprint.BlueprintIntegrityOverlay.ClashSeverity;
-import app.blueprint.BlueprintIntegrityOverlay.IntegrityIssueKind;
-import app.blueprint.BlueprintPortSnapTool.PortMarkerRole;
-import app.blueprint.BlueprintPortSnapTool.PortSnapAlignMode;
-import app.blueprint.BlueprintQuantityInput;
-import app.blueprint.BlueprintQuantityInput.DisplayUnitSystem;
-import app.blueprint.BlueprintScene;
-import app.blueprint.BlueprintViewportHandles;
+import simkit.blueprint.ui.BlueprintAssemblyExporter;
+import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
+import simkit.blueprint.ui.BlueprintAssemblySession;
+import simkit.blueprint.ui.BlueprintIntegrityOverlay.ClashSeverity;
+import simkit.blueprint.ui.BlueprintIntegrityOverlay.IntegrityIssueKind;
+import simkit.blueprint.ui.BlueprintPortSnapTool.PortMarkerRole;
+import simkit.blueprint.ui.BlueprintPortSnapTool.PortSnapAlignMode;
+import simkit.blueprint.ui.BlueprintQuantityInput;
+import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
+import simkit.blueprint.ui.BlueprintScene;
+import app.editor.blueprint.BlueprintViewportHandles;
 import app.editor.InspectorPanel;
-import app.editor.blueprint.BlueprintInspectorPanel;
+import simkit.blueprint.ui.BlueprintInspectorPanel;
 import app.editor.cad.MechanicalDrawingPanel;
 import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.project.ProjectDocumentSession;
@@ -1870,6 +1870,7 @@ assembly "Locked Drive Cell" {
 
   static function rigidSnapMatePoseToggleAndParametricFollow():Void {
     final registry = ComponentRegistry();
+    _ = materia.extensions.MateriaExtensions.install();
     BlueprintAssemblySession.registerBuiltinBlueprints(registry).unwrap();
 
     final source = '// Snap mate test assembly\n'
@@ -2900,9 +2901,9 @@ assembly "Locked Drive Cell" {
       final dimHandles = handles.dimensionHandles(camera, vpW, vpH);
       check(dimHandles.length == 3, 'ExtrusionFrame exposes 3 orthogonal dimension handles (got ${dimHandles.length})');
 
-      var widthHandle:Null<app.blueprint.BlueprintViewportHandles.DimensionHandle3D> = null;
-      var depthHandle:Null<app.blueprint.BlueprintViewportHandles.DimensionHandle3D> = null;
-      var heightHandle:Null<app.blueprint.BlueprintViewportHandles.DimensionHandle3D> = null;
+      var widthHandle:Null<app.editor.blueprint.BlueprintViewportHandles.DimensionHandle3D> = null;
+      var depthHandle:Null<app.editor.blueprint.BlueprintViewportHandles.DimensionHandle3D> = null;
+      var heightHandle:Null<app.editor.blueprint.BlueprintViewportHandles.DimensionHandle3D> = null;
       for (h in dimHandles) {
         if (h.paramName == "width" && h.axisIndex == 0) widthHandle = h;
         else if (h.paramName == "depth" && h.axisIndex == 1) depthHandle = h;

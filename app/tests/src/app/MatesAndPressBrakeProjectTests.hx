@@ -3,7 +3,6 @@ package app;
 import BendingPartPlan;
 import RobotKitRuntime;
 import app.ProjectSourceTestSupport.check;
-import app.blueprint.MatePickTool;
 import app.project.MateriaProjectRunner;
 import app.project.ProjectAssemblyController;
 import app.project.ProjectAssemblyMates;
@@ -12,6 +11,7 @@ import app.project.ProjectPersistence;
 import app.project.ProjectSceneRecord;
 import app.project.ProjectSessionBuildContext;
 import app.project.SceneCodec;
+import app.recipe.MatePickTool;
 import app.simulation.ApplicationSimulation;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
@@ -133,7 +133,7 @@ class MatesAndPressBrakeProjectTests {
    * A rebuild that renumbers faces: a stored connector follows its own face, so picking the face that now has the
    * old index makes another connector, and each mate keeps its face through save, reopen and undo.
    */
-  static function checkFaceRenumbering(manifest:String, generated:app.blueprint.GeneratedAssemblyScene):Void {
+  static function checkFaceRenumbering(manifest:String, generated:app.recipe.GeneratedAssemblyScene):Void {
     final descriptors = Present.of(generated.faceDescriptorsByDefinition);
     final top = describedFace(descriptors, "plate", "plane", 1);
     final bottom = describedFace(descriptors, "plate", "plane", -1);
@@ -233,7 +233,7 @@ class MatesAndPressBrakeProjectTests {
    * Both kinds of scene drag (mate and joint) leave no history when cancelled, unmoved or stale. A generator refresh,
    * which keeps the mate overlay, and an undo each make a drag in progress stale.
    */
-  static function checkDragLifecycle(manifest:String, generated:app.blueprint.GeneratedAssemblyScene):Void {
+  static function checkDragLifecycle(manifest:String, generated:app.recipe.GeneratedAssemblyScene):Void {
     final descriptors = Present.of(generated.faceDescriptorsByDefinition);
     final session = ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
@@ -333,7 +333,7 @@ class MatesAndPressBrakeProjectTests {
    * revolute joint from the plate; the pin keeps its place and turns on the joint; the joint and its coordinate
    * survive a save and reopen; undo brings the mates back.
    */
-  static function checkMateJoint(manifest:String, generated:app.blueprint.GeneratedAssemblyScene):Void {
+  static function checkMateJoint(manifest:String, generated:app.recipe.GeneratedAssemblyScene):Void {
     final descriptors = Present.of(generated.faceDescriptorsByDefinition);
     final session = ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
@@ -555,7 +555,7 @@ class MatesAndPressBrakeProjectTests {
    * are refused without losing the first pick; the second face on another part adds the mate. The mate then
    * shows on the part's inspector, and clearing it removes the mate (undoably).
    */
-  static function checkMatePick(manifest:String, generated:app.blueprint.GeneratedAssemblyScene):Void {
+  static function checkMatePick(manifest:String, generated:app.recipe.GeneratedAssemblyScene):Void {
     final descriptors = Present.of(generated.faceDescriptorsByDefinition);
     final session = ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
@@ -727,7 +727,7 @@ class MatesAndPressBrakeProjectTests {
   }
 
   /** The generated CAD hulls, hydraulic circuit and passive contacts run at the normal app tick. */
-  static function checkPressBrakePhysics(generated:app.blueprint.GeneratedAssemblyScene):Void {
+  static function checkPressBrakePhysics(generated:app.recipe.GeneratedAssemblyScene):Void {
     final definition = generated.assemblyDefinition;
     final physical = generated.physical;
     if (definition == null || physical == null) throw "Press simulation lost its assembly or physical data";

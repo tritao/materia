@@ -152,7 +152,7 @@ class ViewportAnnotationsTests {
       "a visible Sensors tab enables contextual inspection");
     final measured = ViewportRobotAnnotations.measured(robots);
     check(measured[0].sensors[0].reading == frame, "measured annotation keeps the immutable observation");
-    viewport.setCollisions([app.project.SceneCollision.SceneCollisionPair("occluder", "other", 0.001,
+    viewport.setCollisions([app.core.ui.SceneCollisionPair("occluder", "other", 0.001,
       [0.0, 0.0, 0.0], [0.1, 0.0, 0.0], false)]);
     viewport.setAnnotations(ViewportAnnotations());
     scene.select("scene");

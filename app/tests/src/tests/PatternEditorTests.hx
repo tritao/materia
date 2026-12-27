@@ -1,8 +1,8 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.blueprint.RecipeProject;
-import app.blueprint.RecipeProject.RecipeProjection;
+import app.recipe.RecipeProject;
+import app.recipe.RecipeProject.RecipeProjection;
 import app.cad.PatternDraft;
 import app.cad.PatternGhosts;
 import app.project.ProjectDocumentSession;

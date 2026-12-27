@@ -1,7 +1,7 @@
 package tests;
 
-import app.blueprint.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
+import app.recipe.GeneratedAssemblyScene;
 import app.simulation.ApplicationSimulation;
 import app.simulation.AssemblyRobotBuilder;
 import cadbridge.AssemblyToolPartition;

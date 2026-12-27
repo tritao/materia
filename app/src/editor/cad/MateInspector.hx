@@ -1,9 +1,9 @@
 package app.editor.cad;
 
-import app.blueprint.PartInsertion;
-import app.blueprint.PlacementGizmo;
-import app.blueprint.RecipeProject;
-import app.blueprint.RecipeScene;
+import app.recipe.PartInsertion;
+import app.recipe.PlacementGizmo;
+import app.recipe.RecipeProject;
+import app.recipe.RecipeScene;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorPerspectiveViewport;
 import haxeon.ui.LayoutAxis;
@@ -292,7 +292,7 @@ class MateInspector {
       final pickable = picking == null && viewport != null && available() && source.editableMateField(mate, "parent");
       rows.push(Keyed(prefix + "pick-parent", Button("Pick parent face", null, () -> {
         if (viewport != null && viewport.activeMatePick() == null && available())
-          viewport.beginMatePick(app.blueprint.MatePickTool.forFaceParent(session, project, mate, blocked));
+          viewport.beginMatePick(app.recipe.MatePickTool.forFaceParent(session, project, mate, blocked));
       }, pickable)));
     }
     choice("axis", "Axis", [for (name in ["x", "y", "z"])

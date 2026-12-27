@@ -3,14 +3,14 @@ package app.project;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 
-import app.blueprint.BlueprintAssemblySession;
-import app.blueprint.BlueprintScene;
-import app.blueprint.GeneratedAssemblyScene;
-import app.blueprint.PartInsertion;
-import app.blueprint.ProjectBlueprintController;
-import app.blueprint.ProjectRecipeController;
-import app.blueprint.RecipeInspector;
-import app.blueprint.RecipeProject;
+import simkit.blueprint.ui.BlueprintAssemblySession;
+import simkit.blueprint.ui.BlueprintScene;
+import app.recipe.GeneratedAssemblyScene;
+import app.recipe.PartInsertion;
+import app.editor.blueprint.ProjectBlueprintController;
+import app.recipe.ProjectRecipeController;
+import app.recipe.RecipeInspector;
+import app.recipe.RecipeProject;
 import app.cad.FamilyDraft;
 import app.cad.HxonPartProject;
 import app.cad.PatternDraft;
@@ -236,7 +236,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   /** Face picks survive pose updates, but not a new assembly definition or mate overlay. */
   internal var assemblyDefinitionRevision:Int = 0;
 
-  @:allow(app.blueprint.MatePickTool) function matePickCheck():() -> Bool {
+  @:allow(app.recipe.MatePickTool) function matePickCheck():() -> Bool {
     final loaded = generation;
     final revision = assemblyDefinitionRevision;
     final projection = mechanical?.current;
@@ -268,7 +268,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     }));
   }
   public var onPartSaved:Null<(String) -> Void> = null;
-  @:allow(app.blueprint.ProjectRecipeController) public private(set) var assemblyRefreshError:Null<String> = null;
+  @:allow(app.recipe.ProjectRecipeController) public private(set) var assemblyRefreshError:Null<String> = null;
   /** Non-blocking notice when the open HXON file changed on disk while unsaved local edits exist. */
   public private(set) var externalChangeNotice:Null<String> = null;
   internal function setPath(value:Null<String>):Void path = value;
@@ -357,7 +357,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     return publication;
   }
 
-  @:allow(app.blueprint.ProjectRecipeController) final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
+  @:allow(app.recipe.ProjectRecipeController) final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
 
   public function new(demoContent:Bool = true,
       ?recipeRegistry:machinekit.component.ComponentRegistry) {
@@ -428,7 +428,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   }
 
   /** The files behind a composed document: its complete base, and the variants on top. Saving writes the last one only. */
-  @:allow(app.blueprint.ProjectRecipeController) public private(set) var variant:Null<DocumentVariant> = null;
+  @:allow(app.recipe.ProjectRecipeController) public private(set) var variant:Null<DocumentVariant> = null;
 
   /** Whether the currently open document was loaded from a `DocumentVariant` overlay file. */
   public var isVariantDocument:Bool {
@@ -501,7 +501,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   internal function openSite(absolute:Null<String>, source:String):Void
     HxonDocumentOpenerRegistry.openSite(this, absolute, source);
 
-  @:allow(app.blueprint.ProjectRecipeController) public private(set) var mechanical:Null<RecipeProject>;
+  @:allow(app.recipe.ProjectRecipeController) public private(set) var mechanical:Null<RecipeProject>;
   @:unobservable public final sharedBlueprintCache:CompiledBlueprintCache = CompiledBlueprintCache(128);
   public private(set) var blueprintAssembly:Null<BlueprintAssemblySession> = null;
   @:unobservable public private(set) var blueprintGeometryCache:Null<BlueprintGeometryCache> = null;
@@ -527,15 +527,15 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   }
 
   /** Transient pairs for the current placement gesture, independent of the accepted assembly check. */
-  @:allow(app.blueprint.RecipeHandles) @:allow(app.blueprint.ProjectRecipeController) public private(set) var placementReport:Null<InterferenceReport>;
+  @:allow(app.recipe.RecipeHandles) @:allow(app.recipe.ProjectRecipeController) public private(set) var placementReport:Null<InterferenceReport>;
 
   /** Advisory result of the last interference check. It is never saved and is not part of history. */
-  @:allow(app.blueprint.ProjectRecipeController) var interference:Null<{
-    revision:app.blueprint.RecipeProject.RecipeProjection,
+  @:allow(app.recipe.ProjectRecipeController) var interference:Null<{
+    revision:app.recipe.RecipeProject.RecipeProjection,
     report:InterferenceReport
   }>;
   /** Changes whenever the result or its highlighted pair does. */
-  @:allow(app.blueprint.ProjectRecipeController) public private(set) var interferenceRevision:Int = 0;
+  @:allow(app.recipe.ProjectRecipeController) public private(set) var interferenceRevision:Int = 0;
 
   public function canCheckInterference():Bool return mechanical != null && mechanical.current.assembly != null;
 
@@ -693,7 +693,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     }
   }
 
-  @:allow(app.blueprint.ProjectRecipeController) public private(set) var designProject:Null<DesignProject>;
+  @:allow(app.recipe.ProjectRecipeController) public private(set) var designProject:Null<DesignProject>;
 
   /** Open the exact text checked by ProjectKit without a second, unbounded file read. */
   public function openLinked(selection:DesignProject.DesignSelection):Void {
@@ -706,7 +706,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   }
 
   /** Saved files this assembly uses that its geometry does not show yet. */
-  @:allow(app.blueprint.ProjectRecipeController) var pendingRefresh:Array<String> = [];
+  @:allow(app.recipe.ProjectRecipeController) var pendingRefresh:Array<String> = [];
 
   /** Refresh a dependent tab, or keep the file for `retryRefresh` when that is not possible now. */
   internal function refreshSavedPart(saved:String):Null<String>

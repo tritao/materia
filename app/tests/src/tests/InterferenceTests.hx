@@ -1,6 +1,6 @@
 package tests;
 
-import app.blueprint.RecipeScene;
+import app.recipe.RecipeScene;
 import app.editor.cad.InterferenceResults;
 import app.project.ProjectDocumentSession;
 import cadkit.Shape;

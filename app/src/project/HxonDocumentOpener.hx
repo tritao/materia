@@ -1,7 +1,6 @@
 package app.project;
 
-import app.blueprint.BlueprintAssemblySession;
-import app.blueprint.ProjectRecipeController;
+import app.recipe.ProjectRecipeController;
 import app.simulation.SensorConfiguration;
 import app.ui.EditorScene;
 import bimkit.ui.ArchitectureSession;
@@ -10,6 +9,7 @@ import componentkit.commands.DocumentKindContribution;
 import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
 import componentkit.commands.ExtensionCatalog;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import simkit.blueprint.ui.BlueprintAssemblySession;
 import std.document.Document;
 import std.fs.Files;
 

@@ -18,7 +18,7 @@ class DesignProjectTests {
   static function axialOffsets(source:machinekit.authoring.RecipeDocument, lug:String):Void {
     final initial = source.setTwist(source.coaxialMates()[0], 45).unwrap().setPlacement("c2", "pitch", 30).unwrap()
       .setPlacement("c2", "roll", 20).unwrap().setPlacement("c1", "z", 27).unwrap();
-    final project = app.blueprint.RecipeProject("offset", initial);
+    final project = app.recipe.RecipeProject("offset", initial);
     defer project.close();
     function change(value:Null<Float>):Void {
       final view = project.current;
@@ -26,7 +26,7 @@ class DesignProjectTests {
       check(project.apply(doc, doc.setOffset(doc.coaxialMates()[0], value, view.placementPose("c1"))).unwrap(),
         "Axial offset edit failed");
     }
-    function distance(view:app.blueprint.RecipeProject.RecipeProjection, mm:Float):Void {
+    function distance(view:app.recipe.RecipeProject.RecipeProjection, mm:Float):Void {
       final parent = view.placementPose("c2").location.plane;
       final child = view.placementPose("c1").location.plane;
       final delta = child.origin.subtract(parent.origin);
@@ -66,11 +66,11 @@ class DesignProjectTests {
     final reversed = project.current.source;
     final parsed = machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document
       .parse(reversed.document.source).unwrap(), ["b1" => lug.replace("amount = 12mm", "amount = 24mm")]).unwrap();
-    final restored = app.blueprint.RecipeProject("opposite", parsed);
+    final restored = app.recipe.RecipeProject("opposite", parsed);
     defer restored.close();
     distance(restored.current, 46);
     final freed = reversed.releaseCoaxial(reversed.coaxialMates()[0], project.current.placementPose("c1")).unwrap();
-    final loose = app.blueprint.RecipeProject("reverse-release", freed);
+    final loose = app.recipe.RecipeProject("reverse-release", freed);
     defer loose.close();
     distance(loose.current, 22);
     check(loose.current.placementPose("c1").location.plane.normal
@@ -87,11 +87,11 @@ class DesignProjectTests {
       .parse(locked.document.source.replace("offset = 2mm", "offset = 1mm + 1mm")).unwrap(),
       ["b1" => lug.replace("amount = 12mm", "amount = 24mm")]).unwrap();
     check(!formula.editableOffset(formula.coaxialMates()[0]), "Editable offset formula");
-    final reopened = app.blueprint.RecipeProject("resized", formula);
+    final reopened = app.recipe.RecipeProject("resized", formula);
     defer reopened.close();
     distance(reopened.current, 26);
     final released = locked.releaseCoaxial(locked.coaxialMates()[0], project.current.placementPose("c1")).unwrap();
-    final detached = app.blueprint.RecipeProject("detached", released);
+    final detached = app.recipe.RecipeProject("detached", released);
     defer detached.close();
     distance(detached.current, 14);
     change(null);
@@ -106,7 +106,7 @@ class DesignProjectTests {
   static function twistMates(source:machinekit.authoring.RecipeDocument, lug:String):Void {
     final base = source.setPlacement("c2", "yaw", 30).unwrap().setPlacement("c1", "yaw", -20).unwrap();
     final mate = base.coaxialMates()[0];
-    final project = app.blueprint.RecipeProject("twist", base);
+    final project = app.recipe.RecipeProject("twist", base);
     defer project.close();
     function checkAngle(angle:Float):Void {
       final x = project.current.placementPose("c1").location.plane.xDirection;
@@ -126,7 +126,7 @@ class DesignProjectTests {
     final formula = machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document
       .parse(edited.document.source.replace("-90deg", "-45deg * 2")).unwrap(), ["b1" => lug]).unwrap();
     check(!formula.editableTwist(formula.coaxialMates()[0]), "Editable twist formula");
-    final reopened = app.blueprint.RecipeProject("reopened", formula.setPlacement("c2", "yaw", 90).unwrap());
+    final reopened = app.recipe.RecipeProject("reopened", formula.setPlacement("c2", "yaw", 90).unwrap());
     defer reopened.close();
     check(Math.abs(reopened.current.placementPose("c1").location.plane.xDirection.x - 1) < 1e-7,
       "Twist did not follow parent");
@@ -139,7 +139,7 @@ class DesignProjectTests {
       "Release twisted mate failed");
     checkAngle(-60);
     final tilted = edited.setPlacement("c2", "pitch", 30).unwrap().setPlacement("c1", "z", 10).unwrap();
-    final sloped = app.blueprint.RecipeProject("twisted slope", tilted);
+    final sloped = app.recipe.RecipeProject("twisted slope", tilted);
     defer sloped.close();
     final parent = sloped.current.placementPose("c2").location.plane;
     final child = sloped.current.placementPose("c1").location.plane;
@@ -181,7 +181,7 @@ class DesignProjectTests {
     editor.documents.requestOpenPath(manifest);
     final tab = editor.session;
     final project = tab.designProject ?? throw Exception("Variant project failed: " + editor.documents.error);
-    function current():app.blueprint.RecipeProject return tab.mechanical ?? throw Exception("Missing variant");
+    function current():app.recipe.RecipeProject return tab.mechanical ?? throw Exception("Missing variant");
     function move(x:Float):Void {
       final owner = current();
       final before = owner.current.source;
@@ -324,7 +324,7 @@ class DesignProjectTests {
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);
     var preview:Null<app.simulation.ApplicationSimulation.SimulationPoseVisual> = null;
-    final handles = app.blueprint.RecipeHandles(session, project,
+    final handles = app.recipe.RecipeHandles(session, project,
       value -> preview = value == null ? null : value[0]);
     defer handles.dispose();
     function near(value:Float, expected:Float, what:String):Void
@@ -341,8 +341,8 @@ class DesignProjectTests {
     // End choices, signed offsets and twist must be solved before any history entry is installed.
     final angled = original.setPlacement("c2", "pitch", 30).unwrap().setPlacement("c2", "roll", 20).unwrap();
     check(project.apply(original, Ok(angled)).unwrap(), "Cannot incline parent for offsets");
-    final mount = app.blueprint.PartInsertion.begin(session, project,
-      app.blueprint.SubassemblyEdit.parts(session)[0]).unwrap();
+    final mount = app.recipe.PartInsertion.begin(session, project,
+      app.recipe.SubassemblyEdit.parts(session)[0]).unwrap();
     session.insertion = mount;
     final fixed = project.current.cylinder("recipe:c2", bore);
     final moving = mount.cylinders.find(item -> item.pick.name == fixed.name)
@@ -396,8 +396,8 @@ class DesignProjectTests {
     check(session.document.undo() && project.current.source == angled && session.document.undo()
       && project.current.source == original, "Mount settings added extra undo entries");
     // Travel dragged after the solve must survive a later discrete edit and reach the committed assembly.
-    final moved = app.blueprint.PartInsertion.begin(session, project,
-      app.blueprint.SubassemblyEdit.parts(session)[0]).unwrap();
+    final moved = app.recipe.PartInsertion.begin(session, project,
+      app.recipe.SubassemblyEdit.parts(session)[0]).unwrap();
     session.insertion = moved;
     final upright = project.current.cylinder("recipe:c2", bore);
     final slider = moved.cylinders.find(item -> item.pick.name == upright.name)
@@ -414,13 +414,13 @@ class DesignProjectTests {
     check(session.document.undo() && project.current.source == original, "Slid insertion was not one undo");
     for (angle in [30, 90]) {
       check(project.apply(original, original.setPlacement("c2", "pitch", angle)).unwrap(), "Cannot incline parent");
-      final draft = app.blueprint.PartInsertion.begin(session, project,
-        app.blueprint.SubassemblyEdit.parts(session)[0]).unwrap();
+      final draft = app.recipe.PartInsertion.begin(session, project,
+        app.recipe.SubassemblyEdit.parts(session)[0]).unwrap();
       session.insertion = draft;
       final parent = project.current.cylinder("recipe:c2", bore);
       final child = draft.cylinders.find(item -> item.pick.name == parent.name)
         ?? throw Exception("Missing insertion cylinder");
-      final tool = app.blueprint.MatePickTool.forInsertion(session, draft, child.pick);
+      final tool = app.recipe.MatePickTool.forInsertion(session, draft, child.pick);
       tool.pick("recipe:c2", bore);
       check(tool.finished, "Tilted mate failed: " + tool.message);
       final box = draft.corners();
@@ -440,7 +440,7 @@ class DesignProjectTests {
         draft.releaseCylinder();
         near(Math.abs(draft.pitch), 90, "Release lost the horizontal orientation");
       }
-      final sample = app.blueprint.PlacementInterference(project.current).insertion(draft);
+      final sample = app.recipe.PlacementInterference(project.current).insertion(draft);
       final id = draft.commit(session).unwrap();
       final accepted = session.checkInterference();
       check(sample.complete() && accepted.complete() && sample.interfering.length == accepted.interfering.length,
@@ -454,7 +454,7 @@ class DesignProjectTests {
       near(solved.origin.x, draft.pose[0], "Committed X");
       near(solved.origin.z, draft.pose[2], "Committed Z");
       if (angle == 30) {
-        session.scene.select(app.blueprint.RecipeScene.objectId(id));
+        session.scene.select(app.recipe.RecipeScene.objectId(id));
         final item = session.scene.object(session.scene.selectedId) ?? throw Exception("Missing placed part");
         drag(10, 5);
         final pose = preview ?? throw Exception("Missing placed travel preview");
@@ -497,7 +497,7 @@ class DesignProjectTests {
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     var preview:Null<app.simulation.ApplicationSimulation.SimulationPoseVisual> = null;
-    final handles = app.blueprint.RecipeHandles(session, first, pose -> preview = pose == null ? null : pose[0]);
+    final handles = app.recipe.RecipeHandles(session, first, pose -> preview = pose == null ? null : pose[0]);
     session.scene.select("recipe:c1");
     camera.setTarget(0, 0, 0, 0.3);
     final right = records[1];
@@ -505,7 +505,7 @@ class DesignProjectTests {
       600) ?? throw Exception("Missing snap projection");
     function pick(x:Float, y:Float, z:Float) {
       final point = screen(x, y, z);
-      return app.blueprint.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", point.x, point.y);
+      return app.recipe.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", point.x, point.y);
     }
     check(pick(records[0].x, 0, 0.012) == null, "Moving part snapped to itself");
     final face = pick(0.008, 0, 0.012);
@@ -516,19 +516,19 @@ class DesignProjectTests {
     final centre = pick(right.x, right.y, right.z);
     check(centre != null && centre.kind == "Centre", "Missing centre snap");
     final atBore = screen(0.05, 0.008, 0.008);
-    final bore = app.blueprint.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", atBore.x, atBore.y,
+    final bore = app.recipe.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", atBore.x, atBore.y,
       true)
       ?? throw Exception("Missing cylinder");
     tiltedInsertion(session, bore.face);
     session.scene.select("recipe:c1");
     // An uncommitted occurrence has no scene node to hide. Align at a nonzero pose, then mate it.
-    final insertion = app.blueprint.PartInsertion.begin(session, first,
-      app.blueprint.SubassemblyEdit.parts(session)[0]).unwrap();
+    final insertion = app.recipe.PartInsertion.begin(session, first,
+      app.recipe.SubassemblyEdit.parts(session)[0]).unwrap();
     session.insertion = insertion;
     final fixedBore = first.current.cylinder("recipe:c2", bore.face);
     final movingBore = insertion.cylinders.find(entry -> entry.pick.name == fixedBore.name)
       ?? throw Exception("Draft did not expose the named bore");
-    function pickCylinder():app.blueprint.MatePickTool return app.blueprint.MatePickTool.forInsertion(session,
+    function pickCylinder():app.recipe.MatePickTool return app.recipe.MatePickTool.forInsertion(session,
       insertion, movingBore.pick);
     final sliding = pickCylinder();
     sliding.pick("recipe:c2", bore.face);
@@ -632,7 +632,7 @@ class DesignProjectTests {
       "Mated insertion history");
     session.scene.select("recipe:c1");
     final kind = materia.assembly.AssemblyDefinition.AssemblyMateKind.Coaxial;
-    final pending = app.blueprint.MatePickTool(session, kind);
+    final pending = app.recipe.MatePickTool(session, kind);
     pending.pick("recipe:c2", bore.face);
     final original = first.current.source;
     check(first.apply(original, original.setPlacement("c1", "x", -40)).unwrap() && first.document.undo(),
@@ -640,7 +640,7 @@ class DesignProjectTests {
     pending.pick("recipe:c1", bore.face);
     check(!pending.finished && pending.message.contains("Restart") && first.current.source == original
       && first.document.canRedo, "A stale cylinder pick changed the assembly or its history");
-    final tool = app.blueprint.MatePickTool(session, kind);
+    final tool = app.recipe.MatePickTool(session, kind);
     tool.pick("recipe:c2", face?.face ?? -1);
     check(!tool.finished && tool.message.contains("cylindrical"), "Accepted plane as cylinder");
     tool.pick("recipe:c2", bore.face);
@@ -652,7 +652,7 @@ class DesignProjectTests {
     // Both bores coincide. Moving the parent alone would falsely report clearance.
     session.scene.select("recipe:c2");
     var shown:Array<app.simulation.ApplicationSimulation.SimulationPoseVisual> = [];
-    final groupHandles = app.blueprint.RecipeHandles(session, first, poses -> shown = poses ?? []);
+    final groupHandles = app.recipe.RecipeHandles(session, first, poses -> shown = poses ?? []);
     final parentGrip = screen(0.05 + 90 * camera.pixelSizeAt(camera.distance, 600), 0, 0);
     check(groupHandles.begin(camera, 800, 600, parentGrip.x, parentGrip.y), "Missing parent handle");
     for (key in [UiKey.Minus, UiKey.Value5, UiKey.Value0]) groupHandles.typeValue(key);
@@ -693,7 +693,7 @@ class DesignProjectTests {
       case Err(reason): check(reason.contains("Missing or ambiguous cylinder"), "Unexpected cylinder error: " + reason);
     }
     final tilted = coax.setPlacement("c2", "pitch", 30).unwrap().setPlacement("c1", "z", 10).unwrap();
-    final sloped = app.blueprint.RecipeProject("sloped", tilted);
+    final sloped = app.recipe.RecipeProject("sloped", tilted);
     defer sloped.close();
     final pose = sloped.current.placementPose("c1");
     check(Math.abs(pose.location.plane.normal.x - 0.5) < 1e-7
@@ -707,7 +707,7 @@ class DesignProjectTests {
     }
     // Picking a horizontal parent must choose X travel even when the child starts upright.
     final horizontal = free.setPlacement("c2", "pitch", 90).unwrap().setPlacement("c2", "y", 12).unwrap();
-    final cross = app.blueprint.RecipeProject("horizontal", horizontal);
+    final cross = app.recipe.RecipeProject("horizontal", horizontal);
     defer cross.close();
     final parentPick = cross.current.cylinder("recipe:c2", bore.face);
     final movingPick = cross.current.cylinder("recipe:c1", bore.face);
@@ -727,7 +727,7 @@ class DesignProjectTests {
     final resized =
       machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document.parse(combined.document.source).unwrap(),
       ["b1" => lug.replace("amount = 12mm", "amount = 24mm").replace("length = 8mm", "length = 9mm")]).unwrap();
-    final roundtrip = app.blueprint.RecipeProject("coax", resized);
+    final roundtrip = app.recipe.RecipeProject("coax", resized);
     defer roundtrip.close();
     final stacked = roundtrip.current.placementOrigin("c1");
     check(Math.abs(stacked[0] - 50) < 0.00001 && Math.abs(stacked[1] - 20) < 0.00001
@@ -949,7 +949,7 @@ class DesignProjectTests {
       faceMate #f3 { parent = "c1" child = "c3" axis = "z" side = "max" gap = 3mm }
       faceMate #f2 { parent = "c2" child = "c1" axis = "z" side = "max" gap = 2mm }
       faceMate #f1 { parent = "c3" child = "c1" axis = "y" side = "min" gap = 1mm }');
-    final chain = app.blueprint.RecipeProject("chain",
+    final chain = app.recipe.RecipeProject("chain",
       machinekit.authoring.RecipeDocument.load(initial.binding, chainText).unwrap());
     defer chain.close();
     check(Math.abs(chain.current.placementOrigin("c3")[2] - 29) < 0.00001
@@ -1139,7 +1139,7 @@ class DesignProjectTests {
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);
     var preview:Null<app.simulation.ApplicationSimulation.SimulationPoseVisual> = null;
-    final handles = app.blueprint.RecipeHandles(session, project,
+    final handles = app.recipe.RecipeHandles(session, project,
       value -> preview = value == null ? null : value[0]);
     defer handles.dispose();
     session.scene.select("recipe:c1");
@@ -1218,9 +1218,9 @@ class DesignProjectTests {
     final turned = shown();
     for (i => value in [axisZ.x, axisZ.y, axisZ.z])
       near(turned.rotation[i], value * Math.sqrt(0.5), "Preview yaw is not about parent Z");
-    final motion = app.blueprint.PlacementMotion.turn([start.origin.x, start.origin.y, start.origin.z], 90,
+    final motion = app.recipe.PlacementMotion.turn([start.origin.x, start.origin.y, start.origin.z], 90,
       [axisZ.x, axisZ.y, axisZ.z]);
-    final expected = app.blueprint.PlacementMotion.preview("c1", centre, motion);
+    final expected = app.recipe.PlacementMotion.preview("c1", centre, motion);
     for (i in 0...3) near(turned.position[i], expected.position[i], "Preview yaw pivot");
     handles.finish(true);
     placed(-80, 105);

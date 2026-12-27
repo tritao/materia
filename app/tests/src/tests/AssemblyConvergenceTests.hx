@@ -1,6 +1,6 @@
 package tests;
 
-import app.blueprint.RecipeProject;
+import app.recipe.RecipeProject;
 import cadkit.modeling.AssemblyMateSolver;
 import cadkit.modeling.AssemblyMateSolver.AssemblyMateSolveResult;
 import cadkit.modeling.CompiledAssembly;

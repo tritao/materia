@@ -4,11 +4,11 @@ import app.core.ui.PerspectiveCamera;
 import app.core.ui.ViewportAnnotations;
 import app.core.ui.ViewportParameters;
 
-import app.blueprint.FrameAssemblyDrag;
-import app.blueprint.MatePickTool;
+import app.core.ui.SceneCollisionPair;
 import app.core.ui.ViewportParameters.ViewportDraft;
 import app.project.SceneCollision;
-import app.project.SceneCollision.SceneCollisionPair;
+import app.recipe.FrameAssemblyDrag;
+import app.recipe.MatePickTool;
 import app.simulation.MissionOverlayView;
 import app.simulation.ViewportRobotAnnotations;
 

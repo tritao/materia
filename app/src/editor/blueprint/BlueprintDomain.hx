@@ -1,10 +1,11 @@
 package app.editor.blueprint;
 
+import simkit.blueprint.ui.BlueprintInspectorPanel;
+
 import app.Main.ReferenceEditorApp;
-import app.blueprint.BlueprintAssemblyExporter.BlueprintExportKind;
-import app.blueprint.BlueprintAssemblySession;
-import app.blueprint.BlueprintScene;
-import app.blueprint.BlueprintViewportHandles;
+import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
+import simkit.blueprint.ui.BlueprintAssemblySession;
+import simkit.blueprint.ui.BlueprintScene;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.Workbench.WorkbenchHost;
@@ -14,7 +15,7 @@ import app.core.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
 import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserSection;
 import app.editor.commands.AssemblyCommands;
 import app.project.ProjectDocumentSession;
-import app.project.SceneCollision.SceneCollisionPair;
+import app.core.ui.SceneCollisionPair;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import haxeon.ui.core.BuildContext;

@@ -198,7 +198,7 @@ class ScenePresentation {
       ?poses:Array<SimulationPoseVisual>,
       ?hoveredId:String,
       hoveredFaceIndex:Int = -1,
-      ?collisions:Array<app.project.SceneCollision.SceneCollisionPair>,
+      ?collisions:Array<app.core.ui.SceneCollisionPair>,
       cosmeticThreads:Bool = true):SceneView {
     view.setViewProjection(viewProjection);
     view.clearDiagnosticTints();

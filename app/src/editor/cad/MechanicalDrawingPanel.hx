@@ -1,8 +1,6 @@
 package app.editor.cad;
 
 import app.Main.ReferenceEditorApp;
-import app.blueprint.BlueprintAssemblyExporter;
-import app.blueprint.BlueprintAssemblyExporter.BlueprintExportKind;
 import app.core.drawing.PaperSheetCanvas;
 import app.core.project.BackgroundExport;
 import app.core.ui.ViewportAnnotations;
@@ -21,6 +19,8 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import simkit.blueprint.ui.BlueprintAssemblyExporter;
+import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
 
 /**
  * Interactive 2D Mechanical Engineering Drawing dock panel (`"drawing"`).

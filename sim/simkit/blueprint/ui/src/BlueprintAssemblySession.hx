@@ -1,0 +1,1489 @@
+package simkit.blueprint.ui;
+
+import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintBundleExportSummary;
+import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportSummary;
+import simkit.blueprint.ui.BlueprintCompilationStore.CompiledRevision;
+import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
+import app.core.hxon.HxonCodeState;
+import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
+import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
+import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
+import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
+import cadkit.parametric.BlueprintIntegrity.BlueprintSweepReport;
+import cadkit.parametric.CompiledBlueprintCache;
+import componentkit.Blueprint.BlueprintPose;
+import componentkit.ComponentDescriptor;
+import componentkit.ComponentRegistry;
+import componentkit.commands.BuiltinBlueprints;
+import haxeon.ui.editing.EditHistory;
+import haxeon.ui.editing.EditHistory.EditOperation;
+import projectkit.authoring.BlueprintLockfileController;
+import projectkit.authoring.ComponentAssembly;
+import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
+import projectkit.authoring.ComponentAssembly.AssemblyVariant;
+import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
+import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
+import projectkit.authoring.ComponentAssembly.UnresolvedOccurrence;
+import projectkit.authoring.ComponentLockfile;
+import projectkit.authoring.ComponentLockfile.LockTransition;
+import projectkit.authoring.ComponentLockfile.LockVerification;
+import projectkit.authoring.ComponentProjectDiscovery;
+import simkit.assembly.AssemblySimModel;
+import simkit.blueprint.BlueprintSimulationBridge.BlueprintSceneSource;
+import std.Observable;
+import std.expression.Value;
+import std.fs.Files;
+
+typedef LockfileVerification = LockVerification;
+
+/** Live inspector descriptor for one kinematic mate (`prismatic`, `revolute`, or `continuous`). */
+typedef KinematicJointState = {
+  final key:String;
+  final id:Null<String>;
+  final label:String;
+  final kind:String;
+  final axis:String;
+  final from:String;
+  final to:String;
+  final unit:String;
+  final min:Null<Float>;
+  final max:Null<Float>;
+  final sliderMin:Float;
+  final sliderMax:Float;
+  final home:Float;
+  final value:Float;
+  final previewValue:Float;
+  final isPreviewDirty:Bool;
+}
+
+private typedef SessionSnapshot = {
+  final source:String;
+  final lockfileSource:Null<String>;
+  final previousLockfileSource:Null<String>;
+}
+
+/**
+ * Live editor session controller for fixed-grammar ADR-006 `.assembly.hxon` documents.
+ *
+ * Maintains source-snapshot undo/redo history, a scoped `ComponentRegistry` (with `.part.hxon`
+ * auto-discovery via `PartComponent.describe`), the current `EvaluatedAssembly`, and compiled
+ * CadKit `CompiledBlueprint` solids with resolved 3D `ResolvedPort` frames. Every edit validates
+ * and compiles its candidate before swapping state and atomically disposing the previous OCCT
+ * handles, leaving accepted state, geometry, and redo history untouched on rejection.
+ */
+class BlueprintAssemblySession implements BlueprintSceneSource implements Observable implements std.Disposable {
+  public private(set) var source:String = "";
+  public private(set) var path:Null<String>;
+  public private(set) var lockfilePath:Null<String> = null;
+  public private(set) var lockfileSource:Null<String> = null;
+  public private(set) var lockfileError:Null<String> = null;
+  public private(set) var assembly:Null<EvaluatedAssembly>;
+  public private(set) var registry:ComponentRegistry;
+  public private(set) var revision:Int = 0;
+  public private(set) var drawingRevision:Int = 0;
+  public private(set) var integrityRevision:Int = 0;
+  public private(set) var jointPreviewRevision:Int = 0;
+  public private(set) var liveJointClashCheck:Bool = true;
+  public private(set) var liveJointClashCount:Int = 0;
+  public private(set) var liveJointMaxOverlapMm3:Float = 0.0;
+  public private(set) var liveJointCheckActive:Bool = false;
+  public private(set) var parameterPreviewRevision:Int = 0;
+  public private(set) var fastPreviewActive:Bool = false;
+  public private(set) var parameterErrorRevision:Int = 0;
+  public private(set) var authoringToolRevision:Int = 0;
+  public private(set) var exportRevision:Int = 0;
+  public private(set) var explodeFactor:Float = 0.0;
+  public private(set) var explodeRevision:Int = 0;
+  public private(set) var displayUnitSystem:DisplayUnitSystem = Metric;
+  public private(set) var snapFromPort:Null<String> = null;
+  public private(set) var snapToPort:Null<String> = null;
+  public private(set) var lastExportStatus:Null<String> = null;
+  public private(set) var lastError:Null<String>;
+  public private(set) var closed:Bool = false;
+
+  @:unobservable var portSnapToolBacking:Null<BlueprintPortSnapTool> = null;
+  @:unobservable var jointGizmoBacking:Null<BlueprintJointGizmo> = null;
+  /** Interactive 3D port-to-port snap mating controller for this session. */
+  public var portSnapTool:BlueprintPortSnapTool {
+    get {
+      var tool = portSnapToolBacking;
+      if (tool == null) {
+        tool = BlueprintPortSnapTool(this);
+        portSnapToolBacking = tool;
+      }
+      return tool;
+    }
+  }
+  /** Interactive 3D kinematic joint-drag gizmo controller for this session. */
+  public var jointGizmo:BlueprintJointGizmo {
+    get {
+      var gizmo = jointGizmoBacking;
+      if (gizmo == null) {
+        gizmo = BlueprintJointGizmo(this);
+        jointGizmoBacking = gizmo;
+      }
+      return gizmo;
+    }
+  }
+  /** Live 3D clash & floating-mate highlight state derived from `runIntegrityCheck()`. */
+  @:unobservable public final integrityOverlay:BlueprintIntegrityOverlay = BlueprintIntegrityOverlay();
+
+  /** Optional listener invoked after every accepted state mutation (edit, undo, redo, retry). */
+  @:unobservable public var onChanged:Null<() -> Void> = null;
+  /** Optional listener invoked whenever 3D integrity clash/floating highlights change. */
+  @:unobservable public var onIntegrityOverlayChanged:Null<() -> Void> = null;
+
+  @:unobservable var assetResolver:Null<(String) -> Result<String, String>>;
+  @:unobservable var authoredAssembly:Null<EvaluatedAssembly> = null;
+  @:unobservable var parameterErrors:Map<String, String> = Map();
+  @:unobservable final compilation:BlueprintCompilationStore;
+  @:unobservable final preview:BlueprintPreviewController = BlueprintPreviewController();
+  @:unobservable final lockfile:BlueprintLockfileSession = BlueprintLockfileSession();
+  @:unobservable public private(set) var blueprintCache:CompiledBlueprintCache;
+  @:unobservable public private(set) var compileCount:Int = 0;
+  @:unobservable public private(set) var fastPreviewCompileCount:Int = 0;
+  @:unobservable var history:EditHistory;
+  @:unobservable var savedSource:Null<String>;
+  @:unobservable var integrityState:Null<{revision:Int, report:BlueprintIntegrityReport}> = null;
+
+  public var canUndo:Bool {
+    get {
+      _ = revision;
+      return history.canUndo;
+    }
+  }
+  public var canRedo:Bool {
+    get {
+      _ = revision;
+      return history.canRedo;
+    }
+  }
+  public var undoCount:Int {
+    get {
+      _ = revision;
+      return history.undoCount;
+    }
+  }
+  public var redoCount:Int {
+    get {
+      _ = revision;
+      return history.redoCount;
+    }
+  }
+  public var isLockfileDirty:Bool {
+    get {
+      _ = revision;
+      return assembly != null && lockfile.isDirty();
+    }
+  }
+  public var isDirty:Bool {
+    get {
+      _ = revision;
+      return assembly != null && ((savedSource != null && source != savedSource) || isLockfileDirty);
+    }
+  }
+
+  public function new(?registry:ComponentRegistry, ?assetResolver:(String) -> Result<String, String>,
+      ?history:EditHistory, ?blueprintCache:CompiledBlueprintCache) {
+    this.registry = registry == null ? ComponentRegistry() : registry.fork();
+    this.assetResolver = assetResolver;
+    this.history = history ?? EditHistory();
+    this.compilation = BlueprintCompilationStore(blueprintCache);
+    this.blueprintCache = compilation.blueprintCache;
+    this.portSnapToolBacking = BlueprintPortSnapTool(this);
+    this.jointGizmoBacking = BlueprintJointGizmo(this);
+  }
+
+  /** Detect whether `source` is a fixed-grammar `.assembly.hxon` blueprint document. */
+  public static function isBlueprintAssembly(source:String):Bool
+    return ComponentProjectDiscovery.isBlueprintAssembly(source);
+
+  /** Document-level variant of `isBlueprintAssembly` for callers that have already parsed the HXON tree. */
+  public static function isBlueprintAssemblyDocument(doc:std.document.Document):Bool
+    return ComponentProjectDiscovery.isBlueprintAssemblyDocument(doc);
+
+  /** Register all built-in blueprint descriptors from the process `ExtensionCatalog`. */
+  public static function registerBuiltinBlueprints(registry:ComponentRegistry):Result<Array<String>, String>
+    return BuiltinBlueprints.registerAll(registry);
+
+  /** Default host context values for inserting a blueprint that declares required host inputs (e.g. `wallDepth`). */
+  public static function defaultHostInputs(descriptor:ComponentDescriptor):Null<Map<String, Value>>
+    return BlueprintSessionEdits.defaultHostInputs(descriptor);
+
+  /** All component descriptors currently registered in this session's scoped `ComponentRegistry`. */
+  public function availableComponents():Array<ComponentDescriptor> {
+    _ = revision;
+    return registry.list();
+  }
+
+  /** Build a fresh scoped `ComponentRegistry` combining explicit descriptors with auto-discovered `.part.hxon` files. */
+  public static function discoverRegistry(?descriptors:Array<ComponentDescriptor>, ?partsDirectory:String,
+      ?partSources:Map<String, String>, ?idPrefix:String):Result<ComponentRegistry, String>
+    return ComponentProjectDiscovery.createRegistry(descriptors, partsDirectory, partSources, idPrefix);
+
+  /** Recursively discover `.part.hxon` files beneath `partsDirectory` and register them into `registry`. */
+  public static function registerProjectParts(registry:ComponentRegistry, partsDirectory:String,
+      ?idPrefix:String):Result<Array<String>, String>
+    return ComponentProjectDiscovery.registerProjectParts(registry, partsDirectory, idPrefix);
+
+  /** Recursively discover ADR-006 `.assembly.hxon` files beneath `assembliesDirectory` and register them into `registry`. */
+  public static function registerProjectAssemblies(registry:ComponentRegistry, assembliesDirectory:String,
+      ?idPrefix:String, version:String = "1.0.0"):Result<Array<String>, String>
+    return ComponentProjectDiscovery.registerProjectAssemblies(registry, assembliesDirectory, idPrefix, version);
+
+  /** Discover and register local `.part.hxon` files and ADR-006 `.assembly.hxon` sub-assemblies beneath `directory`. */
+  public static function registerProjectTree(registry:ComponentRegistry, directory:String,
+      ?excludeAssemblyPath:String, version:String = "1.0.0"):Result<Array<String>, String>
+    return ComponentProjectDiscovery.registerProjectTree(registry, directory, excludeAssemblyPath, version);
+
+  /** Discover and register a complete project context beneath `rootDir` (local parts, siblings, and sub-assemblies). */
+  public static function registerProjectContext(registry:ComponentRegistry, rootDir:String,
+      ?assemblySource:String, ?excludeAssemblyPath:String, version:String = "1.0.0"):Result<Array<String>, String>
+    return ComponentProjectDiscovery.registerProjectContext(registry, rootDir, assemblySource, excludeAssemblyPath,
+      version);
+
+  /** Auto-register unresolved cross-machine sibling projects referenced by `use` declarations in `assemblySource`. */
+  public static function registerReferencedSiblings(registry:ComponentRegistry, rootDir:String,
+      assemblySource:String, version:String = "1.0.0"):Result<Array<String>, String>
+    return ComponentProjectDiscovery.registerReferencedSiblings(registry, rootDir, assemblySource, version);
+
+  /** Directories of any existing cross-machine sibling projects referenced by `use` declarations. */
+  public static function referencedSiblingDirs(rootDir:String, assemblySource:String):Array<String>
+    return ComponentProjectDiscovery.referencedSiblingDirs(rootDir, assemblySource);
+
+  /** Open an ADR-006 `.assembly.hxon` source string against a scoped `ComponentRegistry`. */
+  public function open(source:String, registry:ComponentRegistry,
+      ?assetResolver:(String) -> Result<String, String>):Result<EvaluatedAssembly, String> {
+    if (compilation.ensureCacheOpen() is Err(reason)) {
+      lastError = reason;
+      return Err(reason);
+    }
+    blueprintCache = compilation.blueprintCache;
+    final scoped = registry.fork();
+    final resolver = assetResolver ?? this.assetResolver;
+    final built = switch compilation.evaluateAndCompile(source, scoped, resolver, null, true) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    final previousPreviewOwned = clearPreviewState();
+    this.registry = scoped;
+    this.assetResolver = resolver;
+    this.source = source;
+    this.path = null;
+    this.savedSource = source;
+    this.lockfile.reset();
+    syncLockfileFields();
+    this.snapFromPort = null;
+    this.snapToPort = null;
+    this.lastExportStatus = null;
+    this.preview.resetCompileCount();
+    this.closed = false;
+    installFullSessionReset(built, true);
+    this.exportRevision++;
+    BlueprintCompilationStore.disposeUnique(previousPreviewOwned);
+    notifyIntegrityOverlayChanged();
+    notifyChanged();
+    return Ok(built.assembly);
+  }
+
+  /** Conventional sibling lockfile path (`materia.lock.hxon`) beside an assembly or project file. */
+  public static function siblingLockfilePath(filePath:String):String
+    return BlueprintLockfileController.siblingLockfilePath(filePath);
+
+  /** Associate an opened in-memory assembly with its path on disk without re-reading the assembly file. */
+  public function attachPath(filePath:Null<String>, ?extraLockSearchPaths:Array<String>):Void {
+    this.path = filePath;
+    this.savedSource = source;
+    lockfile.attachPath(filePath, extraLockSearchPaths, authoredAssembly ?? assembly);
+    syncLockfileFields();
+    this.revision++;
+  }
+
+  /** Auto-detect a sibling `materia.lock.hxon` beside the assembly or fallback search paths. */
+  public function detectSiblingLockfile(?searchPaths:Array<String>):Bool {
+    final basePaths = searchPaths ?? (path == null ? [] : [path]);
+    final found = lockfile.detectSibling(basePaths, authoredAssembly ?? assembly);
+    syncLockfileFields();
+    return found;
+  }
+
+  /** Attach (or clear when `lockSource == null`) an in-memory lockfile string for verification and transitions. */
+  public function attachLockfile(lockSource:Null<String>, ?lockPath:String, markClean:Bool = true):Void {
+    lockfile.attach(lockSource, lockPath, markClean, authoredAssembly ?? assembly);
+    syncLockfileFields();
+    this.revision++;
+    notifyChanged();
+  }
+
+  /** Record that the current source has been written to `savedPath` (e.g. via `ProjectPersistence.save`). */
+  public function markSaved(savedPath:String):Void {
+    this.path = savedPath;
+    this.savedSource = source;
+    this.lastError = switch lockfile.writeDirty(savedPath) {
+      case Ok(): null;
+      case Err(reason): reason;
+    };
+    syncLockfileFields();
+    this.revision++;
+  }
+
+  /** Open an ADR-006 `.assembly.hxon` file from disk against a scoped `ComponentRegistry`. */
+  public function openFile(filePath:String, registry:ComponentRegistry,
+      ?assetResolver:(String) -> Result<String, String>):Result<EvaluatedAssembly, String> {
+    final text = switch Files.readText(filePath) {
+      case Ok(content): content;
+      case Err(error):
+        final reason = 'Could not read "$filePath": ${error.describe()}';
+        lastError = reason;
+        return Err(reason);
+    };
+    final opened = try open(text, registry, assetResolver);
+    this.path = filePath;
+    this.savedSource = text;
+    _ = detectSiblingLockfile([filePath]);
+    this.revision++;
+    return Ok(opened);
+  }
+
+  /** Write the current accepted assembly source snapshot (and any dirty lockfile) to disk atomically. */
+  public function save(?targetPath:String):Result<String, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final destination = targetPath ?? path;
+    if (destination == null || destination.trim() == "") return Err("No file path specified for save");
+    return switch Files.writeAtomicText(destination, source) {
+      case Ok(_):
+        this.path = destination;
+        this.savedSource = source;
+        final lockRes = lockfile.writeDirty(destination);
+        syncLockfileFields();
+        if (lockRes is Err(reason)) {
+          lastError = reason;
+          return Err(reason);
+        }
+        this.lastError = null;
+        this.revision++;
+        Ok(destination);
+      case Err(error):
+        final reason = 'Could not save "$destination": ${error.describe()}';
+        lastError = reason;
+        Err(reason);
+    };
+  }
+
+  /** Explicitly save the current lockfile to `targetPath` (or the sibling `materia.lock.hxon`) atomically. */
+  public function saveLockfile(?targetPath:String):Result<String, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    return switch lockfile.save(targetPath, path) {
+      case Ok(destination):
+        syncLockfileFields();
+        lastError = null;
+        revision++;
+        Ok(destination);
+      case Err(reason):
+        lastError = reason;
+        Err(reason);
+    };
+  }
+
+  /** Current evaluated ADR-006 assembly (including any live kinematic joint or Manifold parameter preview), or null when closed. */
+  public function evaluated():Null<EvaluatedAssembly> {
+    _ = revision;
+    _ = jointPreviewRevision;
+    _ = parameterPreviewRevision;
+    return assembly;
+  }
+
+  /** Current committed ADR-006 assembly (ignoring transient previews), or null when closed. Subscribes only to `drawingRevision`. */
+  public function committedAssembly():Null<EvaluatedAssembly> {
+    _ = drawingRevision;
+    return closed ? null : authoredAssembly;
+  }
+
+  /** Resolve exact HXON source location for any assembly block `#id`, scene key, or parameter name. */
+  public function sourceLocation(id:String):Null<HxonSourceLocation> {
+    final current = authoredAssembly ?? assembly;
+    return (closed || current == null) ? null : BlueprintSessionEdits.sourceLocation(current, path, id);
+  }
+
+  /** Reverse lookup: authored HXON block `#id` (without `#`) covering 1-based `line` in this assembly, or null. */
+  public function blockIdAtLine(line:Int):Null<String> {
+    final current = authoredAssembly ?? assembly;
+    return (closed || current == null) ? null : BlueprintSessionEdits.blockIdAtLine(current, line);
+  }
+
+  /** Focus an authored assembly `#id` in `codeState` against the assembly HXON source without modifying the document. */
+  public function focusBlock(id:String, ?codeState:HxonCodeState):Bool {
+    final current = authoredAssembly ?? assembly;
+    return (closed || current == null) ? false : BlueprintSessionEdits.focusBlock(current, path, source, id, codeState);
+  }
+
+  /** Set the active display unit system (`Metric` or `Imperial`) for inspector formatting and bare-number input. */
+  public function setDisplayUnitSystem(system:DisplayUnitSystem):Void {
+    if (displayUnitSystem == system) return;
+    displayUnitSystem = system;
+    parameterErrorRevision++;
+  }
+
+  /** Toggle between `Metric` and `Imperial` display unit systems and return the newly active system. */
+  public function toggleDisplayUnitSystem():DisplayUnitSystem {
+    final next = BlueprintQuantityInput.toggle(displayUnitSystem);
+    setDisplayUnitSystem(next);
+    return next;
+  }
+
+  /** Inline validation error for `(targetId, paramName)`, or null if valid. */
+  public function parameterError(targetId:String, paramName:String):Null<String> {
+    _ = parameterErrorRevision;
+    return parameterErrors.get(BlueprintSessionEdits.paramErrorKey(targetId, paramName));
+  }
+
+  /** Clear any stored inline validation error for `(targetId, paramName)`. */
+  public function clearParameterError(targetId:String, paramName:String):Void {
+    final key = BlueprintSessionEdits.paramErrorKey(targetId, paramName);
+    if (!parameterErrors.exists(key)) return;
+    parameterErrors.remove(key);
+    parameterErrorRevision++;
+  }
+
+  /** Clear all inline parameter validation errors. */
+  public function clearAllParameterErrors():Void {
+    if (!BlueprintSessionEdits.hasAnyParameterErrors(parameterErrors)) return;
+    parameterErrors = Map();
+    parameterErrorRevision++;
+  }
+
+  /** Parse and apply a raw text parameter value (with physical unit conversion) as one undo step. */
+  public function setParameterFromText(targetId:String, paramName:String, rawText:String):Result<Bool, String> {
+    return applyTextParameterEdit(targetId, paramName, true,
+      current -> BlueprintSessionEdits.parseParameterText(current, targetId, paramName, rawText, displayUnitSystem),
+      parsed -> setInput(targetId, paramName, parsed));
+  }
+
+  /** Parse and apply a raw text host input value (with physical unit conversion and validation) as one undo step. */
+  public function setHostParameterFromText(occurrenceId:String, hostName:String,
+      rawText:String):Result<Bool, String> {
+    final hasOccurrence = assembly?.occurrence(occurrenceId) != null;
+    return applyTextParameterEdit(occurrenceId, "host:" + hostName, hasOccurrence,
+      current -> BlueprintSessionEdits.parseHostParameterText(current, occurrenceId, hostName, rawText,
+      displayUnitSystem),
+      parsed -> setHostInput(occurrenceId, hostName, parsed));
+  }
+
+  /** Insert any component kind (`HxonPart`, `PinnedAsset`, `Code`, `Assembly`) as one undo step. */
+  public function insertComponent(componentId:String, label:String,
+      ?options:InsertComponentOptions):Result<String, String>
+    return applyIdEdit(() -> ComponentAssembly.insertComponent(source, registry, componentId, label, options));
+
+  /** Add a `component` occurrence referencing an existing `use` alias as one undo step. */
+  public function addComponent(id:String, alias:String, ?variantName:String, ?inputs:Map<String, Value>,
+      ?label:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0, pitch:Float = 0.0,
+      roll:Float = 0.0, ?host:Map<String, Value>):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.addComponent(source, id, alias, variantName, inputs, label, x, y, z, yaw,
+      pitch, roll, host));
+
+  /** Remove component `#id` (and optionally its dangling mates/connections/ports/bomItems) as one undo step. */
+  public function removeComponent(id:String, pruneReferences:Bool = true):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.removeComponent(source, id, pruneReferences));
+
+  /** Update an occurrence's pose (`x`, `y`, `z`, optional rotation) as one undo step. */
+  public function setPose(occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float, ?pitch:Float,
+      ?roll:Float):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.setPose(source, occurrenceId, x, y, z, yaw, pitch, roll));
+
+  /** Losslessly remove authored pose fields on `#occurrenceId` as one undo step so rigid mates own its placement. */
+  public function clearPose(occurrenceId:String):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.clearPose(source, occurrenceId));
+
+  /** Pin `#occurrenceId` at its current solved 3D `BlueprintPose` into `.assembly.hxon` as one undo step. */
+  public function pinPose(occurrenceId:String):Result<Bool, String> {
+    final current = authoredAssembly ?? assembly;
+    if (closed || current == null) return Err("No open blueprint assembly");
+    return applyEdit(() -> BlueprintSessionEdits.pinPoseCandidate(source, current, occurrenceId));
+  }
+
+  /** Atomically add a `fixed` mate and optionally clear manual pose fields on `#toInstance` as one undo step. */
+  public function snapMate(fromInstance:String, fromPort:String, toInstance:String, toPort:String,
+      ?label:String, ?id:String, autoClearPose:Bool = true, ?align:String, ?roll:Float,
+      ?offset:Array<Float>):Result<String, String>
+    return applyIdEdit(() -> ComponentAssembly.snapMate(source, fromInstance, fromPort, toInstance, toPort, label, id,
+      autoClearPose, align, roll, offset));
+
+  /** Notify reactive inspector and viewport subscribers that 3D authoring tool state changed. */
+  public function notifyAuthoringToolChanged():Void authoringToolRevision++;
+
+  /** Toggle interactive 3D port-to-port snap mating mode and return whether it is now active. */
+  public function togglePortSnapMode():Bool return portSnapTool.toggle();
+
+  /** Exit interactive 3D port-to-port snap mating mode cleanly. */
+  public function cancelPortSnapMode():Void portSnapTool.cancel();
+
+  /** Set the interactive assembly explode factor in `[0.0 .. 1.0]`. */
+  public function setExplodeFactor(next:Float):Void {
+    final clamped = !Math.isFinite(next) ? 0.0 : Math.max(0.0, Math.min(1.0, next));
+    if (Math.abs(explodeFactor - clamped) < 1e-4) return;
+    explodeFactor = clamped;
+    explodeRevision++;
+    authoringToolRevision++;
+    revision++;
+    drawingRevision++;
+    notifyChanged();
+  }
+
+  /** Display pose for `occ`: rest pose at `explodeFactor == 0`, or radially exploded pose. */
+  public function displayPose(occ:ResolvedOccurrence):BlueprintPose
+    return BlueprintPreviewController.displayPoseFor(evaluated(), occ, explodeFactor);
+
+  /** Committed display pose for `occ` (subscribing only to `drawingRevision` / `explodeFactor`). */
+  public function committedDisplayPose(occ:ResolvedOccurrence):BlueprintPose
+    return BlueprintPreviewController.displayPoseFor(committedAssembly(), occ, explodeFactor);
+
+  /** Toggle live 3D clash & floating-mate highlights on or off. */
+  public function setIntegrityHighlightsEnabled(nextEnabled:Bool):Void {
+    integrityOverlay.setEnabled(nextEnabled);
+    if (nextEnabled) {
+      final report = lastIntegrityReport();
+      if (report != null) integrityOverlay.updateFromReport(this, report);
+      else if (liveJointClashCheck && !fastPreviewActive && hasDirtyJointPreview()) {
+        final current = assembly;
+        if (current != null) runLiveJointClashCheck(current, false);
+      }
+    }
+    authoringToolRevision++;
+    integrityRevision++;
+    notifyIntegrityOverlayChanged();
+  }
+
+  /** Enable or disable live zero-recompile clash checking while scrubbing kinematic joints. */
+  public function setLiveJointClashCheck(enabled:Bool):Void {
+    if (liveJointClashCheck == enabled) return;
+    liveJointClashCheck = enabled;
+    if (!enabled) {
+      if (liveJointCheckActive) {
+        clearLiveJointClashState();
+        final cachedReport = lastIntegrityReport();
+        if (cachedReport != null && !cachedReport.isOk()) integrityOverlay.updateFromReport(this, cachedReport);
+        else integrityOverlay.clear();
+        integrityRevision++;
+        notifyIntegrityOverlayChanged();
+      }
+    } else if (!closed && !fastPreviewActive && hasDirtyJointPreview()) {
+      final current = assembly;
+      if (current != null) runLiveJointClashCheck(current);
+    }
+    authoringToolRevision++;
+  }
+
+  /** Clear all active 3D clash & floating-mate highlights without discarding the assembly state. */
+  public function clearIntegrityHighlights():Void {
+    clearLiveJointClashState();
+    integrityOverlay.clear();
+    authoringToolRevision++;
+    integrityRevision++;
+    notifyIntegrityOverlayChanged();
+  }
+
+  /** Whether occurrence `#occurrenceId` is currently auto-positioned by rigid/kinematic mates rather than pinned. */
+  public function isAutoPosed(occurrenceId:String):Bool {
+    final current = authoredAssembly ?? assembly;
+    return (closed || current == null) ? false : BlueprintSessionEdits.isAutoPosed(current, occurrenceId);
+  }
+
+  /** All sorted `"occurrenceId.portName"` port references available on currently resolved occurrences. */
+  public function availablePortRefs():Array<String> {
+    _ = revision;
+    final current = assembly;
+    return (closed || current == null) ? [] : BlueprintSessionEdits.availablePortRefs(current);
+  }
+
+  /** Set the draft source `"occ.port"` selection for the inspector's Snap Fixed Mate control. */
+  public function setSnapFromPort(portRef:Null<String>):Void {
+    snapFromPort = portRef;
+    parameterErrorRevision++;
+  }
+
+  /** Set the draft target `"occ.port"` selection for the inspector's Snap Fixed Mate control. */
+  public function setSnapToPort(portRef:Null<String>):Void {
+    snapToPort = portRef;
+    parameterErrorRevision++;
+  }
+
+  /** All kinematic mates (`prismatic`, `revolute`, `continuous`) with limits, home, authored, and live preview values. */
+  public function kinematicJoints():Array<KinematicJointState> {
+    _ = revision;
+    _ = jointPreviewRevision;
+    final base = authoredAssembly;
+    return (closed || base == null) ? [] : BlueprintJointPreview.kinematicJoints(base, preview.jointOverrides);
+  }
+
+  /** Whether any live kinematic joint preview currently differs from its authored `.assembly.hxon` value. */
+  public function hasDirtyJointPreview():Bool {
+    _ = revision;
+    _ = jointPreviewRevision;
+    final base = authoredAssembly;
+    return (closed || base == null) ? false : BlueprintJointPreview.hasDirtyPreview(base, preview.jointOverrides);
+  }
+
+  /** Scrub a kinematic joint live without modifying or dirtying `.assembly.hxon`. */
+  public function setJointPreview(jointKey:String, value:Float):Result<Float, String> {
+    final base = preview.previewAuthoredAssembly ?? authoredAssembly;
+    if (closed || base == null) return Err("No open blueprint assembly");
+    final next = switch BlueprintJointPreview.withJointValue(base, preview.jointOverrides, jointKey, value) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    _ = try applyJointOverrides(base, next.nextOverrides);
+    return Ok(next.clamped);
+  }
+
+  /** Reset a single kinematic joint's live preview coordinate to its authored `home` value. */
+  public function resetJointToHome(jointKey:String):Result<Float, String> {
+    final base = preview.previewAuthoredAssembly ?? authoredAssembly;
+    if (closed || base == null) return Err("No open blueprint assembly");
+    final mate = BlueprintJointPreview.findKinematicMate(base, jointKey);
+    if (mate == null) {
+      final reason = 'Unknown kinematic joint "$jointKey"';
+      lastError = reason;
+      return Err(reason);
+    }
+    return setJointPreview(BlueprintJointPreview.canonicalMateKey(mate), mate.home);
+  }
+
+  /** Reset all kinematic joints' live preview coordinates to their authored `home` values in one update. */
+  public function resetJointsToHome():Result<Bool, String> {
+    final base = preview.previewAuthoredAssembly ?? authoredAssembly;
+    if (closed || base == null) return Err("No open blueprint assembly");
+    final reset = BlueprintJointPreview.resetAllOverrides(base);
+    if (!reset.hasKinematic) return Ok(false);
+    _ = try applyJointOverrides(base, reset.nextOverrides);
+    return Ok(true);
+  }
+
+  /** Persist all currently previewed kinematic joint values into `.assembly.hxon` as one undoable edit. */
+  public function commitJointValues():Result<Bool, String> {
+    final base = authoredAssembly;
+    if (closed || base == null) return Err("No open blueprint assembly");
+    final dirty = BlueprintJointPreview.dirtyValuesForCommit(base, preview.jointOverrides);
+    if (dirty.count == 0) return Ok(false);
+    final candidate = switch ComponentAssembly.setMateValues(source, dirty.values) {
+      case Ok(next): next;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    final savedOverrides = BlueprintJointPreview.copyFloatMap(preview.jointOverrides);
+    preview.resetJointOverrides();
+    return switch commitCandidate(candidate) {
+      case Ok(changed):
+        jointPreviewRevision++;
+        Ok(changed);
+      case Err(reason):
+        preview.jointOverrides = savedOverrides;
+        Err(reason);
+    };
+  }
+
+  /** Add a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort` as one undo step. */
+  public function addMate(fromInstance:String, fromPort:String, toInstance:String, toPort:String,
+      kind:String = "fixed", ?label:String, ?id:String):Result<String, String>
+    return applyIdEdit(() -> ComponentAssembly.addMate(source, fromInstance, fromPort, toInstance, toPort, kind, label,
+      id));
+
+  /** Remove the `mate` block at 0-based `index` as one undo step. */
+  public function removeMate(index:Int):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.removeMate(source, index));
+
+  /** Remove the `mate` block with `#id` as one undo step. */
+  public function removeMateById(id:String):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.removeMateById(source, id));
+
+  /** Remove the first `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort` as one undo step. */
+  public function removeMateByEndpoints(fromInstance:String, fromPort:String, toInstance:String,
+      toPort:String):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.removeMateByEndpoints(source, fromInstance, fromPort, toInstance, toPort));
+
+  /** Add a `connection` block routing a service between two occurrence ports as one undo step. */
+  public function addConnection(id:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String,
+      kind:String, ?length:String, ?spec:String, ?label:String):Result<String, String>
+    return applyIdEdit(() -> ComponentAssembly.addConnectionBetween(source, id, fromInstance, fromPort, toInstance,
+      toPort, kind, length, spec, label));
+
+  /** Remove the `connection` block with `#id` as one undo step. */
+  public function removeConnection(id:String):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.removeConnection(source, id));
+
+  /** Add a parts-list-only `bomItem` block (`sku` stored as `partNumber`) as one undo step. */
+  public function addBomItem(id:String, sku:String, qty:Float, unit:String = "ea", ?description:String,
+      category:String = "consumable", ?manufacturer:String, ?forOccurrence:String):Result<String, String>
+    return applyIdEdit(() -> ComponentAssembly.addBomItem(source, description ?? sku, sku, qty, unit, category,
+      manufacturer, forOccurrence, id));
+
+  /** Remove the `bomItem` block with `#id` as one undo step. */
+  public function removeBomItem(id:String):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.removeBomItem(source, id));
+
+  /** Live-preview a candidate `.assembly.hxon` source string via Manifold fast preview without dirtying the file. */
+  public function previewSource(candidateSource:String, circularSegments:Int = 0):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    if (candidateSource == source) {
+      if (!fastPreviewActive && preview.previewSourceText == null) {
+        lastError = null;
+        return Ok(false);
+      }
+      cancelParameterPreview();
+      return Ok(true);
+    }
+    if (fastPreviewActive && preview.previewSourceText == candidateSource) {
+      lastError = null;
+      return Ok(false);
+    }
+    final staged = switch preview.stageSourcePreview(candidateSource, registry, assetResolver, compilation,
+      circularSegments) {
+        case Ok(v): v;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
+    compilation.addCompileCount(staged.newlyCompiledOcctCount);
+    compileCount = compilation.compileCount;
+    syncPreviewFields();
+    applyActiveAssembly(staged.assembly);
+    lastError = null;
+    parameterPreviewRevision++;
+    BlueprintCompilationStore.disposeUnretained(staged.oldPreviewOwned, staged.retainedPreviewOwned);
+    notifyChanged();
+    return Ok(true);
+  }
+
+  /** Live-preview a parameter change on a component occurrence or shared variant via Manifold fast preview. */
+  public function previewParameter(targetId:String, paramName:String, value:Null<Value>,
+      circularSegments:Int = 0):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final baseSource = preview.previewSourceText ?? source;
+    final candidate = switch ComponentAssembly.setInput(baseSource, targetId, paramName, value) {
+      case Ok(next): next;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    return previewSource(candidate, circularSegments);
+  }
+
+  /** Parse raw text (with physical unit conversion) and live-preview a parameter change via Manifold fast preview. */
+  public function previewParameterFromText(targetId:String, paramName:String, rawText:String,
+      circularSegments:Int = 0):Result<Bool, String> {
+    return applyTextParameterEdit(targetId, paramName, true,
+      current -> BlueprintSessionEdits.parseParameterText(current, targetId, paramName, rawText, displayUnitSystem),
+      parsed -> previewParameter(targetId, paramName, parsed, circularSegments));
+  }
+
+  /** Promote the active Manifold parameter preview into one undoable exact OCCT edit. */
+  public function commitParameterPreview(label:String = "Edit blueprint parameter"):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final candidate = preview.previewSourceText;
+    if (!fastPreviewActive || candidate == null) return Ok(false);
+    if (candidate == source) {
+      cancelParameterPreview();
+      return Ok(false);
+    }
+    final built = switch compilation.evaluateAndCompile(candidate, registry, assetResolver,
+      preview.previewOwnedCompiledByHash, false) {
+        case Ok(v): v;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
+    commitBuiltRevision(candidate, built, label, false, null, null, true, built.promotedFromPreview);
+    return Ok(true);
+  }
+
+  /** Cancel any active Manifold parameter preview, disposing temporary preview resources and restoring `authoredAssembly`. */
+  public function cancelParameterPreview():Void {
+    if (!fastPreviewActive && preview.previewSourceText == null) return;
+    final oldPreviewOwned = clearPreviewState();
+    BlueprintCompilationStore.disposeUnique(oldPreviewOwned);
+    final base = authoredAssembly;
+    if (base != null) applyActiveAssembly(base);
+    lastError = null;
+    parameterPreviewRevision++;
+    notifyChanged();
+  }
+
+  /** Edit or reset (`value == null`) a parameter on any component occurrence or shared variant as one undo step. */
+  public function setInput(targetId:String, paramName:String, value:Null<Value>):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.setInput(source, targetId, paramName, value));
+
+  /** Edit or reset (`value == null`) a host context binding on an occurrence as one undo step. */
+  public function setHostInput(occurrenceId:String, hostName:String, value:Null<Value>):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.setHostInput(source, occurrenceId, hostName, value));
+
+  /** Fork a shared variant referenced by `occurrenceId` into `#newVariantId` as one undo step. */
+  public function makeUnique(occurrenceId:String, newVariantId:String, label:String):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.makeUnique(source, occurrenceId, newVariantId, label));
+
+  /** Uniform inspector view across all resolved component kinds, unresolved occurrences, and variants. */
+  public function inspect(targetId:String):Result<Array<AssemblyParameterState>, String> {
+    final current = assembly;
+    return (closed || current == null)
+      ? Err("No open blueprint assembly") : ComponentAssembly.inspect(current, targetId);
+  }
+
+  /** Inspect one parameter on a component occurrence or variant. */
+  public function inspectParam(targetId:String, paramName:String):Result<AssemblyParameterState, String> {
+    final current = assembly;
+    return (closed || current == null)
+      ? Err("No open blueprint assembly")
+      : ComponentAssembly.inspectParam(current, targetId, paramName);
+  }
+
+  /** Current `ComponentLockfile.verify` result against the attached lockfile, or null if none is attached. */
+  public function lockfileStatus():Null<LockfileVerification> {
+    _ = revision;
+    return closed || assembly == null ? null : lockfile.cachedLockVerification;
+  }
+
+  /** Whether a lockfile rollback action is currently meaningful (either post-upgrade or drifted version). */
+  public function canRollbackLockfile():Bool {
+    _ = revision;
+    return !closed && assembly != null && lockfile.canRollback();
+  }
+
+  /** Deterministically capture a canonical `.lock.hxon` for the current evaluated assembly as one undo step. */
+  public function captureLockfile():Result<String, String> {
+    final current = authoredAssembly ?? assembly;
+    if (closed || current == null) return Err("No open blueprint assembly");
+    final captured = switch ComponentLockfile.capture(current) {
+      case Ok(text): text;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    final before = currentSnapshot();
+    lockfile.applyCapture(captured, current);
+    syncLockfileFields();
+    recordHistoryStep("Capture lockfile", before, currentSnapshot());
+    lastError = null;
+    revision++;
+    notifyChanged();
+    return Ok(captured);
+  }
+
+  /** Explicitly upgrade a component (or all drifted packages/hashes when `componentId == null`) and re-pin lockfile. */
+  public function upgradeLockfile(?componentId:String, ?targetVersion:String):Result<LockTransition, String> {
+    final current = assembly;
+    if (closed || current == null) return Err("No open blueprint assembly");
+    if (componentId != null && componentId.trim() != "") {
+      final planned = switch lockfile.singleComponentUpgrade(source, registry, componentId, targetVersion) {
+        case Ok(v): v;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
+      _ = try commitTransition(planned.transition.assemblySource, planned.transition.lockSource, planned.previousLock);
+      return Ok(planned.transition);
+    }
+    final outcome = switch lockfile.executeBulkUpgrade(source, current, registry, assetResolver, compilation) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    return switch outcome {
+      case AlreadyClean(tr): Ok(tr);
+      case Upgraded(built, tr, capturedLock, currentLock):
+        commitBuiltRevision(tr.assemblySource, built, "Upgrade lockfile", true, capturedLock, currentLock, false, null);
+        Ok(tr);
+    };
+  }
+
+  /** Explicitly roll back a component (or drifted/upgraded components) to a prior pinned lockfile. */
+  public function rollbackLockfile(?componentId:String, ?targetLockSource:String):Result<LockTransition, String> {
+    final current = assembly;
+    if (closed || current == null) return Err("No open blueprint assembly");
+    final planned = switch lockfile.planRollback(source, current, registry, componentId, targetLockSource) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    _ = try commitTransition(planned.transition.assemblySource, planned.transition.lockSource,
+      planned.nextPreviousLock);
+    return Ok(planned.transition);
+  }
+
+  /** Resolve an occurrence's local port pose (`DatumFrame` first, falling back to compiled `TopologyAnchor` ports). */
+  public function resolvePortLocalPose(occ:ResolvedOccurrence, portName:String):Null<BlueprintPose>
+    return BlueprintSessionEdits.resolvePortLocalPose(occ, portName, compiled(occ.id));
+
+  /** Resolve an occurrence's world-space port pose (`occ.pose * localPose`), or null if unresolved. */
+  public function resolvePortWorldPose(occ:ResolvedOccurrence, portName:String):Null<BlueprintPose>
+    return BlueprintSessionEdits.resolvePortWorldPose(occ, portName, compiled(occ.id));
+
+  /** Collect all resolved local port poses for `occ` (compiled `TopologyAnchor` ports overlaid with live `DatumFrame` ports). */
+  public function resolvePortPosesForOccurrence(occ:ResolvedOccurrence):Map<String, BlueprintPose>
+    return BlueprintSessionEdits.resolvePortPosesForOccurrence(occ, compiled(occ.id));
+
+  /** Run on-demand `BlueprintIntegrity` checks (rest overlaps + fixed-mate contacts) for the active revision. */
+  public function runIntegrityCheck(?options:BlueprintIntegrityOptions):Result<BlueprintIntegrityReport, String> {
+    if (fastPreviewActive || preview.previewSourceText != null) cancelParameterPreview();
+    final current = authoredAssembly ?? assembly;
+    if (closed || current == null) return Err("No open blueprint assembly");
+    final report = compilation.runIntegrityCheck(current, registry, assetResolver, options);
+    integrityState = {revision: revision, report: report};
+    clearLiveJointClashState();
+    if (report.isOk()) integrityOverlay.clear();
+    else integrityOverlay.updateFromReport(this, report);
+    integrityRevision++;
+    authoringToolRevision++;
+    notifyIntegrityOverlayChanged();
+    return Ok(report);
+  }
+
+  /** Run an on-demand `BlueprintIntegrity` kinematic sweep across all limited kinematic mates. */
+  public function runIntegritySweep(?samplesPerJoint:Int = 3,
+      ?options:BlueprintIntegrityOptions):Result<BlueprintSweepReport, String> {
+    if (fastPreviewActive || preview.previewSourceText != null) cancelParameterPreview();
+    final current = authoredAssembly ?? assembly;
+    if (closed || current == null) return Err("No open blueprint assembly");
+    return compilation.runIntegritySweep(current, registry, assetResolver, samplesPerJoint, options);
+  }
+
+  /** Last integrity report for the current accepted revision, or null if unchecked or stale after an edit. */
+  public function lastIntegrityReport():Null<BlueprintIntegrityReport> {
+    _ = revision;
+    _ = integrityRevision;
+    final held = integrityState;
+    return (held == null || closed || assembly == null || held.revision != revision) ? null : held.report;
+  }
+
+  /** Discard any cached integrity report without modifying the assembly. */
+  public function clearIntegrityReport():Void {
+    final hadOverlay = integrityOverlay.active || integrityOverlay.hasIssues() || liveJointCheckActive;
+    if (integrityState == null && !hadOverlay) return;
+    integrityState = null;
+    clearLiveJointClashState();
+    integrityOverlay.clear();
+    integrityRevision++;
+    authoringToolRevision++;
+    notifyIntegrityOverlayChanged();
+  }
+
+  /** Undo the previous accepted edit, restoring exact source, lockfile, blueprint hashes, and compiled solids. */
+  public function undo():Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    if (!history.canUndo) return Ok(false);
+    try {
+      return Ok(history.undo());
+    } catch (error:Exception) {
+      lastError = error.message;
+      return Err(error.message);
+    }
+  }
+
+  /** Redo the most recently undone edit, restoring exact source, lockfile, blueprint hashes, and compiled solids. */
+  public function redo():Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    if (!history.canRedo) return Ok(false);
+    try {
+      return Ok(history.redo());
+    } catch (error:Exception) {
+      lastError = error.message;
+      return Err(error.message);
+    }
+  }
+
+  /** Reload an externally edited `.assembly.hxon` source string from disk against `nextRegistry` in-place. */
+  public function reloadExternal(diskSource:String, nextRegistry:ComponentRegistry,
+      ?nextAssetResolver:(String) -> Result<String, String>):Result<EvaluatedAssembly, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final scoped = nextRegistry.fork();
+    final resolver = nextAssetResolver ?? assetResolver;
+    final built = switch compilation.evaluateAndCompile(diskSource, scoped, resolver, null, true) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    final oldPreviewOwned = clearPreviewState();
+    registry = scoped;
+    assetResolver = resolver;
+    source = diskSource;
+    savedSource = diskSource;
+    installFullSessionReset(built, false);
+    refreshLockfileCache();
+    BlueprintCompilationStore.disposeUnique(oldPreviewOwned);
+    notifyIntegrityOverlayChanged();
+    notifyChanged();
+    return Ok(built.assembly);
+  }
+
+  /** Re-evaluate and recompile the current accepted source against `nextRegistry`, preserving edits and history. */
+  public function retryWithRegistry(nextRegistry:ComponentRegistry,
+      ?nextAssetResolver:(String) -> Result<String, String>):Result<EvaluatedAssembly, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final scoped = nextRegistry.fork();
+    final resolver = nextAssetResolver ?? assetResolver;
+    final built = switch compilation.evaluateAndCompile(source, scoped, resolver, null, true) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    final oldPreviewOwned = clearPreviewState();
+    registry = scoped;
+    assetResolver = resolver;
+    installAuthoredAssembly(built.assembly);
+    compilation.installCompiled(built, true);
+    compileCount = compilation.compileCount;
+    refreshLockfileCache();
+    lastError = null;
+    revision++;
+    drawingRevision++;
+    parameterPreviewRevision++;
+    BlueprintCompilationStore.disposeUnique(oldPreviewOwned);
+    notifyChanged();
+    return Ok(built.assembly);
+  }
+
+  /** Active Manifold fast-preview mesh for `occurrenceId` during live parameter drag, or null. */
+  public function previewMesh(occurrenceId:String):Null<FastPreviewMesh> {
+    _ = revision;
+    _ = parameterPreviewRevision;
+    return preview.previewMesh(occurrenceId);
+  }
+
+  /** Materialized CadKit solid and resolved 3D `ResolvedPort` frames for `occurrenceId`, or null. */
+  @:borrowed public function compiled(occurrenceId:String):Null<CompiledBlueprint> {
+    _ = revision;
+    _ = parameterPreviewRevision;
+    final inPreview = preview.compiledInPreview(occurrenceId);
+    return inPreview ?? compilation.compiled(occurrenceId);
+  }
+
+  /** Committed exact OCCT solid and resolved 3D `ResolvedPort` frames for `occurrenceId`, or null. */
+  @:borrowed public function committedCompiled(occurrenceId:String):Null<CompiledBlueprint> {
+    _ = drawingRevision;
+    return closed ? null : compilation.compiled(occurrenceId);
+  }
+
+  /** Sorted occurrence IDs currently materialized in this session. */
+  public function compiledIds():Array<String> {
+    _ = revision;
+    return compilation.compiledIds();
+  }
+
+  /** Sorted unique `Blueprint.hash()` content hashes currently referenced by materialized occurrences in this session. */
+  public function activeBlueprintHashes():Array<String> {
+    _ = revision;
+    return compilation.activeBlueprintHashes();
+  }
+
+  public function occurrence(occurrenceId:String):Null<ResolvedOccurrence> return assembly?.occurrence(occurrenceId);
+  public function unresolvedOccurrence(occurrenceId:String):Null<UnresolvedOccurrence>
+    return assembly?.unresolvedOccurrence(occurrenceId);
+  public function variant(variantId:String):Null<AssemblyVariant> return assembly?.variant(variantId);
+  public function clearError():Void lastError = null;
+
+  /** Clear the last production export status banner. */
+  public function clearExportStatus():Void {
+    if (lastExportStatus == null) return;
+    lastExportStatus = null;
+    exportRevision++;
+  }
+
+  /** Export the open assembly to an exact world-space OCCT B-Rep STEP file. */
+  public function exportStep(outputPath:String):Result<BlueprintExportSummary, String>
+    return runExport(() -> BlueprintAssemblyExporter.exportStep(this, outputPath),
+      s -> 'Exported STEP (${s.occurrenceCount} parts, ${s.byteSize} B) -> ${s.outputPath}');
+
+  /** Export the open assembly to a world-space binary STL triangle mesh file. */
+  public function exportStl(outputPath:String, ?linearDeflection:Float):Result<BlueprintExportSummary, String>
+    return runExport(() -> BlueprintAssemblyExporter.exportStl(this, outputPath, linearDeflection),
+      s -> 'Exported STL (${s.triangleCount} triangles, ${s.byteSize} B) -> ${s.outputPath}');
+
+  /** Export deterministic schema-v1 BOM JSON (`machinekit.bom` v1). */
+  public function exportBomJson(outputPath:String):Result<BlueprintExportSummary, String>
+    return runExport(() -> BlueprintAssemblyExporter.exportBomJson(this, outputPath),
+      s -> 'Exported BOM JSON (${s.bomLineCount} lines) -> ${s.outputPath}');
+
+  /** Export clean RFC-4180 BOM CSV. */
+  public function exportBomCsv(outputPath:String):Result<BlueprintExportSummary, String>
+    return runExport(() -> BlueprintAssemblyExporter.exportBomCsv(this, outputPath),
+      s -> 'Exported BOM CSV (${s.bomLineCount} lines) -> ${s.outputPath}');
+
+  /** Export a MuJoCo MJCF `.xml` simulation model compiled with OCCT-measured bounds and resolved ports. */
+  public function exportMjcf(outputPath:String,
+      ?precompiledSimModel:AssemblySimModel):Result<BlueprintExportSummary, String>
+    return runExport(() -> BlueprintAssemblyExporter.exportMjcf(this, outputPath, precompiledSimModel),
+      s -> 'Exported MJCF (${s.bodyCount} bodies, ${s.jointCount} joints) -> ${s.outputPath}');
+
+  /** Export a multi-view 2D engineering drawing sheet (with BOM table) as physical-size SVG. */
+  public function exportDrawingSvg(outputPath:String):Result<BlueprintExportSummary, String>
+    return runExport(() -> BlueprintAssemblyExporter.exportDrawingSvg(this, outputPath),
+      s -> 'Exported Drawing SVG (${s.bomLineCount} BOM lines, ${s.byteSize} B) -> ${s.outputPath}');
+
+  /** Export a multi-view 2D engineering drawing sheet (with BOM table) as vector PDF/A-2b. */
+  public function exportDrawingPdf(outputPath:String):Result<BlueprintExportSummary, String>
+    return runExport(() -> BlueprintAssemblyExporter.exportDrawingPdf(this, outputPath),
+      s -> 'Exported Drawing PDF (${s.bomLineCount} BOM lines, ${s.byteSize} B) -> ${s.outputPath}');
+
+  /** Export a multi-view 2D engineering drawing sheet (with BOM table) as AutoCAD R12 DXF. */
+  public function exportDrawingDxf(outputPath:String):Result<BlueprintExportSummary, String>
+    return runExport(() -> BlueprintAssemblyExporter.exportDrawingDxf(this, outputPath),
+      s -> 'Exported Drawing DXF (${s.bomLineCount} BOM lines, ${s.byteSize} B) -> ${s.outputPath}');
+
+  /** Export all 8 production files (`STEP`, `STL`, `BOM JSON`, `BOM CSV`, `MJCF`, `PDF`, `SVG`, `DXF`) into `outputDir`. */
+  public function exportProductionBundle(outputDir:String, ?linearDeflection:Float,
+      ?precompiledSimModel:AssemblySimModel):Result<BlueprintBundleExportSummary, String> {
+    if (closed || assembly == null) return failBundleExport("No open blueprint assembly");
+    if (fastPreviewActive || preview.previewSourceText != null) cancelParameterPreview();
+    return switch BlueprintAssemblyExporter.exportBundle(this, outputDir, linearDeflection, precompiledSimModel) {
+      case Ok(bundle):
+        lastError = null;
+        lastExportStatus = 'Exported 8 production files (${bundle.slug}) -> ${bundle.outputDir}';
+        exportRevision++;
+        Ok(bundle);
+      case Err(reason):
+        failBundleExport(reason);
+    };
+  }
+
+  /** Record the outcome of an externally driven production drawing export on the UI thread. */
+  public function recordExportOutcome(result:Result<BlueprintExportSummary, String>):Void {
+    switch result {
+      case Ok(summary):
+        lastError = null;
+        lastExportStatus = BlueprintSessionEdits.formatExportOutcome(summary);
+        exportRevision++;
+      case Err(reason):
+        lastError = reason;
+        lastExportStatus = 'Export failed: $reason';
+        exportRevision++;
+    }
+  }
+
+  /** Cleanly dispose all compiled OCCT handles and release session state. Safe to call repeatedly. */
+  public function close():Void {
+    onChanged = null;
+    onIntegrityOverlayChanged = null;
+    final oldPreviewOwned = clearPreviewState();
+    compilation.close();
+    BlueprintCompilationStore.disposeUnique(oldPreviewOwned);
+    history.clear();
+    authoredAssembly = null;
+    assembly = null;
+    preview.resetJointOverrides();
+    parameterErrors = Map();
+    snapFromPort = null;
+    snapToPort = null;
+    lockfile.close();
+    syncLockfileFields();
+    integrityState = null;
+    clearLiveJointClashState();
+    integrityOverlay.clear();
+    portSnapTool.cancel();
+    jointGizmo.reset();
+    lastExportStatus = null;
+    lastError = null;
+    closed = true;
+    revision++;
+    drawingRevision++;
+    integrityRevision++;
+    jointPreviewRevision++;
+    parameterPreviewRevision++;
+    parameterErrorRevision++;
+    authoringToolRevision++;
+    exportRevision++;
+  }
+
+  public function dispose():Void close();
+
+  function installFullSessionReset(built:CompiledRevision, resetCompileCount:Bool):Void {
+    history.clear();
+    authoredAssembly = built.assembly;
+    assembly = built.assembly;
+    preview.resetJointOverrides();
+    syncPreviewFields();
+    parameterErrors = Map();
+    compilation.installCompiled(built, true, resetCompileCount);
+    compileCount = compilation.compileCount;
+    integrityState = null;
+    clearLiveJointClashState();
+    integrityOverlay.clear();
+    portSnapTool.cancel();
+    jointGizmo.reset();
+    lastError = null;
+    revision++;
+    drawingRevision++;
+    integrityRevision++;
+    jointPreviewRevision++;
+    parameterPreviewRevision++;
+    parameterErrorRevision++;
+  }
+
+  function applyTextParameterEdit(targetId:String, errorParamName:String, recordParseError:Bool,
+      parse:(EvaluatedAssembly) -> Result<Value, String>,
+      apply:(Value) -> Result<Bool, String>):Result<Bool, String> {
+    final current = assembly;
+    if (closed || current == null) return Err("No open blueprint assembly");
+    final parsed = switch parse(current) {
+      case Ok(val): val;
+      case Err(reason):
+        if (recordParseError) setParamError(targetId, errorParamName, reason);
+        lastError = reason;
+        return Err(reason);
+    };
+    return switch apply(parsed) {
+      case Ok(changed):
+        clearParameterError(targetId, errorParamName);
+        Ok(changed);
+      case Err(reason):
+        setParamError(targetId, errorParamName, reason);
+        Err(reason);
+    };
+  }
+
+  function applyEdit(produce:() -> Result<String, String>):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final candidate = switch produce() {
+      case Ok(next): next;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    return commitCandidate(candidate);
+  }
+
+  function applyIdEdit<T:{id:String, source:String}>(produce:() -> Result<T, String>):Result<String, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final edited = switch produce() {
+      case Ok(result): result;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    _ = try commitCandidate(edited.source);
+    return Ok(edited.id);
+  }
+
+  function runExport(action:() -> Result<BlueprintExportSummary, String>,
+      describe:(BlueprintExportSummary) -> String):Result<BlueprintExportSummary, String> {
+    if (closed || assembly == null) return failExport("No open blueprint assembly");
+    if (fastPreviewActive || preview.previewSourceText != null) cancelParameterPreview();
+    return switch action() {
+      case Ok(summary):
+        lastError = null;
+        lastExportStatus = describe(summary);
+        exportRevision++;
+        Ok(summary);
+      case Err(reason):
+        failExport(reason);
+    };
+  }
+
+  function failExport(reason:String):Result<BlueprintExportSummary, String> {
+    lastError = reason;
+    lastExportStatus = 'Export failed: $reason';
+    exportRevision++;
+    return Err(reason);
+  }
+
+  function failBundleExport(reason:String):Result<BlueprintBundleExportSummary, String> {
+    lastError = reason;
+    lastExportStatus = 'Export failed: $reason';
+    exportRevision++;
+    return Err(reason);
+  }
+
+  function currentSnapshot():SessionSnapshot
+    return {
+      source: source,
+      lockfileSource: lockfile.lockfileSource,
+      previousLockfileSource: lockfile.previousLockfileSource
+    };
+
+  function syncLockfileFields():Void {
+    if (lockfilePath != lockfile.lockfilePath) lockfilePath = lockfile.lockfilePath;
+    if (lockfileSource != lockfile.lockfileSource) lockfileSource = lockfile.lockfileSource;
+    if (lockfileError != lockfile.lockfileError) lockfileError = lockfile.lockfileError;
+  }
+
+  function syncPreviewFields():Void {
+    if (fastPreviewActive != preview.fastPreviewActive) fastPreviewActive = preview.fastPreviewActive;
+    fastPreviewCompileCount = preview.fastPreviewCompileCount;
+  }
+
+  function clearPreviewState():Map<String, CompiledBlueprint> {
+    final owned = preview.clearPreviewStateOnly();
+    syncPreviewFields();
+    return owned;
+  }
+
+  function refreshLockfileCache():Void {
+    lockfile.refreshCache(authoredAssembly ?? assembly);
+    syncLockfileFields();
+  }
+
+  function commitBuiltRevision(candidateSource:String, built:CompiledRevision, historyLabel:Null<String>,
+      replaceLockfile:Bool, nextLockSource:Null<String>, nextPreviousLock:Null<String>,
+      clearClashAndOverlay:Bool, promotedPreview:Null<Map<String, CompiledBlueprint>>):Void {
+    final before = historyLabel == null ? null : currentSnapshot();
+    source = candidateSource;
+    final oldPreviewOwned = clearPreviewState();
+    installAuthoredAssembly(built.assembly);
+    compilation.installCompiled(built, false);
+    compileCount = compilation.compileCount;
+    if (replaceLockfile) {
+      lockfile.restore(nextLockSource, nextPreviousLock, authoredAssembly ?? assembly);
+      syncLockfileFields();
+    } else {
+      refreshLockfileCache();
+    }
+    if (before != null && historyLabel != null) recordHistoryStep(historyLabel, before, currentSnapshot());
+    if (clearClashAndOverlay) {
+      clearLiveJointClashState();
+      integrityOverlay.clear();
+    }
+    lastError = null;
+    revision++;
+    drawingRevision++;
+    parameterPreviewRevision++;
+    if (promotedPreview != null) BlueprintCompilationStore.disposeUnretained(oldPreviewOwned, promotedPreview);
+    else BlueprintCompilationStore.disposeUnique(oldPreviewOwned);
+    if (clearClashAndOverlay) notifyIntegrityOverlayChanged();
+    notifyChanged();
+  }
+
+  function restoreSnapshot(target:SessionSnapshot):Void {
+    if (target.source == source) {
+      final oldPreviewOwned = clearPreviewState();
+      BlueprintCompilationStore.disposeUnique(oldPreviewOwned);
+      if (authoredAssembly != null) applyActiveAssembly(authoredAssembly);
+      lockfile.restore(target.lockfileSource, target.previousLockfileSource, authoredAssembly ?? assembly);
+      syncLockfileFields();
+      clearAllParameterErrors();
+      lastError = null;
+      revision++;
+      parameterPreviewRevision++;
+      notifyChanged();
+      return;
+    }
+    final built = switch compilation.evaluateAndCompile(target.source, registry, assetResolver, null, false) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        throw Exception(reason);
+    };
+    clearAllParameterErrors();
+    commitBuiltRevision(target.source, built, null, true, target.lockfileSource, target.previousLockfileSource, true,
+      null);
+  }
+
+  function recordHistoryStep(label:String, before:SessionSnapshot, after:SessionSnapshot):Void {
+    final bytes = before.source.byteLength() + after.source.byteLength()
+      + (before.lockfileSource == null ? 0 : before.lockfileSource.byteLength())
+      + (after.lockfileSource == null ? 0 : after.lockfileSource.byteLength());
+    history.record(EditOperation(label, () -> restoreSnapshot(after), () -> restoreSnapshot(before),
+      estimatedRetainedBytes: bytes));
+  }
+
+  function commitTransition(candidateSource:String, nextLockSource:Null<String>,
+      nextPreviousLock:Null<String>):Result<Bool, String> {
+    final built = switch compilation.evaluateAndCompile(candidateSource, registry, assetResolver, null, false) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    commitBuiltRevision(candidateSource, built, "Blueprint assembly transition", true, nextLockSource,
+      nextPreviousLock, true, null);
+    return Ok(true);
+  }
+
+  function commitCandidate(candidateSource:String):Result<Bool, String> {
+    if (candidateSource == source) {
+      if (fastPreviewActive || preview.previewSourceText != null) {
+        cancelParameterPreview();
+        return Ok(true);
+      }
+      lastError = null;
+      return Ok(false);
+    }
+    final built = switch compilation.evaluateAndCompile(candidateSource, registry, assetResolver, null, false) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    commitBuiltRevision(candidateSource, built, "Edit blueprint assembly", false, null, null, true, null);
+    return Ok(true);
+  }
+
+  function notifyChanged():Void {
+    final cb = onChanged;
+    if (cb != null) cb();
+  }
+
+  function notifyIntegrityOverlayChanged():Void {
+    final cb = onIntegrityOverlayChanged;
+    if (cb != null) cb();
+  }
+
+  function installAuthoredAssembly(nextAuthored:EvaluatedAssembly):Void {
+    authoredAssembly = nextAuthored;
+    applyActiveAssembly(nextAuthored);
+  }
+
+  function applyActiveAssembly(base:EvaluatedAssembly):Void {
+    assembly = preview.applyActiveAssembly(base, registry);
+  }
+
+  function applyJointOverrides(base:EvaluatedAssembly, nextOverrides:Map<String, Float>):Result<Void, String> {
+    final applied = switch preview.applyJointOverrides(base, nextOverrides, registry) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    assembly = applied.assembly;
+    lastError = null;
+    jointPreviewRevision++;
+    if (liveJointClashCheck && (!applied.unchanged || !liveJointCheckActive)) {
+      runLiveJointClashCheck(applied.assembly);
+    }
+    notifyChanged();
+    return Ok();
+  }
+
+  function runLiveJointClashCheck(targetAssembly:EvaluatedAssembly, notify:Bool = true):Void {
+    if (closed || fastPreviewActive || !compilation.allOccurrencesCompiled(targetAssembly)) return;
+    final opts = BlueprintSessionEdits.resolveIntegrityOptions(null, assetResolver, blueprintCache);
+    final check = BlueprintPreviewController.checkLiveJointClash(targetAssembly, compilation.compiledById, opts);
+    liveJointClashCount = check.clashCount;
+    liveJointMaxOverlapMm3 = check.maxOverlapMm3;
+    liveJointCheckActive = true;
+    if (check.clashCount > 0) integrityOverlay.updateFromReport(this, check.report, false);
+    else integrityOverlay.clear();
+    if (notify) {
+      integrityRevision++;
+      authoringToolRevision++;
+      notifyIntegrityOverlayChanged();
+    }
+  }
+
+  function clearLiveJointClashState():Void {
+    liveJointClashCount = 0;
+    liveJointMaxOverlapMm3 = 0.0;
+    liveJointCheckActive = false;
+  }
+
+  function setParamError(targetId:String, paramName:String, message:String):Void {
+    parameterErrors.set(BlueprintSessionEdits.paramErrorKey(targetId, paramName), message);
+    parameterErrorRevision++;
+  }
+}

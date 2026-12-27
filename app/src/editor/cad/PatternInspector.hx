@@ -1,9 +1,9 @@
 package app.editor.cad;
 
-import app.blueprint.RecipeProject;
-import app.blueprint.RecipeScene;
 import app.cad.PatternDraft;
 import app.project.ProjectDocumentSession;
+import app.recipe.RecipeProject;
+import app.recipe.RecipeScene;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;

@@ -19,7 +19,7 @@ import app.model.SceneReferenceRepair.PendingReferenceChoice;
 import app.model.SceneRuntimeGeometry;
 import app.model.SelectionModel;
 import app.project.SceneAssemblyDrag;
-import app.project.SceneCollision.SceneCollisionPair;
+import app.core.ui.SceneCollisionPair;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.simulation.PrintedPatternTextures.PatternTexture;
 import app.simulation.StockSimulationSession;

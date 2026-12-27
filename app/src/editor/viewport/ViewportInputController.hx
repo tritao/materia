@@ -1,11 +1,11 @@
 package app.editor.viewport;
 
-import app.blueprint.BlueprintViewportHandles;
-import app.blueprint.FrameAssemblyDrag;
-import app.blueprint.MatePickTool;
 import app.core.ui.ViewportParameters.InlineNumericEdit;
 import app.core.ui.ViewportParameters.PrecisionDrag;
 import app.core.ui.ViewportParameters.ViewportDraft;
+import app.editor.blueprint.BlueprintViewportHandles;
+import app.recipe.FrameAssemblyDrag;
+import app.recipe.MatePickTool;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorPerspectiveViewport.PerspectivePointer;
 import app.ui.PerspectiveSceneDrag;

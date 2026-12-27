@@ -1,7 +1,7 @@
 package tests;
 
-import app.blueprint.BlueprintAssemblySession;
-import app.blueprint.BlueprintViewportHandles;
+import simkit.blueprint.ui.BlueprintAssemblySession;
+import app.editor.blueprint.BlueprintViewportHandles;
 import app.cad.HxonPartProject;
 import app.cad.PartHandles;
 import cadkit.ui.FastPreviewController;

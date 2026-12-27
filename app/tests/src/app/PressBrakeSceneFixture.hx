@@ -5,8 +5,8 @@ import BendingControllers;
 import BendingHandlingPreview;
 import BendingStockPreview;
 import PressBrakePreview;
-import app.blueprint.GeneratedAssemblyScene;
 import app.project.ProjectArtifactLoader;
+import app.recipe.GeneratedAssemblyScene;
 import projectkit.scene.PreparedSceneCaches;
 import std.bytes.Bytes;
 

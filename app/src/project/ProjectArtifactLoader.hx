@@ -1,6 +1,6 @@
 package app.project;
 
-import app.blueprint.GeneratedAssemblyScene;
+import app.recipe.GeneratedAssemblyScene;
 import app.simulation.PrintedPatternTextures;
 import app.simulation.PrintedPatternTextures.PatternTexture;
 import cadkit.modeling.AssemblyState;

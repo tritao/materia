@@ -3,10 +3,10 @@ package app.editor;
 import app.core.editor.SceneHierarchyProvider;
 
 import app.core.project.SceneFileDialogs;
+import app.core.ui.SceneCollisionPair;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserSection;
 import app.project.ProjectDocumentSession;
-import app.project.SceneCollision.SceneCollisionPair;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import haxeon.ui.core.BuildContext;

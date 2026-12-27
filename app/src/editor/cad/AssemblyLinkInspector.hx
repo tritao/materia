@@ -1,9 +1,9 @@
 package app.editor.cad;
 
-import app.blueprint.RecipeProject;
-import app.blueprint.RecipeScene;
-import app.blueprint.SubassemblyEdit;
 import app.project.ProjectDocumentSession;
+import app.recipe.RecipeProject;
+import app.recipe.RecipeScene;
+import app.recipe.SubassemblyEdit;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.widgets.Keyed;
@@ -37,7 +37,7 @@ class AssemblyLinkInspector {
     return block.kind == "linkedAssembly" ? block.id : null;
   }
 
-  public static function placement(rows:Array<Keyed>, session:ProjectDocumentSession, draft:app.blueprint.PartInsertion,
+  public static function placement(rows:Array<Keyed>, session:ProjectDocumentSession, draft:app.recipe.PartInsertion,
       viewport:Null<app.ui.EditorPerspectiveViewport>, select:(String) -> Void, blocked:() -> Bool):Void {
     function available():Bool return !blocked() && draft.live(session);
     rows.push(Keyed("placing", Text("Placing " + draft.label)));
@@ -60,13 +60,13 @@ class AssemblyLinkInspector {
       rows.push(Keyed("placing-cylinders", Select<String>(options, "", value -> {
         final entry = draft.cylinders.find(item -> item.pick.name == value);
         if (available() && entry != null && draft.concentric == null && !viewport.dragging())
-          viewport.beginMatePick(app.blueprint.MatePickTool.forInsertion(session, draft, entry.pick));
+          viewport.beginMatePick(app.recipe.MatePickTool.forInsertion(session, draft, entry.pick));
       }, style, available(), "Mate cylinder")));
     }
     for (i in 0...4) {
       final unit = i == 3 ? "°" : " mm";
       rows.push(Keyed("placing-" + i,
-        Text(app.blueprint.PlacementGizmo.axes[i].toUpperCase() + "  " + draft.pose[i] + unit)));
+        Text(app.recipe.PlacementGizmo.axes[i].toUpperCase() + "  " + draft.pose[i] + unit)));
       if (i == 3 && fixed == null
         && !draft.free(i)) {
         rows.push(Keyed("placing-yaw-lock", Text("Release X/Y mates to rotate")));
@@ -75,7 +75,7 @@ class AssemblyLinkInspector {
       final mate = draft.mates[i];
       if (mate != null) {
         rows.push(Keyed("release-insert-" + i,
-          Button("Release " + app.blueprint.PlacementGizmo.axes[i].toUpperCase()
+          Button("Release " + app.recipe.PlacementGizmo.axes[i].toUpperCase()
           + ' mate · #${mate.parent} · ${mate.gap} mm',
           null, () -> {
             if (available()) draft.release(i);
@@ -272,7 +272,7 @@ class AssemblyLinkInspector {
       rows.push(Keyed("linked-part-insert", Select<String>(options, "", value -> {
         final link = parts.find(link -> link.id == value);
         if (link == null || !available()) return;
-        switch app.blueprint.PartInsertion.begin(session, project, link) {
+        switch app.recipe.PartInsertion.begin(session, project, link) {
           case Ok(draft):
             session.placementError = null;
             session.insertion = draft;

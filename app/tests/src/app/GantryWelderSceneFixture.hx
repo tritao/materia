@@ -4,7 +4,7 @@ import machinekit.testing.ArmWeldingToolFixture;
 import machinekit.testing.RobotArmFixture.ArmBlock;
 import machinekit.testing.RobotArmFixture.ArmTable;
 import machinekit.testing.WeldingWorkpieceFixture;
-import app.blueprint.GeneratedAssemblyScene;
+import app.recipe.GeneratedAssemblyScene;
 import app.project.ProjectArtifactLoader;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Vector;

@@ -1,8 +1,6 @@
 package app.editor.blueprint;
 
 import app.Main.ReferenceEditorApp;
-import app.blueprint.BlueprintAssemblySession;
-import app.blueprint.BlueprintScene;
 import app.core.editor.viewport.ViewportOverlayCard;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -17,6 +15,8 @@ import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
+import simkit.blueprint.ui.BlueprintAssemblySession;
+import simkit.blueprint.ui.BlueprintScene;
 
 /** Snapshot summary of the interactive 3D assembly quick bar state. */
 typedef BlueprintContextBarSummary = {

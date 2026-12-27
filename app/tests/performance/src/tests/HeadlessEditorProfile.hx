@@ -564,7 +564,7 @@ private typedef InputProbe = {
         }
         final imageBefore = root.find(imageId);
         if (imageBefore == null) throw "Inspection camera image is missing";
-        viewport.setCollisions([app.project.SceneCollision.SceneCollisionPair("box", "tower", -0.01 - cycle * 0.001,
+        viewport.setCollisions([app.core.ui.SceneCollisionPair("box", "tower", -0.01 - cycle * 0.001,
           [0, 0, 0], [0, 0, 0], true)]);
         submit(cameraEditor, frame, frames, "camera-live-paint", cycle);
         root = cameraEditor.ui.root;
@@ -599,7 +599,7 @@ private typedef InputProbe = {
         if (mounted == null) throw "Remounted inspection image is missing";
         if (cameraEditor.ui.verifyRetentionEvery == 0 && mounted != beforeHiddenImage)
           throw "Unchanged inspection image was rebuilt instead of remounted";
-        viewport.setCollisions([app.project.SceneCollision.SceneCollisionPair("box", "tower", -0.03 - cycle * 0.001,
+        viewport.setCollisions([app.core.ui.SceneCollisionPair("box", "tower", -0.03 - cycle * 0.001,
           [0, 0, 0], [0, 0, 0], true)]);
         submit(cameraEditor, frame, frames, "camera-remounted-paint", cycle);
         paintRoot = cameraEditor.ui.root;
@@ -608,7 +608,7 @@ private typedef InputProbe = {
           throw "Remounted inspection image was replaced on live paint";
         }
         showPanel(cameraEditor, frame, frames, "sensors");
-        viewport.setCollisions([app.project.SceneCollision.SceneCollisionPair("box", "tower", -0.02 - cycle * 0.001,
+        viewport.setCollisions([app.core.ui.SceneCollisionPair("box", "tower", -0.02 - cycle * 0.001,
           [0, 0, 0], [0, 0, 0], true)]);
         cameraEditor.workspace.activate("inspection-camera");
         cameraEditor.invalidateView();

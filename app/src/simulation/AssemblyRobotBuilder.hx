@@ -1,7 +1,7 @@
 package app.simulation;
 
 import RobotKitRuntime;
-import app.blueprint.BlueprintScene;
+import simkit.blueprint.ui.BlueprintScene;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorScene;
 import cadbridge.AssemblySimulationBridge;

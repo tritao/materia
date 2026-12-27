@@ -1,6 +1,6 @@
 package app;
 
-import app.blueprint.GeneratedAssemblyScene;
+import app.recipe.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import haxeon.platform.app.Runtime;

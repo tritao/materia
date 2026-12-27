@@ -1,9 +1,8 @@
 package app.project;
 
-import app.blueprint.BlueprintAssemblySession;
-import app.blueprint.GeneratedAssemblyScene;
 import app.project.ProjectSceneRecord.ProjectFieldOverride;
 import app.project.ProjectSceneRecord.ProjectSceneInstance;
+import app.recipe.GeneratedAssemblyScene;
 import app.simulation.PrintedPatternTextures;
 import app.simulation.PrintedPatternTextures.PatternTexture;
 import app.simulation.SensorConfiguration;
@@ -30,6 +29,7 @@ import processkit.foam.WireCutJob;
 import processkit.session.RobotMotionTrack;
 import projectkit.presentation.PresentationEdits;
 import projectkit.scene.SceneObjectData;
+import simkit.blueprint.ui.BlueprintAssemblySession;
 import std.collections.ReadonlyArray;
 import std.document.DocumentVariant;
 import std.json.Json;

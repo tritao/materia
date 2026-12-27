@@ -1,14 +1,14 @@
 package app.simulation;
 
-import app.blueprint.PlacementMotion;
-import app.blueprint.PlacementMotion.PlacementPreview;
-import app.blueprint.RecipeProject;
-import app.blueprint.RecipeProject.RecipeProjection;
 import app.core.drawing.DrawingSurface;
 import app.core.ui.DraftInput;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import app.project.ProjectDocumentSession;
+import app.recipe.PlacementMotion;
+import app.recipe.PlacementMotion.PlacementPreview;
+import app.recipe.RecipeProject;
+import app.recipe.RecipeProject.RecipeProjection;
 import cadkit.modeling.AssemblyState;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;

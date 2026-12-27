@@ -1,6 +1,6 @@
 package app;
 
-import app.project.SceneCollision.SceneCollisionPair;
+import app.core.ui.SceneCollisionPair;
 import app.project.DesignProject.DesignSelection;
 import app.project.DesignProject.ProjectStart;
 import app.core.project.DocumentSessionSurface;

@@ -3,7 +3,7 @@ package app;
 import machinekit.testing.RobotArmFixture;
 import machinekit.testing.RobotArmFixture.ArmBlock;
 import machinekit.testing.RobotArmFixture.ArmTable;
-import app.blueprint.GeneratedAssemblyScene;
+import app.recipe.GeneratedAssemblyScene;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;

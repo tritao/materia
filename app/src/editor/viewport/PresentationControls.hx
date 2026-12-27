@@ -133,7 +133,7 @@ class PresentationControls {
     final selected = viewport.scene.object(viewport.scene.selectedId);
     final partSelected = selected != null
       && (projectkit.scene.ProjectSceneId.isProject(selected.id)
-      || selected.id.startsWith(app.blueprint.BlueprintScene.OBJECT_PREFIX));
+      || selected.id.startsWith(simkit.blueprint.ui.BlueprintScene.OBJECT_PREFIX));
     final needsPart = !enabled ? locked : partSelected ? null : "Select an assembly part first";
     if (editOffset != null) {
       final editing = viewport.presentationOffsetEditing();

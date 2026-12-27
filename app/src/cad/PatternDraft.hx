@@ -1,6 +1,6 @@
 package app.cad;
 
-import app.blueprint.RecipeProject;
+import app.recipe.RecipeProject;
 import app.project.ProjectDocumentSession;
 import machinekit.authoring.OccurrencePattern;
 import machinekit.authoring.PatternEdit;

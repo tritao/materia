@@ -1,5 +1,5 @@
-import app.blueprint.FrameAssemblyDrag;
 import app.project.SceneAssemblyDrag;
+import app.recipe.FrameAssemblyDrag;
 import std.collections.ReadonlyArray;
 
 private class DragProbe implements SceneAssemblyDrag {

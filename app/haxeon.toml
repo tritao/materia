@@ -80,6 +80,7 @@ sensorkit = { workspace = true }
 simkit = { workspace = true }
 simkit-assembly = { workspace = true }
 simkit-blueprint = { workspace = true }
+simkit-blueprint-ui = { workspace = true }
 spatialkit = { workspace = true }
 stockkit = { workspace = true }
 stockkit-cad = { workspace = true }

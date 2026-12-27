@@ -1,7 +1,7 @@
 package app.project;
 
-import app.blueprint.GeneratedAssemblyScene;
 import app.project.MateriaProjectRunner.ProjectExecutionRequirement;
+import app.recipe.GeneratedAssemblyScene;
 import materia.project.FileAccess;
 import projectkit.scene.PreparedSceneCaches;
 import projectkit.scene.ProjectLoadControl;

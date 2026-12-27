@@ -30,13 +30,14 @@ class ViewportPresentationFocus {
 class ViewportPresentation {
   /** Whether a scene object id belongs to a generated project or ADR-006 blueprint assembly. */
   public static function isAssemblyObject(id:String):Bool
-    return projectkit.scene.ProjectSceneId.isProject(id) || id.startsWith(app.blueprint.BlueprintScene.OBJECT_PREFIX);
+    return projectkit.scene.ProjectSceneId.isProject(id)
+      || id.startsWith(simkit.blueprint.ui.BlueprintScene.OBJECT_PREFIX);
 
   /** The assembly occurrence a scene object shows. */
   public static function occurrenceId(id:String):String {
     if (projectkit.scene.ProjectSceneId.isProject(id)) return id.removePrefix(projectkit.scene.ProjectSceneId.PREFIX);
-    if (id.startsWith(app.blueprint.BlueprintScene.OBJECT_PREFIX))
-      return id.removePrefix(app.blueprint.BlueprintScene.OBJECT_PREFIX);
+    if (id.startsWith(simkit.blueprint.ui.BlueprintScene.OBJECT_PREFIX))
+      return id.removePrefix(simkit.blueprint.ui.BlueprintScene.OBJECT_PREFIX);
     return id;
   }
 
@@ -44,7 +45,7 @@ class ViewportPresentation {
   public static function occurrenceItem(scene:EditorScene, id:String):Null<EditorSceneObject> {
     var item = scene.object(projectkit.scene.ProjectSceneId.of(id));
     if (item != null) return item;
-    item = scene.object(app.blueprint.BlueprintScene.objectId(id));
+    item = scene.object(simkit.blueprint.ui.BlueprintScene.objectId(id));
     return item ?? scene.object(id);
   }
 

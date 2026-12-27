@@ -1,7 +1,7 @@
 package app.editor.cad;
 
-import app.blueprint.BlueprintAssemblyExporter;
-import app.blueprint.BlueprintAssemblySession;
+import simkit.blueprint.ui.BlueprintAssemblyExporter;
+import simkit.blueprint.ui.BlueprintAssemblySession;
 import app.core.drawing.PaperSheetCanvas.PaperSnapReticle;
 import app.core.drawing.SheetToolController;
 import app.core.drawing.SheetToolController.SheetAnnotationTool;

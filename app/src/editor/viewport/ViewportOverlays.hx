@@ -1,9 +1,9 @@
 package app.editor.viewport;
 
-import app.blueprint.FrameAssemblyDrag;
 import app.core.ui.PerspectiveCamera;
+import app.core.ui.SceneCollisionPair;
 import app.core.ui.ViewportAnnotations;
-import app.project.SceneCollision.SceneCollisionPair;
+import app.recipe.FrameAssemblyDrag;
 import app.simulation.ViewportRobotAnnotations;
 import app.simulation.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import app.ui.EditorScene;

@@ -1,7 +1,7 @@
 package app;
 
-import app.blueprint.GeneratedAssemblyScene;
 import app.project.ProjectArtifactLoader;
+import app.recipe.GeneratedAssemblyScene;
 import machinekit.testing.MobileWelderPreviewFixture;
 import machinekit.testing.RobotWelderPreviewFixture;
 import projectkit.scene.PreparedSceneCaches;

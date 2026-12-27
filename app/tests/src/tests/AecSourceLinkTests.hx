@@ -1,6 +1,5 @@
 package tests;
 
-import app.blueprint.BlueprintAssemblySession;
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks;
 import app.project.ProjectDocumentSession;
@@ -17,6 +16,7 @@ import haxeon.ui.core.UiContext;
 import haxeon.ui.theme.Theme;
 import machinekit.blueprints.ServoBlueprint;
 import projectkit.scene.RepositoryFiles;
+import simkit.blueprint.ui.BlueprintAssemblySession;
 import std.document.Document;
 import std.fs.Files;
 import std.fs.TempDir;

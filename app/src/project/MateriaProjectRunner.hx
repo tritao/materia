@@ -1,6 +1,6 @@
 package app.project;
 
-import app.blueprint.GeneratedAssemblyScene;
+import app.recipe.GeneratedAssemblyScene;
 import cadkit.cache.DiskStore;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyDefinition;

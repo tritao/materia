@@ -227,6 +227,7 @@ sensorkit = { path = "robotics/sensorkit" }
 simkit = { path = "sim/simkit" }
 simkit-assembly = { path = "sim/simkit/assembly" }
 simkit-blueprint = { path = "sim/simkit/blueprint" }
+simkit-blueprint-ui = { path = "sim/simkit/blueprint/ui" }
 "simkit.commands" = { path = "sim/simkit/commands" }
 spatialkit = { path = "core/spatialkit" }
 stockkit = { path = "manufacturing/stockkit" }
@@ -262,8 +263,8 @@ layers = [
   ["bimkit.geometry", "componentkit.commands", "deliverykit", "robotkit-autonomy", "robotkit-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-sizing", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
   # L6: AEC export, CAD UI, Robotics runtime/sim, SimKit blueprint bridge & MachineKit assembly core
   ["archkit-ifc", "cadkit.ui", "deliverykit.commands", "robotkit-sim", "simkit-blueprint", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
-  # L7: Process skills, robot umbrella, extension bundle, BIM UI & MachineKit assembly-backed domain subsystems
-  ["manufacturing/machinekit/*", "materia-extensions", "bimkit.ui", "robotkit", "robotkit-inference", "processkit", "processkit.foam", "processkit.modbus", "processkit.pressbrake", "processkit.screwdriving", "humankit-facility"],
+  # L7: Process skills, robot umbrella, extension bundle, BIM/Blueprint UI & MachineKit assembly-backed domain subsystems
+  ["manufacturing/machinekit/*", "materia-extensions", "bimkit.ui", "simkit-blueprint-ui", "robotkit", "robotkit-inference", "processkit", "processkit.foam", "processkit.modbus", "processkit.pressbrake", "processkit.screwdriving", "humankit-facility"],
   # L8: Session, CAD & framing UI bridges
   ["processkit-session", "cadbridge", "cadbridge-process", "machinekit-motion", "framingkit.ui"],
   # L9: Cell/motion/human simulation integration

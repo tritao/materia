@@ -1,8 +1,8 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.blueprint.RecipeProject.RecipeProjection;
 import app.project.ProjectDocumentSession;
+import app.recipe.RecipeProject.RecipeProjection;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import machinekit.authoring.MotorMountEdit;

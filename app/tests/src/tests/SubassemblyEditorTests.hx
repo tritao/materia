@@ -1,10 +1,10 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.blueprint.RecipeScene;
-import app.blueprint.SubassemblyEdit;
 import app.editor.cad.AssemblyLinkInspector;
 import app.project.ProjectDocumentSession;
+import app.recipe.RecipeScene;
+import app.recipe.SubassemblyEdit;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiEvent.UiEventKind;
@@ -269,7 +269,7 @@ class SubassemblyEditorTests {
       check(!editor.commands.execute("assembly.mate-" + command) && viewport.activeMatePick() == null,
         "Started a generated mate command on a recipe");
     }
-    final wrong = app.blueprint.MatePickTool(session, materia.assembly.AssemblyDefinition.AssemblyMateKind.Planar);
+    final wrong = app.recipe.MatePickTool(session, materia.assembly.AssemblyDefinition.AssemblyMateKind.Planar);
     wrong.pick("recipe:c1", 0);
     check(wrong.message.contains("concentric") && !session.document.canUndo,
       "A direct planar pick bypassed the recipe boundary");
@@ -498,7 +498,7 @@ class SubassemblyEditorTests {
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);
-    final handles = app.blueprint.RecipeHandles(session, project, _ -> {});
+    final handles = app.recipe.RecipeHandles(session, project, _ -> {});
     defer handles.dispose();
     final grip = camera.project(90 * camera.pixelSizeAt(camera.distance, 600), 0, 0, 800, 600)
       ?? throw Exception("No grip");

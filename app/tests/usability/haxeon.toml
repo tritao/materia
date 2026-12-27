@@ -10,6 +10,7 @@ name = "app-usability-tests"
 "projectkit.scene" = { workspace = true }
 "cadkit.scene" = { workspace = true }
 "cadkit.ui" = { workspace = true }
+simkit-blueprint-ui = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 app = { workspace = true }
 app-core = { workspace = true }

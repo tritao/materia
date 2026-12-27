@@ -1,8 +1,8 @@
 package app.editor.extrusion;
 
-import app.blueprint.GeneratedAssemblyScene;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
+import app.recipe.GeneratedAssemblyScene;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;

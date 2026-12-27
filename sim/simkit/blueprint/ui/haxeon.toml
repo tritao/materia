@@ -1,0 +1,33 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "simkit.blueprint.ui"
+
+[package]
+name = "simkit-blueprint-ui"
+
+[dependencies]
+app-core = { workspace = true }
+cadkit = { workspace = true }
+"cadkit.scene" = { workspace = true }
+"cadkit.ui" = { workspace = true }
+componentkit = { workspace = true }
+"componentkit.commands" = { workspace = true }
+drawingkit = { workspace = true }
+haxeon-document = { workspace = true }
+haxeon-expression = { workspace = true }
+haxeon-platform = { workspace = true }
+haxeon-schema = { workspace = true }
+haxeon-ui = { workspace = true }
+projectkit = { workspace = true }
+"projectkit.authoring" = { workspace = true }
+"projectkit.drawing" = { workspace = true }
+"projectkit.scene" = { workspace = true }
+scenekit = { workspace = true }
+simkit-assembly = { workspace = true }
+simkit-blueprint = { workspace = true }
+spatialkit = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

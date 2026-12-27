@@ -1,9 +1,9 @@
 package tests;
 
-import app.blueprint.RecipeProject;
-import app.blueprint.RecipeProject.RecipeProjection;
-import app.blueprint.RecipeScene;
 import app.project.ProjectDocumentSession;
+import app.recipe.RecipeProject;
+import app.recipe.RecipeProject.RecipeProjection;
+import app.recipe.RecipeScene;
 import machinekit.authoring.RecipeDocument;
 import machinekit.authoring.RecipeStructureCopy;
 

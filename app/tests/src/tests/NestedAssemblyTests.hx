@@ -1,10 +1,10 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.blueprint.RecipeProject;
-import app.blueprint.RecipeScene;
-import app.blueprint.SubassemblyEdit;
 import app.project.ProjectDocumentSession;
+import app.recipe.RecipeProject;
+import app.recipe.RecipeScene;
+import app.recipe.SubassemblyEdit;
 import haxeon.ui.FontCollection;
 import machinekit.authoring.RecipeDocument;
 import projectkit.authoring.ProjectFiles;
@@ -33,7 +33,7 @@ class NestedAssemblyTests {
     }
   }
 
-  static function paths(view:app.blueprint.RecipeProject.RecipeProjection):String
+  static function paths(view:app.recipe.RecipeProject.RecipeProjection):String
     return [for (entry in (view.assembly ?? throw Exception("No view")).occurrences()) entry.path].join(" ");
 
   static function composition(pair:String, lug:String):Void {

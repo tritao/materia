@@ -1,8 +1,8 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.blueprint.RecipeProject;
 import app.project.ProjectDocumentSession;
+import app.recipe.RecipeProject;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.PlacementFrames;
 import haxeon.ui.FontCollection;

@@ -401,7 +401,7 @@ import std.reactive.Effect;
       null,
       null,
       -1,
-      [app.project.SceneCollision.SceneCollisionPair("thread", "environment", -0.001, [0, 0, 0], [0, 0, 0], true)]);
+      [app.core.ui.SceneCollisionPair("thread", "environment", -0.001, [0, 0, 0], [0, 0, 0], true)]);
     check(diagnostic.diagnosticTintValues().length == 1 && diagnostic.materialOverrideValues().length == 0,
       "diagnostic tint reaches thread children through the parent and keeps their textures");
     final hidden = scene.configureRenderView(SceneView(), Transform.identity(), null, null, -1, null, false);

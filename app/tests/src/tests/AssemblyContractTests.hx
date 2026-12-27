@@ -1,6 +1,6 @@
 package tests;
 
-import app.blueprint.RecipeProject;
+import app.recipe.RecipeProject;
 import cadkit.ui.HxonDocumentSession;
 import app.project.ProjectDocumentSession;
 import machinekit.authoring.RecipeDocument;

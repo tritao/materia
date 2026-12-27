@@ -1,7 +1,7 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.blueprint.RecipeProject;
+import app.recipe.RecipeProject;
 import app.simulation.JointHandles;
 import app.ui.EditorPerspectiveViewport;
 import cadkit.modeling.AssemblyState;
