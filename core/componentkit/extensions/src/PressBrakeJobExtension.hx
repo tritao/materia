@@ -1,8 +1,6 @@
-package componentkit.commands;
+package componentkit.extensions;
 
-import componentkit.commands.DocumentKindContribution.DocumentKindCheckResult;
-import componentkit.commands.ExtensionCatalog.ExtensionCapability;
-import componentkit.commands.ExtensionCatalog.MateriaExtension;
+import componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.document.Document;
 import std.json.JsonField;
@@ -114,24 +112,18 @@ private typedef ParsedPressBrakeJob = {
 }
 
 /**
- * Built-in pure-data `MateriaExtension` for `"press-brake-job"` (`*.job.hxon` / `*.bend.hxon` with
- * `pressBrakeJob` root) overlay documents.
+ * Built-in pure-data metadata and document kind factory for `"press-brake-job"` (`*.job.hxon` /
+ * `*.bend.hxon` with `pressBrakeJob` root) overlay documents.
  *
  * Parses cleanly via `std.document.Document.parse` with zero OCCT requirement and validates sheet-metal
  * air-bending tonnage, V-die opening ratio, bed length, ram stroke, and backgauge X/R travel envelopes
  * against an evaluated ADR-006 `EvaluatedAssembly`.
  */
-class PressBrakeJobExtension implements MateriaExtension {
+class PressBrakeJobExtension {
   public static inline final EXTENSION_ID = "materia.press-brake-job";
   public static inline final DOCUMENT_KIND = "press-brake-job";
 
-  final docKind = PressBrakeJobDocumentKind();
-
-  public function new() {}
-
-  public function id():String return EXTENSION_ID;
-
-  public function documentKinds():Array<DocumentKindContribution> return [docKind];
+  public static function documentKind():DocumentKindContribution return PressBrakeJobDocumentKind();
 }
 
 /** `DocumentKindContribution` for `"press-brake-job"` (`*.job.hxon` / `*.bend.hxon`, root block `pressBrakeJob`). */

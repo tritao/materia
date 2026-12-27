@@ -191,6 +191,12 @@ export async function loadConfigurator(source) {
       }
       return send(req);
     },
+    exportCam: (machineId, variantId = null, format = null) => {
+      const req = { op: "exportCam", machineId };
+      if (variantId != null) req.variantId = String(variantId);
+      if (format != null) req.format = String(format);
+      return send(req);
+    },
     setParam: (machineId, occId, paramName, rawText) =>
       send({ op: "setParam", machineId, occId, paramName, rawText: String(rawText) }),
     setAssemblyParam: (machineId, paramName, rawText) =>

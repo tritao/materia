@@ -9,7 +9,8 @@ import componentkit.commands.BlueprintCommandHandler;
 import componentkit.commands.BlueprintCommandService.BlueprintCheckRequest;
 import componentkit.commands.BlueprintCommandService.BlueprintExportRequest;
 import componentkit.commands.BlueprintCommandService.BlueprintInspectRequest;
-import componentkit.commands.CamPostProcessor;
+import componentkit.extensions.CamPostProcessor;
+import componentkit.extensions.ExtensionCapability;
 import haxeon.mcp.CommandError;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ProjectModel.ProjectLink;
@@ -107,7 +108,7 @@ class ProjectCamCommandHandler implements ProjectCamCommandService {
             'Root assembly "${resolved.root.source}" evaluation failed: ${e.message}'));
         }
 
-        var selectedPayload:Null<componentkit.commands.ExtensionCatalog.ExtensionCapability> = null;
+        var selectedPayload:Null<ExtensionCapability> = null;
         for (att in resolved.attachments) {
           final attPath = CliJson.resolveRelativePath(projectPath, att.source);
           final attHandler = ProjectCliHandler.resolveProjectDocumentHandler(att, attPath, session);

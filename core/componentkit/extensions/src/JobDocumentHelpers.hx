@@ -1,4 +1,4 @@
-package componentkit.commands;
+package componentkit.extensions;
 
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;

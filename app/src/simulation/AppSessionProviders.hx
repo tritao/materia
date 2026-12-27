@@ -3,7 +3,7 @@ package app.simulation;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.ui.EditorScene;
-import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
+import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import humankit.sim.HumanWorkforce.WorkforceWorker;
 import humankit.sim.WorkerSceneTargets;
 import humankit.sim.WorkforceSessionProvider;

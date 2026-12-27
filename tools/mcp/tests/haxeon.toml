@@ -14,6 +14,7 @@ cadkit = { workspace = true }
 cnckit = { workspace = true }
 "cnckit.commands" = { workspace = true }
 componentkit = { workspace = true }
+"componentkit.extensions" = { workspace = true }
 materia-mcp = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.commands" = { workspace = true }

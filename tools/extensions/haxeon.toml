@@ -11,6 +11,7 @@ cadkit = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 componentkit = { workspace = true }
 "componentkit.commands" = { workspace = true }
+"componentkit.extensions" = { workspace = true }
 buildingkit = { workspace = true }
 "buildingkit.commands" = { workspace = true }
 "framingkit.authoring" = { workspace = true }

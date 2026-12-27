@@ -1,8 +1,6 @@
-package componentkit.commands;
+package componentkit.extensions;
 
-import componentkit.commands.DocumentKindContribution.DocumentKindCheckResult;
-import componentkit.commands.ExtensionCatalog.ExtensionCapability;
-import componentkit.commands.ExtensionCatalog.MateriaExtension;
+import componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.document.Document;
 import std.json.JsonField;
@@ -157,24 +155,18 @@ private typedef ParsedPrintJob = {
 }
 
 /**
- * Built-in pure-data `MateriaExtension` for `"print-job"` (`*.job.hxon` / `*.print.hxon` with
- * `printJob` root) overlay documents.
+ * Built-in pure-data metadata and document kind factory for `"print-job"` (`*.job.hxon` /
+ * `*.print.hxon` with `printJob` root) overlay documents.
  *
  * Parses cleanly via `std.document.Document.parse` with zero OCCT requirement and validates
  * print bed, nozzle/layer invariants, port/occurrence/joint bindings, and build-volume envelope
  * limits against an evaluated ADR-006 `EvaluatedAssembly`.
  */
-class PrintJobExtension implements MateriaExtension {
+class PrintJobExtension {
   public static inline final EXTENSION_ID = "materia.print-job";
   public static inline final DOCUMENT_KIND = "print-job";
 
-  final docKind = PrintJobDocumentKind();
-
-  public function new() {}
-
-  public function id():String return EXTENSION_ID;
-
-  public function documentKinds():Array<DocumentKindContribution> return [docKind];
+  public static function documentKind():DocumentKindContribution return PrintJobDocumentKind();
 }
 
 /** `DocumentKindContribution` for `"print-job"` (`*.job.hxon` / `*.print.hxon`, root block `printJob`). */

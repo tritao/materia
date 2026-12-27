@@ -1,16 +1,22 @@
-package componentkit.commands;
+package componentkit.extensions;
 
-import componentkit.commands.ExtensionCatalog.ExtensionCapability;
-import componentkit.commands.MachiningJobExtension.MachiningJobAttachment;
-import componentkit.commands.MachiningJobExtension.MachiningJobOperation;
-import componentkit.commands.MachiningJobExtension.MachiningJobTool;
-import componentkit.commands.MissionJobExtension.MissionJobAttachment;
-import componentkit.commands.MissionJobExtension.MissionJobStep;
-import componentkit.commands.PressBrakeJobExtension.PressBrakeJobAttachment;
-import componentkit.commands.PrintJobExtension.PrintJobAttachment;
-import componentkit.commands.PrintJobExtension.PrintJobRegion;
-import componentkit.commands.WireCutJobExtension.WireCutJobAttachment;
+import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
+import componentkit.extensions.MachiningJobExtension.MachiningJobOperation;
+import componentkit.extensions.MachiningJobExtension.MachiningJobTool;
+import componentkit.extensions.MissionJobExtension.MissionJobAttachment;
+import componentkit.extensions.MissionJobExtension.MissionJobStep;
+import componentkit.extensions.PressBrakeJobExtension.PressBrakeJobAttachment;
+import componentkit.extensions.PrintJobExtension.PrintJobAttachment;
+import componentkit.extensions.PrintJobExtension.PrintJobRegion;
+import componentkit.extensions.WireCutJobExtension.WireCutJobAttachment;
 import std.text.StringBuilder;
+
+/** Deterministic cycle-time and process-distance estimate shared by CAM post-processing and verification gates. */
+struct CycleTimeEstimate {
+  public final seconds:Float;
+  public final distanceMm:Float;
+  public final operations:Int;
+}
 
 /** Structured shop-floor CAM / robot program output produced by `CamPostProcessor`. */
 struct CamPostResult {
@@ -20,11 +26,14 @@ struct CamPostResult {
   public final lineCount:Int;
   public final estimatedCycleTimeSec:Float;
   public final programText:String;
+  public final estimatedDistanceMm:Float;
+  public final operationCount:Int;
 }
 
 private typedef MillingEmitState = {
   var lines:Array<String>;
   var cycleSec:Float;
+  var distanceMm:Float;
   var curX:Float;
   var curY:Float;
   var curZ:Float;
@@ -34,6 +43,7 @@ private typedef MillingEmitState = {
 private typedef PrintEmitState = {
   var lines:Array<String>;
   var cycleSec:Float;
+  var distanceMm:Float;
   var curX:Float;
   var curY:Float;
   final ePerMm:Float;
@@ -119,6 +129,19 @@ class CamPostProcessor {
   }
 
   /**
+   * Single source of truth for deterministic cycle-time and process-distance estimation across
+   * CAM post-processing (`materia export-cam`, browser CAM export) and engineering verification
+   * (`ProjectVerificationGate` / `materia verify`). Returns `null` for non-job capabilities.
+   */
+  public static function estimateCycleTime(payload:ExtensionCapability):Null<CycleTimeEstimate> {
+    if (defaultFormat(payload) == null) return null;
+    return switch post(payload, "auto") {
+      case Ok(res): CycleTimeEstimate(res.estimatedCycleTimeSec, res.estimatedDistanceMm, res.operationCount);
+      case Err(_): null;
+    };
+  }
+
+  /**
    * Dispatch a validated declarative job attachment to its shop-floor post-processor.
    * When `format` is null, empty, or `"auto"`, selects the natural format for the job kind.
    */
@@ -166,6 +189,7 @@ class CamPostProcessor {
     final state:MillingEmitState = {
       lines: [],
       cycleSec: 0.0,
+      distanceMm: 0.0,
       curX: 0.0,
       curY: 0.0,
       curZ: DEFAULT_SAFE_Z_MM,
@@ -214,7 +238,7 @@ class CamPostProcessor {
 
     final text = lines.join("\n") + "\n";
     return Ok(CamPostResult(MachiningJobExtension.DOCUMENT_KIND, dialect, extensionForFormat(dialect),
-      lines.length, state.cycleSec.roundTo(2), text));
+      lines.length, state.cycleSec.roundTo(2), text, state.distanceMm.roundTo(2), job.operations.length));
   }
 
   static function emitMillingOperation(state:MillingEmitState, job:MachiningJobAttachment,
@@ -304,6 +328,7 @@ class CamPostProcessor {
 
   static function millRapid(state:MillingEmitState, x:Float, y:Float, z:Float):Void {
     final dist = dist3(state.curX, state.curY, state.curZ, x, y, z);
+    state.distanceMm += dist;
     state.cycleSec += (dist / RAPID_MM_PER_MIN) * 60.0;
     state.curX = x;
     state.curY = y;
@@ -312,6 +337,7 @@ class CamPostProcessor {
 
   static function millFeed(state:MillingEmitState, x:Float, y:Float, z:Float, feed:Float):Void {
     final dist = dist3(state.curX, state.curY, state.curZ, x, y, z);
+    state.distanceMm += dist;
     state.cycleSec += (dist / Math.max(1.0, feed)) * 60.0;
     state.curX = x;
     state.curY = y;
@@ -458,6 +484,7 @@ class CamPostProcessor {
       }
       millRapid(state, h.x, h.y, state.safeZ);
       final peckCount = usePeck ? Math.max(1, Math.ceil(op.depth / peckQ)) : 1;
+      state.distanceMm += op.depth * 2.0;
       state.cycleSec += (op.depth / Math.max(1.0, op.feedrate)) * 60.0 + peckCount * 0.4;
     }
     lines.push("G80");
@@ -520,6 +547,7 @@ class CamPostProcessor {
     final state:PrintEmitState = {
       lines: [],
       cycleSec: 45.0, // bed + hotend heat-up & homing baseline
+      distanceMm: 0.0,
       curX: 0.0,
       curY: 0.0,
       ePerMm: ePerMm,
@@ -601,13 +629,15 @@ class CamPostProcessor {
 
     final text = lines.join("\n") + "\n";
     return Ok(CamPostResult(PrintJobExtension.DOCUMENT_KIND, dialect, extensionForFormat(dialect),
-      lines.length, state.cycleSec.roundTo(2), text));
+      lines.length, state.cycleSec.roundTo(2), text, state.distanceMm.roundTo(2),
+      job.regions.length + job.moves.length));
   }
 
   static function emitPrintTravel(state:PrintEmitState, x:Float, y:Float):Void {
     final d = dist2(state.curX, state.curY, x, y);
     if (d <= 1e-6) return;
     state.lines.push('G0 X${f3(x)} Y${f3(y)} F${f0(state.travelFeed)}');
+    state.distanceMm += d;
     state.cycleSec += (d / Math.max(1.0, state.travelFeed)) * 60.0;
     state.curX = x;
     state.curY = y;
@@ -618,6 +648,7 @@ class CamPostProcessor {
     if (d <= 1e-6) return;
     final eVal = d * state.ePerMm;
     state.lines.push('G1 X${f3(x)} Y${f3(y)} E${f4(eVal)} F${f0(state.printFeed)}');
+    state.distanceMm += d;
     state.cycleSec += (d / Math.max(1.0, state.printFeed)) * 60.0;
     state.curX = x;
     state.curY = y;
@@ -760,6 +791,7 @@ class CamPostProcessor {
 
     final lines:Array<String> = [];
     var cycleSec = 2.0; // thermal stabilization dwell
+    var distanceMm = 0.0;
     var curX = 0.0;
     var curY = 0.0;
     var curU = 0.0;
@@ -784,6 +816,7 @@ class CamPostProcessor {
         final leftDist = dist2(curX, curY, lx, ly);
         final rightDist = dist2(curU, curV, ru, rv);
         final syncDist = Math.max(leftDist, rightDist);
+        distanceMm += syncDist;
         if (idx == 0) {
           lines.push('G0 X${f3(lx)} Y${f3(ly)} U${f3(ru)} V${f3(rv)}');
           cycleSec += (syncDist / RAPID_MM_PER_MIN) * 60.0;
@@ -799,6 +832,7 @@ class CamPostProcessor {
     }
 
     final homeDist = Math.max(dist2(curX, curY, 0.0, 0.0), dist2(curU, curV, 0.0, 0.0));
+    distanceMm += homeDist;
     cycleSec += (homeDist / RAPID_MM_PER_MIN) * 60.0;
     lines.push("M5");
     lines.push("G0 X0.000 Y0.000 U0.000 V0.000");
@@ -806,7 +840,7 @@ class CamPostProcessor {
 
     final text = lines.join("\n") + "\n";
     return Ok(CamPostResult(WireCutJobExtension.DOCUMENT_KIND, dialect, extensionForFormat(dialect),
-      lines.length, cycleSec.roundTo(2), text));
+      lines.length, cycleSec.roundTo(2), text, distanceMm.roundTo(2), job.cuts.length));
   }
 
   /** 4. Robotic Workcell Mission post-processor (`urscript`). */
@@ -821,6 +855,7 @@ class CamPostProcessor {
     final fnName = sanitizeIdentifier(job.label);
     final lines:Array<String> = [];
     var cycleSec = 0.0;
+    var distanceMm = 0.0;
     var curX = 0.0;
     var curY = 0.0;
     var curZ = 200.0;
@@ -847,6 +882,7 @@ class CamPostProcessor {
         curY = stepResult.nextY;
         curZ = stepResult.nextZ;
         cycleSec += stepResult.elapsedSec;
+        distanceMm += stepResult.distanceMm;
       }
     }
 
@@ -855,7 +891,9 @@ class CamPostProcessor {
       lines.push("  # Auto return to safe home");
       lines.push("  set_digital_out(0, False)");
       lines.push("  movej(p[0.0000, 0.0000, 0.2000, 3.1416, 0.0000, 0.0000], a=1.40, v=0.250)");
-      cycleSec += dist3(curX, curY, curZ, 0.0, 0.0, 200.0) / 250.0;
+      final homeDist = dist3(curX, curY, curZ, 0.0, 0.0, 200.0);
+      distanceMm += homeDist;
+      cycleSec += homeDist / 250.0;
     }
 
     lines.push("end");
@@ -863,7 +901,7 @@ class CamPostProcessor {
 
     final text = lines.join("\n") + "\n";
     return Ok(CamPostResult(MissionJobExtension.DOCUMENT_KIND, dialect, extensionForFormat(dialect),
-      lines.length, cycleSec.roundTo(2), text));
+      lines.length, cycleSec.roundTo(2), text, distanceMm.roundTo(2), job.steps.length * repeats));
   }
 
   static function emitUrToolSetup(lines:Array<String>, job:MissionJobAttachment):Void {
@@ -901,7 +939,8 @@ class CamPostProcessor {
         nextX:Float,
         nextY:Float,
         nextZ:Float,
-        elapsedSec:Float
+        elapsedSec:Float,
+        distanceMm:Float
       } {
     lines.push('  # Step ${step.id}: ${step.label} [${step.kind}]');
     if (step.jointTargets.length > 0) {
@@ -913,6 +952,7 @@ class CamPostProcessor {
     var nextY = curY;
     var nextZ = curZ;
     var elapsedSec = 0.0;
+    var distanceMm = 0.0;
 
     final speedMs = Math.min(2.0, Math.max(0.005, step.speedMmS / 1000.0));
     final dwell = step.durationS ?? job.cycle.dwellDefaultS;
@@ -924,6 +964,7 @@ class CamPostProcessor {
       nextY = pose[1];
       nextZ = pose[2];
       final distMm = dist3(curX, curY, curZ, nextX, nextY, nextZ);
+      distanceMm += distMm;
       elapsedSec += distMm / Math.max(1.0, step.speedMmS);
       poseExpr = 'p[${f4(nextX / 1000.0)}, ${f4(nextY / 1000.0)}, ${f4(nextZ / 1000.0)}, 3.1416, 0.0000, 0.0000]';
     }
@@ -1009,7 +1050,7 @@ class CamPostProcessor {
         }
     }
 
-    return {nextX: nextX, nextY: nextY, nextZ: nextZ, elapsedSec: elapsedSec};
+    return {nextX: nextX, nextY: nextY, nextZ: nextZ, elapsedSec: elapsedSec, distanceMm: distanceMm};
   }
 
   /** 5. Press-Brake Sheet Bending post-processor (`bend-csv`). */
@@ -1029,6 +1070,9 @@ class CamPostProcessor {
     lines.push("station,label,angle_deg,bend_length_mm,v_die_mm,backgauge_x_mm,backgauge_r_mm,ram_stroke_mm,tonnage_t,material,thickness_mm");
 
     var cycleSec = 0.0;
+    var distanceMm = 0.0;
+    var prevX = 0.0;
+    var prevR = 0.0;
     for (idx in 0...job.bends.length) {
       final b = job.bends[idx];
       final station = idx + 1;
@@ -1045,13 +1089,17 @@ class CamPostProcessor {
         csvEscape(job.sheet.material),
         f2(job.sheet.thicknessMm)
       ].join(","));
+      final indexDist = Math.max(Math.abs(b.backgaugeXMm - prevX), Math.abs(b.backgaugeRMm - prevR));
+      prevX = b.backgaugeXMm;
+      prevR = b.backgaugeRMm;
+      distanceMm += indexDist + b.ramStrokeMm * 2.0;
       final strokeTime = (b.ramStrokeMm / Math.max(1.0, b.bendSpeedMmS)) * 2.0;
       cycleSec += strokeTime + b.dwellS + 2.0; // stroke + return + dwell + backgauge/handling
     }
 
     final text = lines.join("\n") + "\n";
     return Ok(CamPostResult(PressBrakeJobExtension.DOCUMENT_KIND, dialect, extensionForFormat(dialect),
-      lines.length, cycleSec.roundTo(2), text));
+      lines.length, cycleSec.roundTo(2), text, distanceMm.roundTo(2), job.bends.length));
   }
 
   static function dist2(x0:Float, y0:Float, x1:Float, y1:Float):Float {

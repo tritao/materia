@@ -1,8 +1,6 @@
-package componentkit.commands;
+package componentkit.extensions;
 
-import componentkit.commands.DocumentKindContribution.DocumentKindCheckResult;
-import componentkit.commands.ExtensionCatalog.ExtensionCapability;
-import componentkit.commands.ExtensionCatalog.MateriaExtension;
+import componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.document.Block;
@@ -133,23 +131,18 @@ private typedef ParsedMachiningJob = {
 }
 
 /**
- * Built-in pure-data `MateriaExtension` for `"machining-job"` (`*.job.hxon`) overlay documents.
+ * Built-in pure-data metadata and document kind factory for `"machining-job"` (`*.job.hxon`)
+ * overlay documents.
  *
  * Parses cleanly via `std.document.Document.parse` with zero OCCT requirement and validates
  * target port/occurrence/joint bindings and cutting-envelope travel limits against an evaluated
  * ADR-006 `EvaluatedAssembly`.
  */
-class MachiningJobExtension implements MateriaExtension {
+class MachiningJobExtension {
   public static inline final EXTENSION_ID = "materia.machining-job";
   public static inline final DOCUMENT_KIND = "machining-job";
 
-  final docKind = MachiningJobDocumentKind();
-
-  public function new() {}
-
-  public function id():String return EXTENSION_ID;
-
-  public function documentKinds():Array<DocumentKindContribution> return [docKind];
+  public static function documentKind():DocumentKindContribution return MachiningJobDocumentKind();
 }
 
 /** `DocumentKindContribution` for `"machining-job"` (`*.job.hxon`, root block `machiningJob`). */

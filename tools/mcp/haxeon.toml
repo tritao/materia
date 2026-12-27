@@ -20,6 +20,7 @@ cnckit = { workspace = true }
 codes-pt = { workspace = true }
 componentkit = { workspace = true }
 "componentkit.commands" = { workspace = true }
+"componentkit.extensions" = { workspace = true }
 buildingkit = { workspace = true }
 "buildingkit.commands" = { workspace = true }
 drawingkit = { workspace = true }

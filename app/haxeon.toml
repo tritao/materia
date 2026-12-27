@@ -45,6 +45,7 @@ cadkit = { workspace = true }
 "cadkit.scene" = { workspace = true }
 "cadkit.ui" = { workspace = true }
 "componentkit.commands" = { workspace = true }
+"componentkit.extensions" = { workspace = true }
 camkit = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }

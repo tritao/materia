@@ -11,12 +11,8 @@ import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import componentkit.commands.BlueprintCommandService.BlueprintParamOverride;
-import componentkit.commands.ExtensionCatalog.ExtensionCapability;
-import componentkit.commands.MachiningJobExtension.MachiningJobAttachment;
-import componentkit.commands.MissionJobExtension.MissionJobAttachment;
-import componentkit.commands.PressBrakeJobExtension.PressBrakeJobAttachment;
-import componentkit.commands.PrintJobExtension.PrintJobAttachment;
-import componentkit.commands.WireCutJobExtension.WireCutJobAttachment;
+import componentkit.extensions.CamPostProcessor;
+import componentkit.extensions.ExtensionCapability;
 import haxeon.mcp.CommandError;
 import materia.project.HxonInput;
 import projectkit.authoring.BlueprintBomDocument;
@@ -211,12 +207,6 @@ private typedef EvaluatedJobAttachment = {
 private typedef GeometryAuditOutcome = {
   final check:GeometryVerifyCheck;
   final volumeByOccMm3:Map<String, Float>;
-}
-
-private typedef CycleEstimate = {
-  final seconds:Float;
-  final distanceMm:Float;
-  final operations:Int;
 }
 
 /**
@@ -714,7 +704,7 @@ class ProjectVerificationGate implements ProjectVerifyCommandService {
     var totalSeconds = 0.0;
 
     for (entry in payloads) {
-      final est = estimatePayloadCycleTime(entry.payload);
+      final est = CamPostProcessor.estimateCycleTime(entry.payload);
       if (est == null) continue;
       totalSeconds += est.seconds;
       breakdown.push(CycleTimeBreakdown(entry.id, entry.kind, entry.label, round3(est.seconds),
@@ -729,205 +719,6 @@ class ProjectVerificationGate implements ProjectVerifyCommandService {
     }
 
     return CycleTimeVerifyCheck(passed, round3(totalSeconds), maxCycleTimeS, breakdown);
-  }
-
-  static function estimatePayloadCycleTime(payload:ExtensionCapability):Null<CycleEstimate> {
-    if (payload is MachiningJobAttachment) return estimateMachiningCycle(payload);
-    if (payload is PrintJobAttachment) return estimatePrintCycle(payload);
-    if (payload is WireCutJobAttachment) return estimateWireCutCycle(payload);
-    if (payload is MissionJobAttachment) return estimateMissionCycle(payload);
-    if (payload is PressBrakeJobAttachment) return estimatePressBrakeCycle(payload);
-    return null;
-  }
-
-  static function estimateMachiningCycle(job:MachiningJobAttachment):CycleEstimate {
-    var totalSeconds = 0.0;
-    var totalDistanceMm = 0.0;
-    var lastToolId:Null<String> = null;
-
-    for (op in job.operations) {
-      if (lastToolId != null && lastToolId != op.toolId) {
-        totalSeconds += 5.0;
-      }
-      lastToolId = op.toolId;
-
-      final tool = job.toolById(op.toolId);
-      final toolDia = (tool != null && tool.diameter > 0.0) ? tool.diameter : 6.0;
-      final feedMmS = Math.max(op.feedrate / 60.0, 0.1);
-      final stepdown = if (op.stepdown != null && op.stepdown > 0.0) op.stepdown else Math.min(op.depth, toolDia * 0.5);
-      final passes = Math.max(1, Math.ceil(op.depth / Math.max(stepdown, 0.1)));
-      final bx = op.boundsX ?? job.stock.x;
-      final by = op.boundsY ?? job.stock.y;
-
-      final opDistMm = switch op.kind {
-        case "facing":
-          final stepover = Math.max(toolDia * 0.5, 0.5);
-          final lines = Math.max(1, Math.ceil(by / stepover));
-          passes * (lines * bx + by);
-        case "pocket":
-          final stepover = Math.max(toolDia * 0.45, 0.5);
-          final lines = Math.max(1, Math.ceil(by / stepover));
-          passes * (lines * bx + 2.0 * (bx + by));
-        case "profile":
-          passes * 2.0 * (bx + by);
-        case "drill":
-          final holes = (op.boundsX != null && op.boundsY != null) ? 4 : 1;
-          holes * op.depth * 1.5;
-        default:
-          passes * (bx + by);
-      };
-
-      totalDistanceMm += opDistMm;
-      totalSeconds += opDistMm / feedMmS + 2.0;
-    }
-
-    return {seconds: totalSeconds, distanceMm: totalDistanceMm, operations: job.operations.length};
-  }
-
-  static function estimatePrintCycle(job:PrintJobAttachment):CycleEstimate {
-    final printSpeed = Math.max(job.extruder.printSpeed, 1.0);
-    final travelSpeed = Math.max(job.extruder.travelSpeed, 1.0);
-    final layerH = Math.max(job.extruder.layerHeight, 0.05);
-    final lineW = Math.max(job.extruder.lineWidth, 0.1);
-
-    var totalSeconds = 0.0;
-    var totalDistanceMm = 0.0;
-
-    for (mv in job.moves) {
-      final dx = mv.to[0] - mv.from[0];
-      final dy = mv.to[1] - mv.from[1];
-      final dz = mv.to[2] - mv.from[2];
-      final dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      totalDistanceMm += dist;
-      totalSeconds += dist / (mv.extrude ? printSpeed : travelSpeed);
-    }
-
-    for (region in job.regions) {
-      final layers = Math.max(1, Math.ceil(region.height / layerH));
-      final perimeter = region.kind == "cylinder"
-        ? Math.PI * (region.x + region.y) * 0.5
-        : 2.0 * (region.x + region.y);
-      final area = region.kind == "cylinder"
-        ? Math.PI * (region.x * 0.5) * (region.y * 0.5)
-        : region.x * region.y;
-
-      final solidLayers = Math.min(layers, 6);
-      final infillLayers = Math.max(0, layers - solidLayers);
-      final wallDist = layers * perimeter * region.walls;
-      final solidDist = solidLayers * (area / lineW);
-      final sparseDist = infillLayers * (area * (region.infill / 100.0) / lineW);
-      final printDist = wallDist + solidDist + sparseDist;
-      final travelDist = layers * perimeter * 0.5;
-
-      totalDistanceMm += printDist + travelDist;
-      totalSeconds += printDist / printSpeed + travelDist / travelSpeed;
-    }
-
-    return {
-      seconds: totalSeconds,
-      distanceMm: totalDistanceMm,
-      operations: job.regions.length + job.moves.length
-    };
-  }
-
-  static function estimateWireCutCycle(job:WireCutJobAttachment):CycleEstimate {
-    final feedMmS = Math.max(job.wire.feedrate / 60.0, 0.1);
-    var totalSeconds = 0.0;
-    var totalDistanceMm = 0.0;
-
-    for (cut in job.cuts) {
-      for (i in 1...cut.waypoints.length) {
-        final prev = cut.waypoints[i - 1];
-        final cur = cut.waypoints[i];
-        final dlx = cur.left[0] - prev.left[0];
-        final dly = cur.left[1] - prev.left[1];
-        final dru = cur.right[0] - prev.right[0];
-        final drv = cur.right[1] - prev.right[1];
-        final leftDist = Math.sqrt(dlx * dlx + dly * dly);
-        final rightDist = Math.sqrt(dru * dru + drv * drv);
-        final segDist = Math.max(leftDist, rightDist);
-        totalDistanceMm += segDist;
-        totalSeconds += segDist / feedMmS;
-      }
-      totalSeconds += 2.0;
-    }
-
-    return {seconds: totalSeconds, distanceMm: totalDistanceMm, operations: job.cuts.length};
-  }
-
-  static function estimateMissionCycle(job:MissionJobAttachment):CycleEstimate {
-    var singleCycleSeconds = 0.0;
-    var singleCycleDistanceMm = 0.0;
-    var prevPose:Null<Array<Float>> = null;
-    final prevJoints = Map<String, Float>();
-
-    for (step in job.steps) {
-      final speed = Math.max(step.speedMmS, 1.0);
-      var stepDist = 0.0;
-      final pose = step.pose;
-      if (pose != null) {
-        if (prevPose != null) {
-          final dx = pose[0] - prevPose[0];
-          final dy = pose[1] - prevPose[1];
-          final dz = pose[2] - prevPose[2];
-          stepDist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        }
-        prevPose = pose;
-      } else if (step.jointTargets.length > 0) {
-        for (target in step.jointTargets) {
-          final prev = prevJoints.get(target.axis) ?? 0.0;
-          final delta = Math.abs(target.value - prev);
-          if (delta > stepDist) stepDist = delta;
-          prevJoints.set(target.axis, target.value);
-        }
-      }
-
-      final moveTime = stepDist / speed;
-      final dwellTime = if (step.durationS != null) {
-        step.durationS;
-      } else if (step.kind == "dwell" || step.kind == "pick" || step.kind == "place"
-        || step.kind == "fasten" || step.kind == "tend") {
-        job.cycle.dwellDefaultS;
-      } else {
-        0.0;
-      };
-
-      singleCycleDistanceMm += stepDist;
-      singleCycleSeconds += moveTime + dwellTime;
-    }
-
-    final repeats = job.cycle.repeatCount > 1 ? job.cycle.repeatCount : 1;
-    return {
-      seconds: singleCycleSeconds * repeats,
-      distanceMm: singleCycleDistanceMm * repeats,
-      operations: job.steps.length * repeats
-    };
-  }
-
-  static function estimatePressBrakeCycle(job:PressBrakeJobAttachment):CycleEstimate {
-    var totalSeconds = 0.0;
-    var totalDistanceMm = 0.0;
-    var prevX = 0.0;
-    var prevR = 0.0;
-
-    for (bend in job.bends) {
-      final dx = Math.abs(bend.backgaugeXMm - prevX);
-      final dr = Math.abs(bend.backgaugeRMm - prevR);
-      prevX = bend.backgaugeXMm;
-      prevR = bend.backgaugeRMm;
-
-      final indexDist = Math.max(dx, dr);
-      final indexTime = indexDist / 150.0;
-      final downSpeed = Math.max(bend.bendSpeedMmS, 1.0);
-      final upSpeed = downSpeed * 2.5;
-      final ramTime = bend.ramStrokeMm / downSpeed + bend.ramStrokeMm / upSpeed;
-      final handlingTime = 1.5;
-
-      totalDistanceMm += indexDist + bend.ramStrokeMm * 2.0;
-      totalSeconds += indexTime + ramTime + bend.dwellS + handlingTime;
-    }
-
-    return {seconds: totalSeconds, distanceMm: totalDistanceMm, operations: job.bends.length};
   }
 
   // ---- Check 5: BOM Rollup, Mass & Cost Budget ----

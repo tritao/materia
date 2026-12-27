@@ -3,6 +3,7 @@ package machines.web;
 import componentkit.ComponentContract.ParameterSource;
 import componentkit.ComponentRegistry;
 import componentkit.QuantityUnits;
+import componentkit.extensions.CamPostProcessor;
 import machines.web.MachineCatalog.MachineCatalogEntry;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
@@ -414,6 +415,70 @@ class MachineConfigurator {
       JsonField("machineId", Text(session.entry.id)),
       JsonField("variantId", Text(targetVariant ?? "assembly")),
       JsonField("jobOverlay", overlay ?? Null)
+    ]));
+  }
+
+  /**
+   * Generate shop-floor CAM / robot program output (`grbl`, `linuxcnc`, `klipper`, `marlin`, `xyuv`,
+   * `urscript`, `bend-csv`) directly in Wasm-GC using `componentkit.extensions.CamPostProcessor`.
+   * Validates the attached `.job.hxon` against the live configured assembly first and cleanly
+   * refuses out-of-envelope jobs, matching Desktop and CLI behavior.
+   */
+  public function exportCam(machineId:String, variantId:Null<String>, ?format:String):JsonValue {
+    final session = sessions.get(machineId);
+    if (session == null) return errorJson('Unknown machine "$machineId"');
+
+    final requestedFmt = format?.trim() ?? "auto";
+    final effectiveFmt = requestedFmt == "" ? "auto" : requestedFmt;
+    if (!CamPostProcessor.isSupportedCamFormat(effectiveFmt)) {
+      return errorJson('Unsupported CAM format "$effectiveFmt"');
+    }
+
+    final baseEval = switch ComponentAssembly.open(session.assemblySource, registry) {
+      case Ok(ev): ev;
+      case Err(e): return errorJson(e);
+    };
+    final hasOverrides = hasAnyEntries(session.jointOverrides);
+    final evaluated = if (hasOverrides) {
+      switch baseEval.withJointValues(session.jointOverrides, registry) {
+        case Ok(posed): posed;
+        case Err(_): baseEval;
+      }
+    } else {
+      baseEval;
+    };
+
+    final targetVariant:Null<String> = if (variantId != null && variantId.trim() != "") {
+      variantId.trim();
+    } else {
+      session.activeVariantId;
+    };
+    if (targetVariant == null || targetVariant == "assembly") {
+      return errorJson('Select a job variant on "${session.entry.id}" before exporting CAM');
+    }
+
+    final built = switch JobOverlayEvaluator.buildValidatedAttachment(session.entry, evaluated, targetVariant) {
+      case Ok(v): v;
+      case Err(e): return errorJson('Cannot export CAM — job validation failed: $e');
+    };
+    final posted = switch CamPostProcessor.post(built.payload, effectiveFmt) {
+      case Ok(res): res;
+      case Err(e): return errorJson(e);
+    };
+
+    final filename = '${session.entry.id}-${built.variant.id}.${posted.extension}';
+    return Object(JsonObject.of([
+      JsonField("ok", Bool(true)),
+      JsonField("machineId", Text(session.entry.id)),
+      JsonField("variantId", Text(built.variant.id)),
+      JsonField("kind", Text(posted.kind)),
+      JsonField("format", Text(posted.format)),
+      JsonField("extension", Text(posted.extension)),
+      JsonField("filename", Text(filename)),
+      JsonField("lineCount", Integer(Int64.ofInt(posted.lineCount))),
+      JsonField("estimatedCycleTimeSec", numJson(posted.estimatedCycleTimeSec)),
+      JsonField("estimatedDistanceMm", numJson(posted.estimatedDistanceMm)),
+      JsonField("programText", Text(posted.programText))
     ]));
   }
 

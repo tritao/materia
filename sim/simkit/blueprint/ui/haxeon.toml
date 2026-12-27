@@ -12,6 +12,7 @@ cadkit = { workspace = true }
 "cadkit.ui" = { workspace = true }
 componentkit = { workspace = true }
 "componentkit.commands" = { workspace = true }
+"componentkit.extensions" = { workspace = true }
 drawingkit = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }

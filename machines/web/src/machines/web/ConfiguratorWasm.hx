@@ -68,6 +68,7 @@ class ConfiguratorWasm {
    * - `{"op": "listVariants", "machineId": "..."}`
    * - `{"op": "setVariant", "machineId": "...", "variantId": "..."}`
    * - `{"op": "evaluateJobOverlay", "machineId": "...", "variantId": "...", "paramsJson": "..."}`
+   * - `{"op": "exportCam", "machineId": "...", "variantId": "...", "format": "auto"}`
    * - `{"op": "setParam", "machineId": "...", "occId": "...", "paramName": "...", "rawText": "..."}`
    * - `{"op": "setAssemblyParam", "machineId": "...", "paramName": "...", "rawText": "..."}`
    * - `{"op": "setJointValue", "machineId": "...", "jointKey": "...", "value": 150}`
@@ -124,6 +125,13 @@ class ConfiguratorWasm {
         } else {
           final paramsJson = getString(obj, "paramsJson");
           cfg.evaluateJobOverlay(id, getString(obj, "variantId"), paramsJson);
+        }
+      case "exportCam":
+        final id = getString(obj, "machineId");
+        if (id == null) {
+          makeError('Missing "machineId"');
+        } else {
+          cfg.exportCam(id, getString(obj, "variantId"), getString(obj, "format"));
         }
       case "setParam":
         final id = getString(obj, "machineId");

@@ -1,0 +1,12 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "componentkit.extensions"
+
+[package]
+name = "componentkit.extensions"
+
+[dependencies]
+componentkit = { workspace = true }
+haxeon-document = { workspace = true }
+haxeon-expression = { workspace = true }
+"projectkit.authoring" = { workspace = true }

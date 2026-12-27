@@ -9,7 +9,7 @@ import cadkit.parametric.PlacementFrames;
 import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
-import componentkit.commands.ExtensionCatalog.ExtensionCapability;
+import componentkit.extensions.ExtensionCapability;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.authoring.BlueprintBomDocument;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;

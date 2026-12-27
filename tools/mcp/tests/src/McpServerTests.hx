@@ -1646,7 +1646,7 @@ function jsonText(text:String):String return Json.print(Text(text));
   Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
 }
 
-private class TestExtensionCapability implements componentkit.commands.ExtensionCatalog.ExtensionCapability {
+private class TestExtensionCapability implements componentkit.extensions.ExtensionCapability {
   public final tag:String;
   public function new(tag:String) this.tag = tag;
 }
@@ -1668,7 +1668,7 @@ private class DemoExtensionHandler implements DemoExtensionService {
 private class DemoMateriaExtension implements componentkit.commands.ExtensionCatalog.MateriaExtension {
   public function new() {}
   public function id():String return "test.demo";
-  public function capabilities():Array<componentkit.commands.ExtensionCatalog.ExtensionCapability>
+  public function capabilities():Array<componentkit.extensions.ExtensionCapability>
     return [
       TestExtensionCapability("demo-cap"),
       CliDocumentHandler.CliHandlerCapability([DemoCliHandler()])
@@ -1708,20 +1708,20 @@ private class DemoCliHandler implements CliDocumentHandler {
   Expect.equal(cliOut.field("path")?.asText() ?? "", "sample.demo.hxon");
 }
 
-private class PolicyDocumentKind implements componentkit.commands.DocumentKindContribution {
+private class PolicyDocumentKind implements componentkit.extensions.DocumentKindContribution {
   public function new() {}
   public function kind():String return "policy";
   public function matchesPath(path:String):Bool return path.toLowerCase().endsWith(".policy.hxon");
   public function matchesRoot(rootKind:String):Bool return rootKind == "policy";
 
   public function check(path:Null<String>,
-      source:String):Result<componentkit.commands.DocumentKindContribution.DocumentKindCheckResult, String> {
+      source:String):Result<componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult, String> {
     final ok = source.contains("policy ");
     final summary = JsonValue.Object(JsonObject.of([
       std.json.JsonField("kind", Text("policy")),
       std.json.JsonField("path", path == null ? Null : Text(path))
     ]));
-    return Ok(componentkit.commands.DocumentKindContribution.DocumentKindCheckResult("policy", ok, summary,
+    return Ok(componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult("policy", ok, summary,
       ok ? [] : ["Missing policy root"]));
   }
 
@@ -1733,13 +1733,13 @@ private class PolicyDocumentKind implements componentkit.commands.DocumentKindCo
   }
 
   public function validateAttachment(path:Null<String>, source:String,
-      assembly:projectkit.authoring.ComponentAssembly.EvaluatedAssembly):Result<componentkit.commands.DocumentKindContribution.DocumentKindCheckResult, String> {
+      assembly:projectkit.authoring.ComponentAssembly.EvaluatedAssembly):Result<componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult, String> {
     final base = try check(path, source);
     final summary = JsonValue.Object(JsonObject.of([
       std.json.JsonField("kind", Text("policy")),
       std.json.JsonField("assembly", Text(assembly.name))
     ]));
-    return Ok(componentkit.commands.DocumentKindContribution.DocumentKindCheckResult("policy", base.valid, summary,
+    return Ok(componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult("policy", base.valid, summary,
       base.errors));
   }
 }
@@ -1747,7 +1747,7 @@ private class PolicyDocumentKind implements componentkit.commands.DocumentKindCo
 private class PolicyExtension implements componentkit.commands.ExtensionCatalog.MateriaExtension {
   public function new() {}
   public function id():String return "test.policy";
-  public function documentKinds():Array<componentkit.commands.DocumentKindContribution>
+  public function documentKinds():Array<componentkit.extensions.DocumentKindContribution>
     return [PolicyDocumentKind()];
 }
 
@@ -1887,7 +1887,7 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   Expect.that(jobContrib != null);
   final jobSource = Files.readText(jobPath).unwrap();
   final builtPayload = jobContrib?.buildAttachmentPayload(jobPath, jobSource, null)?.unwrap();
-  final jobAttachment = builtPayload as? componentkit.commands.MachiningJobExtension.MachiningJobAttachment;
+  final jobAttachment = builtPayload as? componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
   Expect.that(jobAttachment != null);
   Expect.equal(jobAttachment?.label ?? "", "NEMA 23 Mount Plate Machining");
   Expect.equal(jobAttachment?.stock?.material ?? "", "aluminum-6061-t6");
@@ -2023,7 +2023,7 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   Expect.that(printContrib != null);
   final printPayload = printContrib?.buildAttachmentPayload(printerJob, Files.readText(printerJob).unwrap(), null)
     ?.unwrap();
-  final printAtt = printPayload as? componentkit.commands.PrintJobExtension.PrintJobAttachment;
+  final printAtt = printPayload as? componentkit.extensions.PrintJobExtension.PrintJobAttachment;
   Expect.that(printAtt != null);
   Expect.equal(printAtt?.label ?? "", "20mm Calibration Cube");
   Expect.equal(printAtt?.regions?.length ?? 0, 1);
@@ -2031,7 +2031,7 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   final wireContrib = catalog.resolveDocumentKind("wirecut-job", foamJob, "wireCutJob");
   Expect.that(wireContrib != null);
   final wirePayload = wireContrib?.buildAttachmentPayload(foamJob, Files.readText(foamJob).unwrap(), null)?.unwrap();
-  final wireAtt = wirePayload as? componentkit.commands.WireCutJobExtension.WireCutJobAttachment;
+  final wireAtt = wirePayload as? componentkit.extensions.WireCutJobExtension.WireCutJobAttachment;
   Expect.that(wireAtt != null);
   Expect.equal(wireAtt?.label ?? "", "Tapered Airfoil Wing Core");
   Expect.equal(wireAtt?.cuts?.length ?? 0, 1);
@@ -2256,7 +2256,7 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   Expect.that(missionContrib != null);
   final missionPayload = missionContrib?.buildAttachmentPayload(gantryJob, Files.readText(gantryJob).unwrap(), null)
     ?.unwrap();
-  final missionAtt = missionPayload as? componentkit.commands.MissionJobExtension.MissionJobAttachment;
+  final missionAtt = missionPayload as? componentkit.extensions.MissionJobExtension.MissionJobAttachment;
   Expect.that(missionAtt != null);
   Expect.equal(missionAtt?.label ?? "", "Gantry Bin Pick-and-Place Cycle");
   Expect.equal(missionAtt?.tool?.mode ?? "", "gripper");
@@ -2267,7 +2267,7 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   Expect.that(pressContrib != null);
   final pressPayload = pressContrib?.buildAttachmentPayload(pressJob, Files.readText(pressJob).unwrap(), null)
     ?.unwrap();
-  final pressAtt = pressPayload as? componentkit.commands.PressBrakeJobExtension.PressBrakeJobAttachment;
+  final pressAtt = pressPayload as? componentkit.extensions.PressBrakeJobExtension.PressBrakeJobAttachment;
   Expect.that(pressAtt != null);
   Expect.equal(pressAtt?.label ?? "", "90-Deg Mild Steel U-Channel");
   Expect.equal(pressAtt?.bends?.length ?? 0, 2);

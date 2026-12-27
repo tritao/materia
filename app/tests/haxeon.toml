@@ -19,6 +19,7 @@ haxeon-document = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 "cadkit.scene" = { workspace = true }
 "cadkit.ui" = { workspace = true }
+"componentkit.extensions" = { workspace = true }
 "manufacturingkit.sheet" = { workspace = true }
 drawingkit = { workspace = true }
 "projectkit.presentation" = { workspace = true }

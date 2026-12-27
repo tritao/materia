@@ -1252,6 +1252,88 @@ class MachinesWebConfiguratorTests {
     Expect.that(Math.abs((ozById.get("z_right") ?? 0.0) - 58.0) < 1e-4);
   }
 
+  static function testClientSideCamExportAllFiveKindsAndEnvelopeRefusal():Void {
+    final cfg = MachineConfigurator.create().unwrap();
+
+    final specs:Array<{
+      id:String,
+      variant:String,
+      kind:String,
+      format:String,
+      ext:String,
+      marker:String
+    }> = [
+      {id: "cnc-router", variant: "mount-plate", kind: "machining-job", format: "grbl", ext: "nc", marker: "G21 G90"},
+      {
+        id: "printer",
+        variant: "calibration-cube",
+        kind: "print-job",
+        format: "klipper",
+        ext: "gcode",
+        marker: "START_PRINT"
+      },
+      {id: "foam-cutter", variant: "airfoil-cut", kind: "wirecut-job", format: "xyuv", ext: "nc", marker: "U"},
+      {
+        id: "robot-welder",
+        variant: "seam-weld",
+        kind: "robot-mission",
+        format: "urscript",
+        ext: "script",
+        marker: "def "
+      },
+      {
+        id: "press-brake",
+        variant: "u-channel",
+        kind: "press-brake-job",
+        format: "bend-csv",
+        ext: "csv",
+        marker: "station,label,angle_deg"
+      }
+    ];
+
+    for (spec in specs) {
+      final res = asObject(cfg.exportCam(spec.id, spec.variant, "auto"));
+      Expect.that(getBool(res, "ok"), '${spec.id}: exportCam failed');
+      Expect.equal(getString(res, "kind"), spec.kind);
+      Expect.equal(getString(res, "format"), spec.format);
+      Expect.equal(getString(res, "extension"), spec.ext);
+      Expect.equal(getString(res, "filename"), '${spec.id}-${spec.variant}.${spec.ext}');
+      Expect.that(getInt(res, "lineCount") > 5);
+      final cycleTime = switch res.field("estimatedCycleTimeSec") {
+        case Number(n): n;
+        default: 0.0;
+      };
+      Expect.that(cycleTime > 0.0, '${spec.id}: estimatedCycleTimeSec > 0');
+      final text = getString(res, "programText");
+      Expect.that(text.contains(spec.marker), '${spec.id}: missing expected CAM marker "${spec.marker}"');
+    }
+
+    // Explicit alternate dialect (linuxcnc) works on cnc-router
+    final linuxCnc = asObject(cfg.exportCam("cnc-router", "mount-plate", "linuxcnc"));
+    Expect.that(getBool(linuxCnc, "ok"));
+    Expect.equal(getString(linuxCnc, "format"), "linuxcnc");
+    Expect.equal(getString(linuxCnc, "extension"), "ngc");
+    Expect.that(getString(linuxCnc, "programText").contains("G54"));
+
+    // Out-of-envelope press-brake job is cleanly refused
+    Expect.that(getBool(asObject(cfg.setAssemblyParam("press-brake", "bend_width", "600mm")), "ok"));
+    final refusedPb = asObject(cfg.exportCam("press-brake", "u-channel", "auto"));
+    Expect.that(!getBool(refusedPb, "ok"));
+    Expect.that(getString(refusedPb, "error").contains("bendWidthMm"));
+    Expect.that(getBool(asObject(cfg.resetMachine("press-brake")), "ok"));
+
+    // Bare assembly variant refuses CAM export cleanly
+    final bareRefused = asObject(cfg.exportCam("cnc-router", "assembly", "auto"));
+    Expect.that(!getBool(bareRefused, "ok"));
+
+    // JSON dispatch round-trip for exportCam
+    final dispatchCam = asObject(ConfiguratorWasm.dispatchJson(cfg,
+      '{"op":"exportCam","machineId":"cnc-router","variantId":"mount-plate","format":"grbl"}'));
+    Expect.that(getBool(dispatchCam, "ok"));
+    Expect.equal(getString(dispatchCam, "format"), "grbl");
+    Expect.that(getString(dispatchCam, "programText").contains("M30"));
+  }
+
   static function main():Int {
     return TestRun.run([
       TestCase("allTwentyMachinesLoadPinnedWithBomAndPreview", testAllTwentyMachinesLoadPinnedWithBomAndPreview),
@@ -1263,6 +1345,8 @@ class MachinesWebConfiguratorTests {
       TestCase("profileBulgeArcsRoundedRectAndSlotEncoding", testProfileBulgeArcsRoundedRectAndSlotEncoding),
       TestCase("allTenJobOverlaysAndVariantSwitching", testAllTenJobOverlaysAndVariantSwitching),
       TestCase("jobOverlayLiveEnvelopeValidationFailure", testJobOverlayLiveEnvelopeValidationFailure),
+      TestCase("clientSideCamExportAllFiveKindsAndEnvelopeRefusal",
+        testClientSideCamExportAllFiveKindsAndEnvelopeRefusal),
       TestCase("geometricMatesCoaxialAndPlanarInWasmGc", testGeometricMatesCoaxialAndPlanarInWasmGc),
       TestCase("coupledJointsCoreXyAndDualZInWasmGc", testCoupledJointsCoreXyAndDualZInWasmGc)
     ]);

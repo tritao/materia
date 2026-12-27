@@ -221,6 +221,12 @@ function renderJobPanel() {
       .join("");
     const sample = state.viewport ? state.viewport.getJobProgressSample(state.jobProgress) : null;
     const stepText = sample ? `${sample.kind}: ${sample.label}` : "";
+    const camExt = overlay.defaultCamExtension ? `.${overlay.defaultCamExtension}` : "";
+    const camFmt = overlay.defaultCamFormat || "CAM";
+    const camDisabled = !overlay.valid || !overlay.defaultCamFormat;
+    const camTitle = overlay.valid
+      ? `Generate and download ${camFmt} (${camExt || "CAM"}) directly in browser Wasm-GC`
+      : "Fix out-of-envelope job diagnostics before exporting CAM";
 
     bodyHtml = `
       <div class="job-meta-row">
@@ -231,6 +237,11 @@ function renderJobPanel() {
       ${errorsHtml}
       ${warningsHtml}
       <div class="job-metrics">${metricsHtml}</div>
+      <div class="job-actions">
+        <button type="button" id="download-cam-btn" class="btn btn-sm primary" ${camDisabled ? "disabled" : ""} title="${escapeHtml(camTitle)}">
+          Download CAM${camExt ? ` (${escapeHtml(camExt)})` : ""}
+        </button>
+      </div>
       <div class="job-playback">
         <div class="job-playback-top">
           <button type="button" id="job-play-btn" class="btn btn-sm${state.jobPlaying ? " active" : ""}">
@@ -266,6 +277,10 @@ function renderJobPanel() {
 
   panel.querySelector("#job-overlay-checkbox")?.addEventListener("change", (e) => {
     setJobOverlayVisible(Boolean(e.target.checked));
+  });
+
+  panel.querySelector("#download-cam-btn")?.addEventListener("click", () => {
+    downloadCamProgram();
   });
 
   panel.querySelector("#job-play-btn")?.addEventListener("click", () => {
@@ -1102,6 +1117,21 @@ function downloadAssembly() {
   if (!state.snapshot) return;
   const blob = new Blob([state.snapshot.assemblySource], { type: "text/plain;charset=utf-8" });
   triggerBlobDownload(blob, `${state.snapshot.machine.id}.assembly.hxon`);
+}
+
+function downloadCamProgram() {
+  if (!state.activeMachineId || !state.runtime || !state.snapshot) return;
+  const variantId = state.snapshot.projectVariants?.activeVariant || null;
+  const res = state.runtime.exportCam(state.activeMachineId, variantId, "auto");
+  if (!res.ok) {
+    showToast(res.error || "CAM export failed");
+    return;
+  }
+  const filename = res.filename || `${sanitizeFileSlug(state.activeMachineId)}.${res.extension || "txt"}`;
+  const blob = new Blob([res.programText || ""], { type: "text/plain;charset=utf-8" });
+  triggerBlobDownload(blob, filename);
+  const cycleSec = typeof res.estimatedCycleTimeSec === "number" ? ` · ~${res.estimatedCycleTimeSec.toFixed(1)}s` : "";
+  showToast(`Exported ${filename} (${res.format}, ${res.lineCount} lines${cycleSec})`);
 }
 
 function downloadAssemblyStl() {

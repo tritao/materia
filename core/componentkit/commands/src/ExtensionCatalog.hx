@@ -3,6 +3,9 @@ package componentkit.commands;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.PartHxonExtension;
 import componentkit.ComponentRegistry;
+import componentkit.extensions.DocumentKindContribution;
+import componentkit.extensions.ExtensionCapability;
+import componentkit.extensions.JobDocumentCatalog;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
 
 /** Named MCP / RPC command domain contributed by a `MateriaExtension`. */
@@ -16,8 +19,13 @@ typedef ExtensionSessionAccess = {
   final currentPartHxon:() -> Null<DocumentHxon>;
 }
 
-/** Marker interface for domain-specific extension capabilities carried by `ExtensionCatalog` without core coupling. */
-interface ExtensionCapability {}
+private class DocumentKindExtension implements MateriaExtension {
+  public function new(final extId:String, final docKind:DocumentKindContribution) {}
+
+  public function id():String return extId;
+
+  public function documentKinds():Array<DocumentKindContribution> return [docKind];
+}
 
 /**
  * Headless extension contract implemented by built-in domain kits and future external plugins
@@ -58,11 +66,9 @@ class ExtensionCatalog {
   static final sharedBuiltin:ExtensionCatalog = ExtensionCatalog();
 
   public function new() {
-    register(MachiningJobExtension());
-    register(PrintJobExtension());
-    register(WireCutJobExtension());
-    register(MissionJobExtension());
-    register(PressBrakeJobExtension());
+    for (entry in JobDocumentCatalog.builtinEntries()) {
+      register(DocumentKindExtension(entry.extensionId, entry.docKind));
+    }
   }
 
   /** Shared process-wide catalog populated by the application or CLI composition root. */

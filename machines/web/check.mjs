@@ -2201,6 +2201,45 @@ console.log(
     `${totalOverlayPoints} finite waypoints, bare-assembly toggle, live envelope diagnostics, URL variant/overlay persistence)`
 );
 
+// 10. Verify client-side Wasm-GC CAM post-processing across all 5 job kinds + out-of-envelope refusal
+const CAM_EXPORT_SPECS = [
+  { id: "cnc-router", variant: "mount-plate", format: "grbl", ext: "nc", marker: "G21 G90" },
+  { id: "printer", variant: "calibration-cube", format: "klipper", ext: "gcode", marker: "START_PRINT" },
+  { id: "foam-cutter", variant: "airfoil-cut", format: "xyuv", ext: "nc", marker: "U" },
+  { id: "robot-welder", variant: "seam-weld", format: "urscript", ext: "script", marker: "def " },
+  { id: "press-brake", variant: "u-channel", format: "bend-csv", ext: "csv", marker: "station,label,angle_deg" },
+];
+
+let totalCamLines = 0;
+for (const spec of CAM_EXPORT_SPECS) {
+  cfg.resetMachine(spec.id);
+  const cam = cfg.exportCam(spec.id, spec.variant, "auto");
+  assert(cam.ok === true, `${spec.id}: exportCam failed: ${cam.error}`);
+  assert(cam.format === spec.format, `${spec.id}: expected CAM format "${spec.format}", got "${cam.format}"`);
+  assert(cam.extension === spec.ext, `${spec.id}: expected extension "${spec.ext}", got "${cam.extension}"`);
+  assert(cam.lineCount > 5, `${spec.id}: expected > 5 CAM lines, got ${cam.lineCount}`);
+  assert(cam.estimatedCycleTimeSec > 0, `${spec.id}: expected positive estimatedCycleTimeSec`);
+  assert(
+    typeof cam.programText === "string" && cam.programText.includes(spec.marker),
+    `${spec.id}: CAM programText missing "${spec.marker}"`
+  );
+  totalCamLines += cam.lineCount;
+}
+
+// Verify out-of-envelope refusal in configurator.wasm
+assert(cfg.setAssemblyParam("press-brake", "bend_width", "600mm").ok === true, "press-brake shrink failed");
+const camRefused = cfg.exportCam("press-brake", "u-channel", "auto");
+assert(camRefused.ok === false, "expected exportCam to refuse out-of-envelope press-brake job");
+assert(
+  typeof camRefused.error === "string" && camRefused.error.includes("bendWidthMm"),
+  `expected bendWidthMm refusal message, got ${JSON.stringify(camRefused.error)}`
+);
+cfg.resetMachine("press-brake");
+
+console.log(
+  `Client-side Wasm-GC CAM export OK (5/5 post-processors: GRBL, Klipper, XYUV, URScript, bend-CSV; ${totalCamLines} lines generated; out-of-envelope refusal verified)`
+);
+
 // Verify unified geometric mate solver (coaxial + planar face_to_face) inside configurator.wasm (Wasm-GC)
 const geomAsm = `assembly "Wasm-GC Geometric Mate Check" #gm_wasm {
   length_unit = "mm"

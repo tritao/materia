@@ -1,8 +1,6 @@
-package componentkit.commands;
+package componentkit.extensions;
 
-import componentkit.commands.DocumentKindContribution.DocumentKindCheckResult;
-import componentkit.commands.ExtensionCatalog.ExtensionCapability;
-import componentkit.commands.ExtensionCatalog.MateriaExtension;
+import componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.document.Document;
 import std.json.JsonField;
@@ -160,24 +158,18 @@ private typedef ParsedMissionJob = {
 }
 
 /**
- * Built-in pure-data `MateriaExtension` for `"robot-mission"` (`*.job.hxon` / `*.mission.hxon` with
- * `robotMission` root) overlay documents.
+ * Built-in pure-data metadata and document kind factory for `"robot-mission"` (`*.job.hxon` /
+ * `*.mission.hxon` with `robotMission` root) overlay documents.
  *
  * Parses cleanly via `std.document.Document.parse` with zero OCCT requirement and validates robotic
  * mission steps, end-effector process modes, reach/workspace envelopes, and kinematic joint limits
  * against an evaluated ADR-006 `EvaluatedAssembly`.
  */
-class MissionJobExtension implements MateriaExtension {
+class MissionJobExtension {
   public static inline final EXTENSION_ID = "materia.robot-mission";
   public static inline final DOCUMENT_KIND = "robot-mission";
 
-  final docKind = MissionJobDocumentKind();
-
-  public function new() {}
-
-  public function id():String return EXTENSION_ID;
-
-  public function documentKinds():Array<DocumentKindContribution> return [docKind];
+  public static function documentKind():DocumentKindContribution return MissionJobDocumentKind();
 }
 
 /** `DocumentKindContribution` for `"robot-mission"` (`*.job.hxon` / `*.mission.hxon`, root block `robotMission`). */

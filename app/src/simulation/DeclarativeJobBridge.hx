@@ -1,11 +1,11 @@
 package app.simulation;
 
 import app.project.ProjectDocumentSession;
-import componentkit.commands.MachiningJobExtension.MachiningJobAttachment;
-import componentkit.commands.MissionJobExtension.MissionJobAttachment;
-import componentkit.commands.PressBrakeJobExtension.PressBrakeJobAttachment;
-import componentkit.commands.PrintJobExtension.PrintJobAttachment;
-import componentkit.commands.WireCutJobExtension.WireCutJobAttachment;
+import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
+import componentkit.extensions.MissionJobExtension.MissionJobAttachment;
+import componentkit.extensions.PressBrakeJobExtension.PressBrakeJobAttachment;
+import componentkit.extensions.PrintJobExtension.PrintJobAttachment;
+import componentkit.extensions.WireCutJobExtension.WireCutJobAttachment;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutAxis;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutJob;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutPath;

@@ -6,7 +6,7 @@ import app.project.ScriptOwnership.ScriptMaterialization;
 import app.recipe.GeneratedAssemblyScene;
 import app.ui.EditorScene;
 import cadkit.ui.HxonPartProject;
-import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
+import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import machinekit.ui.SensorConfiguration;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;

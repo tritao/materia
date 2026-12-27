@@ -1,8 +1,8 @@
 package app.project;
 
 import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
-import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
-import componentkit.commands.ExtensionCatalog.ExtensionCapability;
+import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
+import componentkit.extensions.ExtensionCapability;
 import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantAttachmentSummary;
 import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSummary;
 

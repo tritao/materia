@@ -1,7 +1,7 @@
 import componentkit.commands.BlueprintAssemblyExport;
-import componentkit.commands.CamPostProcessor;
-import componentkit.commands.DocumentKindContribution;
-import componentkit.commands.ExtensionCatalog.ExtensionCapability;
+import componentkit.extensions.CamPostProcessor;
+import componentkit.extensions.DocumentKindContribution;
+import componentkit.extensions.ExtensionCapability;
 import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
 import std.document.Document;
 import std.fs.Files;

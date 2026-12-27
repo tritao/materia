@@ -10,8 +10,8 @@ import ProjectCliHandlers.LegacyAssemblyCliHandler;
 import ProjectCliHandlers.ProjectCliHandler;
 import ProjectCliHandlers.SceneCliHandler;
 import componentkit.commands.ExtensionCatalog;
-import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import componentkit.commands.ExtensionCatalog.MateriaExtension;
+import componentkit.extensions.ExtensionCapability;
 import materia.extensions.MateriaExtensions;
 
 /**

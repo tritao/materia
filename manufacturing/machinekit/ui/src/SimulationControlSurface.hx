@@ -1,6 +1,6 @@
 package machinekit.ui;
 
-import componentkit.commands.ExtensionCatalog.ExtensionCapability;
+import componentkit.extensions.ExtensionCapability;
 import haxeon.ui.core.View;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;

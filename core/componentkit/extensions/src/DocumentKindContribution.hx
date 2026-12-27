@@ -1,6 +1,5 @@
-package componentkit.commands;
+package componentkit.extensions;
 
-import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.json.JsonValue;
 

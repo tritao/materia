@@ -899,6 +899,17 @@ body {
   padding: 7px 8px;
 }
 
+.job-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.job-actions .btn {
+  width: 100%;
+  justify-content: center;
+}
+
 .job-metric-row {
   display: flex;
   align-items: baseline;

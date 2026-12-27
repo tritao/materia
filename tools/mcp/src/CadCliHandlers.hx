@@ -12,7 +12,7 @@ import cadkit.commands.CadCommandService.ExportStlRequest;
 import cadkit.commands.CadCommandService.RenderViewsRequest;
 import cadkit.sheetmetal.SheetCommandService.ExportSheetFlatRequest;
 import componentkit.commands.BlueprintAssemblyExport;
-import componentkit.commands.CamPostProcessor;
+import componentkit.extensions.CamPostProcessor;
 import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
 import projectkit.commands.DrawingCommandService.ValidateDrawingRequest;
 import projectkit.drawing.MechanicalDrawingDocument;

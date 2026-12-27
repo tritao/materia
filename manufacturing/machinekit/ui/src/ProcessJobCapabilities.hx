@@ -1,6 +1,6 @@
 package machinekit.ui;
 
-import componentkit.commands.ExtensionCatalog.ExtensionCapability;
+import componentkit.extensions.ExtensionCapability;
 import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
 import processkit.foam.WireCutJob;
