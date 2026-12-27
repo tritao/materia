@@ -1,6 +1,5 @@
 package app.simulation;
 
-import app.editor.machine.WorkerSceneTargets;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.ui.EditorScene;
@@ -9,6 +8,7 @@ import componentkit.commands.MachiningJobExtension.MachiningJobAttachment;
 import componentkit.commands.PrintJobExtension.PrintJobAttachment;
 import componentkit.commands.WireCutJobExtension.WireCutJobAttachment;
 import humankit.sim.HumanWorkforce.WorkforceWorker;
+import humankit.sim.WorkerSceneTargets;
 import humankit.sim.WorkforceSessionProvider;
 import humankit.sim.WorkforceSessionProvider.WorkforceSessionInput;
 import machinekit.process.MissionCellAdapters;

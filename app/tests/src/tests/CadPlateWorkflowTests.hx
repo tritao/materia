@@ -934,7 +934,7 @@ class CadPlateWorkflowTests {
     near(collision.halfExtents.x, 0.01, "imported collision width follows the source shape");
     near(collision.halfExtents.y, 0.02, "imported collision depth follows the source shape");
     near(collision.halfExtents.z, 0.03, "imported collision height follows the source shape");
-    final workerTarget = app.editor.machine.WorkerSceneTargets(scene.records(), scene).box(id);
+    final workerTarget = humankit.sim.WorkerSceneTargets(scene.records(), scene).box(id);
     if (workerTarget == null) throw "CAD body is unavailable as a worker target";
     near(workerTarget.center[0],
       importedObject.x + collision.center.x,

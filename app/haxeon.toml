@@ -58,6 +58,7 @@ haxeon-ui = { workspace = true }
 humankit = { workspace = true }
 humankit-facility = { workspace = true }
 humankit-sim = { workspace = true }
+humankit-ui = { workspace = true }
 machinekit = { workspace = true }
 machinekit-extrusion = { workspace = true }
 machinekit-pendant-native = { workspace = true }

@@ -19,4 +19,5 @@ app-core = { workspace = true }
 machinekit-extrusion = { workspace = true }
 machinekit-tooling = { workspace = true }
 machinekit-robotics = { workspace = true }
+humankit-ui = { workspace = true }
 machinekit-ui = { workspace = true }

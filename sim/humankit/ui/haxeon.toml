@@ -1,0 +1,20 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "humankit.ui"
+
+[package]
+name = "humankit-ui"
+
+[dependencies]
+app-core = { workspace = true }
+haxeon-animation = { workspace = true }
+haxeon-ui = { workspace = true }
+humankit = { workspace = true }
+humankit-sim = { workspace = true }
+projectkit = { workspace = true }
+"projectkit.scene" = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

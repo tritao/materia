@@ -1,9 +1,8 @@
-package app.editor.machine;
+package humankit.ui;
 
 import app.core.editor.ObjectKindAction;
 import app.core.editor.ObjectKindProvider;
 import app.core.ui.SceneSurface;
-import app.ui.EditorScene;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
 import haxeon.ui.icons.IconName;
@@ -15,6 +14,9 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 import humankit.HumanBody;
 import humankit.job.HumanJobSpec;
 import humankit.job.HumanJobSpec.HumanJobStep;
+import humankit.sim.WorkerSceneTargets;
+import humankit.sim.WorkerSceneTargets.WorkerTargetBounds;
+import humankit.sim.WorkerVisual;
 import materia.project.JsonText;
 import projectkit.scene.RepositoryFiles;
 import projectkit.scene.SceneObjectData;
@@ -23,6 +25,17 @@ import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
+
+/**
+ * Minimal worker scene capability implemented directly by `app.ui.EditorScene`.
+ */
+interface WorkerSceneSurface extends WorkerTargetBounds {
+  public function workerData(id:String):Null<WorkerObjectData>;
+  public function workerRotation(id:String):Null<Array<Float>>;
+  public function workerVisual(id:String):Null<WorkerVisual>;
+  public function setWorkerData(id:String, worker:WorkerObjectData):Bool;
+  public function setWorkerYaw(id:String, yaw:Float):Bool;
+}
 
 /** Scene object and inspector for an authored human worker. */
 class HumanWorkerKind implements ObjectKindProvider {
@@ -96,10 +109,10 @@ class HumanWorkerKind implements ObjectKindProvider {
       "worker-steps")
   ];
 
-  static function current(scene:EditorScene, id:String):WorkerObjectData {
-    final item = scene.object(id);
-    if (item == null || item.kind != KIND || item.worker == null) throw 'Unknown worker "$id"';
-    return item.worker;
+  static function current(scene:WorkerSceneSurface, id:String):WorkerObjectData {
+    final data = scene.workerData(id);
+    if (data == null) throw 'Unknown worker "$id"';
+    return data;
   }
 
   static function copy(data:WorkerObjectData,
@@ -109,7 +122,8 @@ class HumanWorkerKind implements ObjectKindProvider {
         zones: zones ?? data.zones.copy()
       };
 
-  static function parsed(scene:EditorScene, id:String):HumanJobSpec return HumanJobSpec.parse(current(scene, id).job);
+  static function parsed(scene:WorkerSceneSurface,
+      id:String):HumanJobSpec return HumanJobSpec.parse(current(scene, id).job);
 
   static function withField(obj:JsonObject, name:String, value:JsonValue):JsonObject {
     final fields:Array<JsonField> = [];
@@ -129,7 +143,7 @@ class HumanWorkerKind implements ObjectKindProvider {
   static function jsonPoints(points:Array<Float>):JsonValue
     return JsonValue.List([for (v in points) JsonValue.Number(v)]);
 
-  static function editStep(scene:EditorScene, id:String, index:Int, field:String, value:JsonValue):Void {
+  static function editStep(scene:WorkerSceneSurface, id:String, index:Int, field:String, value:JsonValue):Void {
     final data = current(scene, id);
     final raw = JsonText.parse(data.job, "the worker's job").asObject();
     if (raw == null) throw "Worker job must be a JSON object";
@@ -192,7 +206,7 @@ class HumanWorkerKind implements ObjectKindProvider {
     scene.setWorkerData(id, copy(data, next.toJson()));
   }
 
-  static function editTarget(scene:EditorScene, id:String, index:Int, field:String, value:JsonValue):Void {
+  static function editTarget(scene:WorkerSceneSurface, id:String, index:Int, field:String, value:JsonValue):Void {
     final data = current(scene, id);
     final raw = JsonText.parse(data.job, "the worker's job").asObject();
     if (raw == null) throw "Worker job must be a JSON object";
@@ -207,7 +221,7 @@ class HumanWorkerKind implements ObjectKindProvider {
     scene.setWorkerData(id, copy(data, HumanJobSpec.parse(Json.print(JsonValue.Object(updated))).toJson()));
   }
 
-  static function objectOptions(scene:EditorScene, category:String, current:String):PropertyDescriptorOptions {
+  static function objectOptions(scene:SceneSurface, category:String, current:String):PropertyDescriptorOptions {
     final options = settings(category);
     options.options = [for (record in scene.records()) PropertyOption(record.id, record.label)];
     var seen = false;
@@ -219,7 +233,7 @@ class HumanWorkerKind implements ObjectKindProvider {
   }
 
   static function handProperty(result:Array<PropertyDescriptor>,
-      scene:EditorScene,
+      scene:WorkerSceneSurface,
       id:String,
       prefix:String,
       index:Int,
@@ -250,7 +264,7 @@ class HumanWorkerKind implements ObjectKindProvider {
   }
 
   static function pointProperty(result:Array<PropertyDescriptor>,
-      scene:EditorScene,
+      scene:WorkerSceneSurface,
       id:String,
       prefix:String,
       index:Int,
@@ -326,8 +340,10 @@ class HumanWorkerKind implements ObjectKindProvider {
 
   public static function selectStep(id:String, index:Int):Void selectedStep.set(id, index);
 
-  public static function command(scene:EditorScene, command:String):Bool {
-    final id = scene.selectedId;
+  public static function command(surface:SceneSurface, command:String):Bool {
+    final scene = surface as? WorkerSceneSurface;
+    if (scene == null) return false;
+    final id = surface.selectedId;
     var data:WorkerObjectData;
     try data = current(scene, id) catch (_:Exception) return false;
     final raw = switch Json.parse(data.job) {
@@ -381,16 +397,15 @@ class HumanWorkerKind implements ObjectKindProvider {
   }
 
   public function properties(surface:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor> {
-    final scene = surface as? EditorScene;
+    final scene = surface as? WorkerSceneSurface;
     if (scene == null) return surface.commonProperties(id, prefix, []);
     final result:Array<PropertyDescriptor> = [];
     final yawOptions = settings("Transform");
     yawOptions.unit = "°";
     yawOptions.step = 15.0;
     result.push(PropertyDescriptor(prefix + "worker-yaw", "Yaw", PropertyType.Float, () -> {
-      final item = scene.object(id);
-      if (item == null) throw "Worker no longer exists";
-      final q = item.rotation;
+      if (surface.sceneObject(id) == null) throw "Worker no longer exists";
+      final q = scene.workerRotation(id);
       if (q == null) return PropertyValue.Float(0.0);
       return PropertyValue.Float(Math.atan2(2 * (q[3] * q[2] + q[0] * q[1]),
         1 - 2 * (q[1] * q[1] + q[2] * q[2])) * 180.0 / Math.PI);
@@ -415,7 +430,7 @@ class HumanWorkerKind implements ObjectKindProvider {
         default:
           throw "Asset path requires text";
       }, asset));
-    for (record in scene.records()) {
+    for (record in surface.records()) {
       if (record.id != id) {
         final zoneId = record.id;
         result.push(PropertyDescriptor(prefix + "worker-zone-" + zoneId,
@@ -433,7 +448,7 @@ class HumanWorkerKind implements ObjectKindProvider {
       }
     }
     for (zoneId in current(scene, id).zones) {
-      if (scene.object(zoneId) == null) {
+      if (surface.sceneObject(zoneId) == null) {
         final missingId = zoneId;
         result.push(PropertyDescriptor(prefix + "worker-missing-zone-" + missingId,
           "Missing zone: " + missingId, PropertyType.Bool, () -> PropertyValue.Bool(true), (_,
@@ -452,16 +467,16 @@ class HumanWorkerKind implements ObjectKindProvider {
     var spec:Null<HumanJobSpec> = null;
     try spec = parsed(scene, id) catch (failure:Exception) error = '$failure';
     for (zoneId in current(scene, id).zones) {
-      if (scene.object(zoneId)
+      if (surface.sceneObject(zoneId)
         == null) {
         error = (error == null ? "" : error + "; ") + 'Missing zone "$zoneId"';
       }
     }
     if (spec != null && error == null) {
-      final visual = scene.workerVisuals.get(id);
+      final visual = scene.workerVisual(id);
       if (visual != null) {
         final warnings = HumanJobSpec.check(spec,
-          WorkerSceneTargets(scene.records(), scene),
+          WorkerSceneTargets(surface.records(), scene),
           HumanBody(visual.character));
         if (warnings.length > 0) error = warnings.join("; ");
       }
@@ -480,7 +495,7 @@ class HumanWorkerKind implements ObjectKindProvider {
           default:
             throw "Job JSON requires text";
         }, settings("Job")));
-      return workerProperties(scene, id, prefix, result);
+      return workerProperties(surface, id, prefix, result);
     }
     final loop = settings("Job");
     result.push(PropertyDescriptor(prefix + "worker-loop",
@@ -511,19 +526,21 @@ class HumanWorkerKind implements ObjectKindProvider {
           throw "Step index requires a number";
       }, stepSelect));
     }
-    for (index in 0...spec.steps.length) appendStepProperties(result, scene, id, prefix, index, spec.steps[index]);
-    return workerProperties(scene, id, prefix, result);
+    for (index in 0...spec.steps.length)
+      appendStepProperties(result, surface, scene, id, prefix, index, spec.steps[index]);
+    return workerProperties(surface, id, prefix, result);
   }
 
-  static function workerProperties(scene:EditorScene,
+  static function workerProperties(scene:SceneSurface,
       id:String, prefix:String, fields:Array<PropertyDescriptor>):Array<PropertyDescriptor> {
-    final all = ScenePropertyProvider.common(scene, id, prefix, fields);
+    final all = scene.commonProperties(id, prefix, fields);
     return [for (field in all) if (field.id == prefix + "position-x" || field.id == prefix + "position-y"
       || field.id == prefix + "visible" || field.id == prefix + "name" || fields.contains(field)) field];
   }
 
   static function appendStepProperties(result:Array<PropertyDescriptor>,
-      scene:EditorScene,
+      surface:SceneSurface,
+      scene:WorkerSceneSurface,
       id:String,
       prefix:String,
       index:Int,
@@ -555,7 +572,7 @@ class HumanWorkerKind implements ObjectKindProvider {
         }, (_,
           value) -> switch value {
         case PropertyValue.Enum("object"):
-          final records = scene.records();
+          final records = surface.records();
           editStep(scene, id, index, "target", JsonValue.Object(JsonObject.of([
             JsonField("object", JsonValue.Text(records.length == 0 ? "object" : records[0].id))
           ])));
@@ -579,7 +596,7 @@ class HumanWorkerKind implements ObjectKindProvider {
             editTarget(scene, id, index, "object", JsonValue.Text(next));
           default:
             throw "Target object requires a choice";
-        }, objectOptions(scene, category, objectId)));
+        }, objectOptions(surface, category, objectId)));
         if (action == "press") {
           final anchor = settings(category);
           anchor.options = [
@@ -642,7 +659,7 @@ class HumanWorkerKind implements ObjectKindProvider {
           editStep(scene, id, index, field, JsonValue.Text(next));
         default:
           throw "Object requires a choice";
-      }, objectOptions(scene, category, chosen ?? "")));
+      }, objectOptions(surface, category, chosen ?? "")));
       handProperty(result, scene, id, prefix, index, category);
       if (action == "place") {
         for (axis in 0...2) {

@@ -2,7 +2,6 @@ package app.model;
 
 import app.core.editor.ObjectKindRegistry;
 import app.editor.extrusion.ExtrusionObjectKind;
-import app.editor.machine.HumanWorkerKind;
 import app.editor.viewport.SceneVisibility;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
@@ -13,6 +12,7 @@ import cadkit.ui.CadDocumentSession;
 import cadkit.ui.CadImportedModel;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import humankit.sim.WorkerVisual;
+import humankit.ui.HumanWorkerKind;
 import machinekit.ui.CadExtrusionModel;
 import materia.project.Appearance;
 import nativekit.scene.ChangeSet;

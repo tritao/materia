@@ -1,16 +1,20 @@
-package app.editor.machine;
+package humankit.sim;
 
-import app.ui.EditorScene;
 import humankit.HumanTargetBox;
 import humankit.job.HumanJobTargets;
 import projectkit.scene.SceneObjectData;
 
+/** Optional collision-bounds lookup supplied by CAD-capable scenes for part obstacle boxes. */
+interface WorkerTargetBounds {
+  public function partCollisionBounds(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>;
+}
+
 /** Resolves document object IDs to the boxes used by HumanKit jobs. */
 class WorkerSceneTargets implements HumanJobTargets {
-  final scene:Null<EditorScene>;
+  final boundsLookup:Null<WorkerTargetBounds>;
 
-  public function new(final records:Array<SceneObjectData>, ?scene:EditorScene) {
-    this.scene = scene;
+  public function new(final records:Array<SceneObjectData>, ?boundsLookup:WorkerTargetBounds) {
+    this.boundsLookup = boundsLookup;
   }
 
   /** The scene's solid, fixed objects other than workers: what a walking body has to go round. Parts and the floor are filtered by height and motion. */
@@ -35,25 +39,22 @@ class WorkerSceneTargets implements HumanJobTargets {
         if (q != null) yaw = Math.atan2(2 * (q[3] * q[2] + q[0] * q[1]), 1 - 2 * (q[1] * q[1] + q[2] * q[2]));
         var center = [record.x, record.y, record.z];
         var half = [record.width * 0.5, record.height * 0.5, record.depth * 0.5];
-        if (scene != null && scene.isCadPart(record.id)) {
-          final session = scene.cadSession(record.id);
-          final bounds = session?.collisionBounds;
-          if (bounds != null) {
-            var x = bounds.center.x;
-            var y = bounds.center.y;
-            var z = bounds.center.z;
-            final turn = record.rotation;
-            if (turn != null) {
-              final tx = 2 * (turn[1] * z - turn[2] * y);
-              final ty = 2 * (turn[2] * x - turn[0] * z);
-              final tz = 2 * (turn[0] * y - turn[1] * x);
-              x += turn[3] * tx + turn[1] * tz - turn[2] * ty;
-              y += turn[3] * ty + turn[2] * tx - turn[0] * tz;
-              z += turn[3] * tz + turn[0] * ty - turn[1] * tx;
-            }
-            center = [record.x + x, record.y + y, record.z + z];
-            half = [bounds.halfExtents.x, bounds.halfExtents.y, bounds.halfExtents.z];
+        final bounds = boundsLookup?.partCollisionBounds(record.id);
+        if (bounds != null) {
+          var x = bounds.center[0];
+          var y = bounds.center[1];
+          var z = bounds.center[2];
+          final turn = record.rotation;
+          if (turn != null) {
+            final tx = 2 * (turn[1] * z - turn[2] * y);
+            final ty = 2 * (turn[2] * x - turn[0] * z);
+            final tz = 2 * (turn[0] * y - turn[1] * x);
+            x += turn[3] * tx + turn[1] * tz - turn[2] * ty;
+            y += turn[3] * ty + turn[2] * tx - turn[0] * tz;
+            z += turn[3] * tz + turn[0] * ty - turn[1] * tx;
           }
+          center = [record.x + x, record.y + y, record.z + z];
+          half = [bounds.halfExtents[0], bounds.halfExtents[1], bounds.halfExtents[2]];
         }
         return {center: center, halfExtents: half, yaw: yaw};
       }

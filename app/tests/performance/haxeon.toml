@@ -10,4 +10,5 @@ name = "editor-performance"
 "projectkit.presentation" = { workspace = true }
 app = { workspace = true }
 app-tests = { path = ".." }
+humankit-ui = { workspace = true }
 machinekit-ui = { workspace = true }

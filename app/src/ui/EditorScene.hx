@@ -42,6 +42,8 @@ import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyDescriptor;
 import humankit.sim.WorkerVisual;
+import humankit.ui.HumanWorkerKind;
+import humankit.ui.HumanWorkerKind.WorkerSceneSurface;
 import machinekit.process.cnc.StockSimulationSession;
 import machinekit.ui.StockSimulationKind.StockSimulationSceneSurface;
 import materia.project.Appearance;
@@ -90,7 +92,25 @@ typedef CadReferenceIssue = {
   var pickable:Bool;
 }
 
-class EditorScene implements SceneSurface implements StockSimulationSceneSurface implements DrawingSceneSource implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
+class EditorScene implements SceneSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements DrawingSceneSource implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
+  public function partCollisionBounds(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}> {
+    if (!isCadPart(id)) return null;
+    final bounds = cadSession(id)?.collisionBounds;
+    return bounds == null ? null : {
+      center: [bounds.center.x, bounds.center.y, bounds.center.z],
+      halfExtents: [bounds.halfExtents.x, bounds.halfExtents.y, bounds.halfExtents.z]
+    };
+  }
+
+  public function workerData(id:String):Null<WorkerObjectData> {
+    final item = object(id);
+    return item != null && item.kind == HumanWorkerKind.KIND ? item.worker : null;
+  }
+
+  public function workerRotation(id:String):Null<Array<Float>> return object(id)?.rotation;
+
+  public function workerVisual(id:String):Null<WorkerVisual> return workerVisuals.get(id);
+
   public function commonProperties(id:String, prefix:String,
       kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor>
     return ScenePropertyProvider.common(this, id, prefix, kindProperties);

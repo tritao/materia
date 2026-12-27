@@ -1,7 +1,6 @@
 package app.editor.commands;
 
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.editor.machine.HumanWorkerKind;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.SimulationWorkbenchHost;
 import haxeon.ui.core.Command;
@@ -9,6 +8,7 @@ import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
+import humankit.ui.HumanWorkerKind;
 
 /**
  * The simulation workbench's commands: the transport of the shared simulation (play, pause, step, reset, and return to

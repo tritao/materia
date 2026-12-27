@@ -8,6 +8,7 @@ name = "app-tests"
 
 [dependencies]
 machinekit-process = { workspace = true }
+humankit-ui = { workspace = true }
 machinekit-ui = { workspace = true }
 haxeon-document = { workspace = true }
 "processkit.moonraker" = { workspace = true }
