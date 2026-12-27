@@ -1,10 +1,10 @@
 package app.cad;
 
 import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.ElementReference;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.features.DefinitionOutputFeature;
+import cadkit.scene.CadGraphSnapshot;
 import machinekit.document.MachineKitRecipes;
 import machinekit.extrusion.ExtrusionLibrary;
 import materia.project.FileAccess;
@@ -89,7 +89,7 @@ class CadExtrusionModel extends CadImportedModel {
   public static function open(graph:String):CadExtrusionModel {
     machinekit.extrusion.ExtrusionComponents.registerDefault();
     MachineKitRecipes.register();
-    var document = DocumentCodec.decode(graph);
+    var document = CadGraphSnapshot.decode(graph);
     try {
       var result = new CadExtrusionModel(document);
       if (result.supplierHardware() == null) {

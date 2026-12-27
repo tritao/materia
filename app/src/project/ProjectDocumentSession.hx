@@ -1524,6 +1524,10 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     blueprintSimModel = null;
   }
 
+  internal static function encodeRecipe(recipe:Null<cadkit.parametric.Document>):Null<String> {
+    return recipe == null ? null : MachineKitRecipes.encode(recipe);
+  }
+
   internal static function decodeRecipe(text:Null<String>):Null<cadkit.parametric.Document> {
     if (text == null) return null;
     machinekit.extrusion.ExtrusionComponents.registerDefault();

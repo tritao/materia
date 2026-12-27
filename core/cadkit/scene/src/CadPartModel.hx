@@ -2,7 +2,6 @@ package cadkit.scene;
 
 import cadkit.Shape;
 import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.TopologyFingerprint;
 import nativekit.scene.GeometryData;
@@ -23,7 +22,7 @@ class CadPartModel implements CadSessionModel {
 
   public static function createEmpty():CadPartModel return new CadPartModel(new Document());
 
-  public static function decode(graph:String):CadPartModel return new CadPartModel(DocumentCodec.decode(graph));
+  public static function decode(graph:String):CadPartModel return new CadPartModel(CadGraphSnapshot.decode(graph));
 
   /** The recorded steps of a project part, shown in the frame of that part's static geometry: `origin` and `scale`. */
   public static function decodeHistory(graph:String, origin:Array<Float>, scale:Float):CadPartModel {
@@ -35,7 +34,7 @@ class CadPartModel implements CadSessionModel {
 
   public function getDocument():Document return document;
 
-  public function encode():String return DocumentCodec.encode(document);
+  public function encode():String return CadGraphSnapshot.encode(document);
 
   public function close():Void document.close();
 

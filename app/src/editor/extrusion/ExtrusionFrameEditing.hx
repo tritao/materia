@@ -3,7 +3,6 @@ package app.editor.extrusion;
 import app.blueprint.GeneratedAssemblyScene;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import cadkit.parametric.DocumentCodec;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
@@ -99,7 +98,7 @@ class ExtrusionFrameEditing {
       localCentersByDefinition = centers,
       metresPerUnit = session.assemblyMetresPerUnit,
       physical,
-      recipeDocument = DocumentCodec.encode(recipeBefore),
+      recipeDocument = ProjectDocumentSession.encodeRecipe(recipeBefore),
       faceDescriptorsByDefinition = session.assemblyFaceDescriptors
     };
     var afterPrepared = generated(proposed), after = afterPrepared.scene;

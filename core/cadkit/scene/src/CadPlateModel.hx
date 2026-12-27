@@ -4,7 +4,6 @@ import cadkit.Geometry;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.SelectionRecipe;
@@ -102,9 +101,9 @@ class CadPlateModel implements CadSessionModel {
     }
   }
 
-  public static function decode(graph:String):CadPlateModel return new CadPlateModel(DocumentCodec.decode(graph));
+  public static function decode(graph:String):CadPlateModel return new CadPlateModel(CadGraphSnapshot.decode(graph));
 
-  public function encode():String return DocumentCodec.encode(document);
+  public function encode():String return CadGraphSnapshot.encode(document);
 
   public function parameters():CadPlateParameters return {
     width: document.parameter(WIDTH).valueIn("m"),

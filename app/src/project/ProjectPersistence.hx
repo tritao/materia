@@ -9,7 +9,6 @@ import app.simulation.PrintedPatternTextures.PatternTexture;
 import app.simulation.SensorConfiguration;
 import app.ui.EditorScene;
 import cadkit.modeling.AssemblyState;
-import cadkit.parametric.DocumentCodec;
 import machinekit.document.MachineKitRecipes;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
@@ -98,7 +97,7 @@ class ProjectPersistence {
         project?.record,
         project?.authored,
         session.customMaterials,
-        session.recipeDocument == null ? null : DocumentCodec.encode(session.recipeDocument),
+        ProjectDocumentSession.encodeRecipe(session.recipeDocument),
         session.robotMotions))),
       new JsonField("dirty", JsonValue.Bool(session.isDirty()))
     ])));
@@ -577,7 +576,7 @@ class ProjectPersistence {
       project?.record,
       project?.authored,
       session.customMaterials,
-      session.recipeDocument == null ? null : DocumentCodec.encode(session.recipeDocument),
+      ProjectDocumentSession.encodeRecipe(session.recipeDocument),
       session.robotMotions));
     // Do not move the savepoint or change the document path until publication succeeds.
     session.setPath(absolute);
@@ -735,7 +734,7 @@ class ProjectPersistence {
     final recipe = session.recipeDocument, reference = session.projectReference;
     if (recipe == null || reference == null) throw "This project has no editable recipe document";
     final saved = projectSaveData(session, session.path ?? reference + ".materia");
-    var generated = MateriaProjectRunner.loadProject(reference, DocumentCodec.encode(recipe));
+    var generated = MateriaProjectRunner.loadProject(reference, ProjectDocumentSession.encodeRecipe(recipe));
     final generatedDefinition = generated.assemblyDefinition;
     final overlaid = ProjectAssemblyController.overlayDefinition(generatedDefinition,
       session.assemblyMates,

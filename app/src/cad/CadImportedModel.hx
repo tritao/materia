@@ -2,10 +2,10 @@ package app.cad;
 
 import cadkit.Shape;
 import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.features.ImportedShapeFeature;
 import cadkit.scene.CadCollisionBounds;
+import cadkit.scene.CadGraphSnapshot;
 import cadkit.scene.CadModelDimensions;
 import cadkit.scene.CadModelTopology;
 import cadkit.scene.CadSceneGeometry;
@@ -36,7 +36,7 @@ class CadImportedModel implements CadSessionModel {
     }
   }
 
-  public static function decode(graph:String):CadImportedModel return new CadImportedModel(DocumentCodec.decode(graph));
+  public static function decode(graph:String):CadImportedModel return new CadImportedModel(CadGraphSnapshot.decode(graph));
 
   static inline final PRODUCT = "supplier.motedis.product";
 
@@ -65,7 +65,7 @@ class CadImportedModel implements CadSessionModel {
 
   public function getDocument():Document return document;
 
-  public function encode():String return DocumentCodec.encode(document);
+  public function encode():String return CadGraphSnapshot.encode(document);
 
   public function close():Void document.close();
 

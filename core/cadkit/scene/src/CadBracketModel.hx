@@ -4,7 +4,6 @@ import cadkit.Shape;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.SelectionRecipe;
@@ -97,7 +96,7 @@ class CadBracketModel implements CadSessionModel {
   }
 
   public static function decode(graph:String):CadBracketModel {
-    var document = DocumentCodec.decode(graph);
+    var document = CadGraphSnapshot.decode(graph);
     try {
       if (document.featureCount() < 5) throw "CAD bracket graph is missing its modeling features";
       var base = document.featureAt(0) as? ConstrainedSketchFeature
@@ -124,7 +123,7 @@ class CadBracketModel implements CadSessionModel {
   }
 
   public function getDocument():Document return document;
-  public function encode():String return DocumentCodec.encode(document);
+  public function encode():String return CadGraphSnapshot.encode(document);
   public function close():Void document.close();
 
   public function featureNames():Array<String> {

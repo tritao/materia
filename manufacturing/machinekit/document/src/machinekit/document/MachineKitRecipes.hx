@@ -63,6 +63,9 @@ class MachineKitRecipes {
     });
   }
 
+  /** Encode an in-memory project recipe `Document` back to its persisted JSON snapshot string. */
+  public static function encode(document:Document):String return DocumentCodec.encode(document);
+
   /**
    * Decode a recipe document a project generated. A recipe whose component type lives in that project, not in this
    * process, is hosted by the project: running the project gives its geometry and refuses its bad inputs.
