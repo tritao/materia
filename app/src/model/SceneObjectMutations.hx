@@ -4,7 +4,7 @@ import app.cad.CadExtrusionModel;
 import app.editor.ObjectKindRegistry;
 import app.editor.extrusion.ExtrusionObjectKind;
 import app.editor.machine.HumanWorkerKind;
-import app.editor.machine.WorkerVisual;
+import humankit.sim.WorkerVisual;
 import app.editor.viewport.SceneVisibility;
 import processkit.session.PrintedPatternTextures;
 import processkit.session.PrintedPatternTextures.PatternTexture;

@@ -47,7 +47,7 @@ import app.simulation.ViewportRobotAnnotations;
 import app.project.WorkspaceSaveWorker;
 import app.core.ui.EditorToolbarLayout.EditorToolbarDensity;
 import app.project.ProjectLoadJob.ExampleLoadJob;
-import app.editor.machine.CharacterPreview;
+import humankit.sim.CharacterPreview;
 import app.editor.chrome.EditorChrome;
 import app.editor.chrome.EditorMenus;
 import app.editor.chrome.EditorToolbar;

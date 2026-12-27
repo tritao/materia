@@ -1,4 +1,4 @@
-package app.editor.machine;
+package hobber.ui;
 
 import std.Observable;
 import std.text.StringBuilder;

@@ -1,5 +1,7 @@
 package app.editor.machine;
 
+import hobber.ui.HobberScenarioSelector;
+
 import app.Main.ReferenceEditorApp;
 import app.simulation.HobbingScenarioControl;
 import haxeon.ui.Insets;

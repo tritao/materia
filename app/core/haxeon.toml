@@ -17,6 +17,7 @@ projectkit = { workspace = true }
 "projectkit.drawing" = { workspace = true }
 "projectkit.scene" = { workspace = true }
 scenekit = { workspace = true }
+spatialkit = { workspace = true }
 
 [format]
 indent = "spaces"

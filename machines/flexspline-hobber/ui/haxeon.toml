@@ -1,0 +1,16 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "hobber.ui"
+
+[package]
+name = "flexspline-hobber-ui"
+
+[dependencies]
+app-core = { workspace = true }
+gearkit = { workspace = true }
+haxeon-ui = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

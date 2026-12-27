@@ -5,7 +5,6 @@ import app.Main.EditorSession;
 import app.Main.ReferenceEditorApp;
 import app.core.project.SceneFileDialogs;
 import app.editor.chrome.ExampleCatalog;
-import app.editor.machine.CharacterPreview;
 import app.project.DesignProject;
 import app.project.PreviewPerformanceTrace;
 import app.project.ProjectDocumentSession;
@@ -19,6 +18,7 @@ import haxeon.ui.host.UiHostOptions;
 import haxeon.ui.host.UiHostOptions.Capture;
 import haxeon.ui.host.UiHostOptions.CaptureTrigger;
 import haxeon.ui.theme.Theme;
+import humankit.sim.CharacterPreview;
 import humankit.sim.WorkforceSessionProvider;
 import materia.project.CanonicalJson;
 import materia.project.JsonText;
@@ -393,7 +393,7 @@ class EditorLauncher {
               if (route != null) throw "--character-facility-route cannot be combined with --character-route";
               final stations = option.removePrefix("--character-facility-route=").split(",");
               if (stations.length != 2) throw "--character-facility-route takes FROM,TO station IDs";
-              route = app.editor.machine.FacilityRouteDemo.route(stations[0], stations[1]);
+              route = humankit.facility.FacilityRouteDemo.route(stations[0], stations[1]);
               facilityRoute = true;
             }
             if (option.startsWith("--character-reach=")) {

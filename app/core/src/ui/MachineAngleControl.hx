@@ -1,4 +1,4 @@
-package app.editor.machine;
+package app.core.ui;
 
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -112,6 +112,14 @@ struct MachineAngleControl implements Stateful<AngleControlState> {
     control.value = value;
   }
 
+  static function wrapDegrees(value:Float):Float return ((value % 360) + 360) % 360;
+
+  static function parseDegrees(text:String):Float {
+    final value = Float.parse(text.trim()).unwrapOr(Math.NaN);
+    if (!Math.isFinite(value)) throw "Enter a finite axis position";
+    return value;
+  }
+
   public function body(context:BuildContext, control:AngleControlState):ViewRoot
     return buildControl(context, control, context.rootId("angle"));
 
@@ -122,7 +130,7 @@ struct MachineAngleControl implements Stateful<AngleControlState> {
     node.focusable = enabled;
     node.enabled = enabled;
     final wrapped = minimum == null && maximum == null;
-    final displayed = wrapped ? app.simulation.MachineControlModel.wrapDegrees(control.value) : control.value;
+    final displayed = wrapped ? wrapDegrees(control.value) : control.value;
     node.semantics = Semantics(AccessibilityRole.Slider, label:, value: '$displayed' + " degrees",
       states: enabled ? AccessibilityState.empty() : AccessibilityState.Disabled,
       actions: AccessibilityAction.Increment | AccessibilityAction.Decrement | AccessibilityAction.SetValue,
@@ -247,9 +255,9 @@ struct MachineAngleControl implements Stateful<AngleControlState> {
     node.on(UiEventKind.AccessibilitySetValue, event -> {
       if (event.text != null) {
         try {
-          final next = app.simulation.MachineControlModel.parsePosition(event.text);
+          final next = parseDegrees(event.text);
           emit(wrapped
-            ? control.value + deltaAngle(control.value, app.simulation.MachineControlModel.wrapDegrees(next)) : next);
+            ? control.value + deltaAngle(control.value, wrapDegrees(next)) : next);
         } catch (_:Exception) {
           // Text that is not a position leaves the axis where it is.
         }

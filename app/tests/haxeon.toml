@@ -29,6 +29,7 @@ machinekit-tooling = { workspace = true }
 provider-fixture = { path = "provider-fixture" }
 casting-shop = { workspace = true }
 flexspline-hobber = { workspace = true }
+flexspline-hobber-ui = { workspace = true }
 machinekit-bench-mill-example = { workspace = true }
 machinekit-extrusion = { workspace = true }
 machinekit-machine-tending-testing = { workspace = true }

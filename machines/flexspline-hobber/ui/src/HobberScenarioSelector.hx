@@ -1,4 +1,4 @@
-package app.editor.machine;
+package hobber.ui;
 
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;

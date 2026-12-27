@@ -8,7 +8,7 @@ import app.cad.HxonPartProject;
 import app.editor.ObjectKindRegistry;
 import app.editor.ScenePropertyProvider;
 import app.editor.SelectionReference.PickedFace;
-import app.editor.machine.WorkerVisual;
+import humankit.sim.WorkerVisual;
 import cadkit.ui.SketchEditController;
 import app.editor.viewport.ScenePresentation;
 import app.model.SceneCadFeatures;

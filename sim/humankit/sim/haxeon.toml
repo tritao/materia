@@ -5,10 +5,12 @@ rootPackage = "humankit.sim"
 name = "humankit-sim"
 
 [dependencies]
+animkit = { workspace = true }
 collisionkit = { workspace = true }
 haxeon-animation = { workspace = true }
 humankit = { workspace = true }
 processkit-session = { workspace = true }
+"projectkit.scene" = { workspace = true }
 robotkit-core = { workspace = true }
 robotkit-sim = { workspace = true }
 scenekit = { workspace = true }

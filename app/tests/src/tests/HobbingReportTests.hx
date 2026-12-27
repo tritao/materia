@@ -1,7 +1,5 @@
 package tests;
 
-import app.editor.machine.HobbingGearReport;
-import app.editor.machine.HobbingReportData;
 import gearkit.GearInspection;
 import gearkit.GearMeasurement;
 import gearkit.GearSpec;
@@ -19,6 +17,8 @@ import haxeon.ui.host.UiApplication;
 import haxeon.ui.host.UiApplication.UiDiagnosticsProvider;
 import haxeon.ui.host.UiHost;
 import haxeon.ui.host.UiHostOptions;
+import hobber.ui.HobbingGearReport;
+import hobber.ui.HobbingReportData;
 import std.text.StringBuilder;
 import tests.UiQuery.PaintMark;
 

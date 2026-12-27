@@ -1,5 +1,8 @@
 package app.editor.machine;
 
+import hobber.ui.HobbingGearReport;
+import hobber.ui.HobbingReportData;
+
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import haxeon.ui.Insets;

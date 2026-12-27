@@ -180,9 +180,9 @@ import projectkit.scene.SceneObjectData;
     return semantics;
   }
   static function angleRouting():Void {
-    near(app.editor.machine.MachineAngleControl.deltaAngle(350, 10), 20, "dial wraps forward across zero");
-    near(app.editor.machine.MachineAngleControl.deltaAngle(10, 350), -20, "dial wraps backward across zero");
-    near(app.editor.machine.MachineAngleControl.deltaAngle(1080, 90), 90, "accumulated turns retain orientation");
+    near(app.core.ui.MachineAngleControl.deltaAngle(350, 10), 20, "dial wraps forward across zero");
+    near(app.core.ui.MachineAngleControl.deltaAngle(10, 350), -20, "dial wraps backward across zero");
+    near(app.core.ui.MachineAngleControl.deltaAngle(1080, 90), 90, "accumulated turns retain orientation");
     check(app.editor.machine.MachineControlPanel.rotaryTitle("spindle/rotor-turn") == "Spindle rotation",
       "rotor label is readable");
     check(app.editor.machine.MachineControlPanel.rotaryTitle("mill/spindle/rotor-turn") == "mill · Spindle rotation",
@@ -195,8 +195,8 @@ import projectkit.scene.SceneObjectData;
     final id = "spindle/rotor-turn";
     function value():Float return MachineControlModel.axes(session).filter(a -> a.id == id)[0].value;
     function control(dial:Bool, enabled:Bool = true, ?minimum:Float,
-        ?maximum:Float):app.editor.machine.MachineAngleControl {
-      final result = app.editor.machine.MachineAngleControl("Rotation", value(), dial, next -> {
+        ?maximum:Float):app.core.ui.MachineAngleControl {
+      final result = app.core.ui.MachineAngleControl("Rotation", value(), dial, next -> {
         final current = edit;
         final native = MachineControlModel.nativePosition(session, id, next, true);
         if (current == null) MachineControlModel.set(session, id, next, true);
@@ -322,7 +322,7 @@ import projectkit.scene.SceneObjectData;
         _ -> calls++);
       function view():haxeon.ui.core.View return DecoratedMachineControl(context -> {
         final control:haxeon.ui.core.View = angular
-          ? app.editor.machine.MachineAngleControl("Angle", value.value, false,
+          ? app.core.ui.MachineAngleControl("Angle", value.value, false,
           next -> value.value = next,
           _ -> begins++, _ -> finishes++)
           : app.core.ui.MachineControlSlider("Position", value.value, -100, 100, 1,

@@ -1,6 +1,5 @@
-package app.editor.machine;
+package humankit.facility;
 
-import humankit.facility.FacilityWalk;
 import materia.automation.facility.Facility;
 import materia.automation.facility.FacilityRouter;
 import materia.automation.facility.Lane;

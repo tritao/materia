@@ -102,6 +102,7 @@ drawingkit = { path = "core/drawingkit" }
 flexspline-hobber = { path = "machines/flexspline-hobber" }
 flexspline-hobber-parts = { path = "machines/flexspline-hobber/machine/hobber" }
 flexspline-hobber-session = { path = "machines/flexspline-hobber/session" }
+flexspline-hobber-ui = { path = "machines/flexspline-hobber/ui" }
 framingkit = { path = "aec/framingkit" }
 "framingkit.authoring" = { path = "aec/framingkit/authoring" }
 "framingkit.geometry" = { path = "aec/framingkit/geometry" }

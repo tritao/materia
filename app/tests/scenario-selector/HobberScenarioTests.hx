@@ -1,5 +1,4 @@
 import app.core.ui.EditorStyles;
-import app.editor.machine.HobberScenarioSelector;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -10,6 +9,7 @@ import haxeon.ui.core.UiKey;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.semantics.Semantics.AccessibilityState;
 import haxeon.ui.theme.Theme;
+import hobber.ui.HobberScenarioSelector;
 
 class HobberScenarioTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;

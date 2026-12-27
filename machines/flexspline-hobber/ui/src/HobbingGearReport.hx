@@ -1,4 +1,4 @@
-package app.editor.machine;
+package hobber.ui;
 
 import gearkit.GearMeasurement;
 import gearkit.GearTrace;
@@ -295,7 +295,7 @@ struct HobbingGearReport implements Stateful<HobbingReportState> {
     return PlotRange(minimumX, maximumX, minimumY, maximumY);
   }
 
-  @:allow(app.editor.machine) static function flankColor(flank:Int,
+  @:allow(hobber.ui) static function flankColor(flank:Int,
       tokens:ThemeTokens):Color return flank == 0 ? tokens.accent : tokens.surface.red > 0.5 ? Color.rgba(0.05,
     0.42,
     0.27,

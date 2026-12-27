@@ -1,7 +1,6 @@
-package app.editor.machine;
+package humankit.sim;
 
 import animkit.scene.SkinnedModel;
-import app.ui.EditorScene;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
 import haxeon.animation.ClipPlayer;
@@ -17,11 +16,11 @@ import humankit.HumanGrip;
 import humankit.HumanLimb;
 import humankit.HumanWalker;
 import humankit.action.HumanReachTask;
-import humankit.sim.HumanActor;
 import nativekit.scene.NodeId;
 import nativekit.scene.Transform;
 import nativekit.sim.SimSession;
 import processkit.session.SessionParticipant;
+import processkit.session.SessionRuntimeGeometry;
 
 /**
  * Runtime-only animated glTF character for previewing AnimKit and HumanKit in
@@ -58,7 +57,7 @@ class CharacterPreview implements SessionParticipant {
   var instance:Null<AnimationInstance> = null;
   var player:Null<ClipPlayer> = null;
   var model:Null<SkinnedModel> = null;
-  var owner:Null<EditorScene> = null;
+  var owner:Null<SessionRuntimeGeometry> = null;
   var updatedNodes:Array<NodeId> = [];
   var moving:Bool = false;
   var walkSpeed:Float = 1.0;
@@ -197,7 +196,7 @@ class CharacterPreview implements SessionParticipant {
    * wall clock while no session is active. A session drives it through feed()
    * and present() instead, so it stands still while the simulation is paused.
    */
-  public function advance(scene:EditorScene):Void {
+  public function advance(scene:SessionRuntimeGeometry):Void {
     if (owner != scene) attach(scene);
     if (session != null) return;
     final now = std.time.Clock.unixTime();
@@ -231,7 +230,7 @@ class CharacterPreview implements SessionParticipant {
   }
 
   /** Writes the current animation into the scene. */
-  function publish(scene:EditorScene):Void {
+  function publish(scene:SessionRuntimeGeometry):Void {
     var root:NodeId;
     final character = human;
     final walking = walker;
@@ -259,7 +258,7 @@ class CharacterPreview implements SessionParticipant {
     scene.publishRuntimeNodes(updatedNodes);
   }
 
-  function attach(scene:EditorScene):Void {
+  function attach(scene:SessionRuntimeGeometry):Void {
     // A replaced editor scene disposed the previous nodes with it.
     releaseInstances();
     owner = scene;

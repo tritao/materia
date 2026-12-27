@@ -1,4 +1,4 @@
-package app.editor.machine;
+package humankit.sim;
 
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.rig.HumanoidRig;
