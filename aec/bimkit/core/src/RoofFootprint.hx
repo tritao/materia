@@ -383,8 +383,9 @@ internal class RoofFootprint {
             z: low + slope * (outer ? a : b)
           };
         }
-        final panel = [point(false, true), point(true, true), point(true, false), point(false, false)];
-        if ((p.side > 0) != p.horizontal) panel.reverse();
+        final panel = (p.side > 0) != p.horizontal
+          ? [point(false, false), point(true, false), point(true, true), point(false, true)]
+          : [point(false, true), point(true, true), point(true, false), point(false, false)];
         panels.push(panel);
       }
     }

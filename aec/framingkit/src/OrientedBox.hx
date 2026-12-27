@@ -1,6 +1,7 @@
 package framingkit;
 
 import bimkit.core.OrientedBox as Box;
+import bimkit.core.OrientedBox.TaggedOrientedBox;
 import bimkit.core.RoofSurface.RoofVertex;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.SteelFraming.CutMember;
@@ -69,6 +70,33 @@ class OrientedBox {
       }
     }
     return result;
+  }
+
+  /** Every member of the walls, floors, ceilings and roofs, tagged with storey, semantic kind, and roof flag. */
+  public static function taggedSteel(frame:ResolvedFraming):Array<TaggedOrientedBox> {
+    final hostMeta = new Map<String, {storey:String, kind:String, isRoof:Bool}>();
+    for (host in frame.hosts()) {
+      final isRoof = host.isRoof();
+      final kind = host.isWall() ? "steel_wall" : host.isFloor() ? "steel_floor" : "steel_roof";
+      hostMeta.set(host.id, {storey: host.level, kind: kind, isRoof: isRoof});
+    }
+    for (p in frame.purlins) {
+      for (part in p.parts) {
+        hostMeta.set(part.id, {storey: p.roof.spec.level, kind: "steel_roof", isRoof: true});
+      }
+    }
+    final out:Array<TaggedOrientedBox> = [];
+    for (box in steel(frame)) {
+      final slash = box.id.find("/");
+      final hostId = slash == null ? box.id : box.id.slice(box.id.startIndex(), slash);
+      final tag = hostMeta.get(hostId) ?? hostMeta.get(box.id);
+      if (tag != null) {
+        out.push(new TaggedOrientedBox(box, tag.storey, tag.kind, tag.isRoof));
+      } else {
+        out.push(new TaggedOrientedBox(box, "", "steel_member", false));
+      }
+    }
+    return out;
   }
 
   /** The bolts that hold the walls down to the raft. */

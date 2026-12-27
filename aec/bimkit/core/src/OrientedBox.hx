@@ -2,6 +2,14 @@ package bimkit.core;
 
 import bimkit.core.RoofSurface.RoofVertex;
 
+/** An oriented structural or framing box tagged with its building storey, semantic kind, and roof flag. */
+struct TaggedOrientedBox {
+  public final box:OrientedBox;
+  public final storey:String;
+  public final kind:String;
+  public final isRoof:Bool;
+}
+
 /** The box around one part, turned with it, in building coordinates. Notches, lips and holes count as solid. */
 class OrientedBox {
   /** Unit axes, with half the size of the box along each. */

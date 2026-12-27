@@ -47,7 +47,17 @@ class DormerJunction {
   }
 
   function orient(points:Array<RoofVertex>):Array<RoofVertex> {
-    if (alongX != (sign > 0)) points.reverse();
+    if (alongX != (sign > 0)) {
+      var i = 0;
+      var j = points.length - 1;
+      while (i < j) {
+        final tmp = points[i];
+        points[i] = points[j];
+        points[j] = tmp;
+        i++;
+        j--;
+      }
+    }
     return points;
   }
 

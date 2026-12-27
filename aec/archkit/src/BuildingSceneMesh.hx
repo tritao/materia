@@ -1,0 +1,415 @@
+package archkit;
+
+import archkit.ServiceLayout.ServicePoint;
+import archkit.ServiceLayout.ServiceRoutes;
+import archkit.ServiceLayout.ServiceSegment;
+import bimkit.core.Roof.ProfilePoint;
+import bimkit.core.RoofPenetration.RoofSleeve;
+import bimkit.core.RoofSurface.RoofVertex;
+import terrainkit.Earthworks;
+import terrainkit.Terrain;
+
+/** Pure-data indexed triangle mesh in world millimetres (Z-up). */
+struct IndexedTriangleMesh {
+  public final positions:Array<Float>;
+  public final indices:Array<Int>;
+}
+
+/** Pure-data locally centered triangle mesh with normals and bounds, all in millimetres (Z-up). */
+struct CenteredTriangleMesh {
+  public final positions:Array<Float>;
+  public final normals:Array<Float>;
+  public final indices:Array<Int>;
+  public final center:Array<Float>;
+  public final size:Array<Float>;
+}
+
+/** Pure-data descriptor for one 3D MEP service route tube segment in millimetres. */
+struct ServiceTubeSpec {
+  public final id:String;
+  public final meshKey:String;
+  public final label:String;
+  public final cx:Float;
+  public final cy:Float;
+  public final cz:Float;
+  public final dx:Float;
+  public final dy:Float;
+  public final dz:Float;
+  public final radius:Float;
+  public final size:Array<Float>;
+  public final color:Int;
+}
+
+/** Pure-data descriptor for one 3D MEP service route node (device cube or bend sphere) in millimetres. */
+struct ServicePointSpec {
+  public final id:String;
+  public final meshKey:Null<String>;
+  public final label:String;
+  public final x:Float;
+  public final y:Float;
+  public final z:Float;
+  public final diameter:Float;
+  public final isBox:Bool;
+  public final color:Int;
+}
+
+/**
+ * Pure-data, Wasm-safe (`host` + `wasm32` + `wasm-gc`) 3D mesh triangulation primitives shared by
+ * both the desktop SceneKit renderer and the browser WebGL scene builder.
+ */
+class BuildingSceneMesh {
+  public static inline final TUBE_SIDES = 12;
+  public static inline final NODE_RINGS = 6;
+  /** Default cube edge for a service device or unconnected point, in mm. */
+  public static inline final DEVICE_EDGE_MM = 80.0;
+  public static inline final UNUSED_SERVICE_COLOR = 0x8a9097;
+
+  public static function serviceSegmentId(segment:ServiceSegment):String {
+    return "hxon:" + segment.id + ":derived:segment/" + segment.index;
+  }
+
+  public static function servicePointId(point:ServicePoint):String {
+    return "hxon:" + point.id;
+  }
+
+  /** Extrude a 3D bottom polygon straight upward by `height` (mm) into a closed indexed mesh. */
+  public static function verticalExtrusion(bottomPoly:Array<RoofVertex>, height:Float):Null<IndexedTriangleMesh> {
+    final n = bottomPoly.length;
+    if (n < 3 || height <= 0.1) return null;
+    final positions:Array<Float> = [];
+    final indices:Array<Int> = [];
+
+    // 0..n-1: bottom ring, n..2n-1: top ring
+    for (p in bottomPoly) {
+      positions.push(p.x);
+      positions.push(p.y);
+      positions.push(p.z);
+    }
+    for (p in bottomPoly) {
+      positions.push(p.x);
+      positions.push(p.y);
+      positions.push(p.z + height);
+    }
+
+    // Fan-triangulate bottom (reversed) and top faces.
+    for (i in 1...(n - 1)) {
+      indices.push(0);
+      indices.push(i + 1);
+      indices.push(i);
+
+      indices.push(n);
+      indices.push(n + i);
+      indices.push(n + i + 1);
+    }
+    // Side quads
+    for (i in 0...n) {
+      final next = (i + 1) % n;
+      indices.push(i);
+      indices.push(next);
+      indices.push(n + next);
+
+      indices.push(i);
+      indices.push(n + next);
+      indices.push(n + i);
+    }
+    return new IndexedTriangleMesh(positions, indices);
+  }
+
+  /** Extrude a 2D cross-section (`ProfilePoint`: u, z) along the perpendicular axis `[low, high]` (mm). */
+  public static function profilePrism(vertical:Bool, low:Float, high:Float,
+      path:Array<ProfilePoint>):Null<IndexedTriangleMesh> {
+    final n = path.length;
+    if (n < 3 || Math.abs(high - low) <= 0.1) return null;
+    final lo = low.min(high);
+    final hi = low.max(high);
+    final positions:Array<Float> = [];
+    final indices:Array<Int> = [];
+
+    function pushPoint(cross:Float, p:ProfilePoint):Void {
+      positions.push(vertical ? cross : p.u);
+      positions.push(vertical ? p.u : cross);
+      positions.push(p.z);
+    }
+
+    for (p in path) pushPoint(lo, p);
+    for (p in path) pushPoint(hi, p);
+
+    for (i in 1...(n - 1)) {
+      indices.push(0);
+      indices.push(i);
+      indices.push(i + 1);
+
+      indices.push(n);
+      indices.push(n + i + 1);
+      indices.push(n + i);
+    }
+    for (i in 0...n) {
+      final next = (i + 1) % n;
+      indices.push(i);
+      indices.push(n + i);
+      indices.push(n + next);
+
+      indices.push(i);
+      indices.push(n + next);
+      indices.push(next);
+    }
+    return new IndexedTriangleMesh(positions, indices);
+  }
+
+  /** Connect two matching 3D polygon rings (`bot`, `top`) into a closed indexed wedge mesh. */
+  public static function wedge(bot:Array<RoofVertex>, top:Array<RoofVertex>):Null<IndexedTriangleMesh> {
+    final n = bot.length;
+    if (n < 3 || top.length != n) return null;
+    final positions:Array<Float> = [];
+    final indices:Array<Int> = [];
+    for (p in bot) {
+      positions.push(p.x);
+      positions.push(p.y);
+      positions.push(p.z);
+    }
+    for (p in top) {
+      positions.push(p.x);
+      positions.push(p.y);
+      positions.push(p.z);
+    }
+    for (i in 1...(n - 1)) {
+      indices.push(0);
+      indices.push(i + 1);
+      indices.push(i);
+      indices.push(n);
+      indices.push(n + i);
+      indices.push(n + i + 1);
+    }
+    for (i in 0...n) {
+      final next = (i + 1) % n;
+      indices.push(i);
+      indices.push(next);
+      indices.push(n + next);
+      indices.push(i);
+      indices.push(n + next);
+      indices.push(n + i);
+    }
+    return new IndexedTriangleMesh(positions, indices);
+  }
+
+  /** Triangulate a round or rectangular sloped-base roof penetration sleeve. */
+  public static function sleeve(sl:RoofSleeve, sides:Int = 12):Null<IndexedTriangleMesh> {
+    final poly:Array<RoofVertex> = [];
+    if (sl.round) {
+      final rx = sl.width / 2.0;
+      final ry = sl.depth / 2.0;
+      for (i in 0...sides) {
+        final angle = i * 2.0 * Math.PI / sides;
+        final px = sl.x + rx * Math.cos(angle);
+        final py = sl.y + ry * Math.sin(angle);
+        poly.push({x: px, y: py, z: sl.z(px, py)});
+      }
+    } else {
+      final hw = sl.width / 2.0;
+      final hd = sl.depth / 2.0;
+      for (c in [
+        {x: sl.x - hw, y: sl.y - hd},
+        {x: sl.x + hw, y: sl.y - hd},
+        {x: sl.x + hw, y: sl.y + hd},
+        {x: sl.x - hw, y: sl.y + hd}
+      ]) {
+        poly.push({x: c.x, y: c.y, z: sl.z(c.x, c.y)});
+      }
+    }
+    return verticalExtrusion(poly, sl.height);
+  }
+
+  /**
+   * Build a centered flat-shaded triangle mesh (in mm) for terrain soil or earthworks retaining walls.
+   */
+  public static function terrain(site:Terrain, work:Null<Earthworks>, walls:Bool = false):CenteredTriangleMesh {
+    final soil = walls ? null : work?.soil;
+    final faces = work == null ? site.faces : walls ? work.wallFaces : soil == null ? work.faces : soil.faces;
+    final vertices = work == null ? site.vertices : walls ? work.wallVertices : soil == null
+      ? work.vertices : soil.vertices;
+    final bottom = work == null ? site.low.z : work.low;
+    final top = work == null ? site.high.z : work.high;
+    final lo = site.low, hi = site.high;
+    final center = [(lo.x + hi.x) / 2.0, (lo.y + hi.y) / 2.0, (bottom + top) / 2.0];
+    final size = [hi.x - lo.x, hi.y - lo.y, (top - bottom).max(1.0)];
+    final positions:Array<Float> = [];
+    final normals:Array<Float> = [];
+    final indices:Array<Int> = [];
+    var index = 0;
+    for (f in faces) {
+      final a = vertices[f.a], b = vertices[f.b], c = vertices[f.c];
+      final x = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y);
+      final y = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z);
+      final z = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+      final length = Math.sqrt(x * x + y * y + z * z);
+      final inv = length > 1e-12 ? 1.0 / length : 0.0;
+      for (p in [a, b, c]) {
+        positions.push(p.x - center[0]);
+        positions.push(p.y - center[1]);
+        positions.push(p.z - center[2]);
+        normals.push(x * inv);
+        normals.push(y * inv);
+        normals.push(z * inv);
+        indices.push(index);
+        index++;
+      }
+    }
+    return new CenteredTriangleMesh(positions, normals, indices, center, size);
+  }
+
+  /** Axis-aligned bounding box extents (mm) around a flat-ended tube along `(dx, dy, dz)`. */
+  public static function tubeExtent(dx:Float, dy:Float, dz:Float, radius:Float):Array<Float> {
+    final length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (length <= 1e-9) return [2.0 * radius, 2.0 * radius, 2.0 * radius];
+    return [for (d in [dx, dy, dz]) {
+      final along = d / length;
+      Math.abs(d) + 2.0 * radius * Math.sqrt((1.0 - along * along).max(0.0));
+    }];
+  }
+
+  /** Centered closed cylinder mesh (mm) along `(dx, dy, dz)` with radius `radius` and flat end caps. */
+  public static function tube(dx:Float, dy:Float, dz:Float, radius:Float,
+      sides:Int = TUBE_SIDES):CenteredTriangleMesh {
+    final length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    final safeLen = length > 1e-9 ? length : 1.0;
+    final w = [dx / safeLen, dy / safeLen, dz / safeLen];
+    final flat = Math.abs(w[2]) < 0.9;
+    final cross = flat ? [-w[1], w[0], 0.0] : [0.0, -w[2], w[1]];
+    final scale = Math.sqrt(cross[0] * cross[0] + cross[1] * cross[1] + cross[2] * cross[2]);
+    final u = [for (c in cross) c / scale];
+    final v = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]];
+    final positions:Array<Float> = [];
+    final normals:Array<Float> = [];
+    final indices:Array<Int> = [];
+    var count = 0;
+
+    function vertex(at:Array<Float>, norm:Array<Float>):Int {
+      for (c in at) positions.push(c);
+      for (c in norm) normals.push(c);
+      return count++;
+    }
+    function face(a:Int, b:Int, c:Int):Void {
+      indices.push(a);
+      indices.push(b);
+      indices.push(c);
+    }
+    function normal(side:Int):Array<Float> {
+      final angle = 2.0 * Math.PI * side / sides;
+      final c = Math.cos(angle), s = Math.sin(angle);
+      return [for (i in 0...3) u[i] * c + v[i] * s];
+    }
+    function point(n:Array<Float>, end:Float):Array<Float> {
+      return [for (i in 0...3) n[i] * radius + w[i] * length * 0.5 * end];
+    }
+    final back = [for (c in w) -c];
+    for (side in 0...sides) {
+      final n = normal(side), m = normal(side + 1);
+      final a = vertex(point(n, -1.0), n), b = vertex(point(m, -1.0), m);
+      final c = vertex(point(m, 1.0), m), d = vertex(point(n, 1.0), n);
+      face(a, b, c);
+      face(a, c, d);
+      face(vertex(point([0.0, 0.0, 0.0], 1.0), w), vertex(point(n, 1.0), w), vertex(point(m, 1.0), w));
+      face(vertex(point([0.0, 0.0, 0.0], -1.0), back), vertex(point(m, -1.0), back), vertex(point(n, -1.0), back));
+    }
+    return new CenteredTriangleMesh(positions, normals, indices, [0.0, 0.0, 0.0], tubeExtent(dx, dy, dz, radius));
+  }
+
+  /** Centered UV sphere mesh (mm) of radius `radius`, used for service route bends and junctions. */
+  public static function sphere(radius:Float, sides:Int = TUBE_SIDES, rings:Int = NODE_RINGS):CenteredTriangleMesh {
+    final positions:Array<Float> = [];
+    final normals:Array<Float> = [];
+    final indices:Array<Int> = [];
+    var count = 0;
+
+    function corner(ring:Int, side:Int):Int {
+      final polar = Math.PI * ring / rings;
+      final angle = 2.0 * Math.PI * side / sides;
+      final nx = Math.sin(polar) * Math.cos(angle);
+      final ny = Math.sin(polar) * Math.sin(angle);
+      final nz = Math.cos(polar);
+      positions.push(nx * radius);
+      positions.push(ny * radius);
+      positions.push(nz * radius);
+      normals.push(nx);
+      normals.push(ny);
+      normals.push(nz);
+      return count++;
+    }
+    for (ring in 0...rings) {
+      for (side in 0...sides) {
+        final a = corner(ring, side), b = corner(ring + 1, side);
+        final c = corner(ring + 1, side + 1), d = corner(ring, side + 1);
+        if (ring < rings - 1) {
+          indices.push(a);
+          indices.push(b);
+          indices.push(c);
+        }
+        if (ring > 0) {
+          indices.push(a);
+          indices.push(c);
+          indices.push(d);
+        }
+      }
+    }
+    return new CenteredTriangleMesh(positions, normals, indices, [0.0, 0.0, 0.0],
+      [2.0 * radius, 2.0 * radius, 2.0 * radius]);
+  }
+
+  /** Build pure-data tube descriptors for every segment in `routes`. */
+  public static function serviceTubes(routes:ServiceRoutes):Array<ServiceTubeSpec> {
+    final out:Array<ServiceTubeSpec> = [];
+    for (s in routes.segments) {
+      final dx = s.b.x - s.a.x;
+      final dy = s.b.y - s.a.y;
+      final dz = s.b.z - s.a.z;
+      final radius = s.diameter * 0.5;
+      out.push(new ServiceTubeSpec(serviceSegmentId(s),
+        'service-tube/$dx/$dy/$dz/${s.diameter}',
+        '${s.label} / ${s.system} ${s.diameter} mm / ${s.index}',
+        (s.a.x + s.b.x) * 0.5,
+        (s.a.y + s.b.y) * 0.5,
+        (s.a.z + s.b.z) * 0.5,
+        dx,
+        dy,
+        dz,
+        radius,
+        tubeExtent(dx, dy, dz, radius),
+        s.color()));
+    }
+    return out;
+  }
+
+  /** Build pure-data device cube or bend sphere descriptors for every point in `routes`. */
+  public static function servicePoints(routes:ServiceRoutes):Array<ServicePointSpec> {
+    final out:Array<ServicePointSpec> = [];
+    for (p in routes.points) {
+      final segment = routes.at(p);
+      if (p.device != "" || segment == null) {
+        final label = p.device == "" ? "service point" : p.device;
+        out.push(new ServicePointSpec(servicePointId(p),
+          null,
+          '${p.label} / $label',
+          p.x,
+          p.y,
+          p.z,
+          DEVICE_EDGE_MM,
+          true,
+          segment?.color() ?? UNUSED_SERVICE_COLOR));
+        continue;
+      }
+      final widest = routes.segments.fold(0,
+        (wide, s) -> s.a.id == p.id || s.b.id == p.id ? wide.max(s.diameter) : wide);
+      final diameter = (widest * 1.3).max(30.0);
+      out.push(new ServicePointSpec(servicePointId(p),
+        'service-node/$diameter',
+        '${p.label} / service point',
+        p.x,
+        p.y,
+        p.z,
+        diameter,
+        false,
+        segment.color()));
+    }
+    return out;
+  }
+}
