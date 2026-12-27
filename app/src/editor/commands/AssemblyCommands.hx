@@ -28,7 +28,7 @@ class AssemblyCommands {
       if (extrusionHost == null) return;
       try {
         extrusionHost.extrusionBrowser.useExisting(host.scene, host.scene.selectedId);
-        extrusionHost.extrusionBrowser.motedisEnabled = false;
+        _ = host.catalogBrowser.select("extrusions");
         extrusionHost.extrusionBrowser.scheduleEnabled = false;
         extrusionHost.extrusionBrowser.frameEnabled = false;
         host.workspace.open("extrusions", "hierarchy");
@@ -46,7 +46,7 @@ class AssemblyCommands {
       if (frame == null) return;
       extrusionHost.extrusionBrowser.loadFrame(frame);
       extrusionHost.extrusionBrowser.frameEnabled = true;
-      extrusionHost.extrusionBrowser.motedisEnabled = false;
+      _ = host.catalogBrowser.select("extrusions");
       extrusionHost.extrusionBrowser.scheduleEnabled = false;
       extrusionHost.extrusionBrowser.mountEnabled = false;
       host.workspace.open("extrusions", "hierarchy");
@@ -55,7 +55,7 @@ class AssemblyCommands {
     }, null, () -> extrusionHost != null && host.canEditObjects() && host.session.extrusionFrameSettings() != null));
     commands.register(Command("motedis.browse", "Motedis product catalog…", () -> {
       if (extrusionHost == null) return;
-      extrusionHost.extrusionBrowser.motedisEnabled = true;
+      _ = host.catalogBrowser.select("motedis");
       host.workspace.open("extrusions", "hierarchy");
       host.workspace.activate("extrusions");
       host.invalidateView();
@@ -64,6 +64,7 @@ class AssemblyCommands {
       host.runSceneEdit("Could not detach accessory", () -> host.scene.detachExtrusion(host.scene.selectedId));
     }, null, () -> host.canEditObjects() && host.scene.extrusionPlacement.isMounted(host.scene.selectedId)));
     commands.register(Command("extrusion.browse", "Extrusion library…", () -> {
+      _ = host.catalogBrowser.select("extrusions");
       host.workspace.open("extrusions", "hierarchy");
       host.workspace.activate("extrusions");
       host.invalidateView();

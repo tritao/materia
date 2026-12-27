@@ -214,6 +214,7 @@ class EditorSession {
 @:allow(app.editor.extrusion.ExtrusionLibraryPanel)
 @:allow(app.editor.HierarchyPanel)
 @:allow(app.editor.extrusion.MotedisCatalogPanel)
+@:allow(app.editor.blueprint.BlueprintCatalogSource)
 @:allow(app.editor.machine.HobberScenePanel)
 @:allow(app.editor.machine.InspectionCameraPanel)
 @:allow(app.editor.InspectorPanel)
@@ -507,6 +508,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var contextMenuVisible:Bool = false;
   @:allow(SceneAddMenuDiagnostics) @:allow(app.editor.HierarchyPanel) var hierarchyAddVisible:Bool = false;
   @:allow(app.editor.HierarchyPanel) var hierarchySearch:String = "";
+  public final catalogBrowser = app.core.ui.CatalogBrowser();
   public final extrusionBrowser = app.editor.extrusion.ExtrusionBrowser();
   var hierarchyMenuVisible:Bool = false;
   var hierarchyMenuX:Float = 0.0;

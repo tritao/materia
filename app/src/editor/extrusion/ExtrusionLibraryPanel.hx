@@ -114,8 +114,7 @@ class ExtrusionLibraryPanel {
       tokens:haxeon.ui.theme.ThemeTokens):Array<Keyed> {
     final rows:Array<Keyed> = [Keyed("heading", app.sectionHeading("EXTRUSION LIBRARY")),
       Keyed("motedis", actionButton("Motedis catalog…", () -> {
-        browser.motedisEnabled = true;
-        browser.motedisError = null;
+        _ = app.catalogBrowser.select("motedis");
         browser.error = null;
         app.invalidateView();
       }, accessibilityLabel: "Motedis product catalog…")),
@@ -257,7 +256,6 @@ class ExtrusionLibraryPanel {
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
     final browser = app.extrusionBrowser;
     final tokens = app.appearance.theme.tokens;
-    if (browser.motedisEnabled) return MotedisCatalogPanel.build(app, context);
     if (browser.scheduleEnabled) return schedulePanel(app);
     if (browser.frameEnabled) return framePanel(app);
     if (browser.mountEnabled) return mountPanel(app, context);

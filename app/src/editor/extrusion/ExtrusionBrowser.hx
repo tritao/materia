@@ -18,11 +18,6 @@ class ExtrusionBrowser implements Observable {
   public var lengthText:String = "100";
   public var error:Null<String>;
   public private(set) var last:Null<{id:String, length:Float, mate:Null<ExtrusionSlotMate>}>;
-  public var motedisEnabled:Bool = false;
-  public var motedisQuery:String = "";
-  public var motedisCategory:String = "";
-  public var motedisSelected:String = "";
-  public var motedisLimit:Int = 50;
   public var scheduleEnabled:Bool = false;
   public var stockLengths:String = "6000";
   public var sawKerf:String = "3";
@@ -49,8 +44,6 @@ class ExtrusionBrowser implements Observable {
   @:unobservable var previewFailure:Null<String>;
   /** A typed length or position that the preview does not show yet: building geometry waits for `applyPreview`. */
   public var previewPending:Bool = false;
-  /** The failed Motedis catalog action, by its key, and why. */
-  public var motedisError:Null<{action:String, message:String}>;
 
   public function new() entries = ExtrusionLibrary.search();
 
@@ -135,7 +128,6 @@ class ExtrusionBrowser implements Observable {
     previewFailure = null;
     previewPending = false;
     error = null;
-    motedisError = null;
     final previous = last;
     if (previous != null) last = {id: previous.id, length: previous.length, mate: null};
   }

@@ -1,5 +1,6 @@
 package app.workbench;
 
+import app.core.ui.CatalogBrowser;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchRegistry;
 
@@ -25,6 +26,7 @@ interface EditorWorkbenchHost extends WorkbenchHost {
     get;
   }
   public private(set) var documents:SceneDocumentController;
+  public final catalogBrowser:CatalogBrowser;
   /** Null without a window. */
   @:borrowed public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport>;
 }

@@ -999,7 +999,10 @@ class ExtrusionLibraryTests {
     clickButton(editor, frame, "Motedis product catalog…");
     check(UiQuery.find(editor.submit(frame), "Motedis category") != null,
       "Motedis catalog exposes category filtering");
-    editor.extrusionBrowser.motedisQuery = "1076";
+    final motedis =
+      editor.catalogBrowser.source("motedis") as? app.editor.extrusion.MotedisCatalogPanel.MotedisCatalogSource
+      ?? throw "Missing Motedis catalog source";
+    motedis.state.query = "1076";
     editor.invalidateView();
     final product1076 = UiQuery.first(editor.submit(frame), node -> {
       final semantics = node.semantics;

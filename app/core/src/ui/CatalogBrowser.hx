@@ -28,6 +28,7 @@ import std.Observable;
 interface CatalogSource {
   public function id():String;
   public function title():String;
+  public function isAvailable():Bool return true;
   public function build(context:BuildContext):View;
 }
 
@@ -141,25 +142,45 @@ class CatalogBrowser implements Observable {
   /** All registered catalog sources in registration order. */
   public function all():Array<CatalogSource> return sources.copy();
 
-  /** Currently selected catalog source, defaulting to the first registered source. */
-  public function active():Null<CatalogSource> {
-    if (sources.length == 0) return null;
-    for (source in sources) {
-      if (source.id() == activeSourceId) return source;
+  /** Look up a registered catalog source by id, or null if absent. */
+  public function source(id:String):Null<CatalogSource> {
+    for (entry in sources) {
+      if (entry.id() == id) return entry;
     }
-    return sources[0];
+    return null;
   }
 
-  /** Render the active catalog source, with a source switcher when multiple sources are registered. */
+  /** Activate the catalog source with `id`, returning true when found. */
+  public function select(id:String):Bool {
+    if (source(id) == null) return false;
+    activeSourceId = id;
+    return true;
+  }
+
+  /** Currently available catalog sources in registration order. */
+  public function available():Array<CatalogSource> return [for (entry in sources) if (entry.isAvailable()) entry];
+
+  /** Currently selected available catalog source, defaulting to the first available source. */
+  public function active():Null<CatalogSource> {
+    final visible = available();
+    if (visible.length == 0) return null;
+    for (entry in visible) {
+      if (entry.id() == activeSourceId) return entry;
+    }
+    return visible[0];
+  }
+
+  /** Render the active catalog source, with a source switcher when multiple sources are available. */
   public function build(context:BuildContext, ?onSwitch:() -> Void):View {
+    final visible = available();
     final current = active();
     if (current == null) {
       return Column([
         Keyed("empty", CatalogBrowserWidgets.note("No catalog sources registered.", context.theme.tokens.textSecondary))
       ], CatalogBrowserWidgets.panelStyle());
     }
-    if (sources.length <= 1) return current.build(context);
-    final options = [for (source in sources) SelectOption<String>(source.id(), source.title(), source.id())];
+    if (visible.length <= 1) return current.build(context);
+    final options = [for (entry in visible) SelectOption<String>(entry.id(), entry.title(), entry.id())];
     final rows:Array<Keyed> = [Keyed("catalog-source", CatalogBrowserWidgets.facetSelect(options, current.id(), id -> {
       activeSourceId = id;
       if (onSwitch != null) onSwitch();

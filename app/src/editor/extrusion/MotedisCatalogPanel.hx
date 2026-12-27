@@ -2,6 +2,7 @@ package app.editor.extrusion;
 
 import app.Main.ReferenceEditorApp;
 import app.core.ui.CatalogBrowser.CatalogBrowserWidgets;
+import app.core.ui.CatalogBrowser.CatalogSource;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
@@ -14,11 +15,36 @@ import machinekit.catalog.MotedisCatalog;
 import machinekit.catalog.MotedisCatalog.MotedisDownload;
 import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitTypes.Result as NativeResult;
+import std.Observable;
+
+/** Retained filter, selection, and error state for the Motedis supplier catalog source. */
+class MotedisCatalogState implements Observable {
+  public var query:String = "";
+  public var category:String = "";
+  public var selected:String = "";
+  public var limit:Int = 50;
+  /** The failed Motedis catalog action, by its key, and why. */
+  public var error:Null<{action:String, message:String}> = null;
+
+  public function new() {}
+}
+
+/** First-class `CatalogSource` exposing real Motedis supplier products inside `CatalogBrowser`. */
+class MotedisCatalogSource implements CatalogSource {
+  public final state = MotedisCatalogState();
+
+  public function new(final app:ReferenceEditorApp) {}
+
+  public function id():String return "motedis";
+
+  public function title():String return "Motedis supplier catalog";
+
+  public function build(context:BuildContext):View return MotedisCatalogPanel.build(app, state, context);
+}
 
 /** Real Motedis products; technical downloads are never presented as verified native recipes. */
 class MotedisCatalogPanel {
-  public static function build(app:ReferenceEditorApp, _context:BuildContext):View {
-    final state = app.extrusionBrowser;
+  public static function build(app:ReferenceEditorApp, state:MotedisCatalogState, _context:BuildContext):View {
     final tokens = app.appearance.theme.tokens;
     final style = CatalogBrowserWidgets.panelStyle();
     final rows:Array<Keyed> = [Keyed("heading", app.sectionHeading("MOTEDIS PRODUCTS"))];
@@ -28,55 +54,54 @@ class MotedisCatalogPanel {
     function action(key:String, label:String, run:() -> Void, ?reason:String,
         variant:ButtonVariant = ButtonVariant.Secondary, ?accessibilityLabel:String):Void {
       rows.push(Keyed(key, CatalogBrowserWidgets.guardedButton(label, () -> {
-        state.motedisError = null;
+        state.error = null;
         run();
         app.invalidateView();
       }, reason, variant, accessibilityLabel)));
-      final failed = state.motedisError;
+      final failed = state.error;
       if (failed != null && failed.action == key) {
         rows.push(Keyed(key + ":error",
           CatalogBrowserWidgets.note(failed.message, tokens.danger)));
       }
     }
-    action("back", "Back to library", () -> state.motedisEnabled = false, null, ButtonVariant.Secondary,
-      "Back to extrusion library");
-    rows.push(Keyed("search", CatalogBrowserWidgets.searchField(state.motedisQuery, value -> {
-      state.motedisQuery = value;
-      state.motedisSelected = "";
-      state.motedisLimit = 50;
-      state.motedisError = null;
+    action("back", "Back to library", () -> _ = app.catalogBrowser.select("extrusions"), null,
+      ButtonVariant.Secondary, "Back to extrusion library");
+    rows.push(Keyed("search", CatalogBrowserWidgets.searchField(state.query, value -> {
+      state.query = value;
+      state.selected = "";
+      state.limit = 50;
+      state.error = null;
       app.invalidateView();
     }, "Search products…")));
     final options = [SelectOption<String>("all", "All categories", "")];
     for (category in MotedisCatalog.categories()) options.push(SelectOption<String>(category, category, category));
-    rows.push(Keyed("category", CatalogBrowserWidgets.facetSelect(options, state.motedisCategory, value -> {
-      state.motedisCategory = value;
-      state.motedisSelected = "";
-      state.motedisLimit = 50;
-      state.motedisError = null;
+    rows.push(Keyed("category", CatalogBrowserWidgets.facetSelect(options, state.category, value -> {
+      state.category = value;
+      state.selected = "";
+      state.limit = 50;
+      state.error = null;
       app.invalidateView();
     }, "Motedis category")));
-    final found = MotedisCatalog.search(state.motedisQuery, state.motedisCategory);
+    final found = MotedisCatalog.search(state.query, state.category);
     rows.push(Keyed("count", Text(CatalogBrowserWidgets.counted(found.length, "product") + " · checked "
       + MotedisCatalog.checkedDate())));
-    if (state.motedisSelected == "") {
-      final shown = found.slice(0, state.motedisLimit);
+    if (state.selected == "") {
+      final shown = found.slice(0, state.limit);
       if (shown.length == 0) {
-        note("empty", state.motedisQuery.trim() == "" ? "No matching products."
+        note("empty", state.query.trim() == "" ? "No matching products."
           : "No matching products. Search by name, SKU or article number.");
-        if (state.motedisCategory != "") {
-          action("clear-category", "Show all categories",
-            () -> state.motedisCategory = "");
+        if (state.category != "") {
+          action("clear-category", "Show all categories", () -> state.category = "");
         }
       }
       for (product in shown) {
         final id = product.id;
-        action(id, product.sku + " · " + product.name, () -> state.motedisSelected = id);
+        action(id, product.sku + " · " + product.name, () -> state.selected = id);
       }
-      if (shown.length < found.length) action("more", "Show 50 more", () -> state.motedisLimit += 50);
+      if (shown.length < found.length) action("more", "Show 50 more", () -> state.limit += 50);
     } else {
-      action("results", "Back to product results", () -> state.motedisSelected = "");
-      final product = MotedisCatalog.product(state.motedisSelected);
+      action("results", "Back to product results", () -> state.selected = "");
+      final product = MotedisCatalog.product(state.selected);
       // Some products have no article number of their own.
       rows.push(Keyed("selected", CatalogBrowserWidgets.note(product.name + "\nSKU: " + product.sku
         + (product.articleNumber == "" ? "" : "\nArticle: " + product.articleNumber)
@@ -85,7 +110,7 @@ class MotedisCatalogPanel {
         note("fact:" + property.name + ":" + property.value,
           property.name + ": " + property.value);
       }
-      action("shop", "Open product page", () -> openLink(app, "shop", product.productUrl), null,
+      action("shop", "Open product page", () -> openLink(state, "shop", product.productUrl), null,
         ButtonVariant.Secondary, "Open official product page");
       final names = [for (download in product.downloads) downloadName(download)];
       for (index in 0...names.length) {
@@ -94,7 +119,7 @@ class MotedisCatalogPanel {
         // Files of one kind and size are told apart by their order.
         final alike = [for (other in 0...names.length) if (names[other] == name) other];
         action(url, alike.length == 1 ? name : name + " · " + (alike.indexOf(index) + 1) + " of " + alike.length,
-          () -> openLink(app, url, url));
+          () -> openLink(state, url, url));
       }
       final editLock = ExtrusionLibraryPanel.lockReason(app);
       final importLock = editLock ?? ExtrusionLibraryPanel.fileReason(app);
@@ -102,12 +127,12 @@ class MotedisCatalogPanel {
       final verified = machinekit.extrusion.SupplierHardware.supports(product.id);
       if (nativeId != null) {
         final part = nativeId;
-        action("native", "Insert verified profile (100 mm)", () -> edit(app, "native",
+        action("native", "Insert verified profile (100 mm)", () -> edit(app, state, "native",
           "Could not insert supplier profile", () -> app.scene.insertExtrusion(part, 100)), editLock,
           ButtonVariant.Primary);
       }
       if (verified) {
-        action("verified-hardware", "Import verified mounting CAD…", () -> importFile(app, "verified-hardware",
+        action("verified-hardware", "Import verified mounting CAD…", () -> importFile(app, state, "verified-hardware",
           "Choose the pinned Motedis STEP from its CAD archive", "Could not import verified hardware",
           path -> app.scene.importSupplierHardware(path, product.id)), importLock,
           nativeId == null ? ButtonVariant.Primary : ButtonVariant.Secondary);
@@ -115,7 +140,7 @@ class MotedisCatalogPanel {
         note("verified-note",
           "Checks the pinned STEP checksum. After import, use Mount selected extrusion accessory. Nominal solid and mounting references are verified. Physical fit and load capacity remain unverified.");
       }
-      action("import", "Import STEP for this product…", () -> importFile(app, "import",
+      action("import", "Import STEP for this product…", () -> importFile(app, state, "import",
         "Choose downloaded Motedis STEP", "Could not import supplier product",
         path -> app.scene.importStep(path, product.id)), importLock,
         nativeId == null && !verified ? ButtonVariant.Primary : ButtonVariant.Secondary);
@@ -134,30 +159,31 @@ class MotedisCatalogPanel {
     return format + " · " + download.size;
   }
 
-  static function openLink(app:ReferenceEditorApp, key:String, url:String):Void {
+  static function openLink(state:MotedisCatalogState, key:String, url:String):Void {
     if (NativeKit.nk_shell_open_url(url) != NativeResult.Ok)
-      app.extrusionBrowser.motedisError = {action: key, message: "Could not open a browser for " + url};
+      state.error = {action: key, message: "Could not open a browser for " + url};
   }
 
   /** Runs a scene edit, and repeats a failure beside its button: the status bar is far from it. */
-  static function edit(app:ReferenceEditorApp, key:String, label:String, change:() -> Bool):Void {
+  static function edit(app:ReferenceEditorApp, state:MotedisCatalogState, key:String, label:String,
+      change:() -> Bool):Void {
     app.runSceneEdit(label, change);
     final failure = app.lastFailure;
-    app.extrusionBrowser.motedisError = failure == null ? null : {action: key, message: failure};
+    state.error = failure == null ? null : {action: key, message: failure};
   }
 
-  static function importFile(app:ReferenceEditorApp, key:String, title:String, label:String,
-      load:(String) -> Bool):Void {
+  static function importFile(app:ReferenceEditorApp, state:MotedisCatalogState, key:String, title:String,
+      label:String, load:(String) -> Bool):Void {
     final chooser = app.files;
     if (chooser == null) return;
     chooser.chooseImport(title, (path, error) -> {
-      if (error != null) app.extrusionBrowser.motedisError = {action: key, message: error};
+      if (error != null) state.error = {action: key, message: error};
       else if (path != null) {
         // The document can have changed while the chooser was open.
         final chosen = path;
         final lock = ExtrusionLibraryPanel.lockReason(app);
-        if (lock != null) app.extrusionBrowser.motedisError = {action: key, message: lock};
-        else edit(app, key, label, () -> load(chosen));
+        if (lock != null) state.error = {action: key, message: lock};
+        else edit(app, state, key, label, () -> load(chosen));
       }
       app.invalidateView();
     });
