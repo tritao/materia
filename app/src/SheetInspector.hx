@@ -27,16 +27,17 @@ import std.fs.Files;
 import std.time.DateTime;
 
 class SheetInspector {
-  /** Writes the active sheet or the whole set. The editor stays usable while a worker does it. */
-  static function exportPdf(editor:ArchitectureSession, files:Null<SceneFileDialogs>, all:Bool):Void {
+  /** Shared chooser, stale-draft guard, and off-thread dispatch for PDF, DXF, and batch ZIP sheet exports. */
+  static function runSheetExport(editor:ArchitectureSession, files:Null<SceneFileDialogs>, formatName:String,
+      dialogTitle:String, suggestedFile:String, requiredSuffix:String, progressLabel:String,
+      work:(source:String, path:String, sourcePath:Null<String>) -> Result<Void, String>):Void {
     final settings = editor.sheets;
     if (settings.exporting) return;
     settings.exported = "";
     if (files == null) {
-      editor.reportSheetStatus("PDF export requires the desktop file chooser");
+      editor.reportSheetStatus('$formatName export requires the desktop file chooser');
       return;
     }
-    final id = all ? null : settings.active;
     if (editor.draft != editor.accepted) {
       editor.reportSheetStatus("Apply or revert the HXON draft before exporting");
       return;
@@ -45,7 +46,7 @@ class SheetInspector {
     if (!settings.settle(editor)) return;
     final dialogs = files;
     final plan = editor.plan;
-    dialogs.chooseExport("Export PDF", all ? "Drawing set.pdf" : "Sheet.pdf", (path, error) -> {
+    dialogs.chooseExport(dialogTitle, suggestedFile, (path, error) -> {
       if (settings.exporting) return;
       if (error != null) editor.reportSheetStatus(error);
       else if (path != null) {
@@ -53,17 +54,24 @@ class SheetInspector {
           editor.reportSheetStatus("The drawing changed. Start export again.");
           return;
         }
-        if (!path.toLowerCase().endsWith(".pdf")) {
-          editor.reportSheetStatus("Choose a PDF filename");
+        if (!path.toLowerCase().endsWith(requiredSuffix)) {
+          editor.reportSheetStatus('Choose a $formatName filename');
           return;
         }
         editor.reportSheetStatus("");
         final source = editor.accepted;
         final sourcePath = editor.sourcePath;
-        settings.export(dialogs, "Exporting PDF…", () -> savePdf(source, id, path, sourcePath),
+        settings.export(dialogs, progressLabel, () -> work(source, path, sourcePath),
           result -> finish(editor, plan, path, [], result));
       }
     });
+  }
+
+  /** Writes the active sheet or the whole set. The editor stays usable while a worker does it. */
+  static function exportPdf(editor:ArchitectureSession, files:Null<SceneFileDialogs>, all:Bool):Void {
+    final id = all ? null : editor.sheets.active;
+    runSheetExport(editor, files, "PDF", "Export PDF", all ? "Drawing set.pdf" : "Sheet.pdf", ".pdf",
+      "Exporting PDF…", (source, path, sourcePath) -> savePdf(source, id, path, sourcePath));
   }
 
   static function loadPlanForExport(source:String, sourcePath:Null<String>):Result<Plan, String> {
@@ -75,9 +83,10 @@ class SheetInspector {
 
   /** Runs on the worker, so it takes only values that no edit changes. */
   static function savePdf(source:String, id:Null<String>, path:String, ?sourcePath:String):Result<Void, String> {
+    final ext = framingkit.authoring.FramingAuthoring.extension();
     try {
       return switch loadPlanForExport(source, sourcePath) {
-        case Ok(plan): SheetExport.pdf(plan, id, path);
+        case Ok(plan): SheetExport.pdf(plan, id, path, ext);
         case Err(reason): Err("Cannot export PDF: " + reason);
       };
     } catch (error:Exception) {
@@ -87,50 +96,19 @@ class SheetInspector {
 
   /** Writes the active sheet as AutoCAD R12 DXF. The editor stays usable while a worker does it. */
   static function exportDxf(editor:ArchitectureSession, files:Null<SceneFileDialogs>):Void {
-    final settings = editor.sheets;
-    if (settings.exporting) return;
-    settings.exported = "";
-    if (files == null) {
-      editor.reportSheetStatus("DXF export requires the desktop file chooser");
-      return;
-    }
-    final id = settings.active;
-    if (editor.draft != editor.accepted) {
-      editor.reportSheetStatus("Apply or revert the HXON draft before exporting");
-      return;
-    }
-    // The file must show what the form shows.
-    if (!settings.settle(editor)) return;
-    final dialogs = files;
-    final plan = editor.plan;
-    final sheet = settings.current(plan);
+    final id = editor.sheets.active;
+    final sheet = editor.sheets.current(editor.plan);
     final suggested = sheet == null ? "Sheet.dxf" : '${sheet.number}.dxf';
-    dialogs.chooseExport("Export DXF", suggested, (path, error) -> {
-      if (settings.exporting) return;
-      if (error != null) editor.reportSheetStatus(error);
-      else if (path != null) {
-        if (editor.plan != plan || editor.draft != editor.accepted || settings.edited(plan)) {
-          editor.reportSheetStatus("The drawing changed. Start export again.");
-          return;
-        }
-        if (!path.toLowerCase().endsWith(".dxf")) {
-          editor.reportSheetStatus("Choose a DXF filename");
-          return;
-        }
-        editor.reportSheetStatus("");
-        final source = editor.accepted;
-        final sourcePath = editor.sourcePath;
-        settings.export(dialogs, "Exporting DXF…", () -> saveDxf(source, id, path, sourcePath),
-          result -> finish(editor, plan, path, [], result));
-      }
-    });
+    runSheetExport(editor, files, "DXF", "Export DXF", suggested, ".dxf", "Exporting DXF…",
+      (source, path, sourcePath) -> saveDxf(source, id, path, sourcePath));
   }
 
   /** Runs on the worker, so it takes only values that no edit changes. */
   static function saveDxf(source:String, id:String, path:String, ?sourcePath:String):Result<Void, String> {
+    final ext = framingkit.authoring.FramingAuthoring.extension();
     try {
       return switch loadPlanForExport(source, sourcePath) {
-        case Ok(plan): SheetExport.dxf(plan, id, path);
+        case Ok(plan): SheetExport.dxf(plan, id, path, ext);
         case Err(reason): Err("Cannot export DXF: " + reason);
       };
     } catch (error:Exception) {
@@ -140,48 +118,18 @@ class SheetInspector {
 
   /** Writes one named PDF per sheet into a single ZIP archive via `SheetExport.review`. */
   static function exportBatchZip(editor:ArchitectureSession, files:Null<SceneFileDialogs>):Void {
-    final settings = editor.sheets;
-    if (settings.exporting) return;
-    settings.exported = "";
-    if (files == null) {
-      editor.reportSheetStatus("Batch ZIP export requires the desktop file chooser");
-      return;
-    }
-    if (editor.draft != editor.accepted) {
-      editor.reportSheetStatus("Apply or revert the HXON draft before exporting");
-      return;
-    }
-    if (!settings.settle(editor)) return;
-    final dialogs = files;
-    final plan = editor.plan;
-    final selection = settings.batchSheetIds(plan);
-    dialogs.chooseExport("Export batch PDF ZIP", "Drawing set.zip", (path, error) -> {
-      if (settings.exporting) return;
-      if (error != null) editor.reportSheetStatus(error);
-      else if (path != null) {
-        if (editor.plan != plan || editor.draft != editor.accepted || settings.edited(plan)) {
-          editor.reportSheetStatus("The drawing changed. Start export again.");
-          return;
-        }
-        if (!path.toLowerCase().endsWith(".zip")) {
-          editor.reportSheetStatus("Choose a ZIP filename");
-          return;
-        }
-        editor.reportSheetStatus("");
-        final source = editor.accepted;
-        final sourcePath = editor.sourcePath;
-        settings.export(dialogs, "Exporting batch ZIP…", () -> saveBatchZip(source, selection, path, sourcePath),
-          result -> finish(editor, plan, path, [], result));
-      }
-    });
+    final selection = editor.sheets.batchSheetIds(editor.plan);
+    runSheetExport(editor, files, "ZIP", "Export batch PDF ZIP", "Drawing set.zip", ".zip", "Exporting batch ZIP…",
+      (source, path, sourcePath) -> saveBatchZip(source, selection, path, sourcePath));
   }
 
   /** Runs on the worker, writing a batch PDF ZIP archive for `selection`. */
   static function saveBatchZip(source:String, selection:Array<String>, path:String,
       ?sourcePath:String):Result<Void, String> {
+    final ext = framingkit.authoring.FramingAuthoring.extension();
     try {
       return switch loadPlanForExport(source, sourcePath) {
-        case Ok(plan): SheetExport.review(plan, null, selection).write(path);
+        case Ok(plan): SheetExport.review(plan, null, selection, ext).write(path);
         case Err(reason): Err("Cannot export batch ZIP: " + reason);
       };
     } catch (error:Exception) {

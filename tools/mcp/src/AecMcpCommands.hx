@@ -595,9 +595,7 @@ class AecCommandHandler implements AecCommandService {
         if (!destination.toLowerCase().endsWith(".svg")) {
           return Err(CommandError("invalid_output", 'Choose a filename ending in .svg (got "$destination")'));
         }
-        final svg = try SheetSvg.render(page).mapErr(msg -> CommandError("export_failed", msg));
-        Files.writeAtomicText(destination, svg)
-          .mapErr(e -> CommandError("export_failed", 'Cannot save SVG: ${e.describe()}'));
+        SheetSvg.write(page, destination).mapErr(msg -> CommandError("export_failed", msg));
       case "dxf":
         SheetDxf.write(page, destination).mapErr(msg -> CommandError("export_failed", msg));
       default:

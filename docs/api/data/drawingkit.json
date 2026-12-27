@@ -368,6 +368,13 @@
        "kind": "method",
        "signature": "(sheet:Sheet):Result<String, String>",
        "static": true
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(sheet:Sheet, destination:String):Result<Void, String>",
+       "static": true,
+       "doc": "Validate, render, and atomically write a `drawingkit.Sheet` to an `.svg` file."
       }
      ]
     },

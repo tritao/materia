@@ -321,9 +321,9 @@ private class SizingCycle implements StreamSegments {
   public function startNs(index:Int):Int64 {
     var seconds = 0.0;
     for (i in 0...index) seconds += durations[i];
-    return Int64.fromFloat(Math.round(seconds * 1e9));
+    return (seconds * 1e9).round().toInt64();
   }
-  public function durationNs(index:Int):Int64 return Int64.fromFloat(Math.round(durations[index] * 1e9));
+  public function durationNs(index:Int):Int64 return (durations[index] * 1e9).round().toInt64();
   public function degree(index:Int):Int return 2;
   public function coefficient(index:Int, joint:Int, power:Int):Float return switch (power) {
     case 0:

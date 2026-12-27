@@ -2,6 +2,7 @@ package drawingkit;
 
 import drawingkit.Sheet.Mark;
 import drawingkit.Sheet.MarkStyle;
+import std.fs.Files;
 import std.text.StringBuilder;
 
 class SheetSvg {
@@ -76,5 +77,12 @@ class SheetSvg {
     }
     out.append('</svg>\n');
     return Ok(out.toString());
+  }
+
+  /** Validate, render, and atomically write a `drawingkit.Sheet` to an `.svg` file. */
+  public static function write(sheet:Sheet, destination:String):Result<Void, String> {
+    if (!destination.toLowerCase().endsWith(".svg")) return Err("Choose a filename ending in .svg");
+    final text = try render(sheet);
+    return Files.writeAtomicText(destination, text).mapErr(e -> 'Cannot save SVG: ${e.describe()}');
   }
 }

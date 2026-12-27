@@ -78,8 +78,8 @@ class AssemblyLinkInspector {
         }, available())));
     }
     if (draft.pitch != 0 || draft.roll != 0)
-      rows.push(new Keyed("placing-tilt", new Text("Pitch " + Math.round(draft.pitch * 1000) / 1000
-        + "° · Roll " + Math.round(draft.roll * 1000) / 1000 + "°")));
+      rows.push(new Keyed("placing-tilt", new Text("Pitch " + Math.fround(draft.pitch * 1000.0) / 1000.0
+        + "° · Roll " + Math.fround(draft.roll * 1000.0) / 1000.0 + "°")));
     rows.push(new Keyed("place-part", new Button("Place part", null, () -> {
       if (!available() || viewport?.activeMatePick() != null) return;
       switch draft.commit(session) {

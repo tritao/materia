@@ -11868,27 +11868,27 @@
       {
        "name": "review",
        "kind": "method",
-       "signature": "(plan:Plan, id:Null<String>, ?selection:Array<String>):SheetReview",
+       "signature": "(plan:Plan, id:Null<String>, ?selection:Array<String>, ?framing:FramingExtension):SheetReview",
        "static": true,
        "doc": "A null ID issues the complete drawing set in document order."
       },
       {
        "name": "pdf",
        "kind": "method",
-       "signature": "(plan:Plan, id:Null<String>, path:String):Result<Void, String>",
+       "signature": "(plan:Plan, id:Null<String>, path:String, ?framing:FramingExtension):Result<Void, String>",
        "static": true
       },
       {
        "name": "dxfText",
        "kind": "method",
-       "signature": "(plan:Plan, id:String):Result<String, String>",
+       "signature": "(plan:Plan, id:String, ?framing:FramingExtension):Result<String, String>",
        "static": true,
        "doc": "Composes sheet `id` and renders it as AutoCAD R12 (`AC1009`) ASCII DXF text."
       },
       {
        "name": "dxf",
        "kind": "method",
-       "signature": "(plan:Plan, id:String, path:String):Result<Void, String>",
+       "signature": "(plan:Plan, id:String, path:String, ?framing:FramingExtension):Result<Void, String>",
        "static": true,
        "doc": "Composes sheet `id` and writes AutoCAD R12 (`AC1009`) ASCII DXF to `path`."
       }

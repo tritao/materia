@@ -181,7 +181,7 @@ class TerrainInspector {
   function reading(key:String, label:String, text:String, category:String, ?description:String):Void
     result.push(HxonSchemaInspector.readOnlyRow("measure." + key, label, text, category, description));
 
-  static function area(value:Float):String return Math.round(value * 1000) / 1000 + " m²";
+  static function area(value:Float):String return Math.fround(value * 1000.0) / 1000.0 + " m²";
 
   static function volume(m3:Float):String return Math.fround(m3 * 1000) / 1000 + " m³";
 
@@ -254,7 +254,7 @@ class TerrainInspector {
     inspect(selectedPad == null ? site.id : selectedPad.id);
     final source = plan.binding.value.terrain[0];
     property();
-    reading("survey.rotation", "Local X from east", Math.round(source.gridAngle * 1000) / 1000 + "°",
+    reading("survey.rotation", "Local X from east", Math.fround(source.gridAngle * 1000.0) / 1000.0 + "°",
       "Existing terrain");
     reading("survey.crs", "Coordinate system", source.crs == "" ? "Local" : source.crs, "Existing terrain");
     final marker = source.surveyPoint.find(p -> p.header.id == state.surveyPoint);

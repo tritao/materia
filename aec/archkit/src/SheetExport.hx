@@ -26,7 +26,8 @@ class SheetReview {
 
 class SheetExport {
   /** A null ID issues the complete drawing set in document order. */
-  public static function review(plan:Plan, id:Null<String>, ?selection:Array<String>):SheetReview {
+  public static function review(plan:Plan, id:Null<String>, ?selection:Array<String>,
+      ?framing:FramingExtension):SheetReview {
     final report = new SheetReview(id == null && selection == null, selection != null);
     if (selection != null) {
       if (selection.length == 0) report.errors.push("Select at least one sheet");
@@ -46,7 +47,7 @@ class SheetExport {
       if (s.revision.length == 0) missing.push("revision");
       if (missing.length > 0) report.warnings.push(prefix + "Missing " + missing.join(", "));
       if (s.viewport.length == 0) report.warnings.push(prefix + "No views placed");
-      switch Sheets.compose(plan, key) {
+      switch Sheets.compose(plan, key, null, framing) {
         case Err(reason): report.errors.push(prefix + reason);
         case Ok(page):
           report.pages.push(page);
@@ -66,20 +67,20 @@ class SheetExport {
     return report;
   }
 
-  public static function pdf(plan:Plan, id:Null<String>, path:String):Result<Void, String>
-    return review(plan, id).write(path);
+  public static function pdf(plan:Plan, id:Null<String>, path:String, ?framing:FramingExtension):Result<Void, String>
+    return review(plan, id, null, framing).write(path);
 
   /** Composes sheet `id` and renders it as AutoCAD R12 (`AC1009`) ASCII DXF text. */
-  public static function dxfText(plan:Plan, id:String):Result<String, String> {
-    final report = review(plan, id);
+  public static function dxfText(plan:Plan, id:String, ?framing:FramingExtension):Result<String, String> {
+    final report = review(plan, id, null, framing);
     if (report.errors.length > 0) return Err(report.errors.join("\n"));
     if (report.pages.length != 1) return Err('Unknown sheet #$id');
     return SheetDxf.render(report.pages[0]);
   }
 
   /** Composes sheet `id` and writes AutoCAD R12 (`AC1009`) ASCII DXF to `path`. */
-  public static function dxf(plan:Plan, id:String, path:String):Result<Void, String> {
-    final report = review(plan, id);
+  public static function dxf(plan:Plan, id:String, path:String, ?framing:FramingExtension):Result<Void, String> {
+    final report = review(plan, id, null, framing);
     if (report.errors.length > 0) return Err(report.errors.join("\n"));
     if (report.pages.length != 1) return Err('Unknown sheet #$id');
     return SheetDxf.write(report.pages[0], path);

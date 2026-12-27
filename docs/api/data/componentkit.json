@@ -980,6 +980,20 @@
        "final": true
       },
       {
+       "name": "SWEEP",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SHELL",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "NO_INPUT",
        "kind": "var",
        "signature": ":Int",
@@ -995,6 +1009,13 @@
       },
       {
        "name": "FLAG_LOFT_RULED",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FLAG_SWEEP_CLOSED",
        "kind": "var",
        "signature": ":Int",
        "static": true,
@@ -1036,6 +1057,69 @@
        "final": true
       },
       {
+       "name": "FACE_SELECT_NONE",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FACE_SELECT_TOP",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FACE_SELECT_BOTTOM",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FACE_SELECT_FRONT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FACE_SELECT_BACK",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FACE_SELECT_LEFT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FACE_SELECT_RIGHT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FACE_SELECT_FEATURE_TAG",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FLAG_SHELL_OUTWARD",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "MAX_PATTERN_INSTANCES",
        "kind": "var",
        "signature": ":Int",
@@ -1044,6 +1128,13 @@
       },
       {
        "name": "MAX_LOFT_SECTIONS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MAX_SWEEP_PATH_POINTS",
        "kind": "var",
        "signature": ":Int",
        "static": true,
@@ -1281,7 +1372,7 @@
      "name": "FeatureGraphProgramData",
      "kind": "class",
      "file": "core/componentkit/src/FeatureGraphProgram.hx",
-     "doc": "Complete backend-agnostic FeatureGraph IR program (ops, 2D profile side-table, and index metadata).",
+     "doc": "Complete backend-agnostic FeatureGraph IR program (ops, 2D profile & 3D path side-tables, and index metadata).",
      "fields": [
       {
        "name": "ops",
@@ -1308,6 +1399,18 @@
        "final": true
       },
       {
+       "name": "pathXyz",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Float>",
+       "final": true
+      },
+      {
+       "name": "pathPointCounts",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Int>",
+       "final": true
+      },
+      {
        "name": "outputOpIndex",
        "kind": "var",
        "signature": ":Int",
@@ -1328,8 +1431,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(ops:ReadonlyArray<FeatureGraphOpData>, profileXy:ReadonlyArray<Float>, profileLoopCounts:ReadonlyArray<Int>, profileLoopZ:ReadonlyArray<Float>, outputOpIndex:Int, idToOpIndex:Map<String, Int>, consumed:Map<Int, Bool>)",
-       "doc": "Complete backend-agnostic FeatureGraph IR program (ops, 2D profile side-table, and index metadata)."
+       "signature": "(ops:ReadonlyArray<FeatureGraphOpData>, profileXy:ReadonlyArray<Float>, profileLoopCounts:ReadonlyArray<Int>, profileLoopZ:ReadonlyArray<Float>, pathXyz:ReadonlyArray<Float>, pathPointCounts:ReadonlyArray<Int>, outputOpIndex:Int, idToOpIndex:Map<String, Int>, consumed:Map<Int, Bool>)",
+       "doc": "Complete backend-agnostic FeatureGraph IR program (ops, 2D profile & 3D path side-tables, and index metadata)."
       }
      ]
     },

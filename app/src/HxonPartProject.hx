@@ -1561,7 +1561,7 @@ class HxonPartProject implements std.Observable {
         final block = HxonBlockWriter.block("hole", 'Hole $number', id)
           .ref("target", target).rawFields(attachment).rawFields(fields).build();
         return appendOutput(original, id, block);
-      }, Math.round(local.x * mm * 1000) / 1000, Math.round(local.y * mm * 1000) / 1000);
+      }, Math.fround(local.x * mm * 1000.0) / 1000.0, Math.fround(local.y * mm * 1000.0) / 1000.0);
       focusStep(-1);
       holdFailure();
       featureDraft = new PartFeatureDraft(hole);

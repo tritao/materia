@@ -15568,6 +15568,20 @@
        "final": true
       },
       {
+       "name": "OP_SWEEP",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "OP_SHELL",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "NO_INPUT",
        "kind": "var",
        "signature": ":Int",
@@ -15611,13 +15625,13 @@
        "final": true
       },
       {
-       "name": "profileLoopCounts",
+       "name": "profileLoops",
        "kind": "var",
-       "signature": ":Array<Int>",
+       "signature": ":Array<FeatureProfileLoop>",
        "final": true
       },
       {
-       "name": "profileLoopZ",
+       "name": "pathXyz",
        "kind": "var",
        "signature": ":Array<Float>",
        "final": true
@@ -15649,7 +15663,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(componentId:String, version:String, hash:String, ops:Array<FeatureOp>, idToOpIndex:Map<String, Int>, profileXy:Array<Float>, profileLoopCounts:Array<Int>, profileLoopZ:Array<Float>, inputMeshXyz:Array<Float>, inputMeshIndices:Array<Int>, outputOpIndex:Int, flags:Int)"
+       "signature": "(componentId:String, version:String, hash:String, ops:Array<FeatureOp>, idToOpIndex:Map<String, Int>, profileXy:Array<Float>, profileLoops:Array<FeatureProfileLoop>, pathXyz:Array<Float>, inputMeshXyz:Array<Float>, inputMeshIndices:Array<Int>, outputOpIndex:Int, flags:Int)"
       },
       {
        "name": "opIndex",

@@ -55,7 +55,7 @@ class SelectionReference {
 
   /** Three decimals, trailing zeros dropped, no exponent, and no negative zero. */
   public static function number(value:Float):String {
-    var rounded = Math.round(value * 1000.0) / 1000.0;
+    var rounded = Math.fround(value * 1000.0) / 1000.0;
     if (rounded == 0.0) return "0";
     var text = '$rounded';
     return text;

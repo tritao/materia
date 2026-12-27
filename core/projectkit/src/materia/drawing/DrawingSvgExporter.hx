@@ -15,7 +15,6 @@ import drawingkit.Table;
 import materia.drawing.DrawingProjection.DrawingCallout;
 import materia.drawing.DrawingProjection.ProjectedDrawingView;
 import std.bytes.Bytes;
-import std.fs.Files;
 
 /** One row in a mechanical drawing parts list / bill of materials table. */
 struct DrawingBomRow {
@@ -266,10 +265,7 @@ class DrawingSvgExporter {
   public static function writeFile(sheet:Sheet, destination:String):Result<Void, String> {
     final lower = destination.toLowerCase();
     if (lower.endsWith(".pdf")) return SheetPdf.write([sheet], destination);
-    if (lower.endsWith(".svg")) {
-      final text = try SheetSvg.render(sheet);
-      return Files.writeAtomicText(destination, text).mapErr(e -> 'Cannot write $destination: ${e.describe()}');
-    }
+    if (lower.endsWith(".svg")) return SheetSvg.write(sheet, destination);
     if (lower.endsWith(".dxf")) return SheetDxf.write(sheet, destination);
     return Err('Unsupported drawing export extension for "$destination" (use .pdf, .svg, or .dxf)');
   }

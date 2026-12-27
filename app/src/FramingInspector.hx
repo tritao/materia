@@ -285,13 +285,13 @@ class FramingInspector {
     append("mark", "Member mark", entry.member.mark());
     if (entry.member.bayEnd != "" && entry.member.panel != "eave") append("bay-end", "Bay end", entry.member.bayEnd);
     append("profile", "Profile", entry.member.profile);
-    append("length", "Cut length", Math.round(entry.member.length * 1000) / 1000 + " mm");
+    append("length", "Cut length", Math.fround(entry.member.length * 1000.0) / 1000.0 + " mm");
     final piece = entry.member.sheetPiece;
     if (piece != null) {
-      append("strip", "Nominal strip width", Math.round(piece.blank * 1000) / 1000 + " mm");
+      append("strip", "Nominal strip width", Math.fround(piece.blank * 1000.0) / 1000.0 + " mm");
       if (entry.member.panel == "eave") append("bearing", "Bearing wall", entry.member.bayEnd);
-      if (piece.fold > 0) append("fold", "Inside fold", Math.round(piece.fold * 1000) / 1000 + "°");
-      if (piece.bevel > 0) append("bevel", "Long edge bevel", Math.round(piece.bevel * 1000) / 1000 + "°");
+      if (piece.fold > 0) append("fold", "Inside fold", Math.fround(piece.fold * 1000.0) / 1000.0 + "°");
+      if (piece.bevel > 0) append("bevel", "Long edge bevel", Math.fround(piece.bevel * 1000.0) / 1000.0 + "°");
     }
     function degrees(slope:Float):String return Math.round(Math.atan(slope) * 18000 / Math.PI) / 100 + "°";
     if (entry.member.trackSlope != 0) append("trackAngle", "Track angle", degrees(entry.member.trackSlope));

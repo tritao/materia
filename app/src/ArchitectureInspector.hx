@@ -268,7 +268,7 @@ class ArchitectureInspector {
     result.push(HxonSchemaInspector.readOnlyRow("measure." + key, label, text, category ?? "Floor measurements",
       description));
 
-  static function areaText(value:Float):String return Math.round(value * 1000) / 1000 + " m²";
+  static function areaText(value:Float):String return Math.fround(value * 1000.0) / 1000.0 + " m²";
 
   static function resolvedValue(plan:Plan, key:String):Value {
     if (!plan.binding.model.hasBinding(key)) return Nil;
@@ -837,7 +837,7 @@ class ArchitectureInspector {
     if (polygon.id == id) appendFinishPickers(state, plan, result, id, l);
     reading(result, polygon.id + ".usable", "Usable area", areaText(polygon.usableM2));
     reading(result, polygon.id + ".axis", "Centreline area", areaText(polygon.areaM2));
-    reading(result, polygon.id + ".length", "Perimeter", Math.round(polygon.perimeterM * 1000) / 1000 + " m");
+    reading(result, polygon.id + ".length", "Perimeter", Math.fround(polygon.perimeterM * 1000.0) / 1000.0 + " m");
     inspectBlock(state, plan, schema, revision, result, polygon.id);
     if (polygon.id == id) {
       final floor = polygon.parts[0];
