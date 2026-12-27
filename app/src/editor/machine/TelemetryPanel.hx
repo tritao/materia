@@ -2,7 +2,6 @@ package app.editor.machine;
 
 import app.simulation.ApplicationPresentationSnapshot;
 import app.simulation.ApplicationSimulation;
-import app.simulation.WorkforceSessionProvider;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -30,6 +29,7 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import humankit.sim.HumanWorkerSignals;
+import humankit.sim.WorkforceSessionProvider;
 import std.Equatable;
 import std.Observable;
 

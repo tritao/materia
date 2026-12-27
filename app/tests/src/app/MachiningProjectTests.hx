@@ -10,7 +10,6 @@ import app.project.MateriaProjectRunner;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import app.simulation.CncSessionProvider;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
 import haxeon.platform.app.Runtime;
@@ -45,6 +44,7 @@ import robotkit.simulation.SimulationSpace;
 import robotkit.world.RobotWorld;
 import std.Int64;
 import toolpathkit.motion.CncProgramPlayer;
+import toolpathkit.motion.CncSessionProvider;
 import toolpathkit.motion.MachiningStock;
 
 @:access(processkit.session.MissionPlayer)

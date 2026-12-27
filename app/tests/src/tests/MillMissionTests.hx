@@ -5,11 +5,11 @@ import app.editor.machine.MissionPanel;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectSourceLoader;
 import app.simulation.ApplicationSimulation;
-import app.simulation.CncSessionProvider;
 import app.simulation.MissionController;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import projectkit.scene.RepositoryFiles;
 import robotkit.world.RobotWorld;
+import toolpathkit.motion.CncSessionProvider;
 
 /** Execute the shared setup on both actual machine configurations, not a substitute axis fixture. */
 class MillMissionTests {

@@ -3,7 +3,7 @@ package app;
 import RobotKitRuntime;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import app.simulation.SheetStockSessionProvider;
+import machinekit.process.pressbrake.SheetStockSessionProvider;
 import processkit.session.MissionSessionProvider;
 import processkit.session.SimulatedToolsSessionProvider;
 import robotkit.world.RobotWorld;

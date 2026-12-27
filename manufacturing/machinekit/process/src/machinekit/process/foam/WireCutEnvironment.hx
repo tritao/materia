@@ -1,6 +1,5 @@
-package app.simulation;
+package machinekit.process.foam;
 
-import app.project.ProjectDocumentSession;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
@@ -18,7 +17,7 @@ import toolpathkit.setup.SetupStock;
 class WireCutEnvironment {
   public final stock:SetupStock;
 
-  public function new(job:SceneWireCutting, project:ProjectDocumentSession) {
+  public function new(job:SceneWireCutting, project:WireCutProjectSource) {
     final definition = project.projectAssemblyDefinition;
     final physical = project.projectPhysical;
     if (definition == null || physical == null)
@@ -53,7 +52,7 @@ class WireCutEnvironment {
     final scale = physical.metresPerUnit;
     for (occurrence in flat.occurrences) {
       final isStock = stocks.exists(occurrence.id);
-      final record = project.scene.object(project.assemblySceneId(occurrence.id));
+      final record = project.wireSceneObjectFlags(project.assemblySceneId(occurrence.id));
       if (record == null) throw 'Wire preflight has no scene occurrence "${occurrence.id}"';
       if (isStock && (!stationary(occurrence.id) || record.dynamicBody))
         throw 'Wire stock "${occurrence.id}" requires a fixed setup';

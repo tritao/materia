@@ -1,6 +1,5 @@
 package app.editor.machine;
 
-import app.simulation.CncSessionProvider;
 import app.simulation.MissionController;
 import app.simulation.MissionController.MissionViewState;
 import haxeon.ui.Color;
@@ -18,6 +17,7 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.text.Text;
+import toolpathkit.motion.CncSessionProvider;
 
 /** Runtime mission status in a dock panel or viewport card. */
 class MissionStatusView {

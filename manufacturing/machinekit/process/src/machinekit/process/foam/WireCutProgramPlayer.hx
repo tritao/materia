@@ -1,12 +1,8 @@
-package app.simulation;
+package machinekit.process.foam;
 
-import app.project.ProjectDocumentSession;
 import cadkit.modeling.AssemblyState;
 import cnckit.CncCompiler;
-import machinekit.process.foam.WireCuttingStock;
 import machinekit.process.foam.WireCuttingStock.WireStockPose;
-import machinekit.process.foam.WireGuideSample;
-import machinekit.process.foam.WireOffcutPhysics;
 import materia.project.SceneWireCutting;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import motionkit.axis.MotionAxisBlueprint;
@@ -89,7 +85,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
   var lastHeatTime:Float = -1;
 
   public function new(loaded:WireCutJob, robot:AssemblyRobot, final simulation:Simulation,
-      final project:ProjectDocumentSession, session:SimSession, objects:Array<GripObject>, ?check:PlanCheckOptions) {
+      final project:WireCutProjectSource, session:SimSession, objects:Array<GripObject>, ?check:PlanCheckOptions) {
     // A rejected later document edit must not rewrite this live player's
     // tolerances, heat readiness or source configuration.
     final cloned = SceneWireCuttingCodec.decode(SceneWireCuttingCodec.encode(loaded.specification));
@@ -242,10 +238,10 @@ class WireCutProgramPlayer extends ToolpathPlayer {
       throw error;
     }
     offcuts = materialBodies;
-    wireVisuals = WireVisuals(project.scene, [for (wire in job.wires) wire.id],
+    wireVisuals = WireVisuals(project.wireRuntimeGeometry(), [for (wire in job.wires) wire.id],
       [for (wire in job.wires) wire.diameter], job.supply.ambient,
       Math.max(job.supply.nominalCelsius, job.heatTransfer.cuttingOnsetCelsius));
-    stockVisuals = WireStockVisuals(project.scene);
+    stockVisuals = WireStockVisuals(project.wireRuntimeGeometry());
   }
 
   /**

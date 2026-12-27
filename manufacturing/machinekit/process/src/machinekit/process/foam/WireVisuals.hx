@@ -1,8 +1,7 @@
-package app.simulation;
+package machinekit.process.foam;
 
 import NativeKitScene.NksceneVertexFormat;
 import NativeKitScene.NksceneVertexSemantic;
-import app.ui.EditorScene;
 import nativekit.scene.Geometry;
 import nativekit.scene.GeometryData;
 import nativekit.scene.Material;
@@ -11,6 +10,7 @@ import nativekit.scene.NodeId;
 import nativekit.scene.Scene;
 import nativekit.scene.Transform;
 import processkit.foam.WireSupplyPlant;
+import processkit.session.SessionRuntimeGeometry;
 import std.bytes.Bytes;
 
 /**
@@ -31,7 +31,7 @@ class WireVisuals implements std.Disposable {
   var disposed = false;
   var published = false;
 
-  public function new(final editor:EditorScene, names:Array<String>, diameters:Array<Float>,
+  public function new(final editor:SessionRuntimeGeometry, names:Array<String>, diameters:Array<Float>,
       final ambient:Float, final nominal:Float) {
     if (names.length == 0 || names.length != diameters.length || names.length > 64
       || !Math.isFinite(ambient) || !Math.isFinite(nominal) || nominal <= ambient) {

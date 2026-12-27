@@ -2,7 +2,6 @@ package app.editor.machine;
 
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import app.simulation.CncSessionProvider;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -36,6 +35,7 @@ import std.Diffable;
 import std.Equatable;
 import std.Observable;
 import toolpathkit.motion.CncProgramPlayer;
+import toolpathkit.motion.CncSessionProvider;
 import toolpathkit.motion.ToolpathPlayer;
 
 /** The link to the real printer and the commands that steer it, which the panel's buttons run. */
@@ -213,7 +213,7 @@ class CncPanel implements Observable {
       }
       else {
         items.push(Keyed("status", printSkipped
-          ? Text(app.simulation.PrintSessionProvider.SKIPPED, null, tokens.danger,
+          ? Text(toolpathkit.motion.PrintSessionProvider.SKIPPED, null, tokens.danger,
           TextStyleOverride.paragraph(TextWrap.WordCharacter)) : Text("Ready · Play to start")));
         items.push(Keyed("gcode", TrackedScope("preview-list", programList, fill())));
       }

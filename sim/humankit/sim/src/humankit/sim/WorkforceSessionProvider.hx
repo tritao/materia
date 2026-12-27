@@ -1,20 +1,28 @@
-package app.simulation;
+package humankit.sim;
 
-import humankit.sim.HumanWorker;
-import humankit.sim.HumanWorkerSignals;
-import humankit.sim.HumanWorkforce;
+import humankit.job.HumanJobTargets;
+import humankit.sim.HumanWorkforce.WorkforceWorker;
 import nativekit.sim.SimObject;
 import processkit.session.AssemblyRobot;
 import processkit.session.SessionBuild;
 import processkit.session.SessionController;
+import processkit.session.SessionKey;
 import processkit.session.SessionMembers;
 import processkit.session.SessionOrder;
 import processkit.session.SessionProvider;
-import projectkit.scene.RepositoryFiles;
+
+/** Host-provided scene, worker definitions, and job targets for `WorkforceSessionProvider`. */
+final class WorkforceSessionInput {
+  public function new(public final scene:WorkforceScene, public final workers:Array<WorkforceWorker>,
+      public final targets:HumanJobTargets) {}
+}
 
 /** Puts the scene's human workers into the session, each running its job among the cell's robots. */
 class WorkforceSessionProvider implements SessionProvider {
   public static inline final ID = "workforce";
+  /** Scene, workers, and job targets supplied by the host before `sessionBuilt`. */
+  public static final INPUT = SessionKey<WorkforceSessionInput>("workforce.input",
+    raw -> raw as? WorkforceSessionInput);
 
   public function new() {}
 
@@ -55,32 +63,18 @@ class WorkforceSessionProvider implements SessionProvider {
   public function environmentBuilt(build:SessionBuild):Void {}
 
   public function sessionBuilt(build:SessionBuild):Void {
-    final scene = build.get(AppSessionProviders.SCENE);
-    if (scene == null) throw "Workers need the editor scene";
-    final environmentRecords = scene.records();
-    environmentRecords.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    final input = build.get(INPUT);
+    if (input == null) throw "Workers need the workforce session input";
     final objectsById:Map<String, SimObject> = Map();
     for (entry in build.objects) objectsById.set(entry.id, entry.object);
     final workforce = HumanWorkforce.build(build.session,
-      scene,
-      [for (record in scene.records()) if (record.type == "human-worker") {
-        final data = record.worker;
-        if (data == null) throw 'Worker "${record.id}" has no worker data';
-        {
-          id: record.id,
-          x: record.x,
-          y: record.y,
-          rotation: record.rotation,
-          assetPath: RepositoryFiles.resolve(data.asset),
-          job: data.job,
-          zones: data.zones
-        };
-      }],
-        app.editor.machine.WorkerSceneTargets(environmentRecords, scene),
-        objectsById,
-        build.robotIds,
-        build.robotModels,
-        build.simulation);
+      input.scene,
+      input.workers,
+      input.targets,
+      objectsById,
+      build.robotIds,
+      build.robotModels,
+      build.simulation);
     for (warning in workforce.warnings) build.warnings.push(warning);
     build.add(ID, workforce, SessionOrder.WORKFORCE);
   }

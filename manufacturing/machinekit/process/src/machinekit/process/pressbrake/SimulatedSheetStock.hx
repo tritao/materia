@@ -1,16 +1,15 @@
-package app.simulation;
+package machinekit.process.pressbrake;
 
-import app.project.ProjectDocumentSession;
-import app.ui.EditorScene;
 import cadkit.sheetmetal.SheetDefinitionCodec;
-import machinekit.process.pressbrake.SimulatedSheet;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.project.SceneArtifactSheet;
 import nativekit.scene.GeometryData;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimSession;
 import processkit.session.FlatMesh;
+import processkit.session.SessionBuildContext;
 import processkit.session.SessionMember;
+import processkit.session.SessionRuntimeGeometry;
 import processkit.session.SimulationAssemblyParts.NativePartFixture;
 import processkit.session.SimulationAssemblyParts.SimulationPartCarrier;
 import projectkit.scene.SceneObjectData;
@@ -33,13 +32,13 @@ class SimulatedSheetStock implements SessionMember {
 
   public function new(record:SceneArtifactSheet,
       object:SceneObjectData,
-      project:ProjectDocumentSession,
+      project:SessionBuildContext,
       public final session:SimSession,
-      final scene:EditorScene) {
+      final scene:SessionRuntimeGeometry) {
     refreshDistance = record.maximumErrorMm * 0.0001;
     id = "project:" + record.occurrence;
-    final assembly = project.projectAssemblyDefinition;
-    final physical = project.projectPhysical;
+    final assembly = project.assemblyDefinition();
+    final physical = project.physical();
     if (object.id != id || !object.dynamicBody || assembly == null || physical == null)
       throw "Physical sheet stock needs its dynamic project occurrence and material data";
     final occurrences = [for (item in AssemblyDefinitionFlattener.flattenView(assembly).occurrences)

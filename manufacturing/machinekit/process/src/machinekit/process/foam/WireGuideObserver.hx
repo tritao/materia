@@ -1,9 +1,6 @@
-package app.simulation;
+package machinekit.process.foam;
 
-import app.project.ProjectDocumentSession;
-import app.project.ProjectSessionBuildContext;
 import cadkit.modeling.AssemblyState;
-import machinekit.process.foam.WireGuideSample;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneWireCutting;
 import motionkit.kinematics.WireSetKinematics;
@@ -29,13 +26,13 @@ class WireGuideObserver {
   var cached:Array<WireGuideSample> = [];
 
   public function new(job:SceneWireCutting, geometry:WireSetKinematics,
-      robot:AssemblyRobot, final simulation:Simulation, project:ProjectDocumentSession) {
+      robot:AssemblyRobot, final simulation:Simulation, project:WireCutProjectSource) {
     final definition = project.projectAssemblyDefinition;
     final physical = project.projectPhysical;
     if (definition == null || physical == null) throw "Physical wire guides need their CAD assembly";
     final placement = AssemblyState(definition, project.projectAssemblyState);
     final coordinates = [for (axis in job.axes) placement.joint(axis) * physical.metresPerUnit];
-    final parts = SimulationAssemblyParts(simulation, [robot], [], ProjectSessionBuildContext(project));
+    final parts = SimulationAssemblyParts(simulation, [robot], [], project.wireSessionBuildContext());
     for (w in 0...job.wires.length) {
       final wire = job.wires[w];
       final expected = geometry.wires[w].guides(coordinates);

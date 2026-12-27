@@ -1,8 +1,8 @@
 package app;
 
-import app.simulation.CncSessionProvider;
 import materia.assembly.AssemblyFrames;
 import robotkit.execution.ProcessEventValue;
+import toolpathkit.motion.CncSessionProvider;
 
 /** Isolates the real cell's pneumatic door and cushion from CNC/handling sequencing. */
 @:access(app.simulation.ApplicationSimulation)

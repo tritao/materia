@@ -1,7 +1,6 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.simulation.CncSessionProvider;
 import cadkit.modeling.AssemblyModel;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -10,6 +9,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import tests.HeadlessEditorProfile.Target;
+import toolpathkit.motion.CncSessionProvider;
 
 /** Three small Cartesian slides run a finite program without CAD, stock or a project generator. */
 @:access(app.Main.ReferenceEditorApp)

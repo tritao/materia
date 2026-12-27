@@ -1,6 +1,6 @@
 package app;
 
-import app.simulation.WireStockVisuals;
+import machinekit.process.foam.WireStockVisuals;
 import app.ui.EditorScene;
 import machinekit.process.foam.WireCuttingStock;
 import machinekit.process.foam.WireCuttingStock.WireStockPose;

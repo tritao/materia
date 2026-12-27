@@ -3,12 +3,12 @@ package app;
 import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import app.simulation.LaserProfileSessionProvider;
-import app.simulation.SimulatedLaserProfiles;
 import haxeon.gpu.Renderer;
 import haxeon.gpu.SurfaceOptions;
 import haxeon.platform.app.Runtime;
 import haxeon.platform.window.WindowOptions;
+import machinekit.process.perception.LaserProfileSessionProvider;
+import machinekit.process.perception.SimulatedLaserProfiles;
 import materia.project.CanonicalJson;
 import nativekit.ffi.NativeKitTypes.WindowKind;
 import nativekit.scene.SceneRenderer;
@@ -69,7 +69,7 @@ private class RecordedLaserProfiler extends SceneLaserProfiler {
 @:access(processkit.session.MissionPlayer)
 @:access(processkit.TrackedWeldingRunner)
 @:access(processkit.perception.LaserSeamTracker)
-@:access(app.simulation.SimulatedLaserProfiles)
+@:access(machinekit.process.perception.SimulatedLaserProfiles)
 @:access(app.simulation.ApplicationSimulation)
 @:access(sensorkit.render.SceneLaserSource)
 class LaserSourceTests {

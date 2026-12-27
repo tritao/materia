@@ -1,13 +1,26 @@
 package processkit.session;
 
+import nativekit.scene.ChangeSet;
 import nativekit.scene.GeometryData;
+import nativekit.scene.NodeId;
+import nativekit.scene.Scene;
 import nativekit.scene.Transform;
 
 /**
- * The scene's runtime geometry, which session members replace while they run (cut stock, laid weld
- * metal, printed layers): view state, never saved and never undoable.
+ * The scene's runtime geometry and transient visual nodes, which session members replace while
+ * they run (cut stock, laid weld metal, printed layers, hot wires): view state, never saved and
+ * never undoable.
  */
 interface SessionRuntimeGeometry {
+  /** Native content scene holding runtime visual nodes. */
+  function runtimeContentScene():Scene;
+
+  /** Associates a transient runtime visual node with its source object id, or clears it. */
+  function setRuntimeNodeSource(node:NodeId, source:Null<String>):Void;
+
+  /** Publishes runtime node updates and queues optional render changes. */
+  function publishRuntimeNodes(nodes:Array<NodeId>, ?changes:ChangeSet):Void;
+
   /** Replaces object `id`'s displayed geometry. */
   function setRuntimeGeometry(id:String, data:GeometryData):Void;
 

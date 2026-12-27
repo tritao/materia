@@ -1,5 +1,7 @@
 package app.simulation;
 
+import machinekit.process.pressbrake.SheetStockPresentation;
+
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.simulation.ApplicationSimulation.SimulationRobotVisual;
 import nativekit.sim.SimulationFidelity;

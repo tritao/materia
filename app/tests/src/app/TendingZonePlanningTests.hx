@@ -1,11 +1,11 @@
 package app;
 
-import app.simulation.CncSessionProvider;
 import cnckit.controller.RobotInterfaceChannels;
 import robotkit.execution.ProcessEventValue;
 import robotkit.simulation.SimulatedRobotZoneAdapter;
 import robotkit.simulation.Simulation;
 import std.Int64;
+import toolpathkit.motion.CncSessionProvider;
 
 /** Closed/cutting protection and partially open recovery use distinct collision states. */
 @:access(app.simulation.ApplicationSimulation)

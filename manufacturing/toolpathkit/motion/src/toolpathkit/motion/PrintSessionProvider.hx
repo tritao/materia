@@ -1,18 +1,30 @@
-package app.simulation;
+package toolpathkit.motion;
 
+import materia.project.SceneArtifact.SceneArtifactPrinting;
 import processkit.session.AssemblyRobot;
 import processkit.session.SessionBuild;
 import processkit.session.SessionClaim.SessionClaimKind;
 import processkit.session.SessionClaim.SessionClaims;
 import processkit.session.SessionController;
+import processkit.session.SessionKey;
 import processkit.session.SessionMembers;
 import processkit.session.SessionOrder;
 import processkit.session.SessionProvider;
-import toolpathkit.motion.PrintProgramPlayer;
+
+private final class PrintJobSlot {
+  public final value:SceneArtifactPrinting;
+
+  public function new(value:SceneArtifactPrinting) this.value = value;
+
+  public static function wrap(value:SceneArtifactPrinting):Any return PrintJobSlot(value);
+}
 
 /** Runs the project's print job on the robot with the heaters. A bad print program fails the build here. */
 class PrintSessionProvider implements SessionProvider {
   public static inline final ID = "print";
+  /** Print job supplied by the host document, when the project has one. */
+  public static final JOB = SessionKey<SceneArtifactPrinting>("print.job",
+    raw -> (raw as? PrintJobSlot)?.value, PrintJobSlot.wrap);
   /** Why the project's print job does not run in a simulation that was built without it. */
   public static inline final SKIPPED = "This print job needs a heated printer, and no machine here has heaters for it. "
     + "The simulation runs without printing.";
@@ -39,10 +51,9 @@ class PrintSessionProvider implements SessionProvider {
   public function channels(build:SessionBuild, controller:SessionController):Void {}
 
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {
-    final document = build.get(AppSessionProviders.DOCUMENT);
-    final job = document?.printJob;
+    final job = build.get(JOB);
     final context = build.context;
-    if (document == null || context == null || job == null || robot.heaters == null) return;
+    if (context == null || job == null || robot.heaters == null) return;
     build.claim(controller.robotId, SessionClaimKind.Print);
     build.claim(SessionClaims.CELL, SessionClaimKind.Print);
     build.add(ID, PrintProgramPlayer(job, robot, build.simulation, context, build.session), SessionOrder.PRINT);
@@ -52,8 +63,7 @@ class PrintSessionProvider implements SessionProvider {
 
   /** A print job that no robot took is told: Play would otherwise run a simulation that never prints. */
   public function sessionBuilt(build:SessionBuild):Void {
-    final document = build.get(AppSessionProviders.DOCUMENT);
-    if (document == null || document.printJob == null || build.membersOf(ID).length > 0) return;
+    if (build.get(JOB) == null || build.membersOf(ID).length > 0) return;
     build.warnings.push(SKIPPED);
   }
 }

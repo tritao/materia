@@ -1,9 +1,6 @@
-package app.simulation;
+package machinekit.process.pressbrake;
 
-import app.simulation.SimulatedSheetStock.SheetStockCarrier;
-import machinekit.process.pressbrake.PressBrakeMissionAdapter;
-import machinekit.process.pressbrake.SheetSuctionPayload;
-import machinekit.process.pressbrake.SimulatedSheet;
+import machinekit.process.pressbrake.SimulatedSheetStock.SheetStockCarrier;
 import processkit.session.AssemblyRobot;
 import processkit.session.MissionSessionProvider;
 import processkit.session.SessionBuild;

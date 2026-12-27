@@ -1,5 +1,13 @@
 package app.simulation;
 
+import machinekit.process.pressbrake.SheetStockPresentation;
+
+import humankit.sim.WorkforceSessionProvider;
+import machinekit.process.foam.WireCutSessionProvider;
+import machinekit.process.pressbrake.SheetStockSessionProvider;
+import machinekit.process.pressbrake.SimulatedSheetStock;
+import toolpathkit.motion.CncSessionProvider;
+
 import RobotKitRuntime;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectSessionBuildContext;
@@ -772,9 +780,9 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       // Sheet stock and mounted tools read the compiled bodies and edit the topology in batches of their own, so they
       // need this one closed.
       if (pendingSheets.length > 0 || candidateToolRuntimes != null) closeTopology();
-      if (session != null && pendingSheets.length > 0) {
+      if (session != null && buildContext != null && pendingSheets.length > 0) {
         for (pending in pendingSheets) {
-          final stock = SimulatedSheetStock(pending.record, pending.object, session, createdSpace.session, scene);
+          final stock = SimulatedSheetStock(pending.record, pending.object, buildContext, createdSpace.session, scene);
           candidateSheets.push(stock);
           candidateObjects.push({id: pending.object.id, object: stock.sheet.root});
         }

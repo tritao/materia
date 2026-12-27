@@ -40,6 +40,8 @@ import haxeon.ui.editing.EditorDocument;
 import machinekit.assembly.InterferenceCheck.InterferencePair;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import machinekit.document.MachineKitRecipes;
+import machinekit.process.foam.WireCutProjectSource;
+import machinekit.process.foam.WireCutProjectSource.WireCutSceneObjectFlags;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
@@ -56,6 +58,8 @@ import materialkit.MaterialDef;
 import nativekit.scene.GeometryData;
 import processkit.foam.WireCutJob;
 import processkit.session.RobotMotionTrack;
+import processkit.session.SessionBuildContext;
+import processkit.session.SessionRuntimeGeometry;
 import projectkit.presentation.PresentationEdits.AuthoredPresentation;
 import projectkit.scene.HxonFileWatcher;
 import projectkit.scene.ProjectSceneId;
@@ -77,7 +81,7 @@ enum AssemblyAuthority {
 }
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements DocumentSessionSurface implements Observable implements std.Disposable {
+class ProjectDocumentSession implements DocumentSessionSurface implements WireCutProjectSource implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
@@ -87,6 +91,15 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
   public var documentOwner:Null<WorkbenchDocumentOwner> {
     get return architecture;
   }
+
+  public function wireSceneObjectFlags(sceneId:String):Null<WireCutSceneObjectFlags> {
+    final item = scene.object(sceneId);
+    return item == null ? null : {dynamicBody: item.dynamicBody, collisionEnabled: item.collisionEnabled};
+  }
+
+  public function wireRuntimeGeometry():SessionRuntimeGeometry return scene;
+
+  public function wireSessionBuildContext():SessionBuildContext return ProjectSessionBuildContext(this);
 
   public private(set) var document:EditorDocument;
   public private(set) var edits:ProjectEditCoordinator;

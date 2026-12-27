@@ -1,10 +1,10 @@
 package app;
 
 import NativeKitScene.NksceneVertexSemantic;
-import app.simulation.WireStockVisuals;
-import app.simulation.WireVisuals;
 import app.ui.EditorScene;
 import machinekit.process.foam.WireCuttingStock.WireStock;
+import machinekit.process.foam.WireStockVisuals;
+import machinekit.process.foam.WireVisuals;
 import nativekit.scene.GeometryData;
 import processkit.foam.StockSource;
 import processkit.foam.WireSupplyPlant;

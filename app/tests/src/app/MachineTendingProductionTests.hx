@@ -11,7 +11,6 @@ import app.ProjectSourceTestSupport.singleHandlingChannel;
 import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import app.simulation.CncSessionProvider;
 import cadkit.modeling.AssemblyState;
 import cnckit.controller.RobotCellAlarm;
 import cnckit.controller.RobotInterfaceAlarm;
@@ -31,6 +30,7 @@ import robotkit.core.Robot;
 import robotkit.execution.ProcessEventValue;
 import std.Int64;
 import toolpathkit.motion.CncProgramPlayer;
+import toolpathkit.motion.CncSessionProvider;
 
 @:access(processkit.session.MissionPlayer)
 @:access(processkit.session.MissionHandling)

@@ -4,14 +4,13 @@ import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectSessionBuildContext;
 import app.simulation.ApplicationSimulation;
-import app.simulation.CncSessionProvider;
-import app.simulation.WireCutEnvironment;
-import app.simulation.WireCutProgramPlayer;
-import app.simulation.WireCutSessionProvider;
-import app.simulation.WireGuideObserver;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
 import machinekit.assembly.AssemblyPreview;
+import machinekit.process.foam.WireCutEnvironment;
+import machinekit.process.foam.WireCutProgramPlayer;
+import machinekit.process.foam.WireCutSessionProvider;
+import machinekit.process.foam.WireGuideObserver;
 import machinekit.testing.FoamCutterFixture;
 import machinekit.testing.FoamCutterHeatingFixture;
 import materia.assembly.AssemblyFrames;
@@ -33,6 +32,7 @@ import std.process.Environment;
 import std.time.Clock;
 import stockkit.StockAxis;
 import toolpathkit.foam.HotWireMaterial;
+import toolpathkit.motion.CncSessionProvider;
 
 class WireCutPlayerTests {
   static function check(ok:Bool, message:String):Void {

@@ -7,18 +7,18 @@ import app.Main.ReferenceEditorApp;
 import app.editor.commands.MachiningCommands;
 import app.editor.machine.HobberScenePanel;
 import app.editor.machine.StockSimulationKind;
-import app.simulation.CncSessionProvider;
-import app.simulation.PrintSessionProvider;
-import app.simulation.SheetStockSessionProvider;
-import app.simulation.WireCutSessionProvider;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
 import hobber.session.HobbingSessionProvider;
+import machinekit.process.foam.WireCutSessionProvider;
 import machinekit.process.guard.EnclosureGuardSessionProvider;
 import machinekit.process.pressbrake.PressBrakeSessionProvider;
+import machinekit.process.pressbrake.SheetStockSessionProvider;
 import machinekit.process.program.MachineDigitalProgramSessionProvider;
 import machinekit.process.program.MachineProgramSessionProvider;
+import toolpathkit.motion.CncSessionProvider;
+import toolpathkit.motion.PrintSessionProvider;
 
 /** Built-in CNC / Machining workbench: stock cutting, printing, wire-cut, press-brake, and hobbing providers. */
 class CncWorkbench {

@@ -2,7 +2,7 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.simulation.WorkforceSessionProvider;
+import humankit.sim.WorkforceSessionProvider;
 
 /**
  * The worker gallery: every case the worker is built for, one lane each, run to the end in the application's shared

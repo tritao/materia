@@ -1,6 +1,5 @@
-package app.simulation;
+package machinekit.process.foam;
 
-import app.ui.EditorScene;
 import machinekit.process.foam.WireCuttingStock.WireStock;
 import machinekit.process.foam.WireCuttingStock.WireStockPose;
 import nativekit.scene.Geometry;
@@ -10,6 +9,7 @@ import nativekit.scene.NodeId;
 import nativekit.scene.Scene;
 import nativekit.scene.Transform;
 import processkit.session.AssemblyRobot;
+import processkit.session.SessionRuntimeGeometry;
 import projectkit.scene.ProjectSceneId;
 import std.Int64;
 
@@ -42,7 +42,7 @@ class WireStockVisuals implements std.Disposable {
   final installedNodes = Map<String, NodeId>();
   var disposed = false;
 
-  public function new(final editor:EditorScene) {
+  public function new(final editor:SessionRuntimeGeometry) {
     scene = editor.runtimeContentScene();
     material = scene.createMaterial();
     scene.setMaterialData(material, MaterialData.opaque(1, 1, 1).setRoughness(0.9));

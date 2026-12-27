@@ -1,5 +1,7 @@
 package app.simulation;
 
+import machinekit.process.perception.LaserProfileSessionProvider;
+
 import app.Main.ReferenceEditorApp;
 import app.editor.machine.LiveControls;
 import app.ui.EditorSessionManager;

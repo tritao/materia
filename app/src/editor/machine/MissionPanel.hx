@@ -2,7 +2,6 @@ package app.editor.machine;
 
 import std.Observable;
 
-import app.simulation.CncSessionProvider;
 import app.simulation.MissionController;
 import app.simulation.MissionStepPresentation;
 import haxeon.ui.Insets;
@@ -31,6 +30,7 @@ import haxeon.ui.widgets.text.Text;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import spatialkit.Metres;
 import spatialkit.Radians;
+import toolpathkit.motion.CncSessionProvider;
 
 /** Mission monitor, with recovery from a failed step. Other execution stays on the shared simulation transport. */
 class MissionPanel implements Observable {

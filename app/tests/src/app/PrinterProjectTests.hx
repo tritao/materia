@@ -6,7 +6,7 @@ import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
-import app.simulation.PrintSessionProvider;
+import toolpathkit.motion.PrintSessionProvider;
 import app.simulation.PrinterMirror;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;

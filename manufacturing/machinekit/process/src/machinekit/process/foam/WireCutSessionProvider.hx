@@ -1,4 +1,4 @@
-package app.simulation;
+package machinekit.process.foam;
 
 import processkit.foam.WireCutJob;
 import processkit.session.AssemblyRobot;
@@ -11,6 +11,14 @@ import processkit.session.SessionMembers;
 import processkit.session.SessionOrder;
 import processkit.session.SessionProvider;
 
+private final class WireCutJobSlot {
+  public final value:WireCutJob;
+
+  public function new(value:WireCutJob) this.value = value;
+
+  public static function wrap(value:WireCutJob):Any return WireCutJobSlot(value);
+}
+
 private class PendingWire {
   public var robot:Null<AssemblyRobot> = null;
 
@@ -20,6 +28,12 @@ private class PendingWire {
 /** Runs the project's hot-wire cutting job on the controller that owns it, once its stock bodies exist. */
 class WireCutSessionProvider implements SessionProvider {
   public static inline final ID = "wire-cutting";
+  /** Hot-wire cutting job supplied by the host document, when the project has one. */
+  public static final JOB = SessionKey<WireCutJob>("wire-cutting.job",
+    raw -> (raw as? WireCutJobSlot)?.value, WireCutJobSlot.wrap);
+  /** Project assembly and runtime scene surface read during wire-cut build and playback. */
+  public static final PROJECT = SessionKey<WireCutProjectSource>("wire-cutting.project",
+    raw -> raw as? WireCutProjectSource);
   static final PENDING = SessionKey<PendingWire>("wire-cutting.pending", raw -> raw as? PendingWire);
 
   public function new() {}
@@ -42,8 +56,7 @@ class WireCutSessionProvider implements SessionProvider {
   }
 
   public function channels(build:SessionBuild, controller:SessionController):Void {
-    final document = build.get(AppSessionProviders.DOCUMENT);
-    final job = document?.wireJob;
+    final job = build.get(JOB);
     if (job == null || !controller.owns(job.specification.program.controllerId)) return;
     build.claim(controller.robotId, SessionClaimKind.WireCutting);
     build.claim(SessionClaims.CELL, SessionClaimKind.WireCutting);
@@ -59,11 +72,11 @@ class WireCutSessionProvider implements SessionProvider {
   public function environmentBuilt(build:SessionBuild):Void {
     final pending = build.get(PENDING);
     if (pending == null) return;
-    final document = build.get(AppSessionProviders.DOCUMENT);
+    final project = build.get(PROJECT);
     final tools = build.tools;
     final robot = pending.robot;
-    if (robot == null || document == null || tools == null) throw "Wire-cutting job lost its controller";
-    final player = WireCutProgramPlayer(pending.job, robot, build.simulation, document, build.session,
+    if (robot == null || project == null || tools == null) throw "Wire-cutting job lost its controller";
+    final player = WireCutProgramPlayer(pending.job, robot, build.simulation, project, build.session,
       tools.objectsByScene());
     build.add(ID, player, SessionOrder.WIRE_CUTTING);
   }

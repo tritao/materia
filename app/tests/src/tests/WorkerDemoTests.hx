@@ -2,8 +2,8 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.simulation.WorkforceSessionProvider;
 import humankit.sim.HumanWorkerSignals;
+import humankit.sim.WorkforceSessionProvider;
 
 /** Runs the saved worker document in the application's shared SimKit session. */
 class WorkerDemoTests {

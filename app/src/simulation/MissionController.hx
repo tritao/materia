@@ -1,5 +1,7 @@
 package app.simulation;
 
+import toolpathkit.motion.CncSessionProvider;
+
 import app.project.ProjectDocumentSession;
 import projectkit.scene.ProgramErrorMessage;
 import std.Observable;

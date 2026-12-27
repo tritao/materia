@@ -1,13 +1,10 @@
-package app.simulation;
+package machinekit.process.perception;
 
-import app.simulation.ApplicationSimulation.SimulationPoseVisual;
-import app.ui.EditorScene;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
 import materia.project.SceneArtifact.SceneArtifactLaser;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import nativekit.scene.SceneRenderer;
-import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
 import processkit.perception.LaserSeamTracker.LaserProfileCapture;
 import processkit.session.AssemblyRobot;
@@ -27,10 +24,14 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
 
+/** Captures one depth-rendered laser profile frame against the host scene. */
+typedef LaserFrameCapture = (source:SceneLaserSource<Transform3>, now:Float, renderer:SceneRenderer,
+  cameraWorld:Transform, context:Transform3) -> Void;
+
 class LaserProfileSubscription implements MissionLaserSubscription implements std.Disposable {
   var active:Bool = true;
 
-  @:allow(app.simulation.SimulatedLaserProfiles)
+  @:allow(machinekit.process.perception.SimulatedLaserProfiles)
   function new(final source:SimulatedLaserProfiles, final id:String) {}
 
   public function dispose():Void {
@@ -68,7 +69,7 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
     return LaserProfileSubscription(this, id);
   }
 
-  @:allow(app.simulation.LaserProfileSubscription)
+  @:allow(machinekit.process.perception.LaserProfileSubscription)
   function release(id:String):Void {
     final count = subscribers.get(id);
     if (count == null || count <= 0) return;
@@ -85,10 +86,9 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
   public function new(final robot:AssemblyRobot,
       final simulation:Simulation,
       final robotIndex:Int,
-      final scene:EditorScene,
       final renderer:SceneRenderer,
       final configurations:Array<SceneArtifactRobotSensor>,
-      final poses:() -> Array<SimulationPoseVisual>,
+      final captureScene:LaserFrameCapture,
       final rootEstimate:(RobotSnapshot) -> Null<Transform3>) {
     model = RobotKinematics.compile(robot.model);
     kinematics = KinematicSnapshot(model);
@@ -153,12 +153,10 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
       final state = KinematicState(model, [for (index in jointIndices) snapshot.positions.get(index)]);
       kinematics.evaluate(state);
       final root = kinematics.bodyPose(model.bodyIndex(robot.rootLink));
-      var plant:Null<Array<SimulationPoseVisual>> = null;
       for (configuration in configurations) {
         if (!subscribers.exists(configuration.id)) continue;
         final source = sources.get(configuration.id) ?? throw 'Unknown laser source "${configuration.id}"';
         if (source.captureDue(now)) {
-          if (plant == null) plant = poses();
           final frame = robot.sensorFrames.get(configuration.id);
           if (frame == null) throw "Laser mount frame is missing";
           final relative = root.inverse().compose(kinematics.framePose(model.frameIndex(frame.id)));
@@ -169,9 +167,7 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
             .compose(Transform3.fromArrays(frame.position, frame.rotation));
           final cameraWorld = renderTransform(camera);
           // No viewport need be open to have built the threads the laser sees.
-          scene.prepareFrame();
-          final view = scene.configureRenderView(SceneView(), source.sensor.viewProjection(cameraWorld), plant);
-          source.capture(now, renderer, scene.renderSnapshot(), cameraWorld, view, context);
+          captureScene(source, now, renderer, cameraWorld, context);
         }
         for (packet in source.deliver(now)) {
           final previous = latest.get(configuration.id);
