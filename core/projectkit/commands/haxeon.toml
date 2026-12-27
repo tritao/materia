@@ -1,0 +1,11 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "projectkit.commands"
+
+[package]
+name = "projectkit.commands"
+
+[dependencies]
+drawingkit = { workspace = true }
+projectkit = { workspace = true }
+"projectkit.drawing" = { workspace = true }

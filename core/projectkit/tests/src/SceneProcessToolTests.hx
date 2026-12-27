@@ -21,7 +21,7 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyJointStop;
 import materia.project.CabinetKind;
-import materia.project.MaterialDef;
+import materialkit.MaterialDef;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactSuction.SuctionModels;
 import materia.project.ScrewEntrySearchBounds;

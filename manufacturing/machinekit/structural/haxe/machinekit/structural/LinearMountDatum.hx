@@ -126,7 +126,7 @@ class LinearMountDatum {
           || reference.trim() == "") throw "Welded mount requires a real pad and relief operation reference";
     }
     for (id in [hostMember(), sideBar, receiver]) {
-      var c = require(id), material = materia.project.MaterialLibrary.require(c.materialId);
+      var c = require(id), material = materialkit.MaterialLibrary.require(c.materialId);
       if (material.physical.density < 7000 || !c.materialSpec().toLowerCase().contains("steel"))
         throw "Linear-mount clamp/load path must engage steel: " + id;
     }

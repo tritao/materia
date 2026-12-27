@@ -9,7 +9,7 @@ import cadkit.sheetmetal.SheetDefinitionCodec;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartNumbers;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 import materia.sheetmetal.SheetDefinition.SheetDefinitions;
 
 /** Authored flat stock; physics receives its sheet graph rather than recovering it from this preview. */

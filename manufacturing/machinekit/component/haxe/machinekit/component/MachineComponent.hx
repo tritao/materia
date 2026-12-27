@@ -6,7 +6,7 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.MassProperties.MassSource;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 import std.collections.ReadonlyMap;
 
 /** Geometry generator, named connector frames, and a BOM line for one machine part.

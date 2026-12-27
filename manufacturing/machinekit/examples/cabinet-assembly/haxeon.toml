@@ -8,6 +8,7 @@ outputDir = "build"
 name = "machinekit-cabinet-assembly-example"
 
 [dependencies]
+materialkit = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
 collisionkit = { workspace = true }

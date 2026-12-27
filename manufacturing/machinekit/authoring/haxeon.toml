@@ -6,6 +6,7 @@ rootPackage = "machinekit.authoring"
 name = "machinekit.authoring"
 
 [dependencies]
+materialkit = { workspace = true }
 "machinekit" = { workspace = true }
 "machinekit-core" = { workspace = true }
 "componentkit" = { workspace = true }

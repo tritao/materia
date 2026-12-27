@@ -4,7 +4,7 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.presentation.PresentationCodec;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import materia.project.SurfaceDetailRenderData.SurfaceDetailRenderDataValues;
 import materia.project.ThreadRenderData.ThreadRenderDataValues;

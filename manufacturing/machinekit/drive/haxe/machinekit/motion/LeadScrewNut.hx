@@ -11,7 +11,6 @@ import cadkit.modeling.Vector;
 import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
-import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.MountingFace;
 import machinekit.standard.ClearanceFit;
@@ -339,7 +338,7 @@ class LeadScrewNut extends MachineComponent {
         return 'NUT-${LeadScrewThread.partNumberFromValues(v)}-$kind-${v.integer("boltCount")}'
           + (v.boolean("flanged") ? "F" : "N")
           + (material == "bronze" ? "" : material == "steel" ? "-STEEL"
-          : "-" + materia.project.MaterialLibrary.fromSpec(material).toUpperCase());
+          : "-" + materialkit.MaterialLibrary.fromSpec(material).toUpperCase());
       }).procured(_ -> Buy(null, null, null))
         .requiringInputs([
           "family",

@@ -30,7 +30,7 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.Appearance.Appearances;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 import materia.project.SceneArtifact;
 import nativekit.scene.GeometryData;
 import nativekit.scene.SceneView;
@@ -81,7 +81,7 @@ import tests.UiQuery.PaintMark;
     check((binding.apply(PropertyValue.Enum("bronze"))).isApplied(),
       "library finish can be selected");
     var selected = scene.object(scene.selectedId);
-    check(selected != null && Appearances.same(selected.appearance, MaterialLibrary.appearance("bronze")),
+    check(selected != null && Appearances.same(selected.appearance, Appearances.forMaterial("bronze")),
       "library finish supplies its visual values");
     check((new PropertyBinding(metallicProperty,
       scene.context()).apply(PropertyValue.Float(0.2))).isApplied(),

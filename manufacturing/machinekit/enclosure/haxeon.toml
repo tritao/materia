@@ -6,6 +6,7 @@ rootPackage = "machinekit.enclosure"
 name = "machinekit-enclosure"
 
 [dependencies]
+materialkit = { workspace = true }
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-panels = { workspace = true }

@@ -56,6 +56,7 @@ processkit = { workspace = true }
 processkit-session = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
+"projectkit.drawing" = { workspace = true }
 robotkit = { workspace = true }
 scenekit = { workspace = true }
 sensorkit = { workspace = true }

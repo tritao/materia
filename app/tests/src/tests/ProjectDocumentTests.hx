@@ -80,7 +80,7 @@ class ProjectDocumentTests {
     check(encoded.contains('"materialId"') && encoded.contains('"visualOverrides"')
       && !encoded.contains('"red"') && !encoded.contains('"appearance"'),
       "saved scene uses material references and sparse visual values");
-    var custom:materia.project.MaterialDef = {
+    var custom:materialkit.MaterialDef = {
       id: "user-copper",
       name: "Copper",
       visual: {baseColor: [0.7, 0.35, 0.2], metallic: 0.9, roughness: 0.3},

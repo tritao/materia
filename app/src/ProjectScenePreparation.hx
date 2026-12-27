@@ -1,7 +1,7 @@
 package app;
 
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 import materia.project.MeshMassProperties;
 import materia.project.SceneArtifact.SceneArtifactPart;
 

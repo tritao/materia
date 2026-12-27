@@ -6,7 +6,7 @@ import machinekit.structural.RectTubeMember;
 import machinekit.structural.fem.AssemblyFemExport;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 import std.json.JsonValue;
 
 /** Geometry-backed inputs for the explicitly reduced SR5 structural screen. */

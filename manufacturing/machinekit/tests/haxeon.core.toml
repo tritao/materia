@@ -47,6 +47,7 @@ outputDir = "core/build"
 name = "machinekit-core-tests"
 
 [dependencies]
+materialkit = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
 camkit = { workspace = true }

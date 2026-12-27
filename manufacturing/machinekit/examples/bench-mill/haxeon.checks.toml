@@ -7,6 +7,7 @@ outputDir = "build/checks"
 name = "machinekit-bench-mill-checks"
 
 [dependencies]
+materialkit = { workspace = true }
 cadkit = { workspace = true }
 camkit = { workspace = true }
 casting-shop = { workspace = true }

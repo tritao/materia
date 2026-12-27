@@ -11,7 +11,7 @@ import machinekit.pressbrake.planning.ManufacturedSheetMotion;
 import machinekit.pressbrake.planning.PressSheetPose;
 import machinekit.pressbrake.planning.PressStationGeometry;
 import machinekit.pressbrake.planning.SheetBodyGeometry;
-import materia.project.MaterialDef.MaterialMechanical;
+import materialkit.MaterialDef.MaterialMechanical;
 import materialkit.sheetmetal.SheetDiagnosis;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimFixedJoint;

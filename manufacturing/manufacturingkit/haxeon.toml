@@ -5,6 +5,7 @@ rootPackage = "materia"
 name = "manufacturingkit"
 
 [dependencies]
+materialkit = { workspace = true }
 projectkit = { workspace = true }
 spatialkit = { workspace = true }
 

@@ -1,6 +1,6 @@
 package machinekit.panels;
 
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 import materialkit.ValueBasis;
 
 @:wire typedef PanelLayer = {

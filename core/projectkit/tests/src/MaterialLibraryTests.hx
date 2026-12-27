@@ -20,8 +20,8 @@ import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyJointStop;
 import materia.project.Appearance.Appearances;
 import materia.project.CabinetKind;
-import materia.project.MaterialDef;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialDef;
+import materialkit.MaterialLibrary;
 import materia.project.SceneArtifact;
 import spatialkit.LengthUnit;
 import std.wire.JsonWire;
@@ -76,9 +76,9 @@ class MaterialLibraryTests {
       visual: {baseColor: [0.5, 0.3, 0.2], metallic: 0.7, roughness: 0.4},
       physical: {density: 8700.0, spec: "custom bronze", friction: 0.35}
     };
-    function withCustom(?machining:materia.project.MaterialDef.MaterialMachining,
-        ?mechanical:materia.project.MaterialDef.MaterialMechanical,
-        ?sheet:materia.project.MaterialDef.MaterialSheet):MaterialDef return {
+    function withCustom(?machining:materialkit.MaterialDef.MaterialMachining,
+        ?mechanical:materialkit.MaterialDef.MaterialMechanical,
+        ?sheet:materialkit.MaterialDef.MaterialSheet):MaterialDef return {
           id: custom.id,
           name: custom.name,
           visual: custom.visual,

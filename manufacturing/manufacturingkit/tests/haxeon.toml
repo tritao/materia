@@ -7,5 +7,6 @@ outputDir = "build"
 name = "manufacturingkit-tests"
 
 [dependencies]
+materialkit = { workspace = true }
 manufacturingkit = { workspace = true }
 manufacturingkit-testing = { workspace = true }

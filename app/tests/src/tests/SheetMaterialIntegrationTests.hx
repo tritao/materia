@@ -5,8 +5,8 @@ import app.SceneCodec;
 import app.editor.SheetMetalAuthoring;
 import cadkit.sheetmetal.BendDimensions;
 import cadkit.sheetmetal.SheetMaterial;
-import materia.project.MaterialDef;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialDef;
+import materialkit.MaterialLibrary;
 import materialkit.sheetmetal.SheetDiagnosis;
 import std.wire.JsonWire;
 

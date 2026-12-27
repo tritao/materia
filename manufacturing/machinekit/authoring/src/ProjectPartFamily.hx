@@ -6,7 +6,7 @@ import cadkit.parametric.DocumentHxonSchema;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import machinekit.component.*;
 import materia.assembly.AssemblyCodec;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 import materia.project.Patterns;
 import projectkit.authoring.ProjectReader;
 import std.document.Field;

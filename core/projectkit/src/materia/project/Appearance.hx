@@ -1,5 +1,7 @@
 package materia.project;
 
+import materialkit.MaterialLibrary;
+
 /** Portable surface finish. Physical/BOM material is a separate property. */
 typedef Appearance = {
   var finish:String;
@@ -41,12 +43,17 @@ class Appearances {
     default:
       null;
   }
+  /** Surface finish derived from a material's catalog visual properties. */
+  public static function forMaterial(id:String):Appearance {
+    var item = MaterialLibrary.require(id);
+    return {finish: item.id, metallic: item.visual.metallic, roughness: item.visual.roughness};
+  }
   // Finishes are the material library's visuals, so a finish and its material never disagree.
-  public static function neutral():Appearance return MaterialLibrary.appearance("neutral");
-  public static function painted():Appearance return MaterialLibrary.appearance("painted");
-  public static function machinedSteel():Appearance return MaterialLibrary.appearance("machined-steel");
-  public static function blackOxide():Appearance return MaterialLibrary.appearance("black-oxide");
-  public static function bearingSteel():Appearance return MaterialLibrary.appearance("bearing-steel");
-  public static function aluminium():Appearance return MaterialLibrary.appearance("aluminium");
-  public static function rubber():Appearance return MaterialLibrary.appearance("rubber");
+  public static function neutral():Appearance return forMaterial("neutral");
+  public static function painted():Appearance return forMaterial("painted");
+  public static function machinedSteel():Appearance return forMaterial("machined-steel");
+  public static function blackOxide():Appearance return forMaterial("black-oxide");
+  public static function bearingSteel():Appearance return forMaterial("bearing-steel");
+  public static function aluminium():Appearance return forMaterial("aluminium");
+  public static function rubber():Appearance return forMaterial("rubber");
 }

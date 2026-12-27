@@ -1,4 +1,4 @@
-package materia.drawing;
+package projectkit.drawing;
 
 import drawingkit.Sheet;
 import drawingkit.Sheet.DrawingRevision;
@@ -12,8 +12,8 @@ import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSvg;
 import drawingkit.Table;
-import materia.drawing.DrawingProjection.DrawingCallout;
-import materia.drawing.DrawingProjection.ProjectedDrawingView;
+import projectkit.drawing.DrawingProjection.DrawingCallout;
+import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import std.bytes.Bytes;
 
 /** One row in a mechanical drawing parts list / bill of materials table. */

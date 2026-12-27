@@ -9,7 +9,7 @@ import materia.assembly.AssemblyJointStop;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.Appearance.Appearances;
 import materia.project.CabinetKind;
-import materia.project.MaterialDef;
+import materialkit.MaterialDef;
 import materia.project.SceneArtifact;
 import materialkit.sheetmetal.SheetDiagnosis;
 import std.bytes.Bytes;

@@ -137,6 +137,8 @@ processkit-session = { path = "robotics/processkit/session" }
 processkit-testing = { path = "robotics/processkit/tests/modbus/processkit/testing" }
 projectkit = { path = "core/projectkit" }
 "projectkit.authoring" = { path = "core/projectkit/authoring" }
+"projectkit.commands" = { path = "core/projectkit/commands" }
+"projectkit.drawing" = { path = "core/projectkit/drawing" }
 robotd = { path = "robotics/robotkit/robotd" }
 robotkit = { path = "robotics/robotkit" }
 robotkit-autonomy = { path = "robotics/robotkit/autonomy" }
@@ -176,12 +178,12 @@ lineWidth = 120
 # Lowest first. A path entry is the default for its directories ("*" is one level); a package name always wins over a path,
 # so only the packages that differ from their directory's default are named.
 layers = [
-  ["core/*", "sensorkit-laser", "sensorkit-wire"],
-  ["terrainkit", "projectkit", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "visionkit", "scenekit", "machinekit-actuator", "machinekit-core"],
-  ["manufacturing/*", "machinekit-operator", "machinekit-panels", "robotics/*", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render"],
-  ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit", "simkit-assembly"],
-  ["robotics/robotkit/*", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-catalog"],
-  ["machinekit-component"],
+  ["core/*"],
+  ["terrainkit", "projectkit", "projectkit.authoring", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit-gizmo", "sensorkit-laser"],
+  ["manufacturing/*", "machinekit-operator", "machinekit-panels", "robotics/*", "sensorkit-wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render", "projectkit.drawing"],
+  ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands"],
+  ["robotics/robotkit/*", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-catalog", "machinekit-core"],
+  ["machinekit-component", "machinekit-actuator"],
   ["machinekit-standard", "machinekit-fluid", "machinekit-power"],
   ["machinekit-transmission", "machinekit-design"],
   ["machinekit-drive"],

@@ -1,4 +1,4 @@
-package materia.commands;
+package projectkit.commands;
 
 /** Why a command refused: a stable `code` for programs, and a `message` for people. */
 @:wire struct CommandError {

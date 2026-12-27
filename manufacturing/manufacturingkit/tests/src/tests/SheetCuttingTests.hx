@@ -1,6 +1,6 @@
 package tests;
 
-import materia.project.MaterialDef;
+import materialkit.MaterialDef;
 import materia.sheet.SheetCutExecution;
 import materia.sheet.SheetCutPlan;
 import materia.sheet.SheetInventory;

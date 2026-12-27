@@ -5,7 +5,7 @@ import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 import materia.project.MeshMassProperties;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;

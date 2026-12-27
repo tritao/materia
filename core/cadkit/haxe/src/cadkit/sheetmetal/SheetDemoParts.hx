@@ -1,6 +1,6 @@
 package cadkit.sheetmetal;
 
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 import materialkit.sheetmetal.KFactorTable;
 import spatialkit.Vec2;
 

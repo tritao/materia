@@ -90,7 +90,7 @@ class CastingMoldExport {
     var castingMesh = AssemblyPreview.part(CastingMoldView.REFERENCE_ID,
       "Finished casting",
       casting,
-      materia.project.MaterialLibrary.fromSpec("mineral cast"));
+      materialkit.MaterialLibrary.fromSpec("mineral cast"));
     var assembled = CastingMoldCad.assembly(p), saved = assembled.encode();
     var restored = MachineAssembly.decode(saved);
     restored.validate();
@@ -137,7 +137,7 @@ class CastingMoldExport {
     var mesh = AssemblyPreview.part(CastingMoldView.REFERENCE_ID,
       "Finished casting",
       casting,
-      materia.project.MaterialLibrary.fromSpec("mineral cast"));
+      materialkit.MaterialLibrary.fromSpec("mineral cast"));
     return SceneArtifact.encode(sceneData("mold", CastingMoldCad.assembly(plan), plan, null, mesh, sourceFeatures));
   }
 

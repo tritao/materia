@@ -1,7 +1,7 @@
 package materia.sheet;
 
 
-import materia.project.MaterialDef;
+import materialkit.MaterialDef;
 import materia.sheet.SheetPolygon.SheetRemnant;
 import materia.sheet.SheetPolygon.SheetShape;
 import materia.sheet.SheetPolygon.SheetShapePlacement;
@@ -110,7 +110,7 @@ class SheetFreeLayout {
       if (plan.stockSpecId != stock.id || plan.stockSpecRevision != stock.revision || plan.stockSpecFingerprint
         != SheetPlanValidator.stockFingerprint(stock)) throw "Free-form plan is stale: stock specification changed";
       var known = false;
-      try known = materia.project.MaterialLibrary.get(stock.materialId) != null catch (_:Exception) {
+      try known = materialkit.MaterialLibrary.get(stock.materialId) != null catch (_:Exception) {
         // Not in built-in library; customMaterials are checked next before throwing.
       }
       if (customMaterials != null) for (material in customMaterials) if (material.id == stock.materialId) known = true;

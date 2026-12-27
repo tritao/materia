@@ -441,7 +441,7 @@ class HobberPartTests {
       check(decodedFoundation.components().length == foundation.components().length,
         "foundation child parts saved separately");
     }
-    var physical = materia.project.MaterialLibrary.require("mineral-cast").physical;
+    var physical = materialkit.MaterialLibrary.require("mineral-cast").physical;
     check(physical.youngsModulusPa == 35e9 && physical.thermalExpansionPerK == 14e-6
       && physical.propertiesAssumed == true,
       "assumed bulk properties explicit");

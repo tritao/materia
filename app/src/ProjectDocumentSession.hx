@@ -30,7 +30,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationEdits.AuthoredPresentation;
 import materia.project.FileAccess;
-import materia.project.MaterialDef;
+import materialkit.MaterialDef;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;

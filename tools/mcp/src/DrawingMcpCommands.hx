@@ -3,16 +3,16 @@ import cadkit.commands.CadCommandHandler;
 import cadkit.commands.CadExportHelpers;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.commands.DrawingCommandHandler.DrawingAssemblyInput;
-import materia.commands.DrawingCommandHandler.DrawingPartInput;
-import materia.commands.DrawingCommandHandler.DrawingSourceProvider;
-import materia.commands.ProjectCommandHandler;
-import materia.commands.ProjectCommandHandler.ProjectDocumentOrigin;
+import projectkit.commands.DrawingCommandHandler.DrawingAssemblyInput;
+import projectkit.commands.DrawingCommandHandler.DrawingPartInput;
+import projectkit.commands.DrawingCommandHandler.DrawingSourceProvider;
+import projectkit.commands.ProjectCommandHandler;
+import projectkit.commands.ProjectCommandHandler.ProjectDocumentOrigin;
 import materia.project.SceneArtifact.SceneArtifactPart;
 
 /**
  * Thin MCP adapter bridging `CadCommandHandler` and `ProjectCommandHandler` into the
- * generic `materia.commands.DrawingCommandHandler` (`cad.export_drawing`).
+ * generic `projectkit.commands.DrawingCommandHandler` (`cad.export_drawing`).
  */
 class McpDrawingSourceProvider implements DrawingSourceProvider {
   final cad:CadCommandHandler;

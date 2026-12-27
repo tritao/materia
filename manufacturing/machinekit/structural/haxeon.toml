@@ -6,6 +6,7 @@ rootPackage = "machinekit.structural"
 name = "machinekit-structural"
 
 [dependencies]
+materialkit = { workspace = true }
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-catalog = { workspace = true }

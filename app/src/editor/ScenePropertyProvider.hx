@@ -10,7 +10,7 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import materia.project.Appearance.Appearances;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 
 /** Builds inspector descriptors against a retained scene and stable object identity. */
 class ScenePropertyProvider {
@@ -169,7 +169,7 @@ class ScenePropertyProvider {
       if (appearance == null) return PropertyValue.Enum("neutral");
       var preset = MaterialLibrary.get(appearance.finish);
       return PropertyValue.Enum(preset != null && Appearances.same(appearance,
-        MaterialLibrary.appearance(preset.id)) ? preset.id : "custom");
+        Appearances.forMaterial(preset.id)) ? preset.id : "custom");
     }, (_, value) -> {
       switch (value) {
         case PropertyValue.Enum("component") if (sourceFinish != null):
@@ -179,7 +179,7 @@ class ScenePropertyProvider {
         case PropertyValue.Enum(key):
           var preset = MaterialLibrary.get(key);
           if (preset == null) throw "Unknown finish";
-          scene.setFinish(id, MaterialLibrary.appearance(key));
+          scene.setFinish(id, Appearances.forMaterial(key));
         default:
           throw "Finish requires a preset";
       }

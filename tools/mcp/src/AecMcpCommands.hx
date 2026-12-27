@@ -20,7 +20,7 @@ import framingkit.ManufacturingAudit;
 import framingkit.ResolvedFraming;
 import framingkit.authoring.FramingAuthoring;
 import framingkit.authoring.FramingPipeline;
-import materia.commands.CommandError;
+import projectkit.commands.CommandError;
 import projectkit.authoring.DocumentVariant;
 import std.fs.Files;
 import std.fs.Path;

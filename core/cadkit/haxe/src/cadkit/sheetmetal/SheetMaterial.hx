@@ -1,9 +1,9 @@
 package cadkit.sheetmetal;
 
 import cadkit.sheetmetal.process.ProcessBendRule;
-import materia.project.MaterialDef;
-import materia.project.MaterialDef.MaterialMechanical;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialDef;
+import materialkit.MaterialDef.MaterialMechanical;
+import materialkit.MaterialLibrary;
 import materialkit.sheetmetal.KFactorTable;
 import materialkit.sheetmetal.SheetDiagnosis;
 import materialkit.sheetmetal.SheetMechanical;

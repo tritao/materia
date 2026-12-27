@@ -8,6 +8,7 @@ outputDir = "build"
 name = "machinekit-bench-mill-example"
 
 [dependencies]
+materialkit = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
 camkit = { workspace = true }

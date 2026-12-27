@@ -28,7 +28,7 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 
 /** Selected-object inspector dock panel. */
 class InspectorPanel {

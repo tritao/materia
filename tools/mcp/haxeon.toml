@@ -18,6 +18,7 @@ framingkit = { workspace = true }
 haxeon-platform = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
+"projectkit.commands" = { workspace = true }
 simkit = { workspace = true }
 spatialkit = { workspace = true }
 stockkit = { workspace = true }

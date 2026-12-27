@@ -1,4 +1,4 @@
-package materia.commands;
+package projectkit.commands;
 
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
 import materia.assembly.AssemblyDefinition.AssemblyMate;

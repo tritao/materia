@@ -6,7 +6,7 @@ import camkit.CamJob;
 import camkit.MillingForces;
 import cnckit.CncController;
 import cnckit.CncWriter;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 import spatialkit.Vec3;
 import toolpathkit.setup.Setup;
 import toolpathkit.setup.SetupStock;

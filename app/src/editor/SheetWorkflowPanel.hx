@@ -40,7 +40,7 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import materia.project.AtomicWrite;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 import materia.sheet.SheetCutPlan;
 import materia.sheet.SheetInventory;
 import materia.sheet.SheetPartRequirement;

@@ -5,7 +5,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 import materia.project.FileAccess;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 import materia.project.Patterns;
 import std.crypto.Sha256;
 

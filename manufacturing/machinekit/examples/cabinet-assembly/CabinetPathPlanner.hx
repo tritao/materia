@@ -608,7 +608,7 @@ class CabinetPathPlanner {
         centerOfMass: part.centerOfMass ?? throw new Exception("Missing center of mass"),
         inertia: part.inertia ?? throw new Exception("Missing inertia"),
         density: part.materialDensity == null
-          ? materia.project.MaterialLibrary.require(material).physical.density : part.materialDensity,
+          ? materialkit.MaterialLibrary.require(material).physical.density : part.materialDensity,
         physicalMassKg: part.physicalMassKg, physicalInertiaKgM2: part.physicalInertiaKgM2,
         physicalMassDeclared: part.physicalMassDeclared,
         collisionHull: hull.vertices, collisionWarning: hull.warning, collisionErrorRatio: hull.errorRatio

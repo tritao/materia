@@ -3,7 +3,7 @@ import MateriaMcpMain.openPlan;
 import MateriaMcpMain.openProject;
 import MateriaMcpMain.serve;
 import archkit.Plan;
-import materia.commands.McpProtocol;
+import projectkit.commands.McpProtocol;
 import std.bytes.Bytes;
 import std.fs.Files;
 import std.fs.TempDir;
@@ -869,9 +869,8 @@ function jsonText(text:String):String return Json.print(Text(text));
   Expect.that(checkBldg.field("valid")?.asBool() == true);
 
   // 3. Direct CLI `inspect`
-  final inspPart = Json.parse(
-    MateriaCli.execute(["inspect", partPath, "--topology", "--mass", "--fast-preview"]).unwrap()
-  ).unwrap();
+  final inspPart =
+    Json.parse(MateriaCli.execute(["inspect", partPath, "--topology", "--mass", "--fast-preview"]).unwrap()).unwrap();
   Expect.near(inspPart.field("size")?.field("x")?.asNumber() ?? 0.0, 50.0, 1e-3);
   Expect.equal(inspPart.field("topology")?.field("solids")?.asInteger()?.toInt() ?? 0, 1);
   Expect.that((inspPart.field("mass")?.field("massKg")?.asNumber() ?? 0.0) > 0.0);
@@ -895,9 +894,8 @@ function jsonText(text:String):String return Json.print(Text(text));
   Expect.that(Files.read(outStl).unwrap().length > 84);
 
   final outDrwDxf = '${directory.path}/block-drawing.dxf';
-  final drwRes = Json.parse(
-    MateriaCli.execute(["export", partPath, "--out", outDrwDxf, "--section"]).unwrap()
-  ).unwrap();
+  final drwRes =
+    Json.parse(MateriaCli.execute(["export", partPath, "--out", outDrwDxf, "--section"]).unwrap()).unwrap();
   Expect.that((drwRes.field("viewCount")?.asInteger()?.toInt() ?? 0) >= 4);
   Expect.that(Files.readText(outDrwDxf).unwrap().contains("ENTITIES"));
 

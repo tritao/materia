@@ -1,4 +1,4 @@
-package materia.commands;
+package projectkit.commands;
 
 import std.json.JsonValue;
 import std.rpc.ServiceDispatch.DispatchError;

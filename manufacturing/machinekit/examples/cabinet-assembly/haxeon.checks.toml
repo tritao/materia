@@ -8,6 +8,7 @@ outputDir = "build/checks"
 name = "machinekit-cabinet-assembly-checks"
 
 [dependencies]
+materialkit = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
 collisionkit = { workspace = true }

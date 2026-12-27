@@ -1,6 +1,6 @@
-import materia.drawing.DrawingProjection;
-import materia.drawing.DrawingProjection.DrawingViewSpec;
-import materia.drawing.DrawingSvgExporter;
+import projectkit.drawing.DrawingProjection;
+import projectkit.drawing.DrawingProjection.DrawingViewSpec;
+import projectkit.drawing.DrawingSvgExporter;
 import materia.project.SceneArtifact;
 
 /** Exports drawing views from the same named-face CAD threads used by the editor. */

@@ -1,8 +1,8 @@
 package materia.sheet;
 
 import materia.project.CanonicalJson;
-import materia.project.MaterialDef;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialDef;
+import materialkit.MaterialLibrary;
 import spatialkit.LengthUnit;
 
 private struct Rect {

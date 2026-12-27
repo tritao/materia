@@ -1,6 +1,6 @@
 import machinekit.panels.LaminatedPanel;
 import machinekit.panels.PanelCatalogue;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 
 class PanelCatalogueChecks {
   static var checks = 0;

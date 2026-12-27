@@ -26,7 +26,7 @@ class ComponentRecipeSupport {
     if (overrides != null) for (name in overrides.names()) if (!names.exists(name)) {
       if (name != "material" || !allowMaterial) throw 'Unknown component input "$name"';
       var spec = overrides.token(name);
-      materia.project.MaterialLibrary.fromSpec(spec);
+      materialkit.MaterialLibrary.fromSpec(spec);
       result.setToken(name, spec);
     }
     return result;

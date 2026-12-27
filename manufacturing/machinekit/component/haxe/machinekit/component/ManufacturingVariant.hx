@@ -22,7 +22,7 @@ class ManufacturingVariant {
       || (status == "validated" && pendingChecks.length > 0)) throw "Inconsistent manufacturing validation status";
     for (item in hardware) {
       if (item.partNumber == "" || item.quantity <= 0) throw "Invalid variant hardware";
-      materia.project.MaterialLibrary.fromSpec(item.material);
+      materialkit.MaterialLibrary.fromSpec(item.material);
     }
     this.id = id;
     this.process = process;

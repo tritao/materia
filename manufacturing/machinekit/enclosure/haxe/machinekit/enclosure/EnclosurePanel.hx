@@ -11,7 +11,7 @@ import machinekit.component.MachineComponent;
 import machinekit.panels.LaminatedPanel;
 import machinekit.panels.PanelCatalogue;
 import materia.assembly.AssemblyFrames;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 
 /** Rectangular panel: width along X, layer stack along Y, height from Z=0. */
 class EnclosurePanel extends MachineComponent {

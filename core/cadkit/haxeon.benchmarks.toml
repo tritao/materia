@@ -7,5 +7,6 @@ outputDir = "build/benchmarks"
 name = "cadkit-benchmarks"
 
 [dependencies]
+materialkit = { workspace = true }
 cadkit = { workspace = true }
 projectkit = { workspace = true }

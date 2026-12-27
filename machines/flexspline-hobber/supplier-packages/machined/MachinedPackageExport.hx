@@ -169,7 +169,7 @@ class MachinedPackageExport {
       slotAxis: h.slotAxis == null ? null : turn(h.slotAxis)
     }];
     var id = component.designation, volume = part.volume();
-    var physical = materia.project.MaterialLibrary.require(component.materialId).physical;
+    var physical = materialkit.MaterialLibrary.require(component.materialId).physical;
     var mass = volume * 1e-9 * physical.density;
     var stepPath = '$dir/$id.step';
     part.shape.exportStep(stepPath);

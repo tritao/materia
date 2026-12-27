@@ -9,7 +9,8 @@ import machinekit.component.MassProperties;
 import machinekit.component.MassProperties.MassSource;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
-import materia.project.MaterialLibrary;
+import materia.project.Appearance.Appearances;
+import materialkit.MaterialLibrary;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import spatialkit.LengthUnit;
@@ -703,7 +704,7 @@ class AssemblyPreview {
       red: color[0],
       green: color[1],
       blue: color[2],
-      appearance: MaterialLibrary.appearance(materialId),
+      appearance: Appearances.forMaterial(materialId),
       materialId: materialId,
       materialDensity: material.physical.density,
       materialSpec: material.physical.spec,

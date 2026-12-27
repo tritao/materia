@@ -52,6 +52,7 @@ outputDir = "build"
 name = "flexspline-hobber"
 
 [dependencies]
+materialkit = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
 camkit = { workspace = true }

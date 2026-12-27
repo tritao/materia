@@ -1,7 +1,7 @@
 package materia.sheetmetal;
 
-import materia.project.MaterialDef.MaterialKFactorRow;
-import materia.project.MaterialDef.MaterialMechanical;
+import materialkit.MaterialDef.MaterialKFactorRow;
+import materialkit.MaterialDef.MaterialMechanical;
 
 /** Authored stock parameters shared by feature documents and portable sheet graphs. */
 @:wire typedef SheetStockRecord = {

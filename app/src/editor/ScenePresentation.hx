@@ -347,7 +347,7 @@ class ScenePresentation {
       green:Float, blue:Float, appearance:Null<Appearance>, kind:String = ""):MaterialData {
     var finish = appearance == null ? Appearances.neutral() : appearance;
     var result = MaterialData.opaque(red, green, blue).setMetallic(finish.metallic).setRoughness(finish.roughness);
-    var material = materia.project.MaterialLibrary.get(finish.finish);
+    var material = materialkit.MaterialLibrary.get(finish.finish);
     if (material != null && material.visual.alpha != null) {
       var alpha:Float = material.visual.alpha;
       result.setOpacity(alpha).setOpaque(alpha >= 1.0);

@@ -41,8 +41,7 @@ class RobotKitPackageBoundariesTests(unittest.TestCase):
         workspace_packages = {
             'collisionkit': ('core/collisionkit', {'spatialkit': {'workspace': True}}),
             'spatialkit': ('core/spatialkit', {'haxeon-platform': {'workspace': True}}),
-            'projectkit': ('core/projectkit', {'drawingkit': {'workspace': True}, 'materialkit': {'workspace': True}, 'haxeon-document': {'workspace': True}}),
-            'drawingkit': ('core/drawingkit', {}),
+            'projectkit': ('core/projectkit', {'materialkit': {'workspace': True}, 'haxeon-document': {'workspace': True}}),
             'materialkit': ('core/materialkit', {'haxeon-schema': {'workspace': True}}),
             'trajectorykit': ('robotics/trajectorykit', {'kinematicskit': {'workspace': True}}),
             'kinematicskit': ('core/kinematicskit', {'spatialkit': {'workspace': True}}),

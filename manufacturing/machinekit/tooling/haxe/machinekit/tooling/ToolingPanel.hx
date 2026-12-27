@@ -24,7 +24,7 @@ class ToolingPanel extends MachineComponent {
       true)
       .numbered(v -> 'TOOL-PANEL-${PanelCodec.decode(v.token("plan")).id.toUpperCase()}'
       + (v.token("material") == "birch plywood"
-      ? "" : "-" + materia.project.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()))
+      ? "" : "-" + materialkit.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()))
       .procured(_ -> Make("CNC routing")));
   }
   public static function fromPlan(plan:PanelPlan,

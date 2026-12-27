@@ -1,8 +1,8 @@
 package materia.sheet;
 
 import materia.project.CanonicalJson;
-import materia.project.MaterialDef;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialDef;
+import materialkit.MaterialLibrary;
 import materia.sheet.SheetPolygon.SheetPoint;
 import spatialkit.LengthUnit;
 import std.Int64;
@@ -493,7 +493,7 @@ class SheetProjectCodec {
   }
   static function checkUnit(unit:String):Void try LengthUnit.metresPerUnit(unit) catch (_:Exception)
     throw 'Unsupported sheet length unit "$unit"';
-  static function validMaterial(id:String, custom:Null<Array<materia.project.MaterialDef>>):Bool {
+  static function validMaterial(id:String, custom:Null<Array<materialkit.MaterialDef>>):Bool {
     if (id == null) return false;
     if (MaterialLibrary.get(id) != null) return true;
     if (custom != null) for (item in custom) if (item.id == id) return true;

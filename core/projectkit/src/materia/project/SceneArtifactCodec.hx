@@ -8,7 +8,7 @@ import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationCodec;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 import materia.project.MeshMassProperties;
 import materia.project.SceneArtifactError.SceneArtifactErrors;
 import materia.project.artifact.SceneArtifactMissionTypes;

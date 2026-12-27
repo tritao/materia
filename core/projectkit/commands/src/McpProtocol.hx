@@ -1,4 +1,4 @@
-package materia.commands;
+package projectkit.commands;
 
 import std.json.Json;
 import std.json.JsonField;

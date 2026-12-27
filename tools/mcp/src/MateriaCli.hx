@@ -14,10 +14,10 @@ import cadkit.commands.CadCommandService.ExportSheetFlatRequest;
 import cadkit.commands.CadCommandService.ExportStepRequest;
 import cadkit.commands.CadCommandService.ExportStlRequest;
 import cadkit.commands.CadCommandService.RenderViewsRequest;
-import materia.commands.DrawingCommandHandler;
-import materia.commands.DrawingCommandService.ExportDrawingRequest;
-import materia.commands.ProjectCommandService.AssemblySourceRequest;
-import materia.commands.ProjectCommandService.ListOccurrencesRequest;
+import projectkit.commands.DrawingCommandHandler;
+import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
+import projectkit.commands.ProjectCommandService.AssemblySourceRequest;
+import projectkit.commands.ProjectCommandService.ListOccurrencesRequest;
 import std.fs.Files;
 import std.json.Json;
 import std.json.JsonField;
@@ -312,8 +312,7 @@ class MateriaCli {
       default: 0.0;
     };
     final drawing = new DrawingCommandHandler(new McpDrawingSourceProvider(session.cad, session.project));
-    final res = try drawing.exportDrawing(ExportDrawingRequest(
-      outPath,
+    final res = try drawing.exportDrawing(ExportDrawingRequest(outPath,
       kind == "scene" ? "assembly" : "part",
       format,
       false,
@@ -323,8 +322,7 @@ class MateriaCli {
       true,
       true,
       explodeFactor,
-      0.0
-    )).mapErr(e -> e.toString());
+      0.0)).mapErr(e -> e.toString());
     return Ok(Json.print(obj([
       JsonField("path", Text(res.path)),
       JsonField("sourceKind", Text(res.sourceKind)),

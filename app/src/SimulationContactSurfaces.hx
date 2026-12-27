@@ -1,8 +1,8 @@
 package app;
 
 import machinekit.component.HoldingContact;
-import materia.project.MaterialDef;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialDef;
+import materialkit.MaterialLibrary;
 import materia.project.SceneContactSurface;
 import nativekit.sim.SimContactFilter;
 import nativekit.sim.SimContactSurface;

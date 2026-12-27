@@ -1,4 +1,4 @@
-package materia.commands;
+package projectkit.commands;
 
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
@@ -6,7 +6,7 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionError.AssemblyDefinitionErrors;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.commands.ProjectCommandService;
+import projectkit.commands.ProjectCommandService;
 import materia.hxon.AssemblyHxon;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.AssemblyPresentation.PartSelector;

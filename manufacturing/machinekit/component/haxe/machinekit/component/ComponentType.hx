@@ -2,7 +2,7 @@ package machinekit.component;
 
 import machinekit.component.ComponentParameterType.*;
 import machinekit.component.ComponentValue.*;
-import materia.project.MaterialLibrary;
+import materialkit.MaterialLibrary;
 import std.collections.ReadonlyArray;
 import std.thread.ThreadLocal;
 
