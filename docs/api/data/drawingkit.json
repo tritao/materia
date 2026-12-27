@@ -464,9 +464,15 @@
        "final": true
       },
       {
+       "name": "fill",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(dashArray:Null<String> = null, lineCap:Null<String> = null, styleName:Null<String> = null, faceName:Null<String> = null, textAnchor:Null<String> = null)",
+       "signature": "(dashArray:Null<String> = null, lineCap:Null<String> = null, styleName:Null<String> = null, faceName:Null<String> = null, textAnchor:Null<String> = null, fill:Null<String> = null)",
        "doc": "Optional SVG/stroke metadata attached to a mark by index without altering Mark's geometry enum."
       }
      ]

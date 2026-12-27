@@ -433,11 +433,12 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   for (v in [ticks, arrowView, dotView]) {
     Expect.equal(v.px(5000) - v.px(0), 100.0);
     var strokes = 0, heads = 0, circles = 0, size = 0.0;
-    for (mark in v.marks) {
+    for (idx in 0...v.marks.length) {
+      final mark = v.marks[idx];
       switch mark {
         case Line(_, _, _, _, _, pen) if (pen == archkit.DimensionFormat.tickPen): strokes++;
         case Polygon(points, ink, _) if (points.length == 3 && ink == Sheet.dark): heads++;
-        case Polygon(points, _, _) if (points.length == 16): circles++;
+        case Circle(_, _, _, _, _) if (v.markStyles.get(idx)?.styleName == "dim-dot"): circles++;
         case Label(_, _, "10300", height, _): size = height;
         default:
       }
@@ -668,4 +669,94 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   Expect.that(clearedDef != null && clearedDef.assocDim.length == 0 && clearedDef.detail.length == 0
     && clearedDef.sectionCut.length == 0);
   Expect.equal(Sheets.compose(cleared, "f10").unwrap().views.length, basePage.views.length);
+}
+
+@:test function nativeArcsAndCirclesOnFloorAndRoofPlans():Void {
+  // Floor plan with doors and elevation markers emits native Mark.Arc & Mark.Circle.
+  final house = sheetHouse();
+  final floorSheet = Sheets.compose(house, "f10").unwrap();
+  final groundVp = floorSheet.viewportById("f11");
+  Expect.that(groundVp != null);
+  var doorArcs = 0;
+  var elevCircles = 0;
+  if (groundVp != null) {
+    for (idx in 0...groundVp.marks.length) {
+      final style = groundVp.markStyles.get(idx);
+      switch groundVp.marks[idx] {
+        case Arc(_, _, r, _, sweepDeg, _, stroke) if (style?.styleName == "door-swing"):
+          Expect.that(r > 0.0 && Math.abs(Math.abs(sweepDeg) - 90.0) < 1e-4 && Math.abs(stroke - 0.12) < 1e-6);
+          doorArcs++;
+        case Circle(_, _, r, _, stroke) if (style?.styleName == "elevation-marker"):
+          Expect.that(r > 0.0 && style?.fill == "#ffffff" && Math.abs(stroke - 0.22) < 1e-6);
+          elevCircles++;
+        default:
+      }
+    }
+  }
+  Expect.that(doorArcs >= 1, 'Expected native door-swing Arc marks, got $doorArcs');
+  Expect.that(elevCircles >= 1, 'Expected native elevation-marker Circle marks, got $elevCircles');
+
+  final floorSvg = SheetSvg.render(floorSheet).unwrap();
+  Expect.that(floorSvg.contains('<path d="M ') && floorSvg.contains('data-style="door-swing"'));
+  Expect.that(floorSvg.contains('<circle ') && floorSvg.contains('fill="#ffffff"')
+    && floorSvg.contains('data-style="elevation-marker"'));
+
+  final floorDxf = SheetExport.dxfText(house, "f10").unwrap();
+  Expect.that(floorDxf.contains("0\nARC\n") && floorDxf.contains("0\nCIRCLE\n"));
+
+  // Decorative door swings and elevation markers do not pollute structural SheetSnap circle targets.
+  final floorSnaps = SheetSnap.extract(floorSheet);
+  Expect.equal(floorSnaps.count(t -> t.viewId == "f11" && t.kind == "circle"), 0);
+
+  // Building with round roof penetration and leader note emits native Mark.Circle with fill and snaps on penetration.
+  final source = 'Building "Curves" #1 {\n'
+    + '  exterior = "e0"\n  partition = "e1"\n'
+    + '  assembly "Envelope" #e0 { layer "Exterior" #e01 { thickness = 250mm } }\n'
+    + '  assembly "Partition" #e1 { layer "Interior" #e11 { thickness = 120mm } }\n'
+    + '  assembly "RoofCover" #r0 { layer "Panel" #r01 { thickness = 160mm } }\n'
+    + '  level "Ground" #l0 { elevation = 0mm height = 3000mm slab = 200mm\n'
+    + '    space "Hall" #s0 { use = "hall" width = 6000mm depth = 5000mm\n'
+    + '      door "Entry" #d0 { face = "south" along = 1200mm width = 900mm height = 2100mm }\n'
+    + '    }\n'
+    + '  }\n'
+    + '  roof "Main" #rf0 { level = "l0" form = "gable" ridge = "x" pitch = 30 overhang = 300mm assembly = "r0"\n'
+    + '    penetration "Flue" #p0 { kind = "vent" profile = "circular" x = 3000mm y = 1400mm width = 400mm height = 600mm thickness = 5mm }\n'
+    + '  }\n'
+    + '  sheet "Plans" #sh0 { number = "A101" paper = "A3"\n'
+    + '    viewport "Ground" #vp0 { view = "l0" scale = 50 x = 15mm y = 15mm }\n'
+    + '    viewport "Roof" #vp1 { view = "roofPlan" scale = 50 x = 180mm y = 15mm }\n'
+    + '  }\n'
+    + '}\n';
+  final loadedCurve = Plan.load(source).unwrap();
+  final noteTip = archkit.PlanNote.NoteAnchor.pick(loadedCurve.levels[0], 1800, 1800, 1);
+  final curvePlan = archkit.PlanNote.add(loadedCurve, "l0", "Drain", 2500, 2500, noteTip).unwrap();
+  final curveSheet = Sheets.compose(curvePlan, "sh0").unwrap();
+  Expect.equal(curveSheet.problem(), "");
+  final vp0 = curveSheet.viewportById("vp0");
+  final vp1 = curveSheet.viewportById("vp1");
+  Expect.that(vp0 != null && vp1 != null);
+  var noteDots = 0;
+  var roofCircles = 0;
+  if (vp0 != null) {
+    for (idx in 0...vp0.marks.length) {
+      if (vp0.marks[idx].match(Circle(_, _, _, _, _)) && vp0.markStyles.get(idx)?.styleName == "note-dot") noteDots++;
+    }
+  }
+  if (vp1 != null) {
+    for (idx in 0...vp1.marks.length) {
+      final st = vp1.markStyles.get(idx);
+      if (vp1.marks[idx].match(Circle(_, _, _, _, _)) && st?.styleName == "roof-penetration"
+        && st?.fill == "#c89262") {
+        roofCircles++;
+      }
+    }
+  }
+  Expect.equal(noteDots, 1);
+  Expect.equal(roofCircles, 1);
+
+  final curveSnaps = SheetSnap.extract(curveSheet);
+  final penSnaps = curveSnaps.filter(t -> t.viewId == "vp1" && t.kind == "circle");
+  Expect.equal(penSnaps.length, 1);
+  Expect.that(Math.abs(penSnaps[0].radiusModel - 200.0) < 1e-3);
+  Expect.equal(curveSnaps.count(t -> t.viewId == "vp0" && t.kind == "circle"), 0);
 }

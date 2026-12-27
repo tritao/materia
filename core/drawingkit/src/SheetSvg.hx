@@ -63,8 +63,12 @@ class SheetSvg {
           case Line(x, y, u, v, ink, stroke):
             out.append('<line x1="$x" y1="$y" x2="$u" y2="$v" stroke="$ink" stroke-width="$stroke"${lineAttrs(style)}/>\n');
           case Circle(cx, cy, r, ink, stroke):
-            if (Math.isFinite(r) && r > 1e-6 && stroke > 0) {
-              out.append('<circle cx="$cx" cy="$cy" r="$r" fill="none" stroke="$ink" stroke-width="$stroke"${lineAttrs(style)}/>\n');
+            final fillColor = style?.fill;
+            final hasFill = fillColor != null && fillColor != "";
+            if (Math.isFinite(r) && r > 1e-6 && (stroke > 0 || hasFill)) {
+              final fillAttr = hasFill && fillColor != null ? xml(fillColor) : "none";
+              final strokeAttr = stroke > 0 ? ink : "none";
+              out.append('<circle cx="$cx" cy="$cy" r="$r" fill="$fillAttr" stroke="$strokeAttr" stroke-width="$stroke"${lineAttrs(style)}/>\n');
             }
           case Arc(cx, cy, r, startDeg, sweepDeg, ink, stroke):
             if (Math.isFinite(r) && r > 1e-6 && Math.isFinite(startDeg) && Math.isFinite(sweepDeg) && stroke > 0) {

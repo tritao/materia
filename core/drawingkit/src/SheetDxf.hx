@@ -79,7 +79,7 @@ class SheetDxf {
     }
 
     function emitCircle(layer:String, cx:Float, cy:Float, r:Float):Void {
-      if (!Math.isFinite(r) || r <= 1e-5) return;
+      if (!Math.isFinite(r) || r <= 1e-6) return;
       pair(out, 0, "CIRCLE");
       pair(out, 8, layer);
       num(out, 10, cx);
@@ -136,7 +136,9 @@ class SheetDxf {
           case Line(x, y, u, v, _, _):
             emitLine(layer, ox + x, oy + y, ox + u, oy + v);
           case Circle(cx, cy, r, _, stroke):
-            if (stroke > 0) emitCircle(layer, ox + cx, oy + cy, r);
+            final fillColor = style?.fill;
+            final hasFill = fillColor != null && fillColor != "";
+            if (stroke > 0 || hasFill) emitCircle(layer, ox + cx, oy + cy, r);
           case Arc(cx, cy, r, startDeg, sweepDeg, _, stroke):
             if (stroke > 0) emitArc(layer, ox + cx, oy + cy, r, startDeg, sweepDeg);
           case Box(x, y, w, bh, _, stroke):
@@ -218,8 +220,10 @@ class SheetDxf {
       case "centre" | "center" | "section-cut": LAYER_CENTER;
       case "section": LAYER_SECTION;
       case "section-hatch" | "hatch": LAYER_HATCH;
-      case "dimension" | "dimension-arrow" | "callout-leader" | "detail-leader" | "balloon" | "gdt": LAYER_DIMENSION;
+      case "dimension" | "dimension-arrow" | "dim-dot" | "note-dot" | "elevation-marker"
+        | "callout-leader" | "detail-leader" | "balloon" | "gdt": LAYER_DIMENSION;
       case "callout-label" | "dimension-text" | "view-title" | "view-scale": LAYER_TEXT;
+      case "door-swing" | "roof-penetration": LAYER_VISIBLE;
       default: LAYER_VISIBLE;
     };
   }

@@ -54,12 +54,21 @@ class SheetRenderer {
             canvas.strokeTransient(path.build(), c, sw);
           }
         case Circle(cx, cy, r, ink, stroke):
-          if (Math.isFinite(r) && r > 1e-6 && stroke > 0) {
+          final fillHex = style?.fill;
+          final hasFill = fillHex != null && fillHex != "" && fillHex != "none";
+          if (Math.isFinite(r) && r > 1e-6 && (stroke > 0 || hasFill)) {
             final px = left + cx * scale, py = top + cy * scale, pr = r * scale;
-            final sw = Math.max(0.6, stroke * scale);
-            final c = parseHex(ink);
-            final dash = style?.dashArray;
-            strokeArc(canvas, px, py, pr, 0.0, 360.0, dash, scale, c, sw);
+            if (hasFill && fillHex != null) {
+              final fillPath = new PathBuilder();
+              appendArcBezier(fillPath, px, py, pr, 0.0, Math.PI * 2.0, true);
+              canvas.fillTransient(fillPath.close().build(), parseHex(fillHex));
+            }
+            if (stroke > 0) {
+              final sw = Math.max(0.6, stroke * scale);
+              final c = parseHex(ink);
+              final dash = style?.dashArray;
+              strokeArc(canvas, px, py, pr, 0.0, 360.0, dash, scale, c, sw);
+            }
           }
         case Arc(cx, cy, r, startDeg, sweepDeg, ink, stroke):
           if (Math.isFinite(r) && r > 1e-6 && Math.isFinite(startDeg) && Math.isFinite(sweepDeg) && stroke > 0) {

@@ -1,6 +1,7 @@
 package archkit;
 
 import drawingkit.Sheet;
+import drawingkit.Sheet.MarkStyle;
 import drawingkit.Sheet.Viewport;
 
 /** Positions are model millimetres. Arrow direction is in display axes with Y down. */
@@ -54,9 +55,8 @@ struct ElevationMarker {
   public function draw(port:Viewport):Void {
     final cx = port.px(x), cy = port.py(y), r = 1.95;
     port.marks.push(Polygon(pointer(cx, cy, r), Sheet.accent, 0));
-    port.marks.push(Polygon([for (i in 0...24) {
-      x: cx + r * Math.cos(i * Math.PI / 12), y: cy + r * Math.sin(i * Math.PI / 12)
-    }], "#ffffff", 0.22));
+    port.addMark(Circle(cx, cy, r, Sheet.dark, 0.22),
+      new MarkStyle(styleName: "elevation-marker", fill: "#ffffff"));
     port.label(cx, cy, code, 2.2, 3.6, Sheet.accent);
   }
 }

@@ -60,6 +60,7 @@ struct MarkStyle {
   public final styleName:Null<String> = null;
   public final faceName:Null<String> = null;
   public final textAnchor:Null<String> = null;
+  public final fill:Null<String> = null;
 }
 
 /** Already laid out in local paper millimetres. */

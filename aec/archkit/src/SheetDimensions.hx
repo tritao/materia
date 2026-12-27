@@ -2,6 +2,7 @@ package archkit;
 
 import bimkit.core.Storey;
 import drawingkit.Sheet;
+import drawingkit.Sheet.MarkStyle;
 import drawingkit.Sheet.Viewport;
 
 /** Project jambs and wall axes separately. All offsets and pen widths are paper mm. */
@@ -99,8 +100,9 @@ class SheetDimensions {
           }
         case "dot":
           final r = DimensionFormat.dotRadius;
-          view.marks.push(Polygon([for (n in 0...16) point(at + r * Math.cos(n * Math.PI / 8),
-            row + r * Math.sin(n * Math.PI / 8))], Sheet.dark, 0));
+          final center = point(at, row);
+          view.addMark(Circle(center.x, center.y, r, Sheet.dark, 0),
+            new MarkStyle(styleName: "dim-dot", fill: Sheet.dark));
         default:
           final d = DimensionFormat.tickHalf;
           line(at - d, row + d, at + d, row - d, DimensionFormat.tickPen);

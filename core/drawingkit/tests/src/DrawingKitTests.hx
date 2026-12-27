@@ -90,6 +90,11 @@ function approx(a:Float, b:Float, eps:Float = 1e-3):Bool return Math.abs(a - b) 
   sheet.addMark(Arc(60.0, 100.0, 10.0, 30.0, 240.0, Sheet.dark, 0.25));
   // Full 360 deg arc rendered cleanly as circle in SVG and DXF
   sheet.addMark(Arc(110.0, 100.0, 8.0, 0.0, 360.0, Sheet.dark, 0.25));
+  // Filled + stroked circle (e.g. round roof penetration) and fill-only dot (stroke=0)
+  sheet.addMark(Circle(155.0, 100.0, 5.0, Sheet.dark, 0.25),
+    new MarkStyle(styleName: "roof-penetration", fill: "#c89262"));
+  sheet.addMark(Circle(175.0, 100.0, 0.8, Sheet.accent, 0.0),
+    new MarkStyle(styleName: "note-dot", fill: Sheet.accent));
 
   final svg = SheetSvg.render(sheet).unwrap();
   Expect.that(svg.contains('<circle cx="60" cy="50" r="12" fill="none" stroke="${Sheet.accent}" stroke-width="0.25"'));
@@ -103,6 +108,9 @@ function approx(a:Float, b:Float, eps:Float = 1e-3):Bool return Math.abs(a - b) 
   Expect.that(svg.contains('A 10 10 0 1 1 '));
   // Full 360° arc degrades to <circle>
   Expect.that(svg.contains('<circle cx="110" cy="100" r="8" fill="none"'));
+  // Filled + stroked circle and fill-only circle render native SVG <circle> with fill
+  Expect.that(svg.contains('<circle cx="155" cy="100" r="5" fill="#c89262" stroke="${Sheet.dark}" stroke-width="0.25"'));
+  Expect.that(svg.contains('<circle cx="175" cy="100" r="0.8" fill="${Sheet.accent}" stroke="none" stroke-width="0"'));
 
   final dxf = SheetDxf.render(sheet).unwrap();
   Expect.that(dxf.contains("0\nCIRCLE\n8\nCENTER\n10\n60\n20\n160\n30\n0\n40\n12\n"));
@@ -112,6 +120,9 @@ function approx(a:Float, b:Float, eps:Float = 1e-3):Bool return Math.abs(a - b) 
   Expect.that(dxf.contains("0\nARC\n8\nHIDDEN\n10\n160\n20\n160\n30\n0\n40\n15\n50\n0\n51\n90\n"));
   // Full 360° arc => CIRCLE
   Expect.that(dxf.contains("0\nCIRCLE\n8\nVISIBLE\n10\n110\n20\n110\n30\n0\n40\n8\n"));
+  // Filled circles emit native R12 CIRCLE entities on expected layers
+  Expect.that(dxf.contains("0\nCIRCLE\n8\nVISIBLE\n10\n155\n20\n110\n30\n0\n40\n5\n"));
+  Expect.that(dxf.contains("0\nCIRCLE\n8\nDIMENSION\n10\n175\n20\n110\n30\n0\n40\n0.8\n"));
 
   #if !wasm
   final pdfBytes = SheetPdf.render([sheet], "CirclesAndArcs").unwrap();
@@ -147,12 +158,25 @@ function approx(a:Float, b:Float, eps:Float = 1e-3):Bool return Math.abs(a - b) 
     vp.addMark(Line(tr.localX(x0), tr.localY(y0), tr.localX(x1), tr.localY(y1), Sheet.dark, 0.25),
       new MarkStyle(styleName: "visible"));
   }
-  // Skipped marks: hidden line, dimension line, caption rule
+  // Skipped marks: hidden line, dimension line, caption rule, decorative markers & door swings
   vp.addMark(Line(tr.localX(5.0), tr.localY(5.0), tr.localX(15.0), tr.localY(5.0), Sheet.dark, 0.16),
     new MarkStyle(styleName: "hidden"));
   vp.addMark(Line(tr.localX(1.0), tr.localY(95.0), tr.localX(10.0), tr.localY(95.0), Sheet.accent, 0.2),
     new MarkStyle(styleName: "dimension"));
   vp.addMark(Line(0.0, vp.height - 10.0, vp.width, vp.height - 10.0, Sheet.accent, 0.35));
+  vp.addMark(Arc(tr.localX(10.0), tr.localY(25.0), 8.0, 0.0, 90.0, Sheet.dark, 0.12),
+    new MarkStyle(styleName: "door-swing"));
+  vp.addMark(Circle(tr.localX(30.0), tr.localY(25.0), 2.0, Sheet.dark, 0.22),
+    new MarkStyle(styleName: "elevation-marker", fill: "#ffffff"));
+  vp.addMark(Circle(tr.localX(40.0), tr.localY(25.0), 0.75, Sheet.accent, 0.0),
+    new MarkStyle(styleName: "note-dot", fill: Sheet.accent));
+  vp.addMark(Circle(tr.localX(45.0), tr.localY(25.0), 0.6, Sheet.dark, 0.0),
+    new MarkStyle(styleName: "dim-dot", fill: Sheet.dark));
+  // Kept structural/engineering circles: roof-penetration and thread-minor
+  vp.addMark(Circle(tr.localX(25.0), tr.localY(85.0), 4.0, Sheet.dark, 0.25),
+    new MarkStyle(styleName: "roof-penetration", fill: "#c89262"));
+  vp.addMark(Arc(tr.localX(42.0), tr.localY(85.0), 5.0, 45.0, 270.0, Sheet.dark, 0.18),
+    new MarkStyle(styleName: "thread-minor"));
 
   sheet.views.push(vp);
 
@@ -193,10 +217,25 @@ function approx(a:Float, b:Float, eps:Float = 1e-3):Bool return Math.abs(a - b) 
     final hlrSnap = SheetSnap.nearestCircle(targets, hlrPaper.x, hlrPaper.y, 3.0);
     Expect.that(hlrSnap != null && hlrSnap.kind == "circle" && approx(hlrSnap.radiusModel, 6.0, 0.1));
   }
-  // Verify hidden line endpoint was skipped
+  // Verify hidden line endpoint and decorative circles/arcs were skipped
   final hiddenPaper = vp.modelToPaper(5.0, 5.0);
   if (hiddenPaper != null) {
     Expect.that(SheetSnap.nearest(targets, hiddenPaper.x, hiddenPaper.y, 2.0) == null);
+  }
+  for (pt in [{x: 10.0, y: 25.0}, {x: 30.0, y: 25.0}, {x: 40.0, y: 25.0}, {x: 45.0, y: 25.0}]) {
+    final p = vp.modelToPaper(pt.x, pt.y);
+    if (p != null) Expect.that(SheetSnap.nearestCircle(targets, p.x, p.y, 1.5) == null);
+  }
+  // Verify roof-penetration and thread-minor DO snap as exact circles
+  final penPaper = vp.modelToPaper(25.0, 85.0);
+  if (penPaper != null) {
+    final penSnap = SheetSnap.nearestCircle(targets, penPaper.x, penPaper.y, 2.0);
+    Expect.that(penSnap != null && approx(penSnap.radiusModel, 4.0, 0.05));
+  }
+  final threadPaper = vp.modelToPaper(42.0, 85.0);
+  if (threadPaper != null) {
+    final threadSnap = SheetSnap.nearestCircle(targets, threadPaper.x, threadPaper.y, 2.0);
+    Expect.that(threadSnap != null && approx(threadSnap.radiusModel, 5.0, 0.05));
   }
 }
 
@@ -205,11 +244,13 @@ function approx(a:Float, b:Float, eps:Float = 1e-3):Bool return Math.abs(a - b) 
   final tr = new ViewportTransform(1.0, 0.0, 100.0, 10.0, 10.0);
   final vp = Viewport.paper("Front", 20.0, 20.0, new PaperContent(120.0, 120.0, []), tr);
 
-  // Add part outline, interior hole, and intersecting arc
+  // Add part outline, interior hole, filled circle, and intersecting arc
   vp.addMark(Box(tr.localX(0.0), tr.localY(100.0), 100.0, 100.0, "#ffffff", 0.3));
   vp.addMark(Line(tr.localX(0.0), tr.localY(50.0), tr.localX(100.0), tr.localY(50.0), Sheet.dark, 0.25),
     new MarkStyle(styleName: "visible"));
   vp.addMark(Circle(tr.localX(50.0), tr.localY(50.0), 6.0, Sheet.dark, 0.25), new MarkStyle(styleName: "visible"));
+  vp.addMark(Circle(tr.localX(44.0), tr.localY(54.0), 2.0, Sheet.dark, 0.2),
+    new MarkStyle(styleName: "roof-penetration", fill: "#c89262"));
   // Larger circle partially intersecting detail crop around (50, 50) r=15
   vp.addMark(Circle(tr.localX(65.0), tr.localY(50.0), 10.0, Sheet.dark, 0.25), new MarkStyle(styleName: "visible"));
   vp.addMark(Arc(tr.localX(50.0), tr.localY(50.0), 12.0, 0.0, 180.0, Sheet.dark, 0.25));
@@ -254,7 +295,14 @@ function approx(a:Float, b:Float, eps:Float = 1e-3):Bool return Math.abs(a - b) 
         default:
       }
     }
-    Expect.that(circleCount >= 2); // interior bore + native Circle detail frame
+    Expect.that(circleCount >= 3); // interior bore + filled roof-penetration circle + native Circle detail frame
+    var preservedFill = false;
+    for (idx in 0...detailVp.marks.length) {
+      if (detailVp.marks[idx].match(Circle(_, _, _, _, _)) && detailVp.markStyles.get(idx)?.fill == "#c89262") {
+        preservedFill = true;
+      }
+    }
+    Expect.that(preservedFill);
     Expect.that(arcCount >= 2); // interior arc + clipped intersecting circle arc
     Expect.that(lineCount >= 2); // clipped center line + caption rule
 

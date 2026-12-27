@@ -5,6 +5,7 @@ import bimkit.core.Orthographic;
 import bimkit.core.Storey;
 import drawingkit.Sheet;
 import drawingkit.Sheet.DrawingRevision;
+import drawingkit.Sheet.MarkStyle;
 import drawingkit.Sheet.PaperContent;
 import drawingkit.Sheet.SheetDetails;
 import drawingkit.Sheet.TitleBlock;
@@ -544,13 +545,10 @@ class Sheets {
             final side = plan.door(o.id)?.swing == "out" ? -o.inside : o.inside;
             for (dir in o.swings(o.hinge == "end" ? -1 : 1)) {
               final hinge = o.hingeOffset(dir), radius = o.swingRadius();
-              var prev = xy(hinge, c);
-              for (i in 0...17) {
-                final angle = i * Math.PI / 32;
-                final next = xy(hinge + dir * radius * Math.sin(angle), c + side * radius * Math.cos(angle));
-                view.marks.push(Line(prev.x, prev.y, next.x, next.y, Sheet.dark, i == 0 ? 0.35 : 0.12));
-                prev = next;
-              }
+              final h = xy(hinge, c);
+              final open = xy(hinge, c + side * radius);
+              final closed = xy(hinge + dir * radius, c);
+              addDoorSwing(view, h.x, h.y, open.x, open.y, closed.x, closed.y, radius / v.scale);
             }
           }
         }
@@ -690,16 +688,11 @@ class Sheets {
           final x = view.px(w.vertical ? crossCentre : hinge);
           final y = view.py(w.vertical ? hinge : crossCentre);
           final radius = o.swingRadius() / v.scale;
-          var lastX = x, lastY = y;
-          for (i in 0...17) {
-            final angle = i * Math.PI / 32;
-            final along = radius * dir * Math.sin(angle);
-            final across = radius * symbol.side * Math.cos(angle);
-            final u = x + (w.vertical ? across : along), t = y + (w.vertical ? -along : across);
-            view.marks.push(Line(lastX, lastY, u, t, Sheet.dark, i == 0 ? 0.35 : 0.12));
-            lastX = u;
-            lastY = t;
-          }
+          final openX = x + (w.vertical ? radius * symbol.side : 0.0);
+          final openY = y + (w.vertical ? 0.0 : radius * symbol.side);
+          final closedX = x + (w.vertical ? 0.0 : radius * dir);
+          final closedY = y + (w.vertical ? -radius * dir : 0.0);
+          addDoorSwing(view, x, y, openX, openY, closedX, closedY, radius);
         }
       }
     }
@@ -750,9 +743,7 @@ class Sheets {
       final end = note.elbow ? note.bendX(noteX, x, textSize) : noteX;
       view.marks.push(Line(x, y, end, cy, Sheet.accent, 0.22));
       if (note.elbow) view.marks.push(Line(end, cy, noteX, cy, Sheet.accent, 0.22));
-      view.marks.push(Polygon([for (i in 0...16) {
-        x: x + 0.75 * Math.cos(i * Math.PI / 8), y: y + 0.75 * Math.sin(i * Math.PI / 8)
-      }], Sheet.accent, 0));
+      view.addMark(Circle(x, y, 0.75, Sheet.accent, 0), new MarkStyle(styleName: "note-dot", fill: Sheet.accent));
     }
     for (note in notes) {
       final x = view.px(note.x), y = view.py(note.y), w = note.width(textSize);
@@ -909,10 +900,8 @@ class Sheets {
       for (pen in roof.spec.penetrations) {
         if (pen.round()) {
           final r = pen.width / 2.0;
-          view.marks.push(Polygon([for (i in 0...16) {
-            x: view.px(pen.x + r * Math.cos(i * Math.PI / 8)),
-            y: view.py(pen.y + r * Math.sin(i * Math.PI / 8))
-          }], "#c89262", 0.25));
+          view.addMark(Circle(view.px(pen.x), view.py(pen.y), r / v.scale, Sheet.dark, 0.25),
+            new MarkStyle(styleName: "roof-penetration", fill: "#c89262"));
         } else {
           view.rect(pen.x - pen.width / 2.0, pen.y - pen.sizeY() / 2.0,
             pen.x + pen.width / 2.0, pen.y + pen.sizeY() / 2.0, "#c89262", 0.25);
@@ -924,5 +913,17 @@ class Sheets {
         Math.max(16.0, spanW - 4));
     }
     return view;
+  }
+
+  static function addDoorSwing(view:Viewport, hx:Float, hy:Float, openX:Float, openY:Float,
+      closedX:Float, closedY:Float, radius:Float):Void {
+    view.marks.push(Line(hx, hy, openX, openY, Sheet.dark, 0.35));
+    final startDeg = Math.atan2(openY - hy, openX - hx) * 180.0 / Math.PI;
+    final endDeg = Math.atan2(closedY - hy, closedX - hx) * 180.0 / Math.PI;
+    var sweepDeg = endDeg - startDeg;
+    while (sweepDeg <= -180.0) sweepDeg += 360.0;
+    while (sweepDeg > 180.0) sweepDeg -= 360.0;
+    view.addMark(Arc(hx, hy, radius, startDeg, sweepDeg, Sheet.dark, 0.12),
+      new MarkStyle(styleName: "door-swing"));
   }
 }

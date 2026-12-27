@@ -383,7 +383,9 @@ class SheetAnnotations {
             emitClippedSeg(a.x, a.y, b.x, b.y, Sheet.dark, edgeStroke, style);
           }
         case Circle(cx, cy, r, ink, stroke):
-          if (!Math.isFinite(r) || r <= 1e-5 || stroke <= 0) continue;
+          final fillColor = style?.fill;
+          final hasFill = fillColor != null && fillColor != "";
+          if (!Math.isFinite(r) || r <= 1e-5 || (stroke <= 0 && !hasFill)) continue;
           final mcx = parentTr.modelX(cx), mcy = parentTr.modelY(cy);
           final mr = r / parentScale;
           emitClippedCircleOrArc(push, detailTr, mcx, mcy, mr, 0.0, 360.0, true,
@@ -471,7 +473,7 @@ class SheetAnnotations {
       return;
     }
     // Completely disjoint or crop circle lies entirely inside the source circle's interior.
-    if (d >= cropR + mr - 1e-6 || d + cropR <= mr + 1e-6 || d < 1e-9) return;
+    if (d >= cropR + mr - 1e-6 || d + cropR <= mr + 1e-6 || d < 1e-9 || stroke <= 0) return;
 
     // Exact circle-circle intersection arc in paper-space degrees.
     final cosHalf = ((mr * mr + d * d - cropR * cropR) / (2.0 * mr * d)).clamp(-1.0, 1.0);
@@ -509,7 +511,7 @@ class SheetAnnotations {
     return switch name {
       case "caption-rule" | "view-title" | "view-scale" | "detail-ring" | "detail-leader" | "section-cut"
         | "callout-leader" | "callout-label" | "balloon" | "gdt"
-        | "dimension" | "dimension-arrow" | "dimension-text":
+        | "dimension" | "dimension-arrow" | "dimension-text" | "dim-dot":
         true;
       default:
         false;
