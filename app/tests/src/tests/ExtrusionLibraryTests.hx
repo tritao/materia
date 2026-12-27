@@ -371,8 +371,8 @@ class ExtrusionLibraryTests {
       || p.label == "CAD correspondence") p].length == 2,
       "Inspector exposes supplier identity and unverified STEP correspondence");
     final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(session.scene)));
-    final model = cast(saved.cadSession(id).model, app.cad.CadImportedModel);
-    final retained = model.supplierProduct();
+    final model = cast(saved.cadSession(id).model, cadkit.ui.CadImportedModel);
+    final retained = CadExtrusionModel.readSupplierProduct(model);
     check(retained != null && retained.sku == "1076", "STEP and product snapshot survive save/reopen");
     saved.dispose();
     final report = app.editor.extrusion.ExtrusionProjectSchedule(session);

@@ -1,4 +1,4 @@
-package app.editor.sketch;
+package cadkit.ui;
 
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchSession;

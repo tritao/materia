@@ -1,4 +1,4 @@
-package app.editor.cad;
+package cadkit.ui;
 
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;

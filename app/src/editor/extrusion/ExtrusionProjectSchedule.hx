@@ -19,8 +19,8 @@ class ExtrusionProjectSchedule {
       if (model == null) {
         if (item.kind == "cad-step") {
           final imported = scene.cadSession(item.id).model;
-          if ((imported is app.cad.CadImportedModel)) {
-            final product = imported.supplierProduct();
+          if ((imported is cadkit.ui.CadImportedModel)) {
+            final product = app.cad.CadExtrusionModel.readSupplierProduct(imported);
             if (product != null) {
               schedule.addSupplierProduct(product);
               included.set(item.id, true);

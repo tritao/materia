@@ -1,7 +1,5 @@
 package app.editor.cad;
 
-import app.cad.CadDocumentSession;
-import app.cad.CadImportedModel;
 import app.core.editor.ObjectKindAction;
 import app.editor.ObjectKindProvider;
 import app.editor.ScenePropertyProvider;
@@ -14,6 +12,8 @@ import cadkit.scene.CadBracketModel;
 import cadkit.scene.CadPartModel;
 import cadkit.scene.CadPlateModel;
 import cadkit.scene.CadSessionModel;
+import cadkit.ui.CadDocumentSession;
+import cadkit.ui.CadImportedModel;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
@@ -38,7 +38,7 @@ class CadObjectKinds {
       correspondence:String, result:Array<PropertyDescriptor>):Void {
     final model = scene.cadSession(id).model;
     if (!(model is CadImportedModel)) return;
-    final product = model.supplierProduct();
+    final product = app.cad.CadExtrusionModel.readSupplierProduct(model);
     if (product == null) return;
     final supplierOptions = PropertyDescriptorOptions {category = "Supplier", readOnly = true};
     function field(key:String, label:String, text:String):Void result.push(PropertyDescriptor(prefix + key, label,

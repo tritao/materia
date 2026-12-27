@@ -1,8 +1,5 @@
 package app.cad;
 
-import app.editor.sketch.ProjectGeometryTool;
-import app.editor.sketch.ProjectionFaces;
-import app.editor.sketch.SketchDraft;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
@@ -12,6 +9,9 @@ import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.ExternalProjection;
 import cadkit.scene.PartSketch;
 import cadkit.sketch.edit.SketchActionResult;
+import cadkit.ui.ProjectGeometryTool;
+import cadkit.ui.ProjectionFaces;
+import cadkit.ui.SketchDraft;
 
 private typedef ProjectionSource = {
   final id:String;

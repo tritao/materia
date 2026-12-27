@@ -1,9 +1,9 @@
-package app.cad;
+package cadkit.ui;
 
-import app.cad.PartSolidDraft.SolidOption;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.Feature;
 import cadkit.parametric.features.LoftFeature;
+import cadkit.ui.PartSolidDraft.SolidOption;
 import std.json.Json;
 
 /** Ordered, distinct profile IDs. Unchanged sections retain authored labels and expressions. */

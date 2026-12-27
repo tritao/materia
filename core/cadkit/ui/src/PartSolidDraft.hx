@@ -1,4 +1,4 @@
-package app.cad;
+package cadkit.ui;
 
 import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentHxon;
@@ -49,7 +49,7 @@ class SolidDimension implements std.Observable {
 }
 
 /** Inputs are restricted to earlier active steps. Preserve untouched HXON references and expressions. */
-class PartSolidDraft implements std.Observable implements app.cad.PartFeatureDraft.PartFeatureInput {
+class PartSolidDraft implements std.Observable implements cadkit.ui.PartFeatureDraft.PartFeatureInput {
   public final choices:Array<SolidChoice> = [];
   public private(set) var sections:Null<PartLoftSections>;
   public private(set) var pathLabel:Null<String>;

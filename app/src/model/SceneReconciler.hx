@@ -1,12 +1,12 @@
 package app.model;
 
-import app.cad.CadDocumentSession;
 import app.editor.viewport.ScenePresentation;
 import app.editor.viewport.SceneVisibility;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.ui.EditorScene.EditorSceneRuntimeObject;
 import app.ui.EditorScene.SceneBridge;
+import cadkit.ui.CadDocumentSession;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
 import nativekit.scene.Material;

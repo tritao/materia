@@ -1,4 +1,4 @@
-package app.cad;
+package cadkit.ui;
 
 import cadkit.Shape;
 import cadkit.parametric.Document;
@@ -10,9 +10,7 @@ import cadkit.scene.CadModelDimensions;
 import cadkit.scene.CadModelTopology;
 import cadkit.scene.CadSceneGeometry;
 import cadkit.scene.CadSessionModel;
-import materia.project.CanonicalJson;
 import materia.project.FileAccess;
-import materia.project.JsonText;
 import nativekit.scene.GeometryData;
 
 /** Adapter for a self-contained STEP-import feature graph in an editor session. */
@@ -38,27 +36,17 @@ class CadImportedModel implements CadSessionModel {
 
   public static function decode(graph:String):CadImportedModel return CadImportedModel(CadGraphSnapshot.decode(graph));
 
-  static inline final PRODUCT = "supplier.motedis.product";
-
-  public function setSupplierProduct(product:machinekit.catalog.MotedisCatalog.MotedisProduct):Void {
-    final element = document.createObject("Supplier product identity");
-    element.setProperty(cadkit.parametric.TypedProperty.text(PRODUCT,
-      std.json.Json.print(CanonicalJson.toJsonValue({version: 1, product: product}))));
+  /** Attach arbitrary key/value text metadata to this imported CAD document. */
+  public function setMetadataText(key:String, value:String, label:String = "Document metadata"):Void {
+    final element = document.createObject(label);
+    element.setProperty(cadkit.parametric.TypedProperty.text(key, value));
   }
 
-  public function supplierProduct():Null<machinekit.catalog.MotedisCatalog.MotedisProduct> {
+  /** Read back text metadata attached under `key`, or null if absent. */
+  public function metadataText(key:String):Null<String> {
     for (element in document.allElements()) {
-      final property = element.property(PRODUCT);
-      if (property != null) {
-        final payload = JsonText.parse(property.value.asString(), "the supplier identity snapshot").asObject();
-        if (payload == null || payload.int("version") != 1) throw "Unsupported supplier identity snapshot";
-        final product = payload.object("product");
-        final sku = product?.string("sku");
-        if (product == null || sku == null || product.string("id") != "motedis:" + sku)
-          throw "Invalid supplier identity snapshot";
-        return machinekit.catalog.MotedisProductCodec
-          .decode(CanonicalJson.fromJson(std.json.JsonValue.Object(product)));
-      }
+      final property = element.property(key);
+      if (property != null) return property.value.asString();
     }
     return null;
   }

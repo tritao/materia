@@ -1,6 +1,5 @@
 package app.model;
 
-import app.cad.CadSketchEditSession;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import cadkit.parametric.features.ExtrudeFeature;
@@ -13,6 +12,7 @@ import cadkit.sheetmetal.SheetFeature;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchPoint;
+import cadkit.ui.CadSketchEditSession;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;

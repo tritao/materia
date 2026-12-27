@@ -43,6 +43,7 @@ cadkit = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 "cadkit.commands" = { workspace = true }
 "cadkit.scene" = { workspace = true }
+"cadkit.ui" = { workspace = true }
 "componentkit.commands" = { workspace = true }
 camkit = { workspace = true }
 cnckit = { workspace = true }

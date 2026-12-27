@@ -1,4 +1,4 @@
-package app.cad;
+package cadkit.ui;
 
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.features.ExtrudeFeature;
@@ -6,7 +6,7 @@ import cadkit.sketch.edit.DimensionInput;
 import std.expression.Units;
 
 /** Rebuild every trial from the committed snapshot, preserving untouched units and expressions. */
-class PartLengthDraft implements std.Observable implements app.cad.PartFeatureDraft.PartFeatureInput {
+class PartLengthDraft implements std.Observable implements cadkit.ui.PartFeatureDraft.PartFeatureInput {
   public final canReverse:Bool;
   public private(set) var text:String;
   public final label:String;

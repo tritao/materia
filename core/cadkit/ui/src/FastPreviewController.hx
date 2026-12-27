@@ -1,6 +1,6 @@
-package app.editor;
+package cadkit.ui;
 
-import app.ui.EditorScene.EditorSceneObject;
+import app.core.ui.SceneSurface.SceneItemView;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
 import cadkit.scene.CadSceneGeometry;
 import nativekit.scene.GeometryData;
@@ -138,7 +138,7 @@ class FastPreviewController {
    * has zero color pop.
    */
   public static function buildScenePreview(objectId:String, label:String, snapshotKey:String,
-      fastMesh:FastPreviewMesh, existing:Null<EditorSceneObject>,
+      fastMesh:FastPreviewMesh, existing:Null<SceneItemView>,
       scale:Float = CadSceneGeometry.METRES_PER_MILLIMETRE):{
         item:SceneObjectData,
         geometry:GeometryData

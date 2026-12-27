@@ -5,7 +5,6 @@ import app.core.workbench.WorkbenchDescriptor;
 
 import app.Main.ReferenceEditorApp;
 import app.cad.PartHandles;
-import app.cad.PartSolidDraft;
 import app.core.hxon.HxonSchemaInspector;
 import app.editor.InspectorPanel;
 import app.editor.blueprint.FamilyPublishPanel;
@@ -21,6 +20,7 @@ import app.editor.commands.CadCommands;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
+import cadkit.ui.PartSolidDraft;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;

@@ -11,7 +11,7 @@ import app.project.ProjectDocumentSession;
 import cadkit.scene.PartSketch;
 import std.fs.Files;
 
-/** Sketch drafting, constraint, pattern, and profile editing tests for `app.cad.HxonDocumentSession`. */
+/** Sketch drafting, constraint, pattern, and profile editing tests for `cadkit.ui.HxonDocumentSession`. */
 class HxonSketchSessionTests {
   public static function patternsAndSplit(root:String):Void {
     final session = ProjectDocumentSession(false);

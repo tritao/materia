@@ -1,7 +1,9 @@
 package app.cad;
 
+import cadkit.ui.PartLengthDraft;
+
 import app.core.drawing.DrawingSurface;
-import app.editor.viewport.ViewportHandleGizmo;
+import app.core.editor.viewport.ViewportHandleGizmo;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.core.ui.PerspectiveCamera;

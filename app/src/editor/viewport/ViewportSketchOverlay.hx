@@ -1,15 +1,17 @@
 package app.editor.viewport;
 
+import app.core.editor.viewport.ViewportHandleGizmo;
+
 import app.core.drawing.DrawingSurface;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
-import app.editor.sketch.SketchAnnotationPainter;
-import app.editor.sketch.SketchViewportInput;
 import app.ui.EditorScene;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SolvedSketch;
 import cadkit.sketch.edit.SketchPreview;
 import cadkit.sketch.edit.SketchSpace;
+import cadkit.ui.SketchAnnotationPainter;
+import cadkit.ui.SketchViewportInput;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.Path.PathBuilder;

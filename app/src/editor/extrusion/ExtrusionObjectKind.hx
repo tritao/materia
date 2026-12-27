@@ -1,9 +1,9 @@
 package app.editor.extrusion;
 
-import app.cad.CadDocumentSession;
 import app.cad.CadExtrusionModel;
 import app.editor.cad.CadObjectKinds;
 import app.ui.EditorScene;
+import cadkit.ui.CadDocumentSession;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;

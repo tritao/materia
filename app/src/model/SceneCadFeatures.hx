@@ -2,7 +2,7 @@ package app.model;
 
 import CadKit;
 import app.editor.ObjectKindRegistry;
-import app.editor.sketch.SketchEditController;
+import cadkit.ui.SketchEditController;
 import app.ui.EditorScene;
 import cadkit.Shape;
 import cadkit.modeling.Vector;

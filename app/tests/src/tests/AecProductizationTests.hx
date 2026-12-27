@@ -6,7 +6,7 @@ import bimkit.ui.FloorPlanRenderer;
 import bimkit.ui.SheetInspector;
 import bimkit.ui.SiteSession;
 import app.blueprint.BlueprintAssemblySession;
-import app.cad.HxonDocumentSession;
+import cadkit.ui.HxonDocumentSession;
 import bimkit.ui.AecDeliveryPanel;
 import app.editor.blueprint.BlueprintInspectorPanel;
 import app.editor.chrome.ExampleCatalog;

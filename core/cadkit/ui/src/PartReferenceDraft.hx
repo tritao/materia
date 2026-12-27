@@ -1,11 +1,11 @@
-package app.cad;
+package cadkit.ui;
 
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.HxonReferenceRepair;
 import cadkit.parametric.HxonReferenceRepair.HxonPickTarget;
 
 /** The producer mesh is the only shape on which a replacement index is meaningful. */
-class PartReferenceDraft implements std.Observable implements app.cad.PartFeatureDraft.PartFeatureInput {
+class PartReferenceDraft implements std.Observable implements cadkit.ui.PartFeatureDraft.PartFeatureInput {
   public final id:String;
   public final kind:String = "reference";
   public var picking:Bool = true;

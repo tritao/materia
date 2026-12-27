@@ -1,6 +1,5 @@
-package app.cad;
+package cadkit.ui;
 
-import app.editor.sketch.SketchDraft;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchSession;

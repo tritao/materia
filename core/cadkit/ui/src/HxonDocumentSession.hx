@@ -1,13 +1,15 @@
-package app.cad;
+package cadkit.ui;
 
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks;
 import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
 import cadkit.parametric.DocumentHxon;
+import cadkit.parametric.DocumentHxon.PartHxonExtension;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.ParameterKind;
+import cadkit.sheetmetal.SheetHxon;
 import cadkit.sketch.edit.DimensionInput;
-import materia.extensions.MateriaExtensions;
+import componentkit.commands.ExtensionCatalog;
 import materia.hxon.AssemblyContract;
 import materia.hxon.AssemblyHxon;
 import materia.hxon.AssemblyHxonSchema.HxonAssembly;
@@ -284,16 +286,20 @@ class HxonDocumentSession implements std.Disposable {
     return true;
   }
 
+  static function activePartExtensions():Array<PartHxonExtension> {
+    final registered = ExtensionCatalog.builtin().partExtensions();
+    return registered.length > 0 ? registered : SheetHxon.extensions();
+  }
+
   /** Open a `.part.hxon` parametric CAD document from source text. */
   public static function openPart(source:String, ?path:String,
       ?onFailure:(String) -> Void):Result<HxonDocumentSession, String> {
     final initial = try DocumentHxon.parse(source, onFailure:,
-      extensions: MateriaExtensions.builtin().partExtensions());
+      extensions: activePartExtensions());
     return Ok(adoptPart(initial, path));
   }
 
-  @:allow(app.cad.HxonPartProject)
-  static function adoptPart(initial:DocumentHxon, ?path:String):HxonDocumentSession {
+  public static function adoptPart(initial:DocumentHxon, ?path:String):HxonDocumentSession {
     final state = PartState(initial);
     final hooks:HxonSessionHooks<HxonPart> = {onEditField: (current: HxonDocument<HxonPart>, blockId: String,
       fieldName: String, value: Value) -> {
@@ -312,7 +318,7 @@ class HxonDocumentSession implements std.Disposable {
       final staged = state.staged;
       if (staged != null && staged.hxon == candidate) return Ok();
       state.clearStaged();
-      state.staged = try DocumentHxon.fromHxonDocument(candidate, MateriaExtensions.builtin().partExtensions());
+      state.staged = try DocumentHxon.fromHxonDocument(candidate, activePartExtensions());
       return Ok();
     },
       onChange: (_: HxonDocument<HxonPart>, next: HxonDocument<HxonPart>, _: Bool) -> {
@@ -324,7 +330,7 @@ class HxonDocumentSession implements std.Disposable {
         return;
       }
       state.clearStaged();
-      if (DocumentHxon.fromHxonDocument(next, MateriaExtensions.builtin().partExtensions()) is Ok(compiled)) {
+      if (DocumentHxon.fromHxonDocument(next, activePartExtensions()) is Ok(compiled)) {
         state.adopt(compiled);
       }
     },

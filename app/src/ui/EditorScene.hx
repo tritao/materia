@@ -1,13 +1,13 @@
 package app.ui;
 
-import app.cad.CadDocumentSession;
-import app.cad.CadSketchEditSession;
+import cadkit.ui.CadDocumentSession;
+import cadkit.ui.CadSketchEditSession;
 import app.cad.HxonPartProject;
 import app.editor.ObjectKindRegistry;
 import app.editor.ScenePropertyProvider;
 import app.editor.SelectionReference.PickedFace;
 import app.editor.machine.WorkerVisual;
-import app.editor.sketch.SketchEditController;
+import cadkit.ui.SketchEditController;
 import app.editor.viewport.ScenePresentation;
 import app.model.SceneCadFeatures;
 import app.model.SceneModel;
@@ -319,7 +319,7 @@ class EditorScene implements SceneSurface implements Observable implements proce
   /** Optional hierarchy selection, including members of a selected assembly group. */
   public var sourceMap:Null<materia.project.SceneSourceMap> = null;
   /** Recorded histories of generated parts; rolling one back swaps that part's geometry and step rows. */
-  public final histories:app.editor.cad.PartHistories = app.editor.cad.PartHistories();
+  public final histories:cadkit.ui.PartHistories = cadkit.ui.PartHistories();
   public var sourceSelection:Null<() -> Array<materia.project.SceneSourceMap.SceneSourceFeature>> = null;
   public var selectionObjects:Null<() -> Array<String>> = null;
 
@@ -632,7 +632,7 @@ class EditorScene implements SceneSurface implements Observable implements proce
   public function sketchSpace():Null<cadkit.sketch.edit.SketchSpace> return sketchController.space();
 
   /** The draft's curves as display polylines within `deflection` sketch units, with how each is drawn. */
-  public function sketchOverlay(deflection:Float):Array<app.editor.sketch.SketchOverlayCurve>
+  public function sketchOverlay(deflection:Float):Array<cadkit.ui.SketchOverlayCurve>
     return sketchController.overlay(deflection);
 
   /** Starts typing over a dimension's value on the canvas; keys then go to it (see `SketchEditor.beginDimensionEdit`). */
@@ -674,7 +674,7 @@ class EditorScene implements SceneSurface implements Observable implements proce
   /** Sets the snapping grid of the active sketch: `metres` is the viewport grid's spacing in the scene. */
   public function sketchSetGrid(enabled:Bool, metres:Float):Void sketchController.setGrid(enabled, metres);
 
-  public function sketchProjectionTool():Null<app.editor.sketch.ProjectGeometryTool> return sketchController.projectionTool();
+  public function sketchProjectionTool():Null<cadkit.ui.ProjectGeometryTool> return sketchController.projectionTool();
   public function sketchToolName():Null<String> return sketchController.toolName();
 
   /** The revision the viewport watches to repaint the sketch overlay. */
@@ -745,7 +745,7 @@ class EditorScene implements SceneSurface implements Observable implements proce
   public function createFaceSketch():Bool return SceneCadFeatures.createFaceSketch(this);
 
   /** A sheet base uses an explicitly chosen stock and development rule. */
-  public final sheetAuthoring = app.editor.cad.SheetMetalAuthoring();
+  public final sheetAuthoring = cadkit.ui.SheetMetalAuthoring();
 
   public function canCreateExtrusion():Bool return SceneCadFeatures.canCreateExtrusion(this);
 

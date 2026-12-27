@@ -1,9 +1,9 @@
 package app.editor.viewport;
 
 import app.core.ui.PerspectiveCamera;
-import app.editor.sketch.SketchOverlayCurve;
 import app.ui.EditorScene.EditorSceneObject;
 import cadkit.sketch.edit.SketchSpace;
+import cadkit.ui.SketchOverlayCurve;
 import nativekit.scene.Transform;
 import spatialkit.Transform3;
 

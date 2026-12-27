@@ -1,4 +1,4 @@
-package app.editor.sketch;
+package cadkit.ui;
 
 import app.core.ui.PerspectiveCamera;
 import cadkit.modeling.Vector;

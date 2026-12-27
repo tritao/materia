@@ -1,11 +1,11 @@
-package app.cad;
+package cadkit.ui;
 
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.ParameterKind;
 import cadkit.sketch.edit.DimensionInput;
 
 /** Face-local coordinates and lengths use canonical mm. Bare lengths follow the document unit. */
-class PartHoleDraft implements std.Observable implements app.cad.PartFeatureDraft.PartFeatureInput {
+class PartHoleDraft implements std.Observable implements cadkit.ui.PartFeatureDraft.PartFeatureInput {
   public final kind:String = "hole";
   public var style:String;
   public var mode:String;

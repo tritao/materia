@@ -1,7 +1,14 @@
 package app.cad;
 
-import app.editor.FastPreviewController;
-import app.editor.FastPreviewController.LatestWinsAsyncWorker;
+import cadkit.ui.HxonDocumentSession;
+import cadkit.ui.PartFeatureDraft;
+import cadkit.ui.PartHoleDraft;
+import cadkit.ui.PartLengthDraft;
+import cadkit.ui.PartReferenceDraft;
+import cadkit.ui.PartSolidDraft;
+
+import cadkit.ui.FastPreviewController;
+import cadkit.ui.FastPreviewController.LatestWinsAsyncWorker;
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks;
 import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
@@ -282,7 +289,7 @@ class HxonPartProject implements std.Observable {
     return feature.solvedSketch() == null ? null : feature;
   }
 
-  public function sketches():Array<app.cad.HxonDocumentSession.HxonSceneNode>
+  public function sketches():Array<cadkit.ui.HxonDocumentSession.HxonSceneNode>
     return current.sceneTree().filter(node -> node.kind == "constrained" && solvedFeature(current, node.id) != null);
 
   public function selectSketch(id:String):Bool {
@@ -1040,7 +1047,7 @@ class HxonPartProject implements std.Observable {
   }
 
   /** Active datum planes authored in this `.part.hxon` document. */
-  public function datumPlanes():Array<app.cad.HxonDocumentSession.HxonSceneNode> {
+  public function datumPlanes():Array<cadkit.ui.HxonDocumentSession.HxonSceneNode> {
     final doc = current.partDocument;
     if (doc == null) return [];
     return current.sceneTree().filter(node -> node.kind == "datumPlane" && doc.datumPlane(node.id) != null);

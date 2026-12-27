@@ -1,5 +1,7 @@
 package app.editor.machine;
 
+import app.core.ui.MachineControlSlider;
+
 import std.Observable;
 
 import app.Main.ReferenceEditorApp;

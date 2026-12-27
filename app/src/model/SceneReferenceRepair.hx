@@ -1,7 +1,6 @@
 package app.model;
 
 import CadKit;
-import app.cad.CadDocumentSession;
 import app.ui.EditorScene;
 import app.ui.EditorScene.CadReferenceIssue;
 import cadkit.Shape;
@@ -11,6 +10,7 @@ import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyReference;
 import cadkit.parametric.TopologyResolver;
 import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.ui.CadDocumentSession;
 import std.collections.ReadonlyArray;
 
 /**

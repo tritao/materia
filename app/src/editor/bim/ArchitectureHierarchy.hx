@@ -1,7 +1,8 @@
 package app.editor.bim;
 
-import app.editor.SceneHierarchyProvider.SceneHierarchyGroup;
-import app.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
+import app.core.editor.SceneHierarchyProvider;
+import app.core.editor.SceneHierarchyProvider.SceneHierarchyGroup;
+import app.core.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
 import archkit.ServiceLayout.ServiceRoutes;
 import bimkit.core.Building;
 import bimkit.core.Wall;

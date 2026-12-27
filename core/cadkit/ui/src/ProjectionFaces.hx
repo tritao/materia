@@ -1,4 +1,4 @@
-package app.editor.sketch;
+package cadkit.ui;
 
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import cadkit.Mesh;

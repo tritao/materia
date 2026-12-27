@@ -21,6 +21,9 @@ interface SceneItemView {
   public var width:Float;
   public var height:Float;
   public var depth:Float;
+  public var red:Float;
+  public var green:Float;
+  public var blue:Float;
   public var visible:Bool;
   public var hiddenBy:Array<String>;
 }

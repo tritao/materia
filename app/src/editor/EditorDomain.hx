@@ -1,5 +1,7 @@
 package app.editor;
 
+import app.core.editor.SceneHierarchyProvider;
+
 import app.core.project.SceneFileDialogs;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserSection;

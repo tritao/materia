@@ -371,7 +371,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   @:unobservable internal var sketchPointerY:Float = 0.0;
   /** A dimension label being dragged (navigation mode 6): which, where the drag began in sketch units, and the label's offset then. */
   @:unobservable internal var labelDragId:Null<String> = null;
-  @:unobservable internal var labelDragStart:Null<app.editor.sketch.SketchViewportInput.SketchViewportPoint> = null;
+  @:unobservable internal var labelDragStart:Null<cadkit.ui.SketchViewportInput.SketchViewportPoint> = null;
   @:unobservable internal var labelDragOrigin:Array<Float> = [0.0, 0.0];
   var sliceEnabled:Bool = false;
   var sliceRevision:Int = 0;

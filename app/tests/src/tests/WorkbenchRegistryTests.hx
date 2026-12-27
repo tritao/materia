@@ -4,7 +4,7 @@ import app.Main.ReferenceEditorApp;
 import bimkit.ui.ArchitectureGeometry;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.ArchitectureWorkbenchHooks.ArchitectureProjector;
-import app.cad.CadDocumentSession;
+import cadkit.ui.CadDocumentSession;
 import app.editor.ObjectKindProvider;
 import app.editor.ObjectKindRegistry;
 import app.core.editor.chrome.RibbonBar.RibbonTab;

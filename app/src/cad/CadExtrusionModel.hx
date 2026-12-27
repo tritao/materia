@@ -1,5 +1,7 @@
 package app.cad;
 
+import cadkit.ui.CadImportedModel;
+
 import cadkit.parametric.Document;
 import cadkit.parametric.ElementReference;
 import cadkit.parametric.InstanceElement;
@@ -7,14 +9,41 @@ import cadkit.parametric.features.DefinitionOutputFeature;
 import cadkit.scene.CadGraphSnapshot;
 import machinekit.document.MachineKitRecipes;
 import machinekit.extrusion.ExtrusionLibrary;
+import materia.project.CanonicalJson;
 import materia.project.FileAccess;
+import materia.project.JsonText;
 import std.fs.Files;
 
 /** One self-contained extrusion-library occurrence, persisted as an editable recipe graph. */
 class CadExtrusionModel extends CadImportedModel {
-  public function new(document:Document) super(document);
+  static inline final PRODUCT = "supplier.motedis.product";
   static inline final HARDWARE = "machinekit.extrusion.supplier-hardware";
   var hardwareCache:Null<machinekit.extrusion.SupplierHardware>;
+
+  public function new(document:Document) super(document);
+
+  public static function writeSupplierProduct(model:CadImportedModel,
+      product:machinekit.catalog.MotedisCatalog.MotedisProduct):Void
+    model.setMetadataText(PRODUCT, std.json.Json.print(CanonicalJson.toJsonValue({version: 1, product: product})),
+      "Supplier product identity");
+
+  public static function readSupplierProduct(model:CadImportedModel):Null<machinekit.catalog.MotedisCatalog.MotedisProduct> {
+    final text = model.metadataText(PRODUCT);
+    if (text == null) return null;
+    final payload = JsonText.parse(text, "the supplier identity snapshot").asObject();
+    if (payload == null || payload.int("version") != 1) throw "Unsupported supplier identity snapshot";
+    final product = payload.object("product");
+    final sku = product?.string("sku");
+    if (product == null || sku == null || product.string("id") != "motedis:" + sku)
+      throw "Invalid supplier identity snapshot";
+    return machinekit.catalog.MotedisProductCodec.decode(CanonicalJson.fromJson(std.json.JsonValue.Object(product)));
+  }
+
+  public function setSupplierProduct(product:machinekit.catalog.MotedisCatalog.MotedisProduct):Void
+    writeSupplierProduct(this, product);
+
+  public function supplierProduct():Null<machinekit.catalog.MotedisCatalog.MotedisProduct>
+    return readSupplierProduct(this);
 
   public static function createSupplierHardware(path:String, id:String):CadExtrusionModel {
     final text = FileAccess.readText(path);

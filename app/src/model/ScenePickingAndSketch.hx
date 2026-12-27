@@ -1,8 +1,8 @@
 package app.model;
 
 import CadKit;
-import app.cad.CadDocumentSession;
-import app.cad.CadSketchEditSession;
+import cadkit.ui.CadDocumentSession;
+import cadkit.ui.CadSketchEditSession;
 import app.editor.ObjectKindRegistry;
 import app.editor.SelectionReference;
 import app.editor.SelectionReference.PickedFace;

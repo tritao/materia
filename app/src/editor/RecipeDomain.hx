@@ -1,15 +1,17 @@
 package app.editor;
 
+import app.core.editor.SceneHierarchyProvider;
+
 import app.Main.ReferenceEditorApp;
 import app.blueprint.RecipeHandles;
 import app.blueprint.RecipeInspector;
 import app.blueprint.RecipeProject;
 import app.blueprint.RecipeScene;
+import app.core.editor.SceneHierarchyProvider.SceneHierarchyGroup;
+import app.core.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
 import app.core.hxon.HxonSchemaInspector;
 import app.core.project.SceneFileDialogs;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.editor.SceneHierarchyProvider.SceneHierarchyGroup;
-import app.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
 import app.editor.cad.AssemblyLinkInspector;
 import app.editor.cad.FastenerInspector;
 import app.editor.cad.InterferenceResults;

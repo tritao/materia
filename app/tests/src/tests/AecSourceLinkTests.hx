@@ -1,7 +1,6 @@
 package tests;
 
 import app.blueprint.BlueprintAssemblySession;
-import app.cad.HxonDocumentSession;
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks;
 import app.project.ProjectDocumentSession;
@@ -9,6 +8,7 @@ import bimkit.ui.AecDeliveryPanel;
 import bimkit.ui.ArchKitPanel;
 import bimkit.ui.ArchitectureGeometry;
 import bimkit.ui.ArchitectureInspector;
+import cadkit.ui.HxonDocumentSession;
 import codes.pt.Rule.RuleStatus;
 import deliverykit.SiteDocument;
 import framingkit.ConnectionAudit.AuditFinding;

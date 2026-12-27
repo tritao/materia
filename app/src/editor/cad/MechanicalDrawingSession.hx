@@ -5,7 +5,7 @@ import app.blueprint.BlueprintAssemblySession;
 import app.core.drawing.PaperSheetCanvas.PaperSnapReticle;
 import app.core.drawing.SheetToolController;
 import app.core.drawing.SheetToolController.SheetAnnotationTool;
-import app.editor.FastPreviewController.LatestWinsAsyncWorker;
+import cadkit.ui.FastPreviewController.LatestWinsAsyncWorker;
 import app.ui.EditorScene;
 import cadkit.commands.CadExportHelpers;
 import cadkit.sheetmetal.SheetHxon;

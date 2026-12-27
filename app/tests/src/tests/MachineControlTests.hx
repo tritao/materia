@@ -125,9 +125,9 @@ import projectkit.scene.SceneObjectData;
     final session = fixture("mm");
     var edit:Null<app.project.ProjectJointEdit> = null;
     final frame = haxeon.ui.LayoutFrame(256, 100);
-    function slider():app.editor.machine.MachineControlSlider {
+    function slider():app.core.ui.MachineControlSlider {
       final value = MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value;
-      return app.editor.machine.MachineControlSlider("X", value, -100, 100, 0.1, next -> {
+      return app.core.ui.MachineControlSlider("X", value, -100, 100, 0.1, next -> {
         final current = edit;
         if (current == null) MachineControlModel.set(session, "x", next, true);
         else current.update(next);
@@ -325,7 +325,7 @@ import projectkit.scene.SceneObjectData;
           ? app.editor.machine.MachineAngleControl("Angle", value.value, false,
           next -> value.value = next,
           _ -> begins++, _ -> finishes++)
-          : app.editor.machine.MachineControlSlider("Position", value.value, -100, 100, 1,
+          : app.core.ui.MachineControlSlider("Position", value.value, -100, 100, 1,
           next -> value.value = next, _ -> begins++, _ -> finishes++);
         return context.build(control, listener);
       });

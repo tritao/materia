@@ -1,4 +1,4 @@
-package app.editor.viewport;
+package app.core.editor.viewport;
 
 import app.core.drawing.DrawingSurface;
 import app.core.ui.PerspectiveCamera;

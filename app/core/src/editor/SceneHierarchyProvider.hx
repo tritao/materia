@@ -1,4 +1,4 @@
-package app.editor;
+package app.core.editor;
 
 import haxeon.ui.icons.IconName;
 

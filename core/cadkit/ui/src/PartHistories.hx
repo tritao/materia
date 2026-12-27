@@ -1,6 +1,5 @@
-package app.editor.cad;
+package cadkit.ui;
 
-import app.cad.CadDocumentSession;
 import cadkit.parametric.TimelineModel;
 import cadkit.scene.CadPartModel;
 import materia.project.SceneSourceMap;

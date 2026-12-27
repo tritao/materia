@@ -2,7 +2,7 @@ package tests;
 
 import CadKit;
 import app.Present;
-import app.cad.CadDocumentSession;
+import cadkit.ui.CadDocumentSession;
 import app.project.ProjectDocumentSession;
 import app.project.SceneCodec;
 import app.ui.EditorScene;

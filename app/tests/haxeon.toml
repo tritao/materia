@@ -16,6 +16,7 @@ haxeon-document = { workspace = true }
 "processkit.screwdriving" = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 "cadkit.scene" = { workspace = true }
+"cadkit.ui" = { workspace = true }
 "manufacturingkit.sheet" = { workspace = true }
 drawingkit = { workspace = true }
 "projectkit.presentation" = { workspace = true }

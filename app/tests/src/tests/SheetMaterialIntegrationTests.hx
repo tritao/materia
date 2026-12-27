@@ -1,10 +1,10 @@
 package tests;
 
-import app.editor.cad.SheetMetalAuthoring;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
 import cadkit.sheetmetal.BendDimensions;
 import cadkit.sheetmetal.SheetMaterial;
+import cadkit.ui.SheetMetalAuthoring;
 import materialkit.MaterialDef;
 import materialkit.MaterialLibrary;
 import materialkit.sheetmetal.SheetDiagnosis;

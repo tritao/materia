@@ -2,8 +2,8 @@ package app.editor;
 
 import app.core.editor.ObjectKindAction;
 
-import app.cad.CadDocumentSession;
 import app.ui.EditorScene;
+import cadkit.ui.CadDocumentSession;
 import haxeon.ui.properties.PropertyDescriptor;
 import projectkit.scene.SceneObjectData;
 

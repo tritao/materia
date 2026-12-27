@@ -87,6 +87,7 @@ cadkit = { path = "core/cadkit" }
 "cadkit.ir" = { path = "core/cadkit/ir" }
 "cadkit.scene" = { path = "core/cadkit/scene" }
 "cadkit.sheetmetal" = { path = "core/cadkit/sheetmetal" }
+"cadkit.ui" = { path = "core/cadkit/ui" }
 camkit = { path = "manufacturing/camkit" }
 casting-shop = { path = "machines/casting-shop" }
 cnckit = { path = "manufacturing/cnckit" }
@@ -259,8 +260,8 @@ layers = [
   ["robotics/robotkit/*", "archkit.commands", "cadkit.commands", "cadkit.scene", "cadkit.sheetmetal", "codes-pt", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-actuator", "machinekit-catalog", "machinekit-core", "machinekit-guarding", "machinekit-operator", "machinekit-panels"],
   # L5: Domain delivery, autonomy, sourcing & MachineKit component/drive/subsystem base
   ["bimkit.geometry", "componentkit.commands", "deliverykit", "robotkit-autonomy", "robotkit-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-sizing", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
-  # L6: AEC export, Robotics runtime/sim, SimKit blueprint bridge & MachineKit assembly core
-  ["archkit-ifc", "deliverykit.commands", "robotkit-sim", "simkit-blueprint", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
+  # L6: AEC export, CAD UI, Robotics runtime/sim, SimKit blueprint bridge & MachineKit assembly core
+  ["archkit-ifc", "cadkit.ui", "deliverykit.commands", "robotkit-sim", "simkit-blueprint", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
   # L7: Process skills, robot umbrella, extension bundle, BIM UI & MachineKit assembly-backed domain subsystems
   ["manufacturing/machinekit/*", "materia-extensions", "bimkit.ui", "robotkit", "robotkit-inference", "processkit", "processkit.foam", "processkit.modbus", "processkit.pressbrake", "processkit.screwdriving", "humankit-facility"],
   # L8: Session, CAD & framing UI bridges

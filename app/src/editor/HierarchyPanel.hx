@@ -1,7 +1,7 @@
 package app.editor;
 
 import app.Main.ReferenceEditorApp;
-import app.cad.PartSolidDraft;
+import cadkit.ui.PartSolidDraft;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -191,7 +191,7 @@ class HierarchyPanel {
     }
   }
 
-  static function appendLoftSections(loft:app.cad.PartLoftSections, enabled:Bool, queue:() -> Void,
+  static function appendLoftSections(loft:cadkit.ui.PartLoftSections, enabled:Bool, queue:() -> Void,
       rows:Array<Keyed>):Void {
     rows.push(keyedText("section-hint",
       loft.editable ? "Pick a used section to swap" : "Sections driven by HXON"));
@@ -245,7 +245,7 @@ class HierarchyPanel {
     }
   }
 
-  static function appendHoleDraft(hole:app.cad.PartHoleDraft, unit:String, enabled:Bool, queue:() -> Void,
+  static function appendHoleDraft(hole:cadkit.ui.PartHoleDraft, unit:String, enabled:Bool, queue:() -> Void,
       field:(String, String, Bool, String -> Void) -> View, rows:Array<Keyed>):Void {
     final selectStyle = stretchWidthStyle();
     rows.push(Keyed("style", Select<String>([
@@ -276,7 +276,7 @@ class HierarchyPanel {
   }
 
   static function appendFeatureDraft(app:ReferenceEditorApp, part:app.cad.HxonPartProject,
-      state:app.cad.PartFeatureDraft,
+      state:cadkit.ui.PartFeatureDraft,
       focus:Null<cadkit.parametric.DocumentHxon.HxonTimelineStep>, enabled:Bool, rows:Array<Keyed>):Void {
     final trialDoc = part.current.partDocument;
     final unit = trialDoc == null ? "mm" : trialDoc.part.length_unit;

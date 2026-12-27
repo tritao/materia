@@ -1,4 +1,4 @@
-package app.editor.sketch;
+package cadkit.ui;
 
 /** One sketch curve ready to draw: its display polyline in sketch units and how it should look. */
 class SketchOverlayCurve {

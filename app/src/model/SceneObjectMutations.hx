@@ -1,8 +1,6 @@
 package app.model;
 
-import app.cad.CadDocumentSession;
 import app.cad.CadExtrusionModel;
-import app.cad.CadImportedModel;
 import app.editor.ObjectKindRegistry;
 import app.editor.extrusion.ExtrusionObjectKind;
 import app.editor.machine.HumanWorkerKind;
@@ -15,6 +13,8 @@ import app.ui.EditorScene.EditorSceneObject;
 import app.ui.EditorScene.EditorSceneRuntimeObject;
 import cadkit.scene.CadModelDimensions;
 import cadkit.scene.CadPlateModel;
+import cadkit.ui.CadDocumentSession;
+import cadkit.ui.CadImportedModel;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import materia.project.Appearance;
 import nativekit.scene.ChangeSet;
@@ -343,7 +343,7 @@ class SceneObjectMutations {
     var dimensions:CadModelDimensions;
     {
       defer model.close();
-      if (supplier != null) model.setSupplierProduct(supplier);
+      if (supplier != null) CadExtrusionModel.writeSupplierProduct(model, supplier);
       graph = model.encode();
       dimensions = model.sceneDimensions();
     }

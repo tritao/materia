@@ -1,8 +1,8 @@
 package app.editor;
 
-import app.cad.CadDocumentSession;
 import app.ui.EditorScene;
 import app.workbench.BuiltinWorkbenches;
+import cadkit.ui.CadDocumentSession;
 import haxeon.ui.properties.PropertyDescriptor;
 import projectkit.scene.SceneObjectData;
 import std.collections.ReadonlyArray;

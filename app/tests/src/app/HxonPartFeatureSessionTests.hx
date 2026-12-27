@@ -6,15 +6,15 @@ import app.HxonDocumentSessionTests.near;
 import app.HxonDocumentSessionTests.pickTool;
 import app.HxonDocumentSessionTests.publishSketch;
 import app.HxonDocumentSessionTests.sketchClick;
-import app.cad.HxonDocumentSession;
 import app.cad.HxonPartProject;
-import app.cad.PartHoleDraft;
-import app.cad.PartSolidDraft;
 import app.project.ProjectDocumentSession;
+import cadkit.ui.HxonDocumentSession;
+import cadkit.ui.PartHoleDraft;
+import cadkit.ui.PartSolidDraft;
 import std.expression.Units;
 import std.fs.Files;
 
-/** Parametric part feature, timeline, reference repair, and projection tests for `app.cad.HxonDocumentSession`. */
+/** Parametric part feature, timeline, reference repair, and projection tests for `cadkit.ui.HxonDocumentSession`. */
 class HxonPartFeatureSessionTests {
   public static function pickProjectedEdge(root:String):Void {
     final session = ProjectDocumentSession(false);

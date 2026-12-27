@@ -1,4 +1,4 @@
-package app.editor.machine;
+package app.core.ui;
 
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

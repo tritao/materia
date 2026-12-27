@@ -1,4 +1,4 @@
-package app.cad;
+package cadkit.ui;
 
 import CadKit;
 import cadkit.Shape;

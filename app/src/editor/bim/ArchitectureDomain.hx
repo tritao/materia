@@ -1,6 +1,7 @@
 package app.editor.bim;
 
 import app.Main.ReferenceEditorApp;
+import app.core.editor.SceneHierarchyProvider;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.Workbench.WorkbenchHost;

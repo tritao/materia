@@ -1,4 +1,4 @@
-package app.editor.cad;
+package cadkit.ui;
 
 import cadkit.sheetmetal.SheetMaterial;
 import materialkit.MaterialDef;
