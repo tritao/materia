@@ -9,7 +9,6 @@ import app.editor.InspectorPanel;
 import app.editor.blueprint.FamilyPublishPanel;
 import app.editor.cad.CadInspectorSections;
 import app.editor.cad.CadObjectKinds;
-import app.editor.cad.SheetBendOverlayLayer;
 import app.editor.commands.CadCommands;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
@@ -21,6 +20,8 @@ import cadkit.ui.PartHandles;
 import cadkit.ui.PartInspector;
 import cadkit.ui.PartSolidDraft;
 import cadkit.ui.PartTimeline;
+import cadkit.ui.SheetBendOverlayLayer;
+import cadkit.ui.SheetBendOverlayLayer.SheetBendOverlaySource;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
@@ -69,7 +70,7 @@ class CadWorkbench {
       },
         viewportOverlays: context -> {
       final scene = context.scene;
-      return scene is EditorScene ? [SheetBendOverlayLayer(scene)] : [];
+      return scene is SheetBendOverlaySource ? [SheetBendOverlayLayer(scene)] : [];
     },
       viewportFooter: host -> {
       if (!(host is EditorWorkbenchHost)) return null;

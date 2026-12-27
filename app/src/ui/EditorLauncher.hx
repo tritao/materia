@@ -12,6 +12,7 @@ import app.project.ProjectPersistence;
 import app.project.ProjectSourceLoader;
 import app.simulation.ApplicationSimulation;
 import app.simulation.SimulationSessionController;
+import cadkit.ui.SketchDemo;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.host.UiHost;
 import haxeon.ui.host.UiHostOptions;
@@ -345,7 +346,7 @@ class EditorLauncher {
       }
       for (arg in args) {
         if (arg == "--sketch-demo" || arg.startsWith("--sketch-demo=")) {
-          if (!app.editor.sketch.SketchDemo.start(editor.scene,
+          if (!SketchDemo.start(editor.scene,
             arg.startsWith("--sketch-demo=") ? arg.removePrefix("--sketch-demo=") : "")) {
             throw "--sketch-demo could not start a sketch";
           }

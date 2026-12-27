@@ -1,17 +1,14 @@
-package app.editor.viewport;
-
-import app.core.editor.viewport.ViewportHandleGizmo;
+package cadkit.ui;
 
 import app.core.drawing.DrawingSurface;
+import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
-import app.ui.EditorScene;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SolvedSketch;
 import cadkit.sketch.edit.SketchPreview;
 import cadkit.sketch.edit.SketchSpace;
-import cadkit.ui.SketchAnnotationPainter;
-import cadkit.ui.SketchViewportInput;
+import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.Path.PathBuilder;
@@ -51,7 +48,7 @@ class ViewportSketchOverlay implements std.Disposable {
   final hudSurface = DrawingSurface();
   var annotations:Null<SketchAnnotationPainter> = null;
 
-  public function new(final scene:EditorScene, final camera:PerspectiveCamera, final host:UiHostContext) {}
+  public function new(final scene:CadPartSceneSurface, final camera:PerspectiveCamera, final host:UiHostContext) {}
 
   /** Releases the shaped text; the next paint shapes it again. */
   public function dispose():Void {
@@ -92,7 +89,8 @@ class ViewportSketchOverlay implements std.Disposable {
   /** Draws what the scene shows of its sketch; `pointerX`, `pointerY` is where the tool's value fields go (viewport pixels). */
   public function paint(canvas:Canvas, width:Float, height:Float, gridVisible:Bool, pointerX:Float,
       pointerY:Float):Void {
-    if (scene.part?.overlaySketch != null && scene.part?.editingSketch != true) paintShownSketch(canvas, width, height);
+    final part = scene.activePart();
+    if (part?.overlaySketch != null && part?.editingSketch != true) paintShownSketch(canvas, width, height);
     else paintDraft(canvas, width, height, gridVisible, pointerX, pointerY);
   }
 
@@ -107,7 +105,7 @@ class ViewportSketchOverlay implements std.Disposable {
 
   /** The profile outline and dimensions of a sketch that is shown but not edited. */
   function paintShownSketch(canvas:Canvas, width:Float, height:Float):Void {
-    final dimensions = scene.part?.overlaySketch;
+    final dimensions = scene.activePart()?.overlaySketch;
     if (dimensions == null) return;
     final space = dimensions.space;
     final project = (x:Float, y:Float) -> {
@@ -130,11 +128,12 @@ class ViewportSketchOverlay implements std.Disposable {
    * marker), and what is selected.
    */
   function paintDraft(canvas:Canvas, width:Float, height:Float, gridVisible:Bool, pointerX:Float, pointerY:Float):Void {
-    final space = scene.sketchSpace();
-    final sketch = scene.sketchDraftSnapshot();
+    final controller = scene.sketchControllerRef();
+    final space = controller.space();
+    final sketch = controller.snapshot();
     if (space == null || sketch == null) return;
     final activeSpace = space;
-    final solution = scene.sketchDraftSolution();
+    final solution = controller.solution();
     final project = (x:Float, y:Float) -> {
       final world = activeSpace.toWorld(x, y);
       return camera.project(world.x, world.y, world.z, width, height);
@@ -150,12 +149,12 @@ class ViewportSketchOverlay implements std.Disposable {
     var hasConstruction = false;
     var hasSelected = false;
     var hasHovered = false;
-    final conflicts = conflictingGeometry(sketch);
+    final conflicts = conflictingGeometry(controller, sketch);
     final conflicting = PathBuilder();
     var hasConflicting = false;
     // The grid of the sketch plane under the geometry.
     if (gridVisible) paintGrid(canvas, space, project, width, height, pixel);
-    final picker = scene.sketchProjectionTool();
+    final picker = controller.projectionTool();
     if (picker != null) {
       final outlines = PathBuilder();
       var drawn = false;
@@ -178,14 +177,14 @@ class ViewportSketchOverlay implements std.Disposable {
       }
       if (drawn) canvas.strokeTransient(outlines.build(), PREVIEW_COLOR, 1.5);
     }
-    final preview = scene.sketchPreview();
+    final preview = controller.preview();
     final pattern = preview?.pattern;
     final ghosts = PathBuilder();
     var hasGhosts = false;
-    final removal = scene.sketchRemoval();
+    final removal = controller.removal();
     final deletion = PathBuilder();
     var marked = false;
-    for (curve in scene.sketchOverlay(Math.max(pixel * 0.5, 1e-9))) {
+    for (curve in controller.overlay(Math.max(pixel * 0.5, 1e-9))) {
       if (pattern != null && pattern.seed.exists(curve.entityId)) {
         for (transform in pattern.copies) {
           if (strokePolyline(ghosts, curve.points, (x, y) -> project(transform.x(x, y), transform.y(x, y))))
@@ -220,7 +219,7 @@ class ViewportSketchOverlay implements std.Disposable {
     if (hasSelected) canvas.strokeTransient(selected.build(), SELECTED_COLOR, 3.0);
     if (hasGhosts) canvas.strokeTransient(ghosts.build(), PREVIEW_COLOR, 2.0);
     if (marked) canvas.strokeTransient(deletion.build(), Color.rgba(0.94, 0.18, 0.09, 1), 3);
-    final editor = scene.sketchEditor();
+    final editor = controller.editor();
     for (point in sketch.points()) {
       var at = [point.x, point.y];
       if (solution != null) {
@@ -244,11 +243,11 @@ class ViewportSketchOverlay implements std.Disposable {
         else CONSTRAINED_COLOR);
     }
     final painter = annotationPainter();
-    painter.paint(canvas, scene.sketchAnnotations(pixel), project, scene.sketchEditingDimension(),
-      scene.sketchDimensionText(), scene.sketchDimensionError(), scene.sketchSelectedConstraints());
-    final hudFields = scene.sketchHudFields();
+    painter.paint(canvas, controller.annotations(pixel), project, controller.editingDimension(),
+      controller.dimensionText(), controller.dimensionError(), controller.selectedConstraints());
+    final hudFields = controller.hudFields();
     if (hudFields.length > 0)
-      painter.paintHud(canvas, hudFields, scene.sketchHudFocus(), pointerX, pointerY);
+      painter.paintHud(canvas, hudFields, controller.hudFocus(), pointerX, pointerY);
     if (preview != null) paintPreview(canvas, preview, project);
     paintDofBadge(canvas, sketch, solution, hasConflicting, width, height);
   }
@@ -283,9 +282,9 @@ class ViewportSketchOverlay implements std.Disposable {
    * The points and curves the constraints in conflict are about, by id: what they name, and a curve when one of them names two of its
    * points (a line's length is a distance between its ends). Empty while the sketch solves.
    */
-  function conflictingGeometry(sketch:ConstrainedSketch):Map<String, Bool> {
+  static function conflictingGeometry(controller:SketchEditController, sketch:ConstrainedSketch):Map<String, Bool> {
     final result = Map<String, Bool>();
-    final diagnostic = scene.sketchEditor()?.diagnostic();
+    final diagnostic = controller.editor()?.diagnostic();
     if (diagnostic == null || (diagnostic.status != "conflicting" && diagnostic.status != "nonconvergent"))
       return result;
     for (constraint in sketch.viewConstraints()) {

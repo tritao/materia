@@ -1,13 +1,20 @@
-package app.editor.sketch;
+package cadkit.ui;
 
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import cadkit.sketch.edit.SketchConstrainer;
 import cadkit.sketch.edit.SketchKeymap;
+import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiKey;
+
+/** Optional host capability for sketch-specific 3D viewport actions (look-at and section slice). */
+interface SketchViewportHost {
+  public function lookAtSketch():Bool;
+  public function toggleSketchSlice():Void;
+  public function isSketchSliced():Bool;
+}
 
 /** The sketch tool, constraint and repair commands: what the sketch panel's buttons run (and what a command palette lists). */
 class SketchCommands {
@@ -87,48 +94,49 @@ class SketchCommands {
   }
 
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
-    if (!(host is EditorWorkbenchHost)) return;
-    registerEditor(commands, host);
-  }
-
-  static function registerEditor(commands:CommandRegistry, host:EditorWorkbenchHost):Void {
+    final partScene = () -> host.sceneSurface as? CadPartSceneSurface;
+    final controller = () -> partScene()?.sketchControllerRef();
+    final viewport = host as? SketchViewportHost;
+    final canEditDraft = (scene:CadPartSceneSurface) -> scene.activePart() == null ? host.canEditObjects()
+      : !host.isDocumentBlocked() && !host.isSimulationActive();
     commands.register(Command("scene.create-sketch", "Create constrained sketch", () -> {
-      host.runSceneEdit("Could not create sketch", () -> host.scene.createSketch());
-    }, null, () -> host.canEditObjects() && host.scene.canCreateSketch()));
+      host.runSceneEdit("Could not create sketch", () -> partScene()?.createSketch() ?? false);
+    }, null, () -> host.canEditObjects() && partScene()?.canCreateSketch() == true));
     commands.register(Command("scene.create-face-sketch", "Sketch on selected face", () -> {
-      host.runSceneEdit("Could not create face sketch", () -> host.scene.createFaceSketch());
-    }, null, () -> host.canEditObjects() && host.scene.canCreateFaceSketch()));
+      host.runSceneEdit("Could not create face sketch", () -> partScene()?.createFaceSketch() ?? false);
+    }, null, () -> host.canEditObjects() && partScene()?.canCreateFaceSketch() == true));
     commands.register(Command("scene.edit-sketch", "Edit selected sketch", () -> {
-      host.runSceneEdit("Could not edit sketch", () -> host.scene.beginSelectedSketchEdit());
-    }, null, () -> host.canEditObjects() && host.scene.canBeginSelectedSketchEdit()));
+      host.runSceneEdit("Could not edit sketch", () -> partScene()?.beginSelectedSketchEdit() ?? false);
+    }, null, () -> host.canEditObjects() && partScene()?.canBeginSelectedSketchEdit() == true));
     commands.register(Command("scene.repair-sketch-support-face",
       "Repair selected sketch support face", () -> {
         host.runSceneEdit("Could not repair sketch support face",
-          () -> app.model.SceneReferenceRepair.repairSelectedSketchSupportFace(host.scene));
-
+          () -> partScene()?.repairSelectedSketchSupportFace() ?? false);
       }, null,
-        () -> host.canEditObjects() && app.model.SceneReferenceRepair.canRepairSelectedSketchSupportFace(host.scene)));
+        () -> host.canEditObjects() && partScene()?.canRepairSelectedSketchSupportFace() == true));
     commands.register(Command("scene.apply-sketch", "Apply sketch draft", () -> {
-      host.runSceneEdit("Could not apply sketch draft", () -> host.scene.applySelectedSketchEdit());
-
-    }, null,
-      () -> (host.scene.part == null ? host.canEditObjects() : !host.documents.blocked() && !host.isSimulationActive())
-      && host.scene.canApplySelectedSketchEdit()));
+      host.runSceneEdit("Could not apply sketch draft", () -> partScene()?.applySelectedSketchEdit() ?? false);
+    }, null, () -> {
+      final scene = partScene();
+      return scene != null && canEditDraft(scene) && scene.canApplySelectedSketchEdit();
+    }));
     commands.register(Command("scene.cancel-sketch", "Cancel sketch draft", () -> {
-      host.scene.cancelSelectedSketchEdit();
-
-    }, null, () -> host.scene.hasActiveSketchEdit() || host.scene.part?.editingSketch == true));
+      partScene()?.cancelSelectedSketchEdit();
+    }, null, () -> {
+      final scene = partScene();
+      return scene != null && (scene.hasActiveSketchEdit() || scene.activePart()?.editingSketch == true);
+    }));
     commands.register(Command("scene.add-sketch-rectangle", "Add starter rectangle to sketch", () -> {
-      host.runSceneEdit("Could not add sketch rectangle", () -> host.scene.addSketchDraftRectangle());
-
-    }, null, () -> host.canEditObjects() && host.scene.canAddSketchDraftRectangle()));
+      host.runSceneEdit("Could not add sketch rectangle", () -> controller()?.addRectangle() ?? false);
+    }, null, () -> host.canEditObjects() && controller()?.canAddRectangle() == true));
     commands.register(Command("scene.clear-sketch-draft", "Clear sketch geometry", () -> {
-      host.runSceneEdit("Could not clear sketch", () -> host.scene.clearSketchDraft());
-
-    }, null, () -> host.canEditObjects() && host.scene.canClearSketchDraft()));
-    final active = () -> host.canEditObjects() && host.scene.hasActiveSketchEdit();
-    final shared = () -> host.scene.hasActiveSketchEdit() && (host.scene.part == null ? host.canEditObjects()
-      : !host.documents.blocked() && !host.isSimulationActive());
+      host.runSceneEdit("Could not clear sketch", () -> controller()?.clearDraft() ?? false);
+    }, null, () -> host.canEditObjects() && controller()?.canClearDraft() == true));
+    final active = () -> host.canEditObjects() && partScene()?.hasActiveSketchEdit() == true;
+    final shared = () -> {
+      final scene = partScene();
+      return scene != null && scene.hasActiveSketchEdit() && canEditDraft(scene);
+    };
     final defaults = defaultShortcuts();
     final add = (id:String, text:String, action:() -> Void, ?enabled:() -> Bool, ?checked:() -> Bool) -> {
       final list = defaults.get(id);
@@ -143,18 +151,22 @@ class SketchCommands {
     };
     for (tool in tools()) {
       final name = tool[0];
-      add("sketch.tool." + name, tool[1], () -> host.scene.sketchSetTool("tool:" + name),
-        () -> shared() && host.scene.sketchSupportsTool(name) && host.scene.sketchEditingDimension() == null,
-        () -> host.scene.sketchToolName() == name);
+      add("sketch.tool." + name, tool[1], () -> controller()?.setTool("tool:" + name), () -> {
+        final ctrl = controller();
+        return shared() && ctrl != null && ctrl.supportsTool(name) && ctrl.editingDimension() == null;
+      }, () -> controller()?.toolName() == name);
     }
-    final allowed = (name:String, argument:String) -> shared() && host.scene.sketchSupportsCommand(name, argument)
-      && host.scene.sketchEditingDimension() == null && host.scene.sketchRemoval() == null;
+    final allowed = (name:String, argument:String) -> {
+      final ctrl = controller();
+      return shared() && ctrl != null && ctrl.supportsCommand(name, argument)
+        && ctrl.editingDimension() == null && ctrl.removal() == null;
+    };
     for (kind in SketchConstrainer.kinds()) {
       final constraint = kind;
-      add("sketch.constrain." + constraint, label(constraint), () -> host.scene.sketchCommand("constrain", constraint),
+      add("sketch.constrain." + constraint, label(constraint), () -> controller()?.command("constrain", constraint),
         () -> allowed("constrain", constraint));
     }
-    final simple = (id:String, text:String, name:String) -> add(id, text, () -> host.scene.sketchCommand(name),
+    final simple = (id:String, text:String, name:String) -> add(id, text, () -> controller()?.command(name),
       () -> allowed(name, ""));
     simple("sketch.fully-define", "Fully define", "fully-define");
     simple("sketch.select-culprits", "Show conflict", "select-culprits");
@@ -163,17 +175,17 @@ class SketchCommands {
     simple("sketch.delete", "Delete", "delete");
     simple("sketch.construction", "Construction", "construction");
     // Always available while sketching, even with nothing to undo: Ctrl+Z must not fall through to the document's undo, which would drop the draft.
-    add("sketch.undo", "Undo", () -> host.scene.sketchUndo(), shared);
-    add("sketch.redo", "Redo", () -> host.scene.sketchRedo(), shared);
-    add("sketch.look-at", "Look at sketch", () -> host.perspectiveViewport?.lookAtSketch(), shared);
+    add("sketch.undo", "Undo", () -> controller()?.undo(), shared);
+    add("sketch.redo", "Redo", () -> controller()?.redo(), shared);
+    add("sketch.look-at", "Look at sketch", () -> viewport?.lookAtSketch(), shared);
     add("sketch.slice", "Slice: cut away the model in front of the sketch",
-      () -> host.perspectiveViewport?.toggleSlice(), shared,
-      () -> host.perspectiveViewport?.isSliced() == true);
+      () -> viewport?.toggleSketchSlice(), shared,
+      () -> viewport?.isSketchSliced() == true);
     simple("sketch.copy", "Copy", "copy");
     simple("sketch.paste", "Paste", "paste");
     add("sketch.escape", "Cancel the gesture, then the tool, then the selection",
-      () -> host.scene.sketchInput("Escape"),
+      () -> partScene()?.sketchInput("Escape"),
       shared);
-    add("sketch.enter", "Finish the gesture", () -> host.scene.sketchInput("Enter"), shared);
+    add("sketch.enter", "Finish the gesture", () -> partScene()?.sketchInput("Enter"), shared);
   }
 }

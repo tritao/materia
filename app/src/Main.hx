@@ -73,6 +73,8 @@ import app.core.workbench.WorkbenchRegistry;
 import cadkit.CadKitError;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.RecomputeError;
+import cadkit.ui.SketchCommands;
+import cadkit.ui.SketchCommands.SketchViewportHost;
 import haxeon.editor.TextDocument;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutAxis;
@@ -262,7 +264,10 @@ class EditorSession {
 @:allow(tests.MachineControlRetention)
 @:allow(tests.CncRetention)
 @:allow(app.PrinterPreviewAcceptanceTests)
-class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements EditorWorkbenchHost implements ExtrusionWorkbenchHost implements ExtrusionPanelHost implements PrinterWorkbenchHost implements SimulationWorkbenchHost implements FidelityPreviewHost implements Observable implements std.Disposable {
+class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements EditorWorkbenchHost implements ExtrusionWorkbenchHost implements ExtrusionPanelHost implements PrinterWorkbenchHost implements SimulationWorkbenchHost implements FidelityPreviewHost implements SketchViewportHost implements Observable implements std.Disposable {
+  public function lookAtSketch():Bool return perspectiveViewport?.lookAtSketch() ?? false;
+  public function toggleSketchSlice():Void perspectiveViewport?.toggleSlice();
+  public function isSketchSliced():Bool return perspectiveViewport?.isSliced() == true;
   public function themeTokens():haxeon.ui.theme.ThemeTokens return appearance.theme.tokens;
   public function isDocumentBlocked():Bool return documents.blocked();
   public function copyToClipboard(text:String):Void ui.clipboard.writeText(text);
@@ -989,7 +994,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (sketching == sketchScopeActive) return;
     sketchScopeActive = sketching;
     if (sketching) {
-      commands.pushScope(app.editor.sketch.SketchCommands.SCOPE);
+      commands.pushScope(SketchCommands.SCOPE);
       // The sketch panel opens beside the inspector while sketching and goes away with it.
       workspace.open("sketch", "inspector");
       // The sketch is drawn in the 3D view, so bring it forward if another tab (the Start page) is showing.
@@ -1002,7 +1007,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       else if (part.activeSketch?.onOutput == true && !part.editingOnlyDimension)
         perspectiveViewport?.enterSketchView();
     } else {
-      commands.popScope(app.editor.sketch.SketchCommands.SCOPE);
+      commands.popScope(SketchCommands.SCOPE);
       if (workspace.isOpen("sketch")) workspace.close("sketch");
       perspectiveViewport?.leaveSketchView();
     }

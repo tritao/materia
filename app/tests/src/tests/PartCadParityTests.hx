@@ -19,7 +19,7 @@ import app.core.editor.viewport.ViewportHandleGizmo;
 import app.editor.viewport.ViewportOrientationCube;
 import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.editor.viewport.ViewportOverlayLayer.ViewportOverlayStack;
-import app.editor.viewport.ViewportSketchOverlay;
+import cadkit.ui.ViewportSketchOverlay;
 import app.model.SceneCadFeatures;
 import app.ui.EditorSessionManager;
 import app.core.ui.EditorWorkspaceLayout;

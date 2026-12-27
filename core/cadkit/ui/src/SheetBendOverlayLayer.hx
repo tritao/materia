@@ -1,14 +1,27 @@
-package app.editor.cad;
+package cadkit.ui;
 
 import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.ui.PerspectiveCamera;
-import app.model.SceneCadFeatures;
-import app.ui.EditorScene;
+import app.core.ui.SceneSurface.SceneItemView;
 import cadkit.modeling.Vector;
+import cadkit.sheetmetal.FlatPattern;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
+
+/** Active sheet-metal flat pattern overlay payload projected onto the 3D viewport. */
+typedef SheetFlatOverlayData = {
+  final item:SceneItemView;
+  final flat:FlatPattern;
+}
+
+/** Minimal scene surface exposing an active sheet-metal flat pattern for viewport bend overlays. */
+interface SheetBendOverlaySource {
+  public function visualRevisionValue():Int;
+  public function selectionRevisionValue():Int;
+  public function activeSheetFlatOverlay():Null<SheetFlatOverlayData>;
+}
 
 /**
  * CAD workbench viewport overlay painting exact developed fold intervals projected from an
@@ -16,17 +29,17 @@ import haxeon.ui.Path.PathBuilder;
  */
 class SheetBendOverlayLayer implements ViewportOverlayLayer {
 
-  public function new(final scene:EditorScene) {}
+  public function new(final scene:SheetBendOverlaySource) {}
 
   public function key():String {
-    final overlay = SceneCadFeatures.activeSheetFlatOverlay(scene);
+    final overlay = scene.activeSheetFlatOverlay();
     return overlay == null ? "sheet:none"
-      : 'sheet:${scene.visualRevision}:${scene.selectionRevision}:${overlay.item.id}';
+      : 'sheet:${scene.visualRevisionValue()}:${scene.selectionRevisionValue()}:${overlay.item.id}';
   }
 
   public function paint(canvas:Canvas, _fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float):Void {
-    final overlay = SceneCadFeatures.activeSheetFlatOverlay(scene);
+    final overlay = scene.activeSheetFlatOverlay();
     if (overlay == null) return;
     final item = overlay.item;
     final flat = overlay.flat;

@@ -1,38 +1,39 @@
-package app.editor.sketch;
+package cadkit.ui;
 
-import app.ui.EditorScene;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 
 /** A small constrained sketch for headless captures (`--sketch-demo`): a rectangle, a circle, an ellipse and a dimension. */
 class SketchDemo {
-  static function click(scene:EditorScene, x:Float, y:Float):Void {
-    scene.sketchPointer(0, x, y, 0.05);
-    scene.sketchPointer(2, x, y, 0.05);
+  static function click(controller:SketchEditController, x:Float, y:Float):Void {
+    controller.pointer(0, x, y, 0.05);
+    controller.pointer(2, x, y, 0.05);
   }
 
   /** Starts a sketch on the active `.part.hxon` part (or falls back to a legacy scene CAD part) and draws demo geometry. */
-  public static function start(scene:EditorScene, mode:String = ""):Bool {
-    final part = scene.part;
+  public static function start(scene:CadPartSceneSurface, mode:String = ""):Bool {
+    final part = scene.activePart();
     if (part != null) {
       if (!part.beginProfile("XY")) return false;
     } else if (!scene.createCadPart() || !scene.createSketch()) {
       return false;
     }
-    scene.sketchSetTool("tool:rectangle");
-    click(scene, -40, -20);
-    click(scene, 40, 20);
-    scene.sketchSetTool("tool:circle");
-    click(scene, 0, 0);
-    click(scene, 10, 0);
-    scene.sketchSetTool("tool:ellipse");
-    click(scene, 70, 0);
-    click(scene, 85, 0);
-    click(scene, 77, 6);
-    scene.sketchKey("Escape");
-    final editor = scene.sketchEditor();
-    final snapshot = scene.sketchDraftSnapshot();
+    final controller = scene.sketchControllerRef();
+    controller.setTool("tool:rectangle");
+    click(controller, -40, -20);
+    click(controller, 40, 20);
+    controller.setTool("tool:circle");
+    click(controller, 0, 0);
+    click(controller, 10, 0);
+    controller.setTool("tool:ellipse");
+    click(controller, 70, 0);
+    click(controller, 85, 0);
+    click(controller, 77, 6);
+    controller.key("Escape");
+    final editor = controller.editor();
+    final snapshot = controller.snapshot();
     if (editor == null || snapshot == null) return true;
     var circle:Null<String> = null;
     var line:Null<SketchEntity> = null;
@@ -57,14 +58,15 @@ class SketchDemo {
     });
     // "edit": typing over the width dimension; "hud": a line in progress with its heads-up fields.
     if (mode == "edit") {
-      scene.sketchBeginDimensionEdit("demo-width");
-      scene.sketchKey("9");
-      scene.sketchKey("2");
+      if (part != null) part.beginDimension("demo-width");
+      else controller.beginDimensionEdit("demo-width");
+      controller.key("9");
+      controller.key("2");
     } else if (mode == "hud") {
-      scene.sketchSetTool("tool:line");
-      click(scene, 0, 40);
-      scene.sketchPointer(1, 30, 52, 0.05);
-      scene.sketchKey("4");
+      controller.setTool("tool:line");
+      click(controller, 0, 40);
+      controller.pointer(1, 30, 52, 0.05);
+      controller.key("4");
     }
     return true;
   }

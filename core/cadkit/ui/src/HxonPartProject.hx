@@ -28,6 +28,7 @@ import cadkit.sketch.FaceWorkplane;
 import cadkit.sketch.edit.DimensionInput;
 import cadkit.ui.FastPreviewController.LatestWinsAsyncWorker;
 import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
+import cadkit.ui.SheetBendOverlayLayer.SheetBendOverlaySource;
 import haxeon.ui.editing.EditorDocument;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
@@ -36,7 +37,7 @@ import std.collections.ReadonlyArray;
 import std.expression.Value;
 
 /** Minimal CAD part scene capability implemented directly by `app.ui.EditorScene`. */
-interface CadPartSceneSurface extends SceneSurface, DrawingSceneSource {
+interface CadPartSceneSurface extends SceneSurface, DrawingSceneSource, SheetBendOverlaySource {
   public private(set) var partEdgeSegments:Null<Array<Array<Float>>>;
   public var selectedCadEdgeIndex:Int {
     get;
@@ -50,13 +51,23 @@ interface CadPartSceneSurface extends SceneSurface, DrawingSceneSource {
   public function showPartEdges(id:String, indices:Array<Int>):Void;
   public function partFocusChanged():Void;
   public function replacePartGeometry(item:SceneObjectData, meshes:Map<String, GeometryData>):Void;
+  public function createCadPart():Bool;
+  public function canCreateSketch():Bool;
+  public function createSketch():Bool;
   public function canCreateFaceSketch():Bool;
   public function createFaceSketch():Bool;
+  public function canBeginSelectedSketchEdit():Bool;
+  public function beginSelectedSketchEdit():Bool;
+  public function canRepairSelectedSketchSupportFace():Bool;
+  public function repairSelectedSketchSupportFace():Bool;
+  public function canApplySelectedSketchEdit():Bool;
+  public function applySelectedSketchEdit():Bool;
+  public function cancelSelectedSketchEdit():Bool;
   public function hasActiveSketchEdit():Bool;
-  public function selectionRevisionValue():Int;
   public function sketchControllerRef():SketchEditController;
   public function sketchRevision():Int;
   public function sketchKey(name:String):Bool;
+  public function sketchInput(name:String):Bool;
   public function sketchCommand(name:String, argument:String = ""):Bool;
   public function sketchSelectConstraint(id:String, additive:Bool = false):Bool;
   public function previewPattern(group:String, command:String, key:String, text:Null<String>):Void;

@@ -36,6 +36,7 @@ import cadkit.ui.CadSketchEditSession;
 import cadkit.ui.HxonPartProject;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import cadkit.ui.MechanicalDrawingSession.DrawingPartInput;
+import cadkit.ui.SheetBendOverlayLayer.SheetFlatOverlayData;
 import cadkit.ui.SketchEditController;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditHistory.EditOperation;
@@ -103,6 +104,19 @@ class EditorScene implements CadPartSceneSurface implements ExtrusionSceneSurfac
   public function activePart():Null<HxonPartProject> return part;
 
   public function selectionRevisionValue():Int return selectionRevision;
+
+  public function visualRevisionValue():Int return visualRevision;
+
+  public function activeSheetFlatOverlay():Null<SheetFlatOverlayData> {
+    final overlay = SceneCadFeatures.activeSheetFlatOverlay(this);
+    return overlay == null ? null : {item: overlay.item, flat: overlay.flat};
+  }
+
+  public function canRepairSelectedSketchSupportFace():Bool
+    return SceneReferenceRepair.canRepairSelectedSketchSupportFace(this);
+
+  public function repairSelectedSketchSupportFace():Bool
+    return SceneReferenceRepair.repairSelectedSketchSupportFace(this);
 
   public function pickedFaceInfo():Null<{index:Int, pointMm:Null<Array<Float>>}> {
     final face = selection.pickedFace;

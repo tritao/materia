@@ -4,8 +4,8 @@ import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchDescriptor;
 
 import app.Main.ReferenceEditorApp;
-import app.editor.sketch.SketchCommands;
 import cadkit.sketch.edit.SketchConstrainer;
+import cadkit.ui.SketchCommands;
 import cadkit.ui.SketchPanel;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
