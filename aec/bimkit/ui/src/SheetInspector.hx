@@ -6,6 +6,8 @@ import archkit.Plan;
 import archkit.SheetEdit;
 import archkit.SheetExport;
 import archkit.Sheets;
+import bimkit.IfcExporter;
+import bimkit.IfcExporter.IfcExportOptions;
 import bimkit.geometry.LiveModel;
 import framingkit.authoring.FramingPipeline;
 import haxeon.ui.Insets;
@@ -46,7 +48,7 @@ class SheetInspector {
     if (settings.exporting) return;
     settings.exported = "";
     if (files == null) {
-      editor.reportSheetStatus('${dialog.formatName} export requires the desktop file chooser');
+      editor.reportSheetStatus('${dialog.formatName} export requires a file chooser');
       return;
     }
     if (editor.draft != editor.accepted) {
@@ -159,13 +161,15 @@ class SheetInspector {
     }
   }
 
-  /** Writes the building's model, whatever sheets it has. The editor stays usable while a worker does it. */
-  static function exportIfc(editor:ArchitectureSession, files:Null<SceneFileDialogs>):Void {
+  /** Shared chooser, stale-draft guard, and off-thread dispatch for pure-data and OCCT IFC exports. */
+  static function runIfcExport(editor:ArchitectureSession, files:Null<SceneFileDialogs>,
+      options:{dialogTitle:String, progressLabel:String, framed:Bool},
+      work:(source:String, path:String, sourcePath:Null<String>) -> Result<Void, String>):Void {
     final settings = editor.sheets;
     if (settings.exporting) return;
     settings.exported = "";
     if (files == null) {
-      editor.reportSheetStatus("IFC export requires the desktop file chooser");
+      editor.reportSheetStatus("IFC export requires a file chooser");
       return;
     }
     if (editor.draft != editor.accepted) {
@@ -174,8 +178,7 @@ class SheetInspector {
     }
     final dialogs = files;
     final plan = editor.plan;
-    final framed = settings.steelFraming && BuildingIfc.hasFraming(plan.building);
-    dialogs.chooseExport("Export IFC", "Building.ifc", (path, error) -> {
+    dialogs.chooseExport(options.dialogTitle, "Building.ifc", (path, error) -> {
       if (settings.exporting) return;
       if (error != null) editor.reportSheetStatus(error);
       else if (path != null) {
@@ -191,10 +194,36 @@ class SheetInspector {
         editor.reportSheetStatus("");
         final source = editor.accepted;
         final sourcePath = editor.sourcePath;
-        settings.export(dialogs, "Exporting IFC…", () -> saveIfc(source, path, framed, sourcePath),
-          result -> finish(editor, plan, path, leftOut(plan, framed), result));
+        settings.export(dialogs, options.progressLabel, () -> work(source, path, sourcePath),
+          result -> finish(editor, plan, path, leftOut(plan, options.framed), result));
       }
     });
+  }
+
+  /** Instant pure-data, Wasm-safe architectural IFC4 export (no OCCT solid compilation). */
+  static function exportQuickIfc(editor:ArchitectureSession, files:Null<SceneFileDialogs>):Void {
+    runIfcExport(editor, files, {
+      dialogTitle: "Export Fast IFC4",
+      progressLabel: "Exporting Fast IFC4…",
+      framed: false
+    }, (source, path, sourcePath) -> saveQuickIfc(source, path, sourcePath));
+  }
+
+  /** Writes the building's full OCCT model (with optional steel framing). The editor stays usable while a worker does it. */
+  static function exportIfc(editor:ArchitectureSession, files:Null<SceneFileDialogs>):Void {
+    final framed = editor.sheets.steelFraming && BuildingIfc.hasFraming(editor.plan.building);
+    runIfcExport(editor, files, {
+      dialogTitle: "Export IFC",
+      progressLabel: "Exporting IFC…",
+      framed: framed
+    }, (source, path, sourcePath) -> saveIfc(source, path, framed, sourcePath));
+  }
+
+  static function ifcTimestamp():String {
+    // IFC times have whole seconds and no zone.
+    final iso = DateTime.now().toIso();
+    final isoBytes = iso.utf8Bytes();
+    return isoBytes.length <= 19 ? iso : iso.slice(iso.startIndex(), isoBytes.textIndex(19));
   }
 
   /** Reports a finished export of `plan`. `missing` is what the building has that its IFC file does not. */
@@ -212,6 +241,27 @@ class SheetInspector {
     }
   }
 
+  /** Pure-data, Wasm-safe architectural IFC4 export via `bimkit.IfcExporter`. */
+  static function saveQuickIfc(source:String, path:String, ?sourcePath:String):Result<Void, String> {
+    if (!path.toLowerCase().endsWith(".ifc")) return Err("Choose a filename ending in .ifc");
+    try {
+      final plan = switch loadPlanForExport(source, sourcePath) {
+        case Ok(loaded): loaded;
+        case Err(reason): return Err("Cannot export IFC: " + reason);
+      };
+      final content = switch IfcExporter.exportBuilding(plan.building, IfcExportOptions(timestamp: ifcTimestamp())) {
+        case Ok(ifcText): ifcText;
+        case Err(reason): return Err("Cannot export IFC: " + reason);
+      };
+      return switch Files.writeAtomicText(path, content) {
+        case Ok(): Ok();
+        case Err(error): Err("Cannot save IFC: " + error.describe());
+      };
+    } catch (error:Exception) {
+      return Err("Cannot export IFC: " + error.message);
+    }
+  }
+
   /** Runs on the worker, so it takes only values that no edit changes. */
   static function saveIfc(source:String, path:String, framed:Bool, ?sourcePath:String):Result<Void, String> {
     try {
@@ -221,11 +271,7 @@ class SheetInspector {
       };
       final live = LiveModel(plan.building);
       defer live.close();
-      // IFC times have whole seconds and no zone.
-      final iso = DateTime.now().toIso();
-      final isoBytes = iso.utf8Bytes();
-      final time = isoBytes.length <= 19 ? iso : iso.slice(iso.startIndex(), isoBytes.textIndex(19));
-      final content = BuildingIfc.encode(live, timestamp: time, withFraming: framed);
+      final content = BuildingIfc.encode(live, timestamp: ifcTimestamp(), withFraming: framed);
       return switch Files.writeAtomicText(path, content) {
         case Ok(): Ok();
         case Err(error): Err("Cannot save IFC: " + error.describe());
@@ -408,13 +454,16 @@ class SheetInspector {
       Keyed("tool-dim", Button("Snap dim", null, () -> settings.setTool(SheetAnnotationTool.SnappedDim),
         sheet.viewport.length > 0,
         settings.tool == SheetAnnotationTool.SnappedDim ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+      Keyed("tool-section", Button("Section cut", null, () -> settings.setTool(SheetAnnotationTool.SectionCut),
+        sheet.viewport.length > 0,
+        settings.tool == SheetAnnotationTool.SectionCut ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       Keyed("tool-detail", Button("Detail", null, () -> settings.setTool(SheetAnnotationTool.Detail),
         sheet.viewport.length > 0,
         settings.tool == SheetAnnotationTool.Detail ? ButtonVariant.Primary : ButtonVariant.Secondary))
     ];
     if (count > 0) {
       buttons.push(Keyed("tool-clear", Button('Clear annotations ($count)', null, () -> {
-        settings.pendingDimStart = null;
+        settings.pendingStart = null;
         _ = editor.create(SheetEdit.clearAnnotations(plan, settings.active));
       })));
     }
@@ -477,6 +526,8 @@ class SheetInspector {
     final setButton = Button("Create drawing set", null, () -> settings.addSet(editor),
       accessibilityLabel: "Create drawing set from the Inspector");
     final stack = LayoutStyle {width = LayoutAxis.stretch(), padding = Insets(10, 10, 10, 10), childGap = 9};
+    final quickIfc = Keyed("quick-ifc",
+      Button("Fast IFC4", null, () -> exportQuickIfc(editor, files), enabled: !settings.exporting));
     final ifc = Keyed("ifc",
       Button("Export IFC", null, () -> exportIfc(editor, files), enabled: !settings.exporting));
     if (sheet == null) {
@@ -486,7 +537,7 @@ class SheetInspector {
       ]);
       pushNote(rows, "message", editor.message);
       appendExportNotes(settings, plan, rows);
-      pushRow(rows, "export", [ifc]);
+      pushRow(rows, "export", [quickIfc, ifc]);
       return Column(rows, stack);
     }
     appendSheetForm(editor, settings, plan, setButton, rows);
@@ -505,6 +556,7 @@ class SheetInspector {
       Keyed("batch",
         Button("Batch ZIP", null, () -> exportBatchZip(editor, files), enabled: !settings.exporting)),
       Keyed("dxf", Button("Sheet DXF", null, () -> exportDxf(editor, files), enabled: !settings.exporting)),
+      quickIfc,
       ifc
     ]);
     final viewport = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};

@@ -142,9 +142,13 @@ private struct SheetCanvas implements Stateful<SheetState> {
     final activeTool = editor.sheets.tool;
     final hint = switch activeTool {
       case SnappedDim:
-        editor.sheets.pendingDimStart == null
+        editor.sheets.pendingStart == null
           ? "Click first snap point for dimension   ·   Esc to cancel"
           : "Click second snap point to place dimension   ·   Esc to cancel";
+      case SectionCut:
+        editor.sheets.pendingStart == null
+          ? "Click start point for section cut line   ·   Esc to cancel"
+          : "Click end point for section cut line   ·   Esc to cancel";
       case Detail:
         "Click a view to place circular detail callout   ·   Esc to cancel";
       default:
@@ -168,18 +172,18 @@ private struct SheetCanvas implements Stateful<SheetState> {
       },
         resolveHoverSnap: (paperX, paperY) -> SheetToolController.resolveReticle(page, snaps, activeTool, paperX,
         paperY,
-        editor.sheets.pendingDimStart, "Detail callout"),
+        editor.sheets.pendingStart, "Detail callout"),
         onToolPointerDown: (paperX, paperY) -> {
       if (plan != editor.plan) return;
       switch activeTool {
         case SnappedDim:
-          final first = editor.sheets.pendingDimStart;
+          final first = editor.sheets.pendingStart;
           if (first == null) {
             final hit = SheetSnap.nearest(snaps, paperX, paperY, 7.0);
-            editor.sheets.pendingDimStart = hit != null ? {x: hit.paperX, y: hit.paperY} : {x: paperX, y: paperY};
+            editor.sheets.pendingStart = hit != null ? {x: hit.paperX, y: hit.paperY} : {x: paperX, y: paperY};
             editor.reportSheetStatus("");
           } else {
-            editor.sheets.pendingDimStart = null;
+            editor.sheets.pendingStart = null;
             switch SheetToolController.resolveSnappedDim(page, snaps, first.x, first.y, paperX, paperY, 8.0) {
               case Assoc(viewId, x1, y1, x2, y2, offsetMm):
                 _ = editor.create(SheetEdit.addAssocDim(plan, id, {
@@ -192,6 +196,34 @@ private struct SheetCanvas implements Stateful<SheetState> {
                 }));
               case Paper(_, _, _, _, _):
                 editor.reportSheetStatus("Pick both dimension points inside the same scaled view");
+            }
+          }
+        case SectionCut:
+          final first = editor.sheets.pendingStart;
+          if (first == null) {
+            final hit = SheetSnap.nearest(snaps, paperX, paperY, 7.0);
+            final vp = hit != null ? page.viewportById(hit.viewId) : page.pick(paperX, paperY);
+            if (vp == null || vp.transform == null) {
+              editor.reportSheetStatus("Click inside a scaled view to start a section cut line");
+            } else {
+              editor.sheets.pendingStart = hit != null ? {x: hit.paperX, y: hit.paperY} : {x: paperX, y: paperY};
+              editor.reportSheetStatus("");
+            }
+          } else {
+            editor.sheets.pendingStart = null;
+            final cut = SheetToolController.resolveSectionCut(page, snaps, first.x, first.y, paperX, paperY);
+            if (cut == null) {
+              editor.reportSheetStatus("Pick two distinct points inside the same scaled view for a section cut");
+            } else {
+              _ = editor.create(SheetEdit.addSectionCut(plan, id, {
+                viewId: cut.viewId,
+                x1ModelMm: cut.x1Model,
+                y1ModelMm: cut.y1Model,
+                x2ModelMm: cut.x2Model,
+                y2ModelMm: cut.y2Model,
+                lookX: cut.lookX,
+                lookY: cut.lookY
+              }));
             }
           }
         case Detail:
@@ -216,7 +248,7 @@ private struct SheetCanvas implements Stateful<SheetState> {
       }
     },
       onEscape: wasDragging -> {
-      if (editor.sheets.pendingDimStart != null || editor.sheets.tool != SheetAnnotationTool.Select) {
+      if (editor.sheets.pendingStart != null || editor.sheets.tool != SheetAnnotationTool.Select) {
         editor.sheets.resetTool();
       } else if (!wasDragging) {
         editor.setTool("Select");

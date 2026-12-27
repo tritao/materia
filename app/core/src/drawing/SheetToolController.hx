@@ -9,6 +9,7 @@ import drawingkit.SheetSnap.SheetSnapTarget;
 enum SheetAnnotationTool {
   Select;
   SnappedDim;
+  SectionCut;
   Detail;
   Diameter;
   Balloon;
@@ -22,31 +23,56 @@ enum SnappedDimResolution {
 }
 
 /**
- * Shared hover-reticle, 2-click snapped-dimension, and detail-callout target resolution over
+ * Shared hover-reticle, 2-click snapped-dimension, section-cut, and detail-callout target resolution over
  * `drawingkit.Sheet` and `drawingkit.SheetSnap`. Used by both `MechanicalDrawingSession` and AEC `SheetView`.
  */
 class SheetToolController {
+  static function startViewportId(sheet:Null<Sheet>, targets:Array<SheetSnapTarget>,
+      pendingStart:Null<{x:Float, y:Float}>):Null<String> {
+    if (pendingStart == null) return null;
+    final s0 = SheetSnap.nearest(targets, pendingStart.x, pendingStart.y, 7.0);
+    if (s0 != null) return s0.viewId;
+    final vp0 = sheet?.pick(pendingStart.x, pendingStart.y);
+    return vp0 != null && vp0.transform != null ? vp0.id : null;
+  }
+
+  static function snapLabel(hit:SheetSnapTarget):String {
+    return switch hit.kind {
+      case "circle": 'Center ∅${formatNum(hit.radiusModel * 2.0)}';
+      case "midpoint": "Midpoint";
+      default: "Vertex";
+    };
+  }
+
   /** Resolve the live hover snap reticle for `mode` at `(paperX, paperY)`. */
   public static function resolveReticle(sheet:Null<Sheet>, targets:Array<SheetSnapTarget>, mode:SheetAnnotationTool,
       paperX:Float, paperY:Float, ?pendingStart:{x:Float, y:Float}, ?detailLabel:String):Null<PaperSnapReticle> {
     return switch mode {
       case SnappedDim:
-        final startViewId = if (pendingStart == null) null else {
-          final s0 = SheetSnap.nearest(targets, pendingStart.x, pendingStart.y, 7.0);
-          if (s0 != null) s0.viewId else {
-            final vp0 = sheet?.pick(pendingStart.x, pendingStart.y);
-            vp0 != null && vp0.transform != null ? vp0.id : null;
-          }
-        };
+        final startViewId = startViewportId(sheet, targets, pendingStart);
         final hit = (startViewId != null ? SheetSnap.nearest(targets, paperX, paperY, 7.0, startViewId) : null)
           ?? SheetSnap.nearest(targets, paperX, paperY, 7.0);
         if (hit == null) null else {
           kind: hit.kind,
           paperX: hit.paperX,
           paperY: hit.paperY,
-          label: if (hit.kind == "circle") 'Center ∅${formatNum(hit.radiusModel * 2.0)}'
-        else if (hit.kind == "midpoint") "Midpoint" else "Vertex"
+          label: snapLabel(hit)
         };
+      case SectionCut:
+        final startViewId = startViewportId(sheet, targets, pendingStart);
+        final picked = sheet?.pick(paperX, paperY);
+        if (startViewId != null && picked != null && picked.id != startViewId) return null;
+        final hit = startViewId != null
+          ? SheetSnap.nearest(targets, paperX, paperY, 7.0, startViewId)
+          : SheetSnap.nearest(targets, paperX, paperY, 7.0);
+        if (hit != null && (sheet == null || sheet.viewportById(hit.viewId)?.transform != null)) {
+          {kind: hit.kind, paperX: hit.paperX, paperY: hit.paperY, label: snapLabel(hit)};
+        } else if (picked != null && picked.transform != null && (startViewId == null || picked.id == startViewId)) {
+          {kind: "point", paperX: paperX, paperY: paperY,
+            label: pendingStart == null ? "Section start" : "Section end"};
+        } else {
+          null;
+        }
       case Diameter:
         final hit = SheetSnap.nearestCircle(targets, paperX, paperY, 10.0);
         if (hit == null) null else {
@@ -113,6 +139,57 @@ class SheetToolController {
     }
 
     return Paper(sx1, sy1, sx2, sy2, offsetMm);
+  }
+
+  /**
+   * Resolve a 2-click ISO 128-40 section cut line on `sheet`.
+   * Snaps both endpoints against `targets`, verifies both lie inside the same scaled viewport,
+   * converts to model millimetres, requires endpoints to be at least 10 mm apart, and computes
+   * the unit perpendicular `lookDir` rotated +90° CCW from `(dx, dy)` in model XY.
+   */
+  public static function resolveSectionCut(sheet:Null<Sheet>, targets:Array<SheetSnapTarget>, x1Paper:Float,
+      y1Paper:Float, x2Paper:Float, y2Paper:Float):Null<{
+        viewId:String,
+        x1Model:Float,
+        y1Model:Float,
+        x2Model:Float,
+        y2Model:Float,
+        lookX:Float,
+        lookY:Float
+      }> {
+    if (sheet == null) return null;
+    final picked1 = sheet.pick(x1Paper, y1Paper);
+    final s1Picked = picked1 != null && picked1.transform != null
+      ? SheetSnap.nearest(targets, x1Paper, y1Paper, 7.0, picked1.id) : null;
+    final s1 = s1Picked ?? SheetSnap.nearest(targets, x1Paper, y1Paper, 7.0);
+    final vp1 = s1 != null ? sheet.viewportById(s1.viewId) : picked1;
+    if (vp1 == null || vp1.transform == null) return null;
+
+    final picked2 = sheet.pick(x2Paper, y2Paper);
+    if (picked2 != null && picked2.id != vp1.id) return null;
+    final s2 = SheetSnap.nearest(targets, x2Paper, y2Paper, 7.0, vp1.id);
+    if (picked2 == null && s2 == null) return null;
+
+    final m1 = s1 != null && s1.viewId == vp1.id ? {x: s1.modelX, y: s1.modelY} : vp1.paperToModel(x1Paper, y1Paper);
+    final m2 = s2 != null && s2.viewId == vp1.id ? {x: s2.modelX, y: s2.modelY} : vp1.paperToModel(x2Paper, y2Paper);
+    if (m1 == null || m2 == null) return null;
+
+    final dx = m2.x - m1.x;
+    final dy = m2.y - m1.y;
+    final len = Math.sqrt(dx * dx + dy * dy);
+    if (!len.isFinite() || len < 10.0) return null;
+
+    final rawLookX = -dy / len;
+    final rawLookY = dx / len;
+    return {
+      viewId: vp1.id,
+      x1Model: m1.x,
+      y1Model: m1.y,
+      x2Model: m2.x,
+      y2Model: m2.y,
+      lookX: Math.abs(rawLookX) < 1e-12 ? 0.0 : rawLookX,
+      lookY: Math.abs(rawLookY) < 1e-12 ? 0.0 : rawLookY
+    };
   }
 
   /**

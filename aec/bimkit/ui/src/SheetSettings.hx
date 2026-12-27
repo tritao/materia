@@ -33,7 +33,7 @@ class SheetSettings implements Observable {
   public var scale = "100";
   public var snap = true;
   public var tool:SheetAnnotationTool = SheetAnnotationTool.Select;
-  public var pendingDimStart:Null<{x:Float, y:Float}> = null;
+  public var pendingStart:Null<{x:Float, y:Float}> = null;
   public var exported = "";
 
   /** Whether the next IFC file has the building's steel framing, which can take minutes to model. */
@@ -106,12 +106,12 @@ class SheetSettings implements Observable {
 
   public function setTool(next:SheetAnnotationTool):Void {
     tool = next;
-    pendingDimStart = null;
+    pendingStart = null;
   }
 
   public function resetTool():Void {
     tool = SheetAnnotationTool.Select;
-    pendingDimStart = null;
+    pendingStart = null;
   }
 
   function load(plan:Plan, id:String):Void {
@@ -149,7 +149,7 @@ class SheetSettings implements Observable {
 
   public function reconcile(old:Plan, next:Plan):Void {
     exported = "";
-    pendingDimStart = null;
+    pendingStart = null;
     final before = current(old);
     final after = current(next);
     if (after == null || before == null) {

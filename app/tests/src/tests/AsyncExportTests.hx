@@ -183,6 +183,21 @@ class AsyncExportTests {
   static function ifc(events:EventPump, folder:Path):Void {
     final plain = source("aec/archkit/examples/apartment.hxon");
     sameIfc(events, plain, folder.join("apartment.ifc").toString(), false);
+
+    // Pure-data Wasm-safe Fast IFC4 export writes valid IFC4 STEP and rejects bad paths/sources cleanly.
+    final quickPath = folder.join("apartment-quick.ifc").toString();
+    written(events, "Fast IFC4", () -> SheetInspector.saveQuickIfc(plain, quickPath));
+    final quickText = text(quickPath);
+    check(quickText.startsWith("ISO-10303-21;") && quickText.contains("FILE_SCHEMA(('IFC4'))")
+      && quickText.contains("IFCWALL(") && quickText.contains("IFCBUILDINGSTOREY("),
+      "saveQuickIfc writes a valid pure-data IFC4 STEP file");
+    final badQuickPath = folder.join("apartment-quick.txt").toString();
+    refused(events, badQuickPath, "Choose a filename ending in .ifc",
+      () -> SheetInspector.saveQuickIfc(plain, badQuickPath));
+    final brokenQuickPath = folder.join("broken-quick.ifc").toString();
+    refused(events, brokenQuickPath, "Cannot export IFC",
+      () -> SheetInspector.saveQuickIfc("Building {", brokenQuickPath));
+
     final framed = source("aec/framingkit/examples/automatic-walls.hxon");
     check(BuildingIfc.hasFraming(framingkit.authoring.FramingPipeline.load(framed).unwrap().building),
       "the framing example has steel framing");

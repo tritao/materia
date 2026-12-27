@@ -3,6 +3,7 @@ package tests;
 import app.core.drawing.SheetToolController;
 import app.core.drawing.SheetToolController.SheetAnnotationTool;
 import archkit.Plan;
+import archkit.SheetEdit;
 import archkit.Sheets;
 import drawingkit.Sheet;
 import drawingkit.Sheet.MarkStyle;
@@ -87,6 +88,93 @@ class SheetToolControllerTests {
       && Math.abs(det.cyModel - v0.modelY) < 1e-3, "AEC detail target snaps to vertex model coords");
     check(SheetToolController.resolveDetailTarget(page, snaps, 2.0, 2.0) == null,
       "Detail target outside any viewport returns null");
+
+    // SectionCut reticles (first click, second click, open interior point, outside, and cross-viewport rejection).
+    final secVRet = SheetToolController.resolveReticle(page, snaps, SheetAnnotationTool.SectionCut, v0.paperX + 0.15,
+      v0.paperY - 0.15);
+    check(secVRet != null && secVRet.kind == "vertex" && Math.abs(secVRet.paperX - v0.paperX) < 1e-4,
+      "AEC SectionCut reticle snaps to wall vertex before first click");
+    final secMRet = SheetToolController.resolveReticle(page, snaps, SheetAnnotationTool.SectionCut, m0.paperX,
+      m0.paperY, {x: v0.paperX, y: v0.paperY});
+    check(secMRet != null && (secMRet.kind == "midpoint" || secMRet.kind == "vertex"),
+      "AEC SectionCut reticle snaps to second point with pending start");
+    check(SheetToolController.resolveReticle(page, snaps, SheetAnnotationTool.SectionCut, upperVerts[0].paperX,
+      upperVerts[0].paperY, {x: v0.paperX, y: v0.paperY}) == null,
+      "AEC SectionCut reticle rejects second point in another viewport");
+    check(SheetToolController.resolveReticle(page, snaps, SheetAnnotationTool.SectionCut, 2.0, 2.0) == null,
+      "AEC SectionCut reticle outside any viewport returns null");
+
+    // Horizontal section cut across f11 (no snaps): lookDir is +90 deg CCW -> (0, 1).
+    final h1 = groundVp.modelToPaper(1500.0, 4000.0);
+    final h2 = groundVp.modelToPaper(8500.0, 4000.0);
+    final vStart = groundVp.modelToPaper(5000.0, 1500.0);
+    final vEnd = groundVp.modelToPaper(5000.0, 6500.0);
+    check(h1 != null && h2 != null && vStart != null && vEnd != null, "Section cut sample points map to paper");
+    if (h1 == null || h2 == null || vStart == null || vEnd == null) return;
+
+    final hCut = SheetToolController.resolveSectionCut(page, [], h1.x, h1.y, h2.x, h2.y);
+    check(hCut != null && hCut.viewId == "f11" && Math.abs(hCut.x1Model - 1500.0) < 1.0
+      && Math.abs(hCut.x2Model - 8500.0) < 1.0 && Math.abs(hCut.lookX) < 1e-6 && Math.abs(hCut.lookY - 1.0) < 1e-6,
+      "Horizontal section cut resolves +90 deg CCW lookDir (0, 1)");
+
+    // Vertical section cut across f11 (bottom to top): lookDir is +90 deg CCW -> (-1, 0).
+    final vCut = SheetToolController.resolveSectionCut(page, [], vStart.x, vStart.y, vEnd.x, vEnd.y);
+    check(vCut != null && vCut.viewId == "f11" && Math.abs(vCut.lookX + 1.0) < 1e-6 && Math.abs(vCut.lookY) < 1e-6,
+      "Vertical section cut resolves +90 deg CCW lookDir (-1, 0)");
+
+    // Diagonal snapped section cut: unit perpendicular vector rotated +90 deg CCW.
+    final dCut = SheetToolController.resolveSectionCut(page, snaps, v0.paperX + 0.15, v0.paperY - 0.15,
+      v1.paperX - 0.15, v1.paperY + 0.15);
+    check(dCut != null && dCut.viewId == "f11", "Diagonal snapped section cut resolves inside f11");
+    if (dCut != null) {
+      final ddx = dCut.x2Model - dCut.x1Model;
+      final ddy = dCut.y2Model - dCut.y1Model;
+      final lookLen = Math.sqrt(dCut.lookX * dCut.lookX + dCut.lookY * dCut.lookY);
+      final dot = ddx * dCut.lookX + ddy * dCut.lookY;
+      final crossZ = ddx * dCut.lookY - ddy * dCut.lookX;
+      check(Math.abs(lookLen - 1.0) < 1e-6 && Math.abs(dot) < 1e-4 && crossZ > 0.0,
+        "Diagonal section cut produces unit +90 deg CCW perpendicular lookDir");
+
+      // Round-trip through SheetEdit.addSectionCut + Sheets.compose.
+      final updated = SheetEdit.addSectionCut(plan, "f10", {
+        viewId: dCut.viewId,
+        x1ModelMm: dCut.x1Model,
+        y1ModelMm: dCut.y1Model,
+        x2ModelMm: dCut.x2Model,
+        y2ModelMm: dCut.y2Model,
+        lookX: dCut.lookX,
+        lookY: dCut.lookY
+      }).unwrap();
+      final updatedSheet = updated.binding.value.sheet.find(s -> s.header.id == "f10");
+      check(updatedSheet != null && updatedSheet.sectionCut.length == 1
+        && updatedSheet.sectionCut[0].view == "f11",
+        "SheetEdit.addSectionCut persists resolved section cut on f10");
+      final composed = Sheets.compose(updated, "f10").unwrap();
+      final composedVp = composed.viewportById("f11");
+      var hasSectionMark = false;
+      if (composedVp != null) {
+        for (_ => style in composedVp.markStyles) {
+          if (style.styleName == "section-cut") {
+            hasSectionMark = true;
+            break;
+          }
+        }
+      }
+      check(hasSectionMark, "Sheets.compose renders ISO 128-40 section-cut marks on f11");
+    }
+
+    // Distinct-point (< 10 mm) and cross-viewport rejection.
+    final tooClose = groundVp.modelToPaper(1505.0, 4000.0);
+    if (tooClose != null) {
+      check(SheetToolController.resolveSectionCut(page, [], h1.x, h1.y, tooClose.x, tooClose.y) == null,
+        "Section cut shorter than 10 mm in model space is rejected");
+    }
+    check(SheetToolController.resolveSectionCut(page, snaps, v0.paperX, v0.paperY, v0.paperX, v0.paperY) == null,
+      "Zero-length section cut is rejected");
+    check(SheetToolController.resolveSectionCut(page, snaps, v0.paperX, v0.paperY, upperVerts[0].paperX,
+      upperVerts[0].paperY) == null, "Cross-viewport section cut is rejected");
+    check(SheetToolController.resolveSectionCut(page, snaps, 2.0, 2.0, v1.paperX, v1.paperY) == null,
+      "Section cut starting outside viewports is rejected");
   }
 
   static function checkMechanicalSheet():Void {

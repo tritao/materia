@@ -1,8 +1,9 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.workbench.DocumentDomain.WorkbenchDomains;
+import app.core.drawing.SheetToolController.SheetAnnotationTool;
 import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserItem;
+import app.workbench.DocumentDomain.WorkbenchDomains;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.MaterialPanel;
 import haxeon.ui.FontCollection;
@@ -216,6 +217,18 @@ import std.fs.Files;
     check(sheets.settle(editing) && !sheets.edited(editing.plan)
       && sheets.current(editing.plan)?.paper == sheets.paper,
       "settling before an export makes the plan match the form");
+
+    // SheetInspector exposes Section cut drafting tool and both Fast IFC4 and Export IFC buttons.
+    check(button(editor, "Section cut").enabled, "Section cut button is enabled on a sheet with viewports");
+    check(button(editor, "Fast IFC4").enabled && button(editor, "Export IFC").enabled,
+      "Fast IFC4 and Export IFC export buttons are both available in SheetInspector");
+    press(editor, "Section cut");
+    check(sheets.tool == SheetAnnotationTool.SectionCut && sheets.pendingStart == null,
+      "clicking Section cut activates the SectionCut drafting tool");
+    sheets.pendingStart = {x: 40.0, y: 50.0};
+    sheets.resetTool();
+    check(sheets.tool == SheetAnnotationTool.Select && sheets.pendingStart == null,
+      "resetTool clears pendingStart and returns to Select");
   }
 
   /** The form outlives edits of the building, and asks before it loses typed values. */
