@@ -307,6 +307,7 @@ class DeliveryCli {
     if (sheets.length == 0) return Err("No sheets to export");
     final destination = args[2];
     final toFile = destination.toLowerCase().endsWith(".dxf");
+    final framing = FramingAuthoring.extension();
 
     if (args.length == 4) {
       final query = args[3].trim();
@@ -315,7 +316,7 @@ class DeliveryCli {
       if (match == null) return Err('Unknown sheet "$query"');
       final sheetId = match.header.id ?? "";
       if (toFile) {
-        try SheetExport.dxf(plan, sheetId, destination);
+        try SheetExport.dxf(plan, sheetId, destination, framing);
         println('Wrote ${match.number} to $destination');
       } else {
         final outDir = Path.of(destination);
@@ -323,7 +324,7 @@ class DeliveryCli {
           try Files.createDirectory(outDir).mapErr(e -> 'Cannot create $destination: ${e.describe()}');
         final fileName = HousingPackage.sheetFileName(match.number, match.header.labels[0], sheetId);
         final target = outDir.join(fileName).toString();
-        try SheetExport.dxf(plan, sheetId, target);
+        try SheetExport.dxf(plan, sheetId, target, framing);
         println('Wrote ${match.number} to $target');
       }
       return Ok();
@@ -333,7 +334,7 @@ class DeliveryCli {
       if (sheets.length != 1)
         return Err('Multiple sheets (${sheets.length}) available; pass an output directory for the full set or specify a sheet ID/number');
       final only = sheets[0];
-      try SheetExport.dxf(plan, only.header.id ?? "", destination);
+      try SheetExport.dxf(plan, only.header.id ?? "", destination, framing);
       println('Wrote ${only.number} to $destination');
       return Ok();
     }
@@ -353,7 +354,7 @@ class DeliveryCli {
         name = '$stem-$n.dxf';
       }
       used.set(name, true);
-      try SheetExport.dxf(plan, id, outDir.join(name).toString());
+      try SheetExport.dxf(plan, id, outDir.join(name).toString(), framing);
     }
     println('Wrote ${sheets.length} DXF sheets to $destination');
     return Ok();

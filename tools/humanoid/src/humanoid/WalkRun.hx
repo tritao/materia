@@ -263,7 +263,7 @@ class WalkRun {
 
   static function round(value:Float, digits:Int):Float {
     var scale = Math.pow(10.0, digits);
-    return Math.round(value * scale) / scale;
+    return Math.fround(value * scale) / scale;
   }
 
   /** Unit xyzw quaternion rotation of v. */

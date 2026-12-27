@@ -383,7 +383,7 @@ class AecWebConfigurator {
     ]));
   }
 
-  static function round1(v:Float):Float return Math.floor(v * 10.0 + 0.5) / 10.0;
+  static function round1(v:Float):Float return v.roundTo(1);
 
-  static function round2(v:Float):Float return Math.floor(v * 100.0 + 0.5) / 100.0;
+  static function round2(v:Float):Float return v.roundTo(2);
 }

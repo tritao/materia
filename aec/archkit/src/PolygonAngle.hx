@@ -26,6 +26,6 @@ class PolygonAngle {
     degrees = Math.abs(sweep) * 180 / Math.PI;
   }
 
-  public function shown():Float return Math.round(degrees * 10) / 10;
+  public function shown():Float return degrees.roundTo(1);
   public function direction(value:Float):Float return reference + (sweep < 0 ? -1 : 1) * value * Math.PI / 180;
 }

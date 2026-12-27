@@ -304,7 +304,7 @@ internal class RoofFootprint {
     // Weld shared event vertices despite roundoff in fractional intersections.
     function snap(n:Float):Float {
       final whole = Math.floor(n);
-      return whole + Math.round((n - whole) * 1e8) / 1e8;
+      return whole + (n - whole).roundTo(8);
     }
     final times = sorted(events);
     final panels:Array<Array<RoofVertex>> = [];

@@ -291,7 +291,7 @@ class CncRouterChecks {
     if (motors.length != 4) throw 'CNC router should have four stepper motors, got $motors';
     var mass = router.massProperties().mass;
     println('cnc router: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
-      + '${bom.length} BOM lines, ${Math.round(mass * 10) / 10} kg');
+      + '${bom.length} BOM lines, ${mass.roundTo(1)} kg');
     checkXHomeClearance(router);
     runBelts();
   }
@@ -374,7 +374,7 @@ class CncRouterChecks {
       var loop = belt(router, id);
       near(loop.slack(), 0, '$id is a whole number of teeth long', 1e-6);
       near(loop.centreAdjustment(), 0, '$id needs no centre adjustment', 1e-6);
-      report.push('$id ${loop.teeth} teeth, ${Math.round(loop.length * 100) / 100} mm');
+      report.push('$id ${loop.teeth} teeth, ${loop.length.roundTo(2)} mm');
     }
     near(belt(router, "beltX").length, 2 * 444 + 40, "X belt length", 1e-6);
     near(belt(router, "beltYLeft").length, 2 * 640 + 40, "Y belt length", 1e-6);

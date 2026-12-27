@@ -41,7 +41,7 @@ class ToothStudy {
 
   static function f(x:Float, digits:Int = 3):String {
     var k = Math.pow(10, digits);
-    return '${Math.round(x * k) / k}';
+    return '${Math.fround(x * k) / k}';
   }
 
   /** Smallest radius of curvature along the root fillet, mm (three-point curvature on the profile's own curve). */

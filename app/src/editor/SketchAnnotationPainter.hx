@@ -212,7 +212,7 @@ class SketchAnnotationPainter implements std.Disposable {
   }
 
   static function formatNumber(value:Float, angle:Bool):String
-    return '${Math.round(value * 100.0) / 100.0}' + (angle ? "°" : "");
+    return '${value.roundTo(2)}' + (angle ? "°" : "");
 
   /** A coincident constraint: a small marker on the point it joins. */
   function dot(canvas:Canvas, x:Float, y:Float, inactive:Bool):Void {

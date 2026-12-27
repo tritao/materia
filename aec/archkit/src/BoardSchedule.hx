@@ -119,7 +119,7 @@ class BoardSchedule {
   /** Room for later circuits: a tenth of the spaces in use. */
   public function spare():Int return Math.ceil(used / 10);
 
-  static function decimal(value:Float):String return '${Math.round(value * 10) / 10}';
+  static function decimal(value:Float):String return '${value.roundTo(1)}';
 
   static final headings = [
     "Circuit",

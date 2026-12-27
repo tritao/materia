@@ -172,14 +172,14 @@ class RobotArmChecks {
     if (!(lift > 80)) throw 'Suction cup should hang well below the tool flange, got $lift mm';
     var approach = AssemblyFrames.transformVector(contact, 0, 1, 0);
     println('robot arm: cup contact at ${Math.round(contact.x)}, ${Math.round(contact.y)}, ${Math.round(contact.z)} mm, '
-      + 'axis ${Math.round(approach.x * 100) / 100}, ${Math.round(approach.y * 100) / 100}, ${Math.round(approach.z * 100) / 100}');
+      + 'axis ${approach.x.roundTo(2)}, ${approach.y.roundTo(2)}, ${approach.z.roundTo(2)}');
     var moving = robot.toolFlange.massProperties().mass;
     for (joint in robot.joints) moving += joint.massProperties().mass;
     for (spec in robot.specs) moving += spec.gearbox.massProperties().mass;
     for (link in robot.links) moving += link.massProperties().mass;
     moving += robot.tool.massPropertiesAtMount().mass;
-    println('robot arm: ${Math.round(moving * 10) / 10} kg above the base flange, '
-      + '${Math.round(robot.massProperties().mass * 10) / 10} kg in all');
+    println('robot arm: ${moving.roundTo(1)} kg above the base flange, '
+      + '${robot.massProperties().mass.roundTo(1)} kg in all');
     println('robot arm: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, tool at '
       + '${Math.round(readyTool.x)}, ${Math.round(readyTool.y)}, ${Math.round(readyTool.z)} mm in the ready pose');
   }

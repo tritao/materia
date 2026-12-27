@@ -47,7 +47,7 @@ class DrillTapServices {
 
   static function round(v:Float, digits:Int = 1):Float {
     var scale = Math.pow(10, digits);
-    return Math.round(v * scale) / scale;
+    return Math.fround(v * scale) / scale;
   }
 
   /** The world box of the members whose ids start with any of `prefixes`, at `state`. */

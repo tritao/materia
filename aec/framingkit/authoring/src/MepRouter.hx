@@ -116,7 +116,7 @@ struct RoutedMep {
   public function totalLengthM():Float {
     var sum = 0.0;
     for (r in runs) sum += r.lengthM;
-    return Math.round(sum * 1000) / 1000;
+    return sum.roundTo(3);
   }
 
   public function totalBends():Int {
@@ -207,7 +207,7 @@ struct RoutedMep {
 
   static function formatMm(value:Float):String {
     final rounded = Math.round(value);
-    return Math.abs(value - rounded) < 1e-4 ? '$rounded' : '${Math.round(value * 100) / 100}';
+    return Math.abs(value - rounded) < 1e-4 ? '$rounded' : '${value.roundTo(2)}';
   }
 }
 
@@ -531,7 +531,7 @@ class MepRouter {
         if (cosAngle < 0.999) bends++;
       }
     }
-    return new RoutedRun(id, label, system, diameterMm, level, corridor, points, Math.round(lengthMm) / 1000.0, bends,
+    return new RoutedRun(id, label, system, diameterMm, level, corridor, points, Math.fround(lengthMm) / 1000.0, bends,
       hops, manual);
   }
 }

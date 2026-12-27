@@ -108,7 +108,7 @@ class WayCoverPlan {
     levels = skins < 1 ? 1 : skins;
   }
 
-  static function r(v:Float):Float return Math.round(v * 10) / 10;
+  static function r(v:Float):Float return v.roundTo(1);
 
   /** Slack of the body at the compressed stop: how much longer the free span is than the fully folded body, mm. */
   public function slack():Float return space - 2 * row.flangeThickness - body;

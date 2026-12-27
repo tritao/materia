@@ -161,7 +161,7 @@ class FramingAuthoring implements FramingExtension {
             c.width / 2 - Math.max(Math.max(start - x, x - end), Math.max(low - z, z - high)));
         }
         if (overlap > 0.001) clashes.push(new ServiceClash(box.id, 0, wall.id + "/" + c.id,
-          Math.round(overlap * 1000) / 1000));
+          overlap.roundTo(3)));
       }
     }
   }

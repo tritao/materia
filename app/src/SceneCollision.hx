@@ -128,7 +128,7 @@ class SceneCollision implements std.Disposable {
     if (colliding > 0) counts.push(colliding + (colliding == 1 ? " collision" : " collisions"));
     if (near > 0) counts.push(near + " near");
     var closest = pairs[0];
-    var millimetres = Math.round(Math.abs(closest.distance) * 10000.0) / 10.0;
+    var millimetres = Math.fround(Math.abs(closest.distance) * 10000.0) / 10.0;
     return counts.join(", ") + " · " + name(closest.a)
       + " / " + name(closest.b) + " " + millimetres + (closest.colliding() ? " mm deep" : " mm apart");
   }

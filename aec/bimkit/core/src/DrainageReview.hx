@@ -173,7 +173,7 @@ class DrainageReview {
         add("trappedPipe", label + " drains to a low point", d.foot, d.foot, 0);
     }
     for (n in flow.lows) add("trapped",
-      "Trapped runoff" + tag(n, "at") + " · " + Math.round(n.areaM2 * 10) / 10 + " m²",
+      "Trapped runoff" + tag(n, "at") + " · " + n.areaM2.roundTo(1) + " m²",
       n.point, n.point, 0);
     for (n in flow.nodes) if (n.next >= 0) {
       final a = n.point;

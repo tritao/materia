@@ -313,7 +313,7 @@ class CoreXyPlotterChecks {
     }
     var mass = plotter.massProperties().mass;
     println('corexy plotter: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
-      + '${plotter.billOfMaterials().lines().length} BOM lines, ${Math.round(mass * 100) / 100} kg, pulley radius ${Math.round(radius * 1000) / 1000} mm');
+      + '${plotter.billOfMaterials().lines().length} BOM lines, ${mass.roundTo(2)} kg, pulley radius ${radius.roundTo(3)} mm');
   }
 
   static function beltOf(plotter:CoreXyPlotter, id:String):TimingBelt {

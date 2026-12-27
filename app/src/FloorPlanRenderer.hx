@@ -234,8 +234,8 @@ class FloorPlanRenderer {
       if (frame.guides.length > 0) labelBounds.push(new Rect(cx - (full ? 54 : 31), cy - (full ? 26 : 10),
         full ? 108 : 62, full ? 52 : 20));
       if (full) surface.label(canvas, fonts, "Enclosure " + (i + 1), cx, cy - 17, w - 12, t.textPrimary, 13);
-      surface.label(canvas, fonts, Math.round(area * 100) / 100 + " m²", cx, cy, w - 10, t.accent, 12);
-      if (full) surface.label(canvas, fonts, Math.round(perimeter * 100) / 100 + " m perimeter",
+      surface.label(canvas, fonts, area.roundTo(2) + " m²", cx, cy, w - 10, t.accent, 12);
+      if (full) surface.label(canvas, fonts, perimeter.roundTo(2) + " m perimeter",
         cx, cy + 17, w - 12, t.textSecondary, 11);
     }
   }
@@ -332,7 +332,7 @@ class FloorPlanRenderer {
           tight ? 11 : 13);
       }
       if (area) surface.label(canvas, fonts,
-        Math.round((measure == null ? s.areaM2() : measure.areaM2) * 100) / 100 + " m²", cx, cy + 10,
+        (measure == null ? s.areaM2() : measure.areaM2).roundTo(2) + " m²", cx, cy + 10,
         labelWidth - 10, t.textSecondary, 12);
     }
   }
@@ -954,7 +954,7 @@ class FloorPlanRenderer {
         final cx = frame.x(polygon.center.x), cy = frame.y(polygon.center.y);
         if (frame.guides.length > 0) labelBounds.push(new Rect(cx - 75, cy - 20, 150, 40));
         surface.label(canvas, fonts, polygon.label, cx, cy - 9, 150, t.textPrimary, 13);
-        surface.label(canvas, fonts, Math.round(polygon.usableM2 * 100) / 100 + " m²", cx, cy + 10, 140,
+        surface.label(canvas, fonts, polygon.usableM2.roundTo(2) + " m²", cx, cy + 10, 140,
           t.textSecondary, 12);
       }
     }
@@ -1047,7 +1047,7 @@ class FloorPlanRenderer {
         if (view.editable && entry == null && drag == null)
           for (grip in PlanHandles.wallGrips(plan, view.floorIndex, frame, active)) drawGrip(grip.rect, false);
         caption = plan.roomLabel(level,
-          active) + "  ·  " + Math.round(active.areaM2() * 100) / 100 + " m²  ·  Partition to divide";
+          active) + "  ·  " + active.areaM2().roundTo(2) + " m²  ·  Partition to divide";
       } else if (active.parts.length > 1) caption = "Room extent " + active.width + " × " + active.depth
         + " mm  ·  Edit parts in Inspector";
       else if (view.editable) {
@@ -1062,7 +1062,7 @@ class FloorPlanRenderer {
       }
     }
     if (view.clearMode) {
-      if (measured != null) caption = Math.round(measured.areaM2 * 100) / 100 + " m² usable  ·  "
+      if (measured != null) caption = measured.areaM2.roundTo(2) + " m² usable  ·  "
         + (spans == null ? "No clear floor" : spans.width() + " × " + spans.depth() + " mm clear");
       else if (pickedWall == null) caption = "Usable area  ·  Select a room for clear spans";
     }
@@ -1123,7 +1123,7 @@ class FloorPlanRenderer {
         final size = spans ?? new FloorSpan(west, eastEdge, south, north);
         final area = measured == null ? active.areaM2() : measured.areaM2;
         caption = (mark == null ? "" : mark.label() + "  ·  ") + size.width() + " × " + size.depth()
-          + " mm  ·  " + Math.round(area * 100) / 100 + " m²  ·  " + distance + " mm";
+          + " mm  ·  " + area.roundTo(2) + " m²  ·  " + distance + " mm";
       }
       if (drag.problem != "") {
         ink = t.danger;

@@ -492,5 +492,5 @@ class MissionEnergyTransfer {
     return (driveBusWatts + computerWatts) * travelSeconds / 3600.0 * 1.25;
   }
 
-  static function roundWh(value:Float):Float return Math.round(value * 10.0) / 10.0;
+  static function roundWh(value:Float):Float return value.roundTo(1);
 }

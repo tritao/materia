@@ -265,7 +265,7 @@ class MobileBaseChecks {
     var mass = robot.massProperties().mass;
     var bom = robot.billOfMaterials().lines();
     println('mobile base: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
-      + '${bom.length} BOM lines, ${Math.round(mass * 10) / 10} kg, track ${robot.trackWidth()} mm');
+      + '${bom.length} BOM lines, ${mass.roundTo(1)} kg, track ${robot.trackWidth()} mm');
   }
 
   /**

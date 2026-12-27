@@ -790,7 +790,7 @@ class AecWebSceneBuilder {
     };
   }
 
-  static function mm(v:Float):JsonValue return Number(Math.floor(v * 10.0 + 0.5) / 10.0);
+  static function mm(v:Float):JsonValue return Number(v.roundTo(1));
 
-  static function axisVal(v:Float):JsonValue return Number(Math.floor(v * 10000.0 + 0.5) / 10000.0);
+  static function axisVal(v:Float):JsonValue return Number(v.roundTo(4));
 }

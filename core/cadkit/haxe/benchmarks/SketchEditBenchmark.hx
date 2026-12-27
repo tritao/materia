@@ -35,7 +35,7 @@ class SketchEditBenchmark {
       + milliseconds(p50) + " p95=" + milliseconds(p95) + " max=" + milliseconds(values[values.length - 1]));
   }
 
-  static function milliseconds(seconds:Float):String return '${Math.round(seconds * 100000) / 100}';
+  static function milliseconds(seconds:Float):String return '${Math.fround(seconds * 100000) / 100}';
 
   public static function main():Void {
     var model = new ConstrainedSlottedBracket();

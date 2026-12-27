@@ -66,7 +66,7 @@ class CrashProtection {
 
   /** One line for a report. */
   public static function describe(axis:String, c:CrashLimit):String {
-    function r(v:Float, places:Float = 10):Float return Math.round(v * places) / places;
+    function r(v:Float, places:Float = 10):Float return Math.fround(v * places) / places;
     return '$axis: torque limit ${r(c.torqueLimit, 1000)} N m (${r(c.ratedShare * 100, 1)} % of rated, ${r(c.shareOfPeak * 100, 1)} % of peak) = thrust ${Math.round(c.thrust)} N, '
       + '${r(c.factorOnDesign, 100)} x the sizing thrust ${Math.round(c.designThrust)} N; following-error trip ${r(c.followingErrorTrip * 1000, 100)} mm (jam energy ${r(c.jamEnergy, 100)} J)';
   }

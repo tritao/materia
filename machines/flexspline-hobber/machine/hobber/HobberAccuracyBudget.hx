@@ -254,8 +254,8 @@ class HobberAccuracyBudget {
   public static inline final TARGET_CLASS = 6;
   static inline final ARC = Math.PI / 648000;
 
-  static function r2(v:Float):Float return Math.round(v * 100) / 100;
-  static function r3(v:Float):Float return Math.round(v * 1000) / 1000;
+  static function r2(v:Float):Float return v.roundTo(2);
+  static function r3(v:Float):Float return v.roundTo(3);
 
   static function rowOf(list:Array<AccuracyContributor>, id:String, group:String, value:Float, unit:String,
       basis:String, note:String, sensitivity:String, fp:Float, Fp:Float, Fr:Float,
@@ -712,7 +712,7 @@ class HobberAccuracyBudget {
       amp = tv(inputs, "interpolationError");
     var t = new TrackingTerm("C.trk.interpolation", "interpolation", tb(inputs, "interpolationError"),
       amp / ARC, amp * tr, order, f, 0, "encoder interpolation " + r2(amp / ARC) + "\" at the 4096th harmonic ("
-      + r2(f) + " Hz) x loop transmission " + '${Math.round(tr * 1e4) / 1e4}' + " there",
+      + r2(f) + " Hz) x loop transmission " + '${tr.roundTo(4)}' + " there",
       "Encoder with a stated, low interpolation error; two read heads", false);
     out.push(t);
     return out;
@@ -752,7 +752,7 @@ class HobberAccuracyBudget {
           left = room - rest;
         if (left <= 0) return name + " none";
         var first = got(amps, kind);
-        return name + " <= " + '${Math.round(first * Math.sqrt(left) / own / unit * 1000) / 1000}';
+        return name + " <= " + '${(first * Math.sqrt(left) / own / unit).roundTo(3)}';
       }
       var k = room > 0 ? Math.sqrt(room / total) : 0.0;
       lines.push("  velocity loop " + fv + " Hz (position " + r2(fv / inputs.cPositionRatio)
@@ -786,10 +786,10 @@ class HobberAccuracyBudget {
         + " rpm integrated to angle is " + r2(open) + " um of Fp (2 r x " + rho
         + " rad), the open-loop (velocity mode) figure.",
       "  In position mode with the B encoder as reference the position loop corrects it: sensitivity |s / (s + Kp)| = "
-        + '${Math.round(sp * 1e4) / 1e4}' + " at " + r3(fC) + " Hz (Kp " + r2(kp) + " 1/s), leaving "
+        + '${sp.roundTo(4)}' + " at " + r3(fC) + " Hz (Kp " + r2(kp) + " 1/s), leaving "
         + r2(open * sp)
         + " um; a vendor's speed ripple is measured in velocity mode, so it overstates what a position-controlled table does. The same torque, seen as a disturbance, is "
-        + '${Math.round(equivalentTorque * 1e6) / 1e6}'
+        + '${equivalentTorque.roundTo(6)}'
         + " N m (J w^2 x ripple) at that frequency, far below the cogging and ripple torques that now decide."
     ];
   }
@@ -798,7 +798,7 @@ class HobberAccuracyBudget {
     return s.padEnd(n);
   }
 
-  static function f(v:Float):String return v == 0 ? "-" : '${Math.round(v * 100) / 100}';
+  static function f(v:Float):String return v == 0 ? "-" : '${v.roundTo(2)}';
 
   public static function classText(c:Null<Int>):String return c == null ? ">11" : '$c';
 
@@ -832,10 +832,10 @@ class HobberAccuracyBudget {
       57) + [for (p in 0...PARAMETERS.length) pad(f(result.limitFiner[p]), 8)].join(""));
     lines.push(pad("predicted class, RSS (equivalent)",
       57) + [for (p in 0...PARAMETERS.length) pad(classText(result.classRss[p]) + " ("
-      + Math.round(result.equivalentRss[p] * 10) / 10 + ")", 8)].join(""));
+      + result.equivalentRss[p].roundTo(1) + ")", 8)].join(""));
     lines.push(pad("predicted class, worst case",
       57) + [for (p in 0...PARAMETERS.length) pad(classText(result.classWorst[p]) + " ("
-      + Math.round(result.equivalentWorst[p] * 10) / 10 + ")", 8)].join(""));
+      + result.equivalentWorst[p].roundTo(1) + ")", 8)].join(""));
     var overall = 0, unknown = false;
     for (c in result.classRss) {
       if (c == null) unknown = true;

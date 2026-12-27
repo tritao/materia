@@ -350,15 +350,15 @@ class MissionWelding {
   public function planReport():String {
     var activeTracked = tracked;
     if (activeTracked != null)
-      return '${Math.round(activeTracked.planningSeconds * 100) / 100} s, tracked ${activeTracked.phaseName()} '
+      return '${activeTracked.planningSeconds.roundTo(2)} s, tracked ${activeTracked.phaseName()} '
         + '${activeTracked.runIndex}/${activeTracked.runCount}, ${activeTracked.planningIkSolves} IK solves';
     final active = runner as? WeldingPlanRunner;
     if (active == null) return "";
     var plan = active.lastPlan();
     if (plan == null) return "";
     if (plan.selected)
-      return '${Math.round(active.planningSeconds * 100) / 100} s, ${plan.checked} poses, globally selected joint path';
-    return '${Math.round(active.planningSeconds * 100) / 100} s, ${plan.checked} poses, rolls '
+      return '${active.planningSeconds.roundTo(2)} s, ${plan.checked} poses, globally selected joint path';
+    return '${active.planningSeconds.roundTo(2)} s, ${plan.checked} poses, rolls '
       + '${[for (roll in plan.rolls) Math.round(roll * 180 / Math.PI)].join("/")} deg, in ${plan.entry.name}, out ${plan.exitName}';
   }
 

@@ -17,7 +17,7 @@ private typedef FemPatch = {
 class HobberFemExport {
   static function r(v:Float, digits:Int = 4):Float {
     var f = Math.pow(10, digits);
-    return Math.round(v * f) / f;
+    return Math.fround(v * f) / f;
   }
 
   /** One Y plate-path model; all coordinates are in the included module frame. */

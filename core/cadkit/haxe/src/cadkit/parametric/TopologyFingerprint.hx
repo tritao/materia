@@ -120,7 +120,7 @@ class TopologyFingerprint {
     return "curved";
   }
 
-  static function round(value:Float):Float return Math.round(value * 100) / 100;
+  static function round(value:Float):Float return value.roundTo(2);
 
   /** `fingerprint`'s geometry alone, for resolution that must not consult names. */
   public static function withoutName(fingerprint:TopologyFingerprint):TopologyFingerprint {

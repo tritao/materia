@@ -27,7 +27,7 @@ class SketchEditorBenchmark {
     for (index in 0...repeats)
       work(index);
     var each = (std.time.Clock.unixTime() - started) * 1000.0 / repeats;
-    println("editor " + label + " entities=" + size + " ms=" + Math.round(each * 1000) / 1000);
+    println("editor " + label + " entities=" + size + " ms=" + each.roundTo(3));
   }
 
   static function event(x:Float, y:Float, clicks:Int = 1):SketchPointerEvent

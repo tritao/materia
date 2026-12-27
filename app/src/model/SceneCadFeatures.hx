@@ -144,10 +144,10 @@ class SceneCadFeatures {
   public static function formatBendTable(bends:ReadonlyArray<FlatBend>):Array<String> {
     final lines:Array<String> = ["Bend · direction · angle (deg) · radius (mm) · allowance (mm) · length (mm)"];
     for (bend in bends) lines.push("B" + bend.id + " · " + (bend.up() ? "up" : "down") + " · "
-      + '${Math.round(Radians.of(bend.angle).toDegrees().value * 100) / 100}' + " · "
-      + '${Math.round(bend.innerRadius * 100) / 100}' + " · "
-      + '${Math.round(bend.allowance * 100) / 100}' + " · "
-      + '${Math.round(bend.length() * 100) / 100}');
+      + '${Radians.of(bend.angle).toDegrees().value.roundTo(2)}' + " · "
+      + '${bend.innerRadius.roundTo(2)}' + " · "
+      + '${bend.allowance.roundTo(2)}' + " · "
+      + '${bend.length().roundTo(2)}');
     return lines;
   }
 

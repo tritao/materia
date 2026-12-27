@@ -119,7 +119,7 @@ class FramingInspector {
   }
 
   /** A length to 0.1 mm, for reading; the machining export has the exact one. */
-  static function tenths(value:Float):String return "" + Math.round(value * 10) / 10;
+  static function tenths(value:Float):String return "" + value.roundTo(1);
 
   /** Where an operation is on its member and its size, short enough for a value field. */
   static function operationText(op:MachiningOperation):String {
@@ -275,7 +275,7 @@ class FramingInspector {
       if (pin == null) return;
       appendPath("fastener", "Fastener ID", pin.id);
       append("diameter", "Diameter", pin.spec().diameter + " mm");
-      append("grip", "Grip", Math.round(pin.grip() * 1000) / 1000 + " mm");
+      append("grip", "Grip", pin.grip().roundTo(3) + " mm");
       appendPath("first", "First member", parent.wall.id + "/" + pin.first);
       appendPath("second", "Second member",
         (pin.secondHost == "" ? parent.wall.id : pin.secondHost) + "/" + pin.second);
@@ -285,15 +285,15 @@ class FramingInspector {
     append("mark", "Member mark", entry.member.mark());
     if (entry.member.bayEnd != "" && entry.member.panel != "eave") append("bay-end", "Bay end", entry.member.bayEnd);
     append("profile", "Profile", entry.member.profile);
-    append("length", "Cut length", Math.fround(entry.member.length * 1000.0) / 1000.0 + " mm");
+    append("length", "Cut length", entry.member.length.roundTo(3) + " mm");
     final piece = entry.member.sheetPiece;
     if (piece != null) {
-      append("strip", "Nominal strip width", Math.fround(piece.blank * 1000.0) / 1000.0 + " mm");
+      append("strip", "Nominal strip width", piece.blank.roundTo(3) + " mm");
       if (entry.member.panel == "eave") append("bearing", "Bearing wall", entry.member.bayEnd);
-      if (piece.fold > 0) append("fold", "Inside fold", Math.fround(piece.fold * 1000.0) / 1000.0 + "°");
-      if (piece.bevel > 0) append("bevel", "Long edge bevel", Math.fround(piece.bevel * 1000.0) / 1000.0 + "°");
+      if (piece.fold > 0) append("fold", "Inside fold", piece.fold.roundTo(3) + "°");
+      if (piece.bevel > 0) append("bevel", "Long edge bevel", piece.bevel.roundTo(3) + "°");
     }
-    function degrees(slope:Float):String return Math.round(Math.atan(slope) * 18000 / Math.PI) / 100 + "°";
+    function degrees(slope:Float):String return Math.fround(Math.atan(slope) * 18000 / Math.PI) / 100 + "°";
     if (entry.member.trackSlope != 0) append("trackAngle", "Track angle", degrees(entry.member.trackSlope));
     if (entry.member.headSlope != 0) append("headAngle", "Head cut angle", degrees(entry.member.headSlope));
     append("flipped", "Flipped", entry.member.flipped ? "Yes" : "No");

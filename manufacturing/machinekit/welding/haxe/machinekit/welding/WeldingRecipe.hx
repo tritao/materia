@@ -90,7 +90,7 @@ class WeldingRecipe {
     var speed = Math.min(16.0, Math.max(3.0, 1.5 * leg + 0.5));
     if (speed > wire.maxSpeedMPerMin)
       throw 'A ${leg} mm fillet needs ${speed} m/min of wire, past the feeder\'s top speed of ${wire.maxSpeedMPerMin} m/min';
-    var voltage = Math.round((15.0 + 1.1 * speed) * 2) / 2;
+    var voltage = Math.fround((15.0 + 1.1 * speed) * 2) / 2;
     var wireArea = Math.PI * wire.diameterMm * wire.diameterMm / 4.0;
     var feed = speed * 1000.0 / 60.0;
     var area = leg * leg / 2.0;

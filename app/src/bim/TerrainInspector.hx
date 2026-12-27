@@ -181,9 +181,9 @@ class TerrainInspector {
   function reading(key:String, label:String, text:String, category:String, ?description:String):Void
     result.push(HxonSchemaInspector.readOnlyRow("measure." + key, label, text, category, description));
 
-  static function area(value:Float):String return Math.fround(value * 1000.0) / 1000.0 + " m²";
+  static function area(value:Float):String return value.roundTo(3) + " m²";
 
-  static function volume(m3:Float):String return Math.fround(m3 * 1000) / 1000 + " m³";
+  static function volume(m3:Float):String return m3.roundTo(3) + " m³";
 
   function drainagePreview():Void {
     final drain = state.drainEdit;
@@ -194,10 +194,10 @@ class TerrainInspector {
     final group = "Drainage preview";
     reading("preview.outlets", "Outlets", '${flow.outlets.length}', group);
     reading("preview.trapped", "Trapped catchment", area(flow.trappedM2), group);
-    reading("preview.length", "Channel length", Math.round(flow.channelM * 100) / 100 + " m", group);
+    reading("preview.length", "Channel length", flow.channelM.roundTo(2) + " m", group);
     if (drain.preview.binding.value.terrain[0].cutChannels)
       reading("preview.cut", "Channel cut",
-        Math.fround((building.earthworks?.channelM3 ?? 0) * 1000) / 1000 + " m³", group);
+        (building.earthworks?.channelM3 ?? 0).roundTo(3) + " m³", group);
     reading("preview.count", "Warnings", '${building.drainageIssues.length}', group);
     // The value is the short answer; the description wraps, so it holds the whole sentence.
     for (i in 0...building.drainageIssues.length) {
@@ -240,7 +240,7 @@ class TerrainInspector {
     if (work != null) {
       final stages = work.stages;
       if (stages != null) reading("site.cut", "Total excavation",
-        Math.fround(stages.excavationM3 * 1000) / 1000 + " m³", "Earthworks");
+        stages.excavationM3.roundTo(3) + " m³", "Earthworks");
       if (work.outsideM2 > 0) reading("site.outside", "Outside survey", area(work.outsideM2) + " excluded",
         "Earthworks");
     }
@@ -254,7 +254,7 @@ class TerrainInspector {
     inspect(selectedPad == null ? site.id : selectedPad.id);
     final source = plan.binding.value.terrain[0];
     property();
-    reading("survey.rotation", "Local X from east", Math.fround(source.gridAngle * 1000.0) / 1000.0 + "°",
+    reading("survey.rotation", "Local X from east", source.gridAngle.roundTo(3) + "°",
       "Existing terrain");
     reading("survey.crs", "Coordinate system", source.crs == "" ? "Local" : source.crs, "Existing terrain");
     final marker = source.surveyPoint.find(p -> p.header.id == state.surveyPoint);
@@ -280,7 +280,7 @@ class TerrainInspector {
     drainage(marker != null);
     final work = plan.building.earthworks;
     if (source.cutChannels)
-      reading("site.channelCut", "Channel cut", Math.fround((work?.channelM3 ?? 0) * 1000) / 1000 + " m³",
+      reading("site.channelCut", "Channel cut", (work?.channelM3 ?? 0).roundTo(3) + " m³",
         "Site drainage");
     if (work != null) earthworks(selectedPad);
     else if (source.excavate) reading("site.empty", "Excavation", "No foundations", "Earthworks");
@@ -382,7 +382,7 @@ class TerrainInspector {
     reading("site.outlets", "Outlets", '${flow.outlets.length}', "Site drainage");
     reading("site.lows", "Low points", '${flow.lows.length}', "Site drainage");
     reading("site.trapped", "Trapped catchment", area(flow.trappedM2), "Site drainage");
-    reading("site.channels", "Channel length", Math.round(flow.channelM * 100) / 100 + " m", "Site drainage");
+    reading("site.channels", "Channel length", flow.channelM.roundTo(2) + " m", "Site drainage");
     if (pointSelected) reading("site.drainId", "Point ID", state.surveyPoint, "Site drainage");
   }
 
@@ -490,7 +490,7 @@ class TerrainInspector {
     if (work.platformOutsideM2 > 0) reading("site.ungraded", "Platform excluded", area(work.platformOutsideM2),
       "Earthworks");
     if (work.wallLength > 0) {
-      reading("site.run", "Length", Math.fround(work.wallLength * 1000) / 1000 + " m", "Retaining walls");
+      reading("site.run", "Length", work.wallLength.roundTo(3) + " m", "Retaining walls");
       reading("site.face", "Exposed area", area(work.wallM2), "Retaining walls");
       if (work.wallBaseM3 > 0) {
         final base = selectedPad?.spec?.base;

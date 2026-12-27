@@ -110,7 +110,7 @@ class DrillTapErrorBudget {
       limit: 10,
       terms: [
         term("spindle radial runout", SPINDLE_RUNOUT, Assumed, "BT30 cartridge purchase target"),
-        term('Z squareness over the ${Math.round(stack * 10) / 10} mm stack', SQUARENESS * stack / 300, Derived,
+        term('Z squareness over the ${stack.roundTo(1)} mm stack', SQUARENESS * stack / 300, Derived,
           "alignment target per 300 mm"),
         term("Z guide straightness over the stack", GUIDE_STRAIGHTNESS, Assumed, "HG25 H class, short stroke"),
         term("fine-boring bar deflection", boringDeflection, Derived,
@@ -127,7 +127,7 @@ class DrillTapErrorBudget {
       limit: 50,
       terms: [
         term("4th-axis indexing at the socket", index * socketFromA * 1000, Assumed,
-          '${Math.round(index / arcsec)}" at ${Math.round(socketFromA * 10) / 10} mm'),
+          '${Math.round(index / arcsec)}" at ${socketFromA.roundTo(1)} mm'),
         term("Z positioning", Math.sqrt(Math.pow(C5_VARIATION, 2) + Math.pow(zStroke * STEEL_EXPANSION * 1000, 2)),
           Derived, "uncompensated C5 and 1 K"),
         term("tool length setting", SETTER_REPEATABILITY, Assumed, "tool setter repeatability")
@@ -156,7 +156,7 @@ class DrillTapErrorBudget {
         verdict: verdict,
         terms: b.terms
       });
-      println('${b.target}: RSS ${Math.round(r * 10) / 10} µm, worst ${Math.round(w * 10) / 10} µm vs ${b.limit} µm — $verdict');
+      println('${b.target}: RSS ${r.roundTo(1)} µm, worst ${w.roundTo(1)} µm vs ${b.limit} µm — $verdict');
     }
     function row(prefix:String):BudgetResult {
       for (r in rows) if (r.target.startsWith(prefix)) return r;

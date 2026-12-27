@@ -22,7 +22,7 @@ class CanonicalJson {
 
   public static function number(value:Float, digits:Int = 4):Float {
     var scale = Math.pow(10, digits);
-    var rounded = Math.round(value * scale) / scale;
+    var rounded = Math.fround(value * scale) / scale;
     return rounded == 0 ? 0.0 : rounded; // no "-0"
   }
 

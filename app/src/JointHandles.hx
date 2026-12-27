@@ -271,7 +271,7 @@ class JointHandles implements std.Disposable {
       target = typed(active.input);
     } else if (active.pointerDelta != 0) target = JointControls.clamp(active.joint,
       active.step > 0 ? Math.round((initial + active.pointerDelta) / active.step) * active.step
-      : initial + Math.round(active.pointerDelta * 10) / 10);
+      : initial + active.pointerDelta.roundTo(1));
     if (target == active.value) return;
     active.value = target;
     final direction = active.axis.direction;

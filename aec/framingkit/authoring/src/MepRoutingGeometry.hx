@@ -283,7 +283,7 @@ internal class MepRoutingGeometry {
             final measuredClear = Math.min(segmentBoxDistance(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, primary.box),
               Math.min(segmentBoxDistance(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, primary.box),
               segmentBoxDistance(p2.x, p2.y, p2.z, p3.x, p3.y, p3.z, primary.box))) - radius;
-            hops.push(new GirderHop(primary.id, hopZ > z ? "over" : "under", Math.round(measuredClear * 10) / 10,
+            hops.push(new GirderHop(primary.id, hopZ > z ? "over" : "under", measuredClear.roundTo(1),
               hopZ, p0.x, p0.y, p3.x, p3.y));
             placed = true;
             break;
@@ -311,7 +311,7 @@ internal class MepRoutingGeometry {
             result.push(p2);
             result.push(p3);
             final measuredClear = segmentBoxDistance(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, primary.box) - radius;
-            hops.push(new GirderHop(primary.id, "around", Math.round(measuredClear * 10) / 10, z, p0.x, p0.y, p3.x,
+            hops.push(new GirderHop(primary.id, "around", measuredClear.roundTo(1), z, p0.x, p0.y, p3.x,
               p3.y));
             placed = true;
             break;
@@ -696,14 +696,14 @@ internal class MepRoutingGeometry {
         if (!nearSegment(s.a.x, s.a.y, s.a.z, s.b.x, s.b.y, s.b.z, radius, obs)) continue;
         if (obs.role == "service-box" && ownsServiceBox(router, obs.id, s)) continue;
         final gap = segmentBoxDistance(s.a.x, s.a.y, s.a.z, s.b.x, s.b.y, s.b.z, obs.box) - radius;
-        final overlap = Math.round(-gap * 1000) / 1000;
+        final overlap = (-gap).roundTo(3);
         if (overlap > 0.001) result.push(new ServiceClash(s.id, s.index, obs.id, overlap));
       }
       for (j in i + 1...allSegments.length) {
         final o = allSegments[j];
         if (segmentsJoined(s, o)) continue;
         final gap = segmentToSegmentDistance(s, o) - radius - o.diameter / 2.0;
-        final overlap = Math.round(-gap * 1000) / 1000;
+        final overlap = (-gap).roundTo(3);
         if (overlap > 0.001) result.push(new ServiceClash(s.id, s.index, o.id, overlap));
       }
     }
@@ -726,8 +726,8 @@ internal class MepRoutingGeometry {
         } else if (horiz > 1e-3) {
           final slope = (dz / horiz) * 100.0;
           if (slope < minSlope - 1e-4)
-            violations.push(new SlopeViolation(r.id, i, Math.round(slope * 100) / 100, minSlope,
-              'Segment $i on #${r.id} slope ${Math.round(slope * 100) / 100}% is below minimum ${minSlope}%'));
+            violations.push(new SlopeViolation(r.id, i, slope.roundTo(2), minSlope,
+              'Segment $i on #${r.id} slope ${slope.roundTo(2)}% is below minimum ${minSlope}%'));
         }
       }
     }
@@ -753,7 +753,7 @@ internal class MepRoutingGeometry {
           minGap = Math.min(minGap, gap);
         }
         if (nearGirder) {
-          final rounded = Math.round(minGap * 10) / 10;
+          final rounded = minGap.roundTo(1);
           result.push(new GirderClearance(r.id, g.id, rounded, req, minGap >= req - 0.5));
         }
       }
@@ -1093,7 +1093,7 @@ internal class MepRoutingGeometry {
     return sum;
   }
 
-  internal static function roundCoord(v:Float):Float return Math.round(v * 100) / 100;
+  internal static function roundCoord(v:Float):Float return v.roundTo(2);
 
   static function nearSegment(ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, radius:Float,
       obs:RoutingObstacle):Bool

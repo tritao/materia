@@ -30,7 +30,7 @@ class ModifiedInvoluteStudy {
 
   static function f(x:Float, digits:Int = 3):String {
     var k = Math.pow(10, digits);
-    return '${Math.round(x * k) / k}';
+    return '${Math.fround(x * k) / k}';
   }
 
   static function parseTip(tip:String):{rounding:Null<Float>, relief:Null<TipRelief>} {

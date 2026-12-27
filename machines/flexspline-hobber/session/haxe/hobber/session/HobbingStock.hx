@@ -121,12 +121,12 @@ class HobbingStock implements std.Disposable {
     }
     var m = measurement;
     report =
-      'Cycle ${Math.round(seconds*1000)/1000} s · sync ${Math.round(sync*648000/Math.PI*1000)/1000} arcsec · fixture contacts $collisions\n'
+      'Cycle ${seconds.roundTo(3)} s · sync ${(sync*648000/Math.PI).roundTo(3)} arcsec · fixture contacts $collisions\n'
       + '${stream.passes} gash windows · ${stream.poses} poses · peak ${stream.peakFrames} buffered samples · ${Math.round(maxBytes/1024)} KiB stock';
     report +=
       '\nAssumed Kienzle window loads: ${Math.round(forces.maxTangential)} N cutting, ${Math.round(forces.maxRadial)} N radial; '
-      + '${Math.round(forces.maxPower)} W; B ${Math.round(forces.maxHobTorque*1000)/1000} Nm; '
-      + 'C bound ${Math.round(forces.maxTableTorqueBound*1000)/1000} Nm\n'
+      + '${Math.round(forces.maxPower)} W; B ${forces.maxHobTorque.roundTo(3)} Nm; '
+      + 'C bound ${forces.maxTableTorqueBound.roundTo(3)} Nm\n'
       + forces.material.basis + '; effective edge width 1 mm assumed; overlap summed, instantaneous peaks unresolved';
     if (m == null) report += '\nInspection incomplete: ' + measurementFailure;
     else {
@@ -144,7 +144,7 @@ class HobbingStock implements std.Disposable {
     var stride = Math.max(1, Math.floor(trace.filtered.length / 16)).toInt();
     var i = 0;
     while (i < trace.filtered.length) {
-      values.push('${Math.round(trace.filtered[i] * 1000) / 1000}');
+      values.push('${trace.filtered[i].roundTo(3)}');
       i += stride;
     }
     return values.join(" ");

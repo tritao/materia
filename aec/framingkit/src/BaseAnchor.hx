@@ -31,7 +31,7 @@ struct BaseAnchor {
   public function grip():Float return upper + lower;
   public function key():String return "base/" + run.wall.steelBase + "/" + upper + "/" + lower;
   public function description():String return concrete() ? "Foundation anchor 10 mm embed 80 mm"
-    : "Floor rivet 4.8 mm grip " + Math.round(grip() * 10000) / 10000 + " mm";
+    : "Floor rivet 4.8 mm grip " + grip().roundTo(4) + " mm";
 
   public static function report(anchors:Array<BaseAnchor>, ?floors:Array<ResolvedFraming.ResolvedFloorFraming>,
       ?bearings:Array<FrameBearing>):String {

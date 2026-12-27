@@ -154,7 +154,7 @@ class TimedSink implements ProgramSink {
     var now = std.time.Clock.processCpuTime();
     wall.push(now - last);
     if (trace)
-      println('TRACE plan ${run.length} op $opIndex: ${Math.round(plan.durationSeconds * 1000)} ms of motion, path ${Math.round(length * 1e5) / 100} mm, planned in ${Math.round((now - last) * 1000)} ms');
+      println('TRACE plan ${run.length} op $opIndex: ${Math.round(plan.durationSeconds * 1000)} ms of motion, path ${Math.fround(length * 1e5) / 100} mm, planned in ${Math.round((now - last) * 1000)} ms');
     last = now;
     run.push(plan.durationSeconds);
     var checked = plan.checked;
@@ -352,14 +352,14 @@ class PrintingBenchmark {
     println('  slicing: ${Math.round(sliceSeconds * 1000)} ms; $moveCount moves, ${estimate.segments} segments for the estimate');
     println('  lowering: ${Math.round(loweringSeconds * 1000)} ms to ${motion.ops.length} path ops');
     if (failure != null)
-      println('  PLANNING FAILED after ${sink.run.length} plans (${Math.round(planned * 10) / 10} s planned): $failure');
-    println('  planned: ${Math.round(planned * 10) / 10} s in ${sink.run.length} timing sections (plans); estimate lower bound ${Math.round(estimate.seconds * 10) / 10} s, '
-      + 'planned is ${Math.round((planned / estimate.seconds - 1.0) * 1000) / 10} % above it');
-    println('  planning: ${Math.round(compileSeconds * 100) / 100} s of processor time, ${Math.round(planned / compileSeconds * 100) / 100}x real time overall'
+      println('  PLANNING FAILED after ${sink.run.length} plans (${planned.roundTo(1)} s planned): $failure');
+    println('  planned: ${planned.roundTo(1)} s in ${sink.run.length} timing sections (plans); estimate lower bound ${estimate.seconds.roundTo(1)} s, '
+      + 'planned is ${Math.fround((planned / estimate.seconds - 1.0) * 1000) / 10} % above it');
+    println('  planning: ${compileSeconds.roundTo(2)} s of processor time, ${(planned / compileSeconds).roundTo(2)}x real time overall'
       + (worstRatio < Math.POSITIVE_INFINITY
-      ? ', worst 10 s window ${Math.round(worstRatio * 100) / 100}x (from print time ${Math.round(worstAt * 10) / 10} s)'
+      ? ', worst 10 s window ${worstRatio.roundTo(2)}x (from print time ${worstAt.roundTo(1)} s)'
       : ', print shorter than 10 s'));
-    println('  planning elapsed: ${Math.round(compileElapsed * 1000) / 1000} s');
+    println('  planning elapsed: ${compileElapsed.roundTo(3)} s');
     println('  exact stops by reason: ${stops.length == 0 ? "none" : stops.join(", ")}; $notes planner notes');
     println('  memory: managed heap peak ${Math.round(sink.peakHeap / 1048576)} MB (${Math.round(heapBefore / 1048576)} MB before planning), '
       + '${Math.round((std.memory.Collector.allocatedBytes().toFloat() - allocatedBefore) / 1048576)} MB allocated while planning');
@@ -671,7 +671,7 @@ class PrintingBenchmark {
           check(after * 5.0 <= before,
             '${move.name}: ${data.axis} resonance ${Math.round(error * 100)} % off: residual ${after * 1e6} um shaped, ${before * 1e6} um plain, under 5x');
           if (error == 0.0) line +=
-            '; ${data.axis} rings ${Math.round(before * 1e6)} -> ${Math.round(after * 1e6)} um (${Math.round(before / Math.max(after, 1e-12) * 10) / 10}x)';
+            '; ${data.axis} rings ${Math.round(before * 1e6)} -> ${Math.round(after * 1e6)} um (${(before / Math.max(after, 1e-12)).roundTo(1)}x)';
         }
       }
       report.push(line);
@@ -684,8 +684,8 @@ class PrintingBenchmark {
     for (data in machine.shaping) {
       var found = resonances.get(data.axis);
       if (found == null) throw 'no resonance for ${data.axis}';
-      println('shaping: ${data.axis} ${data.kind} at ${data.frequency} Hz, damping ${data.damping}; the model gives ${Math.round(found.frequency * 10) / 10} Hz '
-        + '(${Math.round(found.mass * 1000) / 1000} kg on ${Math.round(found.stiffness)} N/m)');
+      println('shaping: ${data.axis} ${data.kind} at ${data.frequency} Hz, damping ${data.damping}; the model gives ${found.frequency.roundTo(1)} Hz '
+        + '(${found.mass.roundTo(3)} kg on ${Math.round(found.stiffness)} N/m)');
     }
     // A job pays the tail at every stop: the calibration cube's planned time with and without shaping.
     var part = TestParts.calibrationCube();
@@ -696,7 +696,7 @@ class PrintingBenchmark {
     check(plainResult.failure == null, "the plain cube plans: " + plainResult.failure);
     check(shapedResult.failure == null, "the shaped cube plans: " + shapedResult.failure);
     var growth = shapedResult.planned / plainResult.planned - 1.0;
-    println('shaping: the cube plans in ${Math.round(plainResult.planned * 10) / 10} s plain and ${Math.round(shapedResult.planned * 10) / 10} s shaped in ${shapedResult.sections} sections (${Math.round(growth * 1000) / 10} % longer); '
+    println('shaping: the cube plans in ${plainResult.planned.roundTo(1)} s plain and ${shapedResult.planned.roundTo(1)} s shaped in ${shapedResult.sections} sections (${Math.fround(growth * 1000) / 10} % longer); '
       + 'segments: ${plainResult.segments} plain (${Math.round(plainResult.segments / plainResult.planned)} a second), ${shapedResult.segments} shaped (${Math.round(shapedResult.segments / shapedResult.planned)} a second)');
     // Printer input shaping remains opt-in and off by default. The
     // 5% overhead target remains a measured follow-up; motion,
@@ -749,7 +749,7 @@ class PrintingBenchmark {
     for (seconds in sink.run) planned += seconds;
     sink.blocks.dispose();
     if (failure != null) println('  $name: PLANNING FAILED after ${sink.run.length} plans, $planned s: $failure');
-    println('  $name: planning ${Math.round(elapsedSeconds * 1000) / 1000} s elapsed, ${Math.round(cpuSeconds * 1000) / 1000} s processor time');
+    println('  $name: planning ${elapsedSeconds.roundTo(3)} s elapsed, ${cpuSeconds.roundTo(3)} s processor time');
     println('  $name: segments shorter than 0.1 / 0.5 / 1 / 2 / 4 ms: ${sink.shorter.join(" / ")} of ${sink.segments}');
     return {
       failure: failure,
@@ -829,7 +829,7 @@ class PrintingBenchmark {
       filament += length;
     }
     var expected = machine.printer.radians(filament);
-    println('extruder: the joint turns ${Math.round(taken * 1000) / 1000} rad for ${Math.round(expected * 1000) / 1000} rad of filament (${Math.round((taken / expected - 1) * 1e5) / 1e3} %)');
+    println('extruder: the joint turns ${taken.roundTo(3)} rad for ${expected.roundTo(3)} rad of filament (${Math.fround((taken / expected - 1) * 1e5) / 1e3} %)');
     check(Math.abs(taken / expected - 1.0) < 0.002,
       'the extruder takes what the program lays: $taken against $expected rad');
     // The app plans on the planner thread, through `forWorker`: a worker plans what the compiler itself plans, pressure
@@ -1014,9 +1014,9 @@ class PrintingBenchmark {
     println('  extruder planning V/A/J: ${machine.binding.compiler.maxVelocity[extruder]} / '
       + '${machine.binding.compiler.maxAcceleration[extruder]} / ${machine.binding.compiler.maxJerk[extruder]}; '
       + 'pressure-advance lead ${machine.printer.pressureAdvance} s, window ${machine.printer.pressureAdvanceWindow} s');
-    println('printer axes: x ${Math.round(machine.speed[0] * 1e4) / 10} mm/s ${Math.round(machine.acceleration[0] * 100) / 100} m/s2, '
-      + 'y ${Math.round(machine.speed[1] * 1e4) / 10} mm/s ${Math.round(machine.acceleration[1] * 100) / 100} m/s2, '
-      + 'z ${Math.round(machine.speed[2] * 1e4) / 10} mm/s ${Math.round(machine.acceleration[2] * 100) / 100} m/s2');
+    println('printer axes: x ${Math.fround(machine.speed[0] * 1e4) / 10} mm/s ${machine.acceleration[0].roundTo(2)} m/s2, '
+      + 'y ${Math.fround(machine.speed[1] * 1e4) / 10} mm/s ${machine.acceleration[1].roundTo(2)} m/s2, '
+      + 'z ${Math.fround(machine.speed[2] * 1e4) / 10} mm/s ${machine.acceleration[2].roundTo(2)} m/s2');
     var settings = new SlicerSettings();
     var profile = PrinterProfile.bed220();
     if (only == "gate-gear" || only == "gate-gear-checks") {
@@ -1060,8 +1060,8 @@ class PrintingBenchmark {
         "tab");
       var shaped = new PrinterAxes(0.04, true), plain = new PrinterAxes(0.04, false);
       var a = report0("tab plain", plain, sliced.program), b = report0("tab shaped", shaped, sliced.program);
-      println('tab: ${Math.round(a.planned * 1000) / 1000} s plain with ${a.segments} segments (${Math.round(a.segments / a.planned)} a second), '
-        + '${Math.round(b.planned * 1000) / 1000} s shaped with ${b.segments} (${Math.round(b.segments / b.planned)} a second); merge refusals ${plain.binding.compiler.mergeRefusals} (${plain.binding.compiler.lastMergeRefusal}) and ${shaped.binding.compiler.mergeRefusals} (${shaped.binding.compiler.lastMergeRefusal})');
+      println('tab: ${a.planned.roundTo(3)} s plain with ${a.segments} segments (${Math.round(a.segments / a.planned)} a second), '
+        + '${b.planned.roundTo(3)} s shaped with ${b.segments} (${Math.round(b.segments / b.planned)} a second); merge refusals ${plain.binding.compiler.mergeRefusals} (${plain.binding.compiler.lastMergeRefusal}) and ${shaped.binding.compiler.mergeRefusals} (${shaped.binding.compiler.lastMergeRefusal})');
       return;
     }
     if (only == "shaping") {

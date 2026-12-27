@@ -204,7 +204,7 @@ class Naturalness {
 
   /** One line for a report. */
   public function summary():String {
-    var r = function(value:Float, scale:Float):Float return Math.round(value * scale) / scale;
+    var r = function(value:Float, scale:Float):Float return Math.fround(value * scale) / scale;
     return 'slide ${r(maxSlide, 100)} m at most (${r(slideTotal, 100)} m in all over ${r(plantedSeconds, 10)} s planted), support margin '
       + (minSupportMargin == Math.POSITIVE_INFINITY ? "n/a" : '${r(minSupportMargin, 100)} m')
       + ', floor ${r(floorPenetration, 100)} m, foot tilt ${Math.round(maxFootTilt)} deg, jerk pelvis '

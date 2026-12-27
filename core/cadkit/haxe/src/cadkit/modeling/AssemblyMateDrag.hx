@@ -133,7 +133,7 @@ class AssemblyMateDrag {
     var unit = setup.flat.lengthUnit == null ? "mm" : setup.flat.lengthUnit;
     return new AssemblyMateDragResult(false,
       held.converged()
-      ? 'Held by its mates ${Math.round(distance * 10) / 10} $unit from the cursor' : "The mates cannot hold here",
+      ? 'Held by its mates ${distance.roundTo(1)} $unit from the cursor' : "The mates cannot hold here",
       distance);
   }
 

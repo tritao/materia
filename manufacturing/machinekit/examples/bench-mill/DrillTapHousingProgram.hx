@@ -485,8 +485,8 @@ class DrillTapHousingProgram {
         cuttingMetres: length,
         lines: p.source.split("\n").length
       });
-      println('${p.setup}: G${p.code} at [${[for (v in p.workOffset) Math.round(v * 10) / 10].join(", ")}] mm, ${planned.length} operations, '
-        + '$indexes index moves, $cuts cutting moves over ${Math.round(length * 10) / 10} m, ${p.source.split("\n").length} lines');
+      println('${p.setup}: G${p.code} at [${[for (v in p.workOffset) v.roundTo(1)].join(", ")}] mm, ${planned.length} operations, '
+        + '$indexes index moves, $cuts cutting moves over ${length.roundTo(1)} m, ${p.source.split("\n").length} lines');
     }
     checkOnMachine(l, programs, tips);
     std.fs.Files.writeText('$dir/housing-program.json',

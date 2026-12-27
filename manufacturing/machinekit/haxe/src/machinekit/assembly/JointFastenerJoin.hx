@@ -197,7 +197,7 @@ class JointFastenerJoin {
       id,
       '$id: the unthreaded shank of an $size x ${round(length)} screw (${round(length - spec.threadLength)} mm) is longer than the grip '
       + '${round(stack)} mm, so it enters the ${nutted ? "nut" : "thread"}');
-    var threadDepth = nutted ? 0.0 : Math.min(depth, Math.ceil((engagement + tipGap) * 2) / 2);
+    var threadDepth = nutted ? 0.0 : Math.min(depth, Math.fceil((engagement + tipGap) * 2) / 2);
     var drillDepth = nutted ? 0.0 : through ? thickness : threadDepth + 2 * spec.pitch + 0.3 * spec.diameter;
     var wall = thickness;
     var wallAt = b.face.thicknessAt;
@@ -423,5 +423,5 @@ class JointFastenerJoin {
     return false;
   }
 
-  static function round(value:Float):Float return Math.round(value * 100) / 100;
+  static function round(value:Float):Float return value.roundTo(2);
 }

@@ -115,7 +115,7 @@ class StockSimulationKind implements ObjectKindProvider {
       () -> '${scene.stockSimulation(id).collisions()} moves'));
     result.push(readOnly(prefix + "stock-gouge",
       "Deepest gouge",
-      () -> '${Math.round(scene.stockSimulation(id).deepestGouge() * 1e6) / 1000} mm'));
+      () -> '${Math.fround(scene.stockSimulation(id).deepestGouge() * 1e6) / 1000} mm'));
     return ScenePropertyProvider.common(scene, id, prefix, result);
   }
 

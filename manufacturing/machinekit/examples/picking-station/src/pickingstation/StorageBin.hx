@@ -58,5 +58,5 @@ class StorageBin extends MachineComponent {
     return b.label(b.boxBetween(x - sizeX / 2, x + sizeX / 2, y - sizeY / 2, y + sizeY / 2, 0, sizeZ), tag);
 
   static function positive(value:Float):Bool return Math.isFinite(value) && value > 0;
-  static function fmt(value:Float):String return '${Math.round(value * 10) / 10}';
+  static function fmt(value:Float):String return '${value.roundTo(1)}';
 }

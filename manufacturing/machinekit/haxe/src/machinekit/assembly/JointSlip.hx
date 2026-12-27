@@ -195,7 +195,7 @@ class JointSlip {
     return out;
   }
 
-  static function r(value:Float, places:Float = 10):Float return Math.round(value * places) / places;
+  static function r(value:Float, places:Float = 10):Float return Math.fround(value * places) / places;
 
   /** One line of the report: the connection, its screws and pins, the capacity that counts and the factors. */
   public static function describe(slip:JointSlipResult):String {

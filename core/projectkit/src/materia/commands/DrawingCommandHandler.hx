@@ -2,9 +2,6 @@ package materia.commands;
 
 import drawingkit.Sheet.DrawingRevision;
 import drawingkit.Sheet.SheetDetails;
-import drawingkit.SheetDxf;
-import drawingkit.SheetPdf;
-import drawingkit.SheetSvg;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.commands.CommandError;
@@ -17,7 +14,6 @@ import materia.drawing.DrawingSvgExporter.DrawingBomRow;
 import materia.drawing.DrawingSvgExporter.MechanicalSheetOptions;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import std.bytes.Bytes;
-import std.fs.Files;
 
 /** Prepared single-part geometry payload for generic `DrawingCommandHandler`. */
 typedef DrawingPartInput = {
@@ -110,11 +106,10 @@ class DrawingCommandHandler implements DrawingCommandService {
       }
     }
 
-    final opts = new MechanicalSheetOptions(
-      sheetId: "M101",
+    final opts = new MechanicalSheetOptions(sheetId: "M101",
       project: title,
       title: title + (sourceKind == "assembly" && request.explodeFactor > 0.01
-        ? " · Exploded Assembly Drawing" : " · Engineering Drawing"),
+      ? " · Exploded Assembly Drawing" : " · Engineering Drawing"),
       number: "M101",
       format: request.format,
       portrait: request.portrait,
@@ -123,35 +118,21 @@ class DrawingCommandHandler implements DrawingCommandService {
       revision: new DrawingRevision("A", "Current", "Headless drawing export"),
       bomTitle: "PARTS LIST",
       bomRows: request.showBom ? bomRows : null,
-      showDimensions: request.showDimensions
-    );
+      showDimensions: request.showDimensions);
 
     final built = switch DrawingSvgExporter.toSheetWithScale(views, opts) {
       case Ok(res): res;
       case Err(reason): return Err(CommandError("layout_failed", reason));
     };
 
-    final writeRes:Result<Void, String> = if (lower.endsWith(".pdf")) {
-      SheetPdf.write([built.sheet], request.path);
-    } else if (lower.endsWith(".svg")) {
-      switch SheetSvg.render(built.sheet) {
-        case Ok(svg): Files.writeAtomicText(request.path, svg).mapErr(e -> e.describe());
-        case Err(reason): Err(reason);
-      }
-    } else {
-      SheetDxf.write(built.sheet, request.path);
-    };
-
-    return switch writeRes {
+    return switch DrawingSvgExporter.writeFile(built.sheet, request.path) {
       case Ok():
-        Ok(ExportDrawingResult(
-          request.path,
+        Ok(ExportDrawingResult(request.path,
           sourceKind,
           request.format,
           built.scale,
           built.sheet.views.length,
-          [for (v in built.sheet.views) v.id]
-        ));
+          [for (v in built.sheet.views) v.id]));
       case Err(reason):
         Err(CommandError("export_failed", reason));
     };

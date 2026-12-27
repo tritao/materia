@@ -54,7 +54,7 @@ class HobberCrashProtection {
     for (id in AXES) {
       var a = axis(machine, id);
       lines.push(CrashProtection.describe(id, a.limit)
-        + '; motor peak would be ${Math.round(a.motorPeakThrust)} N, weight along the screw ${Math.round(a.gravityN)} N (${Math.round(a.movingKg * 10) / 10} kg)');
+        + '; motor peak would be ${Math.round(a.motorPeakThrust)} N, weight along the screw ${Math.round(a.gravityN)} N (${a.movingKg.roundTo(1)} kg)');
     }
     return lines;
   }

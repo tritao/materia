@@ -64,7 +64,7 @@ class ArchitectureDomain implements EditorDomain {
     final editing:ArchitectureSession = candidate;
     final b = editing.plan.building;
     final storeys = b.storeys.length;
-    final area = Math.round(b.areaM2() * 10.0) / 10.0;
+    final area = b.areaM2().roundTo(1);
     return storeys + (storeys == 1 ? " storey" : " storeys") + " · " + area + " m²";
   }
 

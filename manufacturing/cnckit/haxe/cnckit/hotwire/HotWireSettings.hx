@@ -117,13 +117,13 @@ class HotWireSettings {
       throw "Dwell P must be finite and nonnegative";
     if (flavour == MarlinFoam) {
       if (p > 2147483647) throw "Marlin dwell exceeds the portable millisecond timer range";
-      return Math.floor(p) / 1000;
+      return Math.ffloor(p) / 1000;
     }
     if (flavour == FluidNc) {
       var milliseconds = single(single(p) * 1000);
       if (!Math.isFinite(milliseconds) || milliseconds > 2147483647)
         throw "FluidNC dwell exceeds its signed millisecond range";
-      return Math.floor(milliseconds) / 1000;
+      return Math.ffloor(milliseconds) / 1000;
     }
     if (flavour == GrblHal) {
       var ticks = Math.ceil(single(single(1000.0 / grblDwellMillis) * single(p)));
@@ -137,7 +137,7 @@ class HotWireSettings {
     var milliseconds = single(single(s) * 1000);
     if (!Math.isFinite(milliseconds) || milliseconds < 0 || milliseconds > 2147483647)
       throw "Marlin dwell exceeds its millisecond timer range";
-    return Math.floor(milliseconds) / 1000;
+    return Math.ffloor(milliseconds) / 1000;
   }
 
   public function canonical(letter:String):String return canonicalLetter(flavour, letter);

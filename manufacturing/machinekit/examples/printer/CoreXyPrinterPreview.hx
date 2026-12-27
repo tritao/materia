@@ -638,7 +638,7 @@ class CoreXyPrinterChecks {
       }
     }
     println('corexy printer: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
-      + '${printer.billOfMaterials().lines().length} BOM lines, ${Math.round(printer.massProperties().mass * 10) / 10} kg');
+      + '${printer.billOfMaterials().lines().length} BOM lines, ${printer.massProperties().mass.roundTo(1)} kg');
   }
 
   /** No member of `moving` intersects a member of `others` at machine position `at` (x, y, z). */

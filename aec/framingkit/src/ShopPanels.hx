@@ -139,7 +139,7 @@ struct ShopPanel {
   }
 
   public static function csv(panels:Array<ShopPanel>, limits:LorryLimits):String {
-    function n(value:Float):Float return Math.round(value * 10) / 10;
+    function n(value:Float):Float return value.roundTo(1);
     final out = new StringBuilder();
     out.append("storey,wall,name,panel,length_mm,height_mm,thickness_mm,members,steel_kg,layers_kg,"
       + "openings_kg,total_kg,balance_x_mm,balance_z_mm,workshop_openings,site_openings,closing_outside_m2,"

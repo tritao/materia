@@ -446,7 +446,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     final snapped = drag.isInt ? Math.round(raw) * 1.0 : (Math.round(raw / drag.step) * drag.step);
     var clamped = Math.max(drag.min, Math.min(drag.max, snapped));
     if (Math.abs(clamped - Math.round(clamped)) < 1e-6) clamped = Math.round(clamped) * 1.0;
-    else clamped = Math.fround(clamped * 1000.0) / 1000.0;
+    else clamped = clamped.roundTo(3);
 
     if (Math.abs(clamped - drag.currentValue) <= 1e-6) return;
     drag.currentValue = clamped;
@@ -783,7 +783,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       if (grip != null) {
         canvas.fillRoundedRect(new Rect(grip.x - 5.0, grip.y - 5.0, 10.0, 10.0), 5.0, color);
         if (handle.isActive) {
-          final text = '${handle.label}: ${Math.round(handle.previewValue * 10.0) / 10.0} ${handle.unit}';
+          final text = '${handle.label}: ${handle.previewValue.roundTo(1)} ${handle.unit}';
           surface.label(canvas, fonts, text, grip.x + 10.0, grip.y - 12.0, 190.0,
             Color.rgba(1.0, 1.0, 1.0, 1.0), 12.0);
         }
@@ -816,7 +816,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     if (started) canvas.strokeTransient(ring.build(), color, handle.isActive ? 4.0 : 2.5);
     final pivotPt = camera.project(handle.pivot[0], handle.pivot[1], handle.pivot[2], width, height);
     if (pivotPt != null && handle.isActive) {
-      final text = '${handle.label}: ${Math.round(handle.previewValue * 10.0) / 10.0} ${handle.unit}';
+      final text = '${handle.label}: ${handle.previewValue.roundTo(1)} ${handle.unit}';
       surface.label(canvas, fonts, text, pivotPt.x + 10.0, pivotPt.y - 12.0, 190.0,
         Color.rgba(1.0, 1.0, 1.0, 1.0), 12.0);
     }
@@ -849,7 +849,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       canvas.fillRect(new Rect(seg[1].x - 3.5, seg[1].y - 3.5, 7.0, 7.0), gapColor);
       final midX = (seg[0].x + seg[1].x) * 0.5;
       final midY = (seg[0].y + seg[1].y) * 0.5;
-      final gapText = '${Math.round(link.gapMm * 10.0) / 10.0} mm gap';
+      final gapText = '${link.gapMm.roundTo(1)} mm gap';
       surface.label(canvas, fonts, gapText, midX + 6.0, midY - 10.0, 120.0, gapColor, 11.0);
     }
   }

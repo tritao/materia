@@ -268,7 +268,7 @@ class ArchitectureInspector {
     result.push(HxonSchemaInspector.readOnlyRow("measure." + key, label, text, category ?? "Floor measurements",
       description));
 
-  static function areaText(value:Float):String return Math.fround(value * 1000.0) / 1000.0 + " m²";
+  static function areaText(value:Float):String return value.roundTo(3) + " m²";
 
   static function resolvedValue(plan:Plan, key:String):Value {
     if (!plan.binding.model.hasBinding(key)) return Nil;
@@ -707,7 +707,7 @@ class ArchitectureInspector {
         if (skirting) {
           var length = 0.0;
           for (p in parts) length += p.length();
-          reading(result, key + ".length", "Installed length", Math.round(length) / 1000 + " m", category);
+          reading(result, key + ".length", "Installed length", Math.fround(length) / 1000 + " m", category);
           reading(result, key + ".depth", "Thickness", parts[0].depth + " mm", category);
           reading(result, key + ".material", "Material", assigned.layers[0].material, category);
           return;
@@ -738,9 +738,9 @@ class ArchitectureInspector {
       reading(result, ownerId + ".material." + layer.id, "Material", material.name + "  · " + material.id, group);
       reading(result, ownerId + ".density." + layer.id, "Density", material.physical.density + " kg/m³", group);
       reading(result, ownerId + ".mass." + layer.id, "Mass",
-        Math.fround(materialkit.MaterialProperties.massKg(material, volume) * 100) / 100 + " kg", group);
+        materialkit.MaterialProperties.massKg(material, volume).roundTo(2) + " kg", group);
     }
-    reading(result, ownerId + ".volume." + layer.id, label, Math.round(volume / 1e6) / 1000 + " m³", group);
+    reading(result, ownerId + ".volume." + layer.id, label, Math.fround(volume / 1e6) / 1000 + " m³", group);
   }
 
   static function appendRoof(state:ArchitectureSession, plan:Plan, schema:Schema, revision:Int,
@@ -777,7 +777,7 @@ class ArchitectureInspector {
       final group = r.owner(part) != id ? "Roof openings" : part.runs.length > 0
         || part.label == "Downpipe" ? "Roof drainage" : "Roof edges";
       reading(result, part.id + ".volume", part.label + " volume",
-        Math.round(part.volume() / 1000) / 1000000 + " m³", group);
+        Math.fround(part.volume() / 1000) / 1000000 + " m³", group);
       if (part.runs.length > 0) {
         var length = 0.0, count = 0;
         for (run in part.runs) {
@@ -837,7 +837,7 @@ class ArchitectureInspector {
     if (polygon.id == id) appendFinishPickers(state, plan, result, id, l);
     reading(result, polygon.id + ".usable", "Usable area", areaText(polygon.usableM2));
     reading(result, polygon.id + ".axis", "Centreline area", areaText(polygon.areaM2));
-    reading(result, polygon.id + ".length", "Perimeter", Math.fround(polygon.perimeterM * 1000.0) / 1000.0 + " m");
+    reading(result, polygon.id + ".length", "Perimeter", polygon.perimeterM.roundTo(3) + " m");
     inspectBlock(state, plan, schema, revision, result, polygon.id);
     if (polygon.id == id) {
       final floor = polygon.parts[0];
@@ -920,7 +920,7 @@ class ArchitectureInspector {
       reading(result, "cabinet.identical", "Identical blanks", cabinets.identical(part) + " in this run",
         "Cabinet panel");
       reading(result, "cabinet.centre", "Centre",
-        [for (v in [at.x, at.y, at.z]) Math.round(v * 10) / 10].join(", ") + " mm", "Cabinet panel");
+        [for (v in [at.x, at.y, at.z]) v.roundTo(1)].join(", ") + " mm", "Cabinet panel");
     }
     ConstraintInspector.append(state, id, result);
     ConstraintInspector.wallDriver(state, l, w, result);
@@ -1030,7 +1030,7 @@ class ArchitectureInspector {
     final raft = plan.building.raft;
     if (raft != null && (id == raft.spec.level || !selected.startsWith("hxon:"))) {
       reading(result, "raft.area", "Footprint", areaText(raft.area / 1e6), "Raft foundation");
-      reading(result, "raft.volume", "Concrete", Math.round(raft.volume() / 1e6) / 1000 + " m³", "Raft foundation");
+      reading(result, "raft.volume", "Concrete", Math.fround(raft.volume() / 1e6) / 1000 + " m³", "Raft foundation");
       if (id == raft.spec.level) {
         inspect(id);
         return result;
@@ -1043,7 +1043,7 @@ class ArchitectureInspector {
         reading(result, "strip.risers", "Step faces", '${foundation.risers.length}', "Strip foundation");
       }
       reading(result, "strip.area", "Footprint", areaText(foundation.area / 1e6), "Strip foundation");
-      reading(result, "strip.volume", "Concrete", Math.round(foundation.volume() / 1e6) / 1000 + " m³",
+      reading(result, "strip.volume", "Concrete", Math.fround(foundation.volume() / 1e6) / 1000 + " m³",
         "Strip foundation");
       if (id == foundation.spec.level) {
         inspect(id);
@@ -1086,19 +1086,19 @@ class ArchitectureInspector {
     }
     for (s in plan.building.stairs) if (s.spec.id == id) {
       inspect(id);
-      reading(result, id + ".count", "Risers", s.count + " × " + Math.round(s.riser * 10) / 10 + " mm");
+      reading(result, id + ".count", "Risers", s.count + " × " + s.riser.roundTo(1) + " mm");
       for (i in 0...s.strips.length) {
         final f = s.strips[i];
         if (i == 1 && s.spec.winders > 0) reading(result, id + ".turn", "Winder treads", '${f.steps}');
         else if (i == 1) reading(result, id + ".landing", "Landing", f.width + " × " + f.run + " mm");
         else reading(result, id + ".going" + i, i == 0 ? "Treads" : "Upper treads",
-          f.steps + " × " + Math.round(f.going * 10) / 10 + " mm");
+          f.steps + " × " + f.going.roundTo(1) + " mm");
       }
       if (s.spec.balanced && s.spec.winders > 0)
-        reading(result, id + ".walk", "Going on walking line", Math.round(s.turnGoing() * 10) / 10 + " mm");
+        reading(result, id + ".walk", "Going on walking line", s.turnGoing().roundTo(1) + " mm");
       var openingArea = 0.0;
       for (p in s.openings) openingArea += p.width * 1.0 * p.depth;
-      reading(result, id + ".opening", "Slab opening", Math.round(openingArea / 10000) / 100 + " m²");
+      reading(result, id + ".opening", "Slab opening", Math.fround(openingArea / 10000) / 100 + " m²");
       return result;
     }
     for (b in plan.building.beams) if (b.spec.id == id) {
@@ -1114,7 +1114,7 @@ class ArchitectureInspector {
         final r = footing.footprint;
         reading(result, id + ".padSize", "Footprint", (r.east - r.west) + " × " + (r.north - r.south) + " mm",
           "Pad footings");
-        reading(result, id + ".padVolume", "Net concrete", Math.round(footing.volume() / 1e6) / 1000 + " m³",
+        reading(result, id + ".padVolume", "Net concrete", Math.fround(footing.volume() / 1e6) / 1000 + " m³",
           "Pad footings");
       }
       reading(result, id + ".height", "Column height", c.height + " mm");

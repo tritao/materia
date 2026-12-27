@@ -26,5 +26,5 @@ class AdjustableFoot extends MachineComponent {
     b.label(b.cylinderZ(diameter * 0.22, Math.min(7, height - 1), height), "stem")
   ]), "Adjustable foot");
 
-  static function fmt(value:Float):String return '${Math.round(value * 10) / 10}';
+  static function fmt(value:Float):String return '${value.roundTo(1)}';
 }

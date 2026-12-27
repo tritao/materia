@@ -304,13 +304,13 @@ class FoamCutterChecks {
     var mass = cutter.massProperties().mass;
     println('foam cutter: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
       + '${cutter.billOfMaterials().lines().length} BOM lines, ${Math.round(mass)} kg, ${integrity.statesChecked} states swept, '
-      + 'wire span ${Math.round(wire.length * 10) / 10} mm, ${Math.round(wire.resistance() * 10) / 10} ohm, ${Math.round(watts)} W at '
-      + '${Math.round(one.volts * 10) / 10} V (${Math.round(one.amps * 100) / 100} A one wire, ${Math.round(six.amps * 10) / 10} A six), '
-      + 'hot growth ${Math.round(hot * 10) / 10} mm, spring ${spring.spec.preload}-${spring.tension(spring.spec.maxExtension)} N, '
-      + 'wire breaks at ${Math.round(wire.breakingLoad())} N; frame: cut moves ${Math.round(study.cut * 1000) / 1000} mm (guide '
-      + '${Math.round(study.along * 1000) / 1000} mm along the wire at slope ${Math.round(study.slope * 100) / 100}), column mode '
-      + '${Math.round(study.firstMode * 10) / 10} Hz carrying ${Math.round(study.carried * 10) / 10} kg; extrusion frame: cut moves '
-      + '${Math.round(extrusionStudy.cut * 1000) / 1000} mm (guide ${Math.round(extrusionStudy.along * 1000) / 1000} mm along), '
+      + 'wire span ${wire.length.roundTo(1)} mm, ${wire.resistance().roundTo(1)} ohm, ${Math.round(watts)} W at '
+      + '${one.volts.roundTo(1)} V (${one.amps.roundTo(2)} A one wire, ${six.amps.roundTo(1)} A six), '
+      + 'hot growth ${hot.roundTo(1)} mm, spring ${spring.spec.preload}-${spring.tension(spring.spec.maxExtension)} N, '
+      + 'wire breaks at ${Math.round(wire.breakingLoad())} N; frame: cut moves ${study.cut.roundTo(3)} mm (guide '
+      + '${study.along.roundTo(3)} mm along the wire at slope ${study.slope.roundTo(2)}), column mode '
+      + '${study.firstMode.roundTo(1)} Hz carrying ${study.carried.roundTo(1)} kg; extrusion frame: cut moves '
+      + '${extrusionStudy.cut.roundTo(3)} mm (guide ${extrusionStudy.along.roundTo(3)} mm along), '
       + '${Math.round(extrusion.massProperties().mass)} kg');
   }
 

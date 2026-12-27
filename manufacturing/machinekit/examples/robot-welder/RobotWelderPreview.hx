@@ -252,7 +252,7 @@ class RobotWelderChecks {
       throw 'The bill of materials should list $prefix equipment, got $parts';
     var mass = cell.massProperties().mass;
     println('robot welder: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
-      + '${bom.length} BOM lines, ${Math.round(mass * 10) / 10} kg');
+      + '${bom.length} BOM lines, ${mass.roundTo(1)} kg');
   }
 
   /** The torch's inlets are all supplied from the power source, the cylinder or the controller. */
@@ -374,8 +374,8 @@ class RobotWelderChecks {
     var q = segment.start.rotation;
     var wire = AssemblyFrames.transformVector(new AssemblyFrame(0.0, 0.0, 0.0, q[0], q[1], q[2], q[3]), 0, 0, 1);
     if (!(wire.z < -0.5)) throw 'The seam\'s wire should point down at the plate, got ${wire.z}';
-    println('robot welder: mission welds ${segment.seam} (${Math.round(length * 1000)} mm) at ${Math.round(process.wireSpeed * 10) / 10} m/min, '
-      + '${Math.round(process.voltage * 10) / 10} V, ${Math.round(process.travelSpeed * 10000) / 10} mm/s');
+    println('robot welder: mission welds ${segment.seam} (${Math.round(length * 1000)} mm) at ${process.wireSpeed.roundTo(1)} m/min, '
+      + '${process.voltage.roundTo(1)} V, ${Math.fround(process.travelSpeed * 10000) / 10} mm/s');
   }
 
   /**
@@ -685,7 +685,7 @@ class RobotWelderChecks {
     state.forwardKinematics();
   }
 
-  static function round2(value:Float):Float return Math.round(value * 100) / 100;
+  static function round2(value:Float):Float return value.roundTo(2);
 
 }
 

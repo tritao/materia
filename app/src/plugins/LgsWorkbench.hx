@@ -784,9 +784,9 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
         }
       })]);
       for (profile => mm in p.cuts)
-        rows.push([label("cut-" + profile, profile + "   " + Math.round(mm / 10) / 100 + " m")]);
+        rows.push([label("cut-" + profile, profile + "   " + Math.fround(mm / 10) / 100 + " m")]);
       for (material => area in p.finishes)
-        rows.push([label("finish-" + material, material + "   " + Math.round(area / 10000) / 100 + " m²")]);
+        rows.push([label("finish-" + material, material + "   " + Math.fround(area / 10000) / 100 + " m²")]);
       final findings = [new SelectOption<String>("pick",
         "Building: " + p.audit.errors + " errors, " + p.audit.reviews + " reviews", "")];
       final issues = p.audit.findings.filter(f -> f.severity == "error" || f.severity == "review");

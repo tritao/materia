@@ -69,7 +69,7 @@ class SceneModel {
         var item = box.item;
         if (Math.abs(item.x - x) >= half[0] + box.half[0] || Math.abs(item.y - record.y) >= half[1] + box.half[1]
           || Math.abs(item.z - record.z) >= half[2] + box.half[2]) continue;
-        x = Math.ceil((item.x + box.half[0] + half[0] + PLACEMENT_GAP) * 100.0) / 100.0;
+        x = Math.fceil((item.x + box.half[0] + half[0] + PLACEMENT_GAP) * 100.0) / 100.0;
         moved = true;
       }
     }

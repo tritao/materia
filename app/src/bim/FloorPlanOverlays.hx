@@ -200,7 +200,7 @@ class FloorPlanOverlays {
       canvas.fillRoundedRect(new Rect(x - 6, y - 6, 12, 12), 6, t.surfaceRaised);
       if (flow.outlets.length + flow.lows.length <= 20) {
         canvas.fillRoundedRect(new Rect(x - 54, y - 30, 108, 18), 4, t.surfaceRaised);
-        surface.label(canvas, fonts, (node.outlet ? "Out " : "Low ") + Math.round(node.areaM2 * 10) / 10 + " m²", x,
+        surface.label(canvas, fonts, (node.outlet ? "Out " : "Low ") + node.areaM2.roundTo(1) + " m²", x,
           y - 21, 106, ink, 11);
       }
     }

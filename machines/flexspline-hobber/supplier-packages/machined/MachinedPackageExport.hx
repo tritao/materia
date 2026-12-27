@@ -24,7 +24,7 @@ class MachinedPackageExport {
 
   static function r(v:Float, digits:Int = 4):Float {
     var f = Math.pow(10, digits);
-    return Math.round(v * f) / f;
+    return Math.fround(v * f) / f;
   }
 
   static function cylinderAlong(position:Array<Float>, direction:Array<Float>, radius:Float, from:Float,

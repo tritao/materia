@@ -95,5 +95,5 @@ class PrinterMirror {
     if (project.printJob == job) project.previewAssemblyJoints(design);
   }
 
-  static function rounded(value:Float):Float return Math.round(value * 100.0) / 100.0;
+  static function rounded(value:Float):Float return value.roundTo(2);
 }

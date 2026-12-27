@@ -346,7 +346,7 @@ class SiteReview {
     }
 
     for (n in flow.lows)
-      addIssue("trapped", "", "", "Trapped runoff" + tag(n, "at") + " · " + Math.round(n.areaM2 * 10) / 10 + " m²",
+      addIssue("trapped", "", "", "Trapped runoff" + tag(n, "at") + " · " + n.areaM2.roundTo(1) + " m²",
         n.point, n.point, 0);
 
     for (n in flow.nodes) if (n.next >= 0) {

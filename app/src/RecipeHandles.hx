@@ -213,7 +213,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     final direction = active.gizmo.direction(axis);
     var along = 0.0;
     for (i in 0...3) along += (snap.point[i] - active.gizmo.origin[i]) * direction[i];
-    return Math.fround((active.initial + along * 1000.0) * 1000.0) / 1000.0;
+    return (active.initial + along * 1000.0).roundTo(3);
   }
 
   static function typed(text:String):Float return text.endsWith(".") ? Math.NaN : Float.parse(text).unwrapOr(Math.NaN);
@@ -242,7 +242,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
       else if (snap != null) snapped(active, snap)
       else if (active.pointerDelta == 0) active.initial
       else if (active.step > 0) Math.round((active.initial + active.pointerDelta) / active.step) * active.step
-      else active.initial + Math.round(active.pointerDelta * 10) / 10;
+      else active.initial + active.pointerDelta.roundTo(1);
     if (!Math.isFinite(target) || active.value == target) return;
     active.value = target;
     if (active.insertion != null) {

@@ -6,11 +6,11 @@ import archkit.OpeningSchedule.OpeningQuery;
 import archkit.Plan;
 import archkit.RoomSchedule;
 import archkit.RoomSchedule.RoomQuery;
-import archkit.SheetExport;
 import archkit.Sheets;
 import codes.pt.Rule.RuleResult;
 import drawingkit.Sheet;
 import drawingkit.SheetDxf;
+import drawingkit.SheetPdf;
 import framingkit.ShopPanels.ShopPanel;
 import framingkit.authoring.FramingAuthoring;
 import std.bytes.Bytes;
@@ -54,8 +54,9 @@ class HousingPackage {
     final pages:Array<Sheet> = [];
     final dxfFiles:Array<PackageFile> = [];
     final usedNames:Map<String, Bool> = [];
+    final framing = FramingAuthoring.extension();
     for (s in sheeted.binding.value.sheet) {
-      final page = try Sheets.compose(sheeted, s.header.id ?? "");
+      final page = try Sheets.compose(sheeted, s.header.id ?? "", null, framing);
       final issue = page.problem();
       if (issue != "") return Err('Sheet ${s.number}: $issue');
       pages.push(page);
@@ -135,7 +136,7 @@ class HousingPackage {
     final out = Path.of(directory);
     if (!Files.metadata(out).isOk())
       try Files.createDirectory(out).mapErr(e -> 'Cannot create $directory: ${e.describe()}');
-    try SheetExport.pdf(pkg.plan, null, out.join("drawings.pdf").toString());
+    try SheetPdf.write([for (p in pkg.sheets) p], out.join("drawings.pdf").toString());
     for (f in pkg.files) try save(out, f.name, f.text);
     try save(out, "index.md", pkg.index);
     return Ok('$revision: ${pkg.sheets.length} sheets and ${pkg.files.length + 2} files in $directory');

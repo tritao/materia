@@ -151,7 +151,7 @@ class DrillTapStudy {
     }
   }
 
-  static function fmt(v:Float):String return '${Math.round(v * 10) / 10}';
+  static function fmt(v:Float):String return '${v.roundTo(1)}';
 
   public static function main():Void {
     var l = new DrillTapLayout(), c = l.capacity, h = l.indexer.number("centreHeight");
@@ -343,7 +343,7 @@ class DrillTapStudy {
     var cylinder = cast(requirePart(rowsById, "zAxis/counterbalanceBarrel1"), MillZCounterbalance);
     var pressure = lifted * 9.80665 / (2 * cylinder.liftArea());
     check(pressure <= 0.5,
-      'Counterbalance carries ${Math.round(lifted)} kg at ${Math.round(pressure * 100) / 10} bar (≤ 5)');
+      'Counterbalance carries ${Math.round(lifted)} kg at ${Math.fround(pressure * 100) / 10} bar (≤ 5)');
     // Compiled, the regulated air is a constant force on Z that leaves the servo only the setting's rounding.
     var modelled = new cadkit.modeling.AssemblyModel("mm");
     a.addTo(modelled, "");
@@ -449,9 +449,9 @@ class DrillTapStudy {
         setup: r.feature.setup,
         index: r.index,
         tool: r.tool.id,
-        tipHeight: Math.round(r.tipHeight * 100) / 100,
-        gauge: Math.round(r.gauge * 100) / 100,
-        tableX: Math.round(r.tableX * 100) / 100
+        tipHeight: r.tipHeight.roundTo(2),
+        gauge: r.gauge.roundTo(2),
+        tableX: r.tableX.roundTo(2)
       }],
       checks: {assertions: assertions, continuousEnvelopePairs: audited}
     };

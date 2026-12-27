@@ -123,7 +123,7 @@ class HobberAssemblyProcedures {
     var drive = ["spindle/motor", "spindle/motorPulley", "spindle/spindlePulley", "spindle/belt"],
       spindle = machine.spindle,
       rating = spindle.motor.rating;
-    function r(v:Float, d:Int = 1):Float return Math.round(v * Math.pow(10, d)) / Math.pow(10, d);
+    function r(v:Float, d:Int = 1):Float return v.roundTo(d);
     var t = HobSpindle.pretension(rating.peakTorque, spindle.motorPulley.pitchDiameter),
       f = HobSpindle.spanFrequency(t),
       span = HobSpindle.centres();
@@ -359,7 +359,7 @@ class HobberAssemblyProcedures {
       case ServiceRemoval("xScrewWithdrawal", _, steps, _, _): xStroke = steps[0].distance;
       default:
     }
-    var kg = Math.round(HobberJointLoads.massOf(machine, module) * 100) / 100;
+    var kg = HobberJointLoads.massOf(machine, module).roundTo(2);
     return [
       {
         id: "x-service-screw",

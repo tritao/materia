@@ -286,7 +286,7 @@ class HobberDrives {
       row.part.boxDimensions(row.id).height);
     var p = seatHoles(d, "fixed")[0].position, n = d.axis.normal;
     var thickness = (p[0] - top.x) * n[0] + (p[1] - top.y) * n[1] + (p[2] - top.z) * n[2];
-    return Math.round(thickness * 1000) / 1000;
+    return thickness.roundTo(3);
   }
   /** Width of the ground bar under one support, across the screw: its tapped seat holes + 3 diameters, up to 5 mm. */
   public static function barWidth(d:HobberDriveAxis, support:String):Float {

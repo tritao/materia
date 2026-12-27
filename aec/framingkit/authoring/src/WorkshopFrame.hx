@@ -136,7 +136,7 @@ class WorkshopFrame {
 
   public static function csv(plan:Plan):String {
     final rows = ["frame,name,item,part,detail,length_mm,kg,x_mm,y_mm,z_mm"], text = QuantityExport.field;
-    function n(v:Float):Float return Math.round(v * 100) / 100;
+    function n(v:Float):Float return v.roundTo(2);
     for (steel in ServiceFrameSteel.resolve(plan.building)) {
       final frame = new WorkshopFrame(plan, steel), s = steel.spec;
       final name = text(s.id) + "," + text(s.label);

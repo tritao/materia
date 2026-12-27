@@ -136,8 +136,8 @@ class HolesFeature extends Feature {
         if (needed != null) {
           var kept = cadkit.threads.Threads.boundLength(shape, face);
           if (kept + 1e-6 < needed)
-            throw new ParametricError('tapped hole $name keeps ${Math.round(kept * 10) / 10} mm of ${spec.designation} thread; its screw needs '
-              + '${Math.round(needed * 10) / 10} mm');
+            throw new ParametricError('tapped hole $name keeps ${kept.roundTo(1)} mm of ${spec.designation} thread; its screw needs '
+              + '${needed.roundTo(1)} mm');
         }
       }
       return EvaluationResult.fromShape(shape);

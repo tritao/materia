@@ -23,5 +23,5 @@ class ClipList implements ListViewModel {
   public function totalExtent():Null<Float> return names.length * ROW;
 
   public function buildItem(index:Int):View
-    return new Text(names[index] + "  ·  " + Math.round(durations[index] * 100.0) / 100.0 + " s");
+    return new Text(names[index] + "  ·  " + durations[index].roundTo(2) + " s");
 }

@@ -160,7 +160,7 @@ class HobberSpindleRelief {
           maxY = Math.max(maxY, bb.maxY);
           if (bb.minZ < minZ) {
             minZ = bb.minZ;
-            governing = '${b.name} at X $xv, Y $yv, Z $zv, A ${Math.round(a * 1800 / Math.PI) / 10} deg';
+            governing = '${b.name} at X $xv, Y $yv, Z $zv, A ${Math.fround(a * 1800 / Math.PI) / 10} deg';
           }
         }
         inside.close();

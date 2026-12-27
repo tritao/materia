@@ -675,7 +675,7 @@ class PreviewSceneBuilder {
   }
 
   static function num(v:Float):JsonValue {
-    final safe = Math.isFinite(v) ? Math.round(v * 1000.0) / 1000.0 : 0.0;
+    final safe = Math.isFinite(v) ? v.roundTo(3) : 0.0;
     return Number(safe == 0.0 ? 0.0 : safe);
   }
 }

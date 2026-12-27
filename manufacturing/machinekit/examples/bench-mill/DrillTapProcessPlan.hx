@@ -70,7 +70,7 @@ class DrillTapProcessPlan {
     if (!ok) throw label;
   }
 
-  static function round(v:Float):Float return Math.round(v * 10) / 10;
+  static function round(v:Float):Float return v.roundTo(1);
 
   static function at(setup:ReferenceHousing.HousingSetup, feature:HousingFeature):Float {
     var index = setup.index(feature.approach);

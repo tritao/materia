@@ -32,7 +32,7 @@ class DocsFigures {
   }
 
   /** Rounded for stable, compact output: micrometres and microseconds are below anything a figure shows. */
-  public static function round(value:Float):Float return Math.round(value * 1e6) / 1e6;
+  public static function round(value:Float):Float return value.roundTo(6);
 
   public static function jsonNumber(number:Float):JsonValue {
     if (Math.isFinite(number) && number >= -2147483648.0 && number <= 2147483647.0 && number.truncate() == number)

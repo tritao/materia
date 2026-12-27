@@ -15,7 +15,7 @@ class MillWayCoverChecks {
     if (!condition) throw 'Mill way covers: $message';
   }
 
-  static function r(value:Float):Float return Math.round(value * 10) / 10;
+  static function r(value:Float):Float return value.roundTo(1);
 
   /** The axis each cover rides, and the unit vector along the cover from its fixed flange. */
   static var covers:Array<{id:String, axis:String}> = [

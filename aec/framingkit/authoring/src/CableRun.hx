@@ -45,7 +45,7 @@ struct CableRun {
         QuantityExport.field(v)];
       for (v in [d.x, d.y, d.z]) fields.push('${Math.round(v)}');
       fields.push(QuantityExport.field(c.from.label));
-      fields.push('${Math.round(c.length * 10) / 10}');
+      fields.push('${c.length.roundTo(1)}');
       rows.push(fields.join(","));
     }
     rows.sort((a, b) -> a.startsWith("panel,") ? -1 : b.startsWith("panel,") ? 1 : std.Comparison.compare(a, b));

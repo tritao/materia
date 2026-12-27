@@ -126,7 +126,7 @@ class Weldment {
         diagnostics.error("weld.no-seam",
           '${joint.a}|${joint.b}',
           'No seam between ${joint.a} and ${joint.b}: ' + (apart
-          > 0 ? 'their bounds are ${Math.round(apart * 100) / 100} mm apart'
+          > 0 ? 'their bounds are ${apart.roundTo(2)} mm apart'
           : 'they do not meet in a corner a weld can fill'));
         continue;
       }

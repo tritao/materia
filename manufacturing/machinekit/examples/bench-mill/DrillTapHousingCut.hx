@@ -47,7 +47,7 @@ class DrillTapHousingCut {
 
   static function round(v:Float, digits:Int = 4):Float {
     var scale = Math.pow(10, digits);
-    return Math.round(v * scale) / scale;
+    return Math.fround(v * scale) / scale;
   }
 
   /** The part frame's place of `setup`'s work coordinates at the index the A joint `position` gives, metres. */

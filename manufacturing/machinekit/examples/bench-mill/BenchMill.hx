@@ -643,13 +643,13 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     var travel = 0.0;
     for (axis in specs) travel += axis.upper - axis.lower;
     var distance = Math.abs(motor.x - driver.x) + Math.abs(motor.y - driver.y) + Math.abs(motor.z - driver.z);
-    return {length: Math.ceil((distance + travel + extra + 500) / 100) / 10, count: 1};
+    return {length: Math.fceil((distance + travel + extra + 500) / 100) / 10, count: 1};
   }
 
   function declareServices():Void {
     for (axis in specs) {
       var chain = new CableChain(new ComponentValues().setNumber("travel", axis.upper - axis.lower));
-      var metres = Math.ceil(chain.developedLength()) / 1000;
+      var metres = Math.fceil(chain.developedLength()) / 1000;
       var item = chain.bom;
       addBomItem({
         partNumber: item.partNumber,

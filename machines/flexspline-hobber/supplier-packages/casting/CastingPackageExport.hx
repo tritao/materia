@@ -380,7 +380,7 @@ class CastingPackageExport {
     println('wrote $dir/$kind: ${mass} kg, ${inserts.length} inserts, ${cavities.length} cavities, ${sections.length} sections');
     // Profiling: MACHINEKIT_MEMO_REPORT=1 prints the sizing time and each build-time memo's hits and misses.
     if (std.process.Environment.variable("MACHINEKIT_MEMO_REPORT") != null) {
-      println('sized $kind in ${Math.round(sized * 10) / 10} s');
+      println('sized $kind in ${sized.roundTo(1)} s');
       for (line in machinekit.cache.Memos.report()) println(line);
     }
   }

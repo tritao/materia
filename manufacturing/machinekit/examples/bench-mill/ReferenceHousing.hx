@@ -98,7 +98,7 @@ class HousingSetup {
   public function index(approach:Vector):Null<Float> {
     if (Math.abs(approach.dot(axis)) > 1e-9) return null;
     var angle = Math.atan2(approach.dot(axis.cross(zero)), approach.dot(zero)) * 180 / Math.PI;
-    angle = Math.round(angle * 1e6) / 1e6;
+    angle = angle.roundTo(6);
     return angle < 0 ? angle + 360 : angle;
   }
 }

@@ -610,7 +610,7 @@ class ArchKitPanel {
     var levelUsable = 0.0;
     for (polygon in level.polygons) levelUsable += polygon.usableM2;
     for (room in level.spaces) levelUsable += state.plan.roomMeasure(level, room).areaM2;
-    function fmtArea(v:Float):String return (Math.round(v * 10.0) / 10.0) + " m²";
+    function fmtArea(v:Float):String return (v.roundTo(1)) + " m²";
     final kpiStyle = new LayoutStyle {
       width = LayoutAxis.grow(),
       direction = LayoutDirection.LeftToRight,

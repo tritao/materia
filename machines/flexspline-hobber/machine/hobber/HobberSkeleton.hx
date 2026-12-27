@@ -332,7 +332,7 @@ class HobberSkeleton {
       var y1 = side < 0 ? -inner : outer;
       // Rear right row lies between the scale rib and the outboard
       // source anchor. Keep its underside driver corridor outside the rib.
-      var rearRight = Math.ceil((outer - 2 * edge + HobberScales.RUNNING_CLEARANCE) * 2) / 2;
+      var rearRight = Math.fceil((outer - 2 * edge + HobberScales.RUNNING_CLEARANCE) * 2) / 2;
       var boltY = side < 0 ? -150.0 : front ? 175.0 : rearRight;
       if (inner >= outer || boltY < y0 + screw.diameter || boltY > y1 - screw.diameter)
         throw "Column corner land cannot carry its derived bolt pattern";

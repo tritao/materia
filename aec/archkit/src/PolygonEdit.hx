@@ -195,7 +195,7 @@ internal class PolygonEdit {
       m = rest;
     }
     if (n < 2 || t <= 0 || t >= 1) return Err(conflict);
-    link.t = Math.round(t * n) / n;
+    link.t = Math.fround(t * n) / n;
     if (link.t <= 0 || link.t >= 1) return Err(conflict);
     link.v.x = a.x + x * link.t;
     link.v.y = a.y + y * link.t;

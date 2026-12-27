@@ -206,7 +206,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     final along = dx * active.dirX + dy * active.dirY;
     var next = active.originalValue + along * active.unitsPerPixel;
     if (active.step > 0.0) next = Math.round(next / active.step) * active.step;
-    else next = Math.round(next * 10.0) / 10.0;
+    else next = next.roundTo(1);
     var flipped = active.originalFlipped;
     if (active.spec.canFlip && next < -0.5) {
       flipped = !active.originalFlipped;
@@ -528,7 +528,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     return ViewportHandleGizmo.hitShaft(px, py, ox, oy, tx, ty);
 
   static function formatNum(v:Float):String {
-    final r = Math.round(v * 100.0) / 100.0;
+    final r = v.roundTo(2);
     return '${Math.abs(r) < 1e-6 ? 0.0 : r}';
   }
 }

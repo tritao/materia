@@ -147,5 +147,5 @@ class DocsRuntime {
     return points;
   }
 
-  static function round(value:Float):Float return Math.round(value * 1000) / 1000;
+  static function round(value:Float):Float return value.roundTo(3);
 }

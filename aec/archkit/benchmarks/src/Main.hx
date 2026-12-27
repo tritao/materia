@@ -22,7 +22,7 @@ class Main {
 
   static function median(samples:Array<Float>):Float {
     samples.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
-    return Math.round(samples[2] * 1000000) / 1000;
+    return Math.fround(samples[2] * 1000000) / 1000;
   }
 
   static function accepted(step:String, result:Result<Plan, String>):Plan return switch result {

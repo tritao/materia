@@ -250,6 +250,6 @@ class AssemblyDrag {
 
   function formatDistance(value:Float):String {
     var unit = state.definition.lengthUnit == null ? "mm" : state.definition.lengthUnit;
-    return '${Math.round(value * 10) / 10} $unit';
+    return '${value.roundTo(1)} $unit';
   }
 }

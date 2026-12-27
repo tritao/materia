@@ -225,11 +225,11 @@ class DrillTapAxisSizing {
       println('${axis.axis.toUpperCase()}: ${Math.round(axis.movingMassKg)} kg moving; ${chosen.screw} (lead ${chosen.lead}) at '
         + '${Math.round(chosen.screwRpm)} rpm, critical ${Math.round(chosen.criticalRpm)}, L10 ${Math.round(chosen.l10Hours)} h, '
         + '${Math.round(chosen.deflectionMm * 1000)} um under the cut; '
-        + '${motor.motor} RMS ${Math.round(motor.rmsNm * 100) / 100} N m, inertia ratio ${Math.round(motor.inertiaRatio * 10) / 10}');
+        + '${motor.motor} RMS ${motor.rmsNm.roundTo(2)} N m, inertia ratio ${motor.inertiaRatio.roundTo(1)}');
     }
     var heavy = chosenDrive(unbalanced), balanced = chosenDrive(axes[2]);
     if (heavy != null) println('Z without a counterbalance: ${heavy.motor.motor}, RMS '
-      + '${Math.round(heavy.motor.rmsNm * 100) / 100} N m');
+      + '${heavy.motor.rmsNm.roundTo(2)} N m');
     check(heavy == null || (balanced != null && heavy.motor.watts > balanced.motor.watts),
       "The counterbalance lets Z use a smaller servo");
     var dir = std.process.Environment.variable("MATERIA_ROOT")

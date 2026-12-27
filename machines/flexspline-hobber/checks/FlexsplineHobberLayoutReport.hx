@@ -112,7 +112,7 @@ class FlexsplineHobberLayoutReport {
             + '" fill="none" stroke="#334455" stroke-dasharray="5 3"/>');
         } else rect(x0, x1, z0, z1);
         lines.push('<text x="740" y="' + (95 + row * 22)
-          + '">' + id + ': radial ' + Math.round(x0 * 100) / 100 + '..' + Math.round(x1 * 100) / 100
+          + '">' + id + ': radial ' + x0.roundTo(2) + '..' + x1.roundTo(2)
           + ' mm</text>');
         row++;
       }

@@ -89,7 +89,7 @@ class PickingStationPreview {
       part,
       materialId));
   }
-  static function fmt(value:Float):String return '${Math.round(value * 10) / 10}';
+  static function fmt(value:Float):String return '${value.roundTo(1)}';
 }
 
 function main():Void {
