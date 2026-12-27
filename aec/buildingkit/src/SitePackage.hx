@@ -47,7 +47,7 @@ class SitePackageResult {
   }
 }
 
-/** Multi-building site review package: runs SiteCheck, per-building HouseCheck where applicable, and SiteBudget. */
+/** Multi-building site review package: runs SiteCheck, per-building BuildingCheck where applicable, and SiteBudget. */
 class SitePackage {
   /** Build the package files in memory from an already loaded SiteDocument. */
   public static function build(doc:SiteDocument, option:String = "self",
@@ -60,7 +60,7 @@ class SitePackage {
       final plan = doc.plans.get(placed.id);
       if (plan == null) return Err('Missing loaded plan for building #${placed.id}');
       if (BuildingBudget.isResidential(plan.building)) {
-        final check = try HouseCheck.read(plan);
+        final check = try BuildingCheck.read(plan);
         buildingChecks.push(BuildingCheckSummary(placed.id, placed.displayLabel(), true, check.problems.length,
           check.brief(placed.id), check.report()));
       } else {

@@ -1,7 +1,7 @@
-import buildingkit.AecDeliveryState;
+import buildingkit.BuildingCostState;
+import buildingkit.BuildingPackage;
+import buildingkit.BuildingState;
 import buildingkit.BuildingWarnings;
-import buildingkit.HousingCostState;
-import buildingkit.HousingPackage;
 import framingkit.authoring.FramingPipeline;
 import std.fs.Files;
 import std.fs.TempDir;
@@ -20,7 +20,7 @@ function loadT2InMemory():archkit.Plan {
 
 @:test function headlessAecDeliveryStateRunsOnHostAndWasm():Void {
   final plan = loadT2InMemory();
-  final state = AecDeliveryState();
+  final state = BuildingState();
   Expect.that(!state.hasBuildingReport && !state.hasSiteReport);
   Expect.equal(state.revision, 0);
 
@@ -47,10 +47,10 @@ function loadT2InMemory():archkit.Plan {
   Expect.that(verified.clean);
 
   // Site detection works for both canonical `Site` and lowercase `site` headers.
-  Expect.that(AecDeliveryState.isSiteSource(Embed.text("../../examples/plot-two-houses-warehouse.hxon")));
-  Expect.that(AecDeliveryState.isSiteSource('site "Mini" #s1 { }\n'));
-  Expect.that(!AecDeliveryState.isSiteSource('building "House" #h1 { }\n'));
-  Expect.that(AecDeliveryState.siblingLockfilePath("dir/house.hxon").endsWith("materia.lock.hxon"));
+  Expect.that(BuildingState.isSiteSource(Embed.text("../../examples/plot-two-houses-warehouse.hxon")));
+  Expect.that(BuildingState.isSiteSource('site "Mini" #s1 { }\n'));
+  Expect.that(!BuildingState.isSiteSource('building "House" #h1 { }\n'));
+  Expect.that(BuildingState.siblingLockfilePath("dir/house.hxon").endsWith("materia.lock.hxon"));
 
   // Multi-building site refresh in memory.
   final kitSource = Embed.text("../../../archkit/examples/kits/casa-patio-lgs.hxon");
@@ -84,8 +84,8 @@ function loadT2InMemory():archkit.Plan {
   final warnings = BuildingWarnings.all(plan);
   Expect.equal(BuildingWarnings.count(plan), warnings.length);
 
-  // HousingCostState pure comparison & CSV export.
-  final costs = HousingCostState();
+  // BuildingCostState pure comparison & CSV export.
+  final costs = BuildingCostState();
   costs.refresh(plan);
   Expect.that(costs.current == null, "Inactive cost state stays idle");
 
@@ -104,35 +104,35 @@ function loadT2InMemory():archkit.Plan {
   final dir = TempDir.create("cost-state-").unwrap();
   defer dir.dispose();
   final tsvPath = dir.path.join("rates.tsv").toString();
-  Expect.that(HousingCostState.saveTemplate(tsvPath).isOk());
-  Expect.that(HousingCostState.saveTemplate(dir.path.join("bad.txt").toString()).isErr());
+  Expect.that(BuildingCostState.saveTemplate(tsvPath).isOk());
+  Expect.that(BuildingCostState.saveTemplate(dir.path.join("bad.txt").toString()).isErr());
   costs.loadPricesSource(Files.readText(tsvPath).unwrap(), "rates.tsv");
   Expect.equal(costs.priceName, "rates.tsv");
   Expect.that(costs.message.contains("imported prices"));
 
   if (current != null && baseline != null) {
     final csvPath = dir.path.join("costs.csv").toString();
-    Expect.that(HousingCostState.saveCsv(current, baseline, false, csvPath).isOk());
+    Expect.that(BuildingCostState.saveCsv(current, baseline, false, csvPath).isOk());
     Expect.that(Files.readText(csvPath).unwrap().contains("self_house"));
     final panelsPath = dir.path.join("panels.csv").toString();
-    Expect.that(HousingCostState.saveCsv(current, baseline, true, panelsPath).isOk());
+    Expect.that(BuildingCostState.saveCsv(current, baseline, true, panelsPath).isOk());
     Expect.that(Files.readText(panelsPath).unwrap() != "");
   }
 
-  // HousingPackage builds DXF, SVG, and pure-data IFC4 model, and writes full PDF/A-2b + IFC4 package on host & Wasm.
-  final pkg = HousingPackage.build(plan, "R-HEADLESS").unwrap();
+  // BuildingPackage builds DXF, SVG, and pure-data IFC4 model, and writes full PDF/A-2b + IFC4 package on host & Wasm.
+  final pkg = BuildingPackage.build(plan, "R-HEADLESS").unwrap();
   final svgFiles = [for (f in pkg.files) if (f.name.endsWith(".svg")) f];
   final sheetDxfFiles = [for (f in pkg.files) if (f.name.startsWith("sheets/") && f.name.endsWith(".dxf")) f];
   final millworkDxfFiles = [for (f in pkg.files) if (f.name.startsWith("millwork/") && f.name.endsWith(".dxf")) f];
   Expect.equal(svgFiles.length, pkg.sheets.length);
   Expect.equal(sheetDxfFiles.length, pkg.sheets.length);
   Expect.equal(millworkDxfFiles.length, pkg.millwork.sheetCount());
-  final ifcFile = pkg.file(HousingPackage.ifcFileName);
+  final ifcFile = pkg.file(BuildingPackage.ifcFileName);
   Expect.that(ifcFile != null && ifcFile.text.contains("ISO-10303-21;") && ifcFile.text.contains("IFC4"));
   Expect.that(pkg.budget.grandTotalIncVat > 0.0);
 
   final pkgDir = dir.path.join("pkg").toString();
-  final written = HousingPackage.savePackage(pkg, pkgDir, true).unwrap();
+  final written = BuildingPackage.savePackage(pkg, pkgDir, true).unwrap();
   Expect.that(written.exists(p -> p.endsWith("drawings.pdf")));
   Expect.equal(written.count(p -> p.endsWith(".pdf")), pkg.sheets.length + 1);
   final pdfBytes = Files.read(dir.path.join("pkg/drawings.pdf")).unwrap();

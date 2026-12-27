@@ -1,10 +1,10 @@
 package buildingkit.commands;
 
 import archkit.Plan;
-import buildingkit.AecDeliveryState;
 import buildingkit.BuildingBudget;
+import buildingkit.BuildingCheck;
+import buildingkit.BuildingState;
 import buildingkit.BuildingWarnings;
-import buildingkit.HouseCheck;
 import buildingkit.SiteBudget;
 import buildingkit.SiteCheck;
 import buildingkit.SiteDocument;
@@ -100,7 +100,7 @@ private class BuildingFindings {
   public final rulesPassed:Int;
   public final rulesFailed:Int;
 
-  public function new(plan:Plan, public final house:HouseCheck) {
+  public function new(plan:Plan, public final house:BuildingCheck) {
     floorAreaM2 = plan.building.areaM2();
     steelKg = house.budget?.totalSteelKg ?? 0.0;
     sheets = house.millwork.sheetCount();
@@ -223,9 +223,9 @@ class AecVerificationGate {
         if (isSitePath(path)) return Ok(true);
         final text = try AecDocumentLoader.readFile(HxonInput.absolutePath(path))
           .mapErr(msg -> CommandError("load_failed", msg));
-        Ok(AecDeliveryState.isSiteSource(text));
+        Ok(BuildingState.isSiteSource(text));
       case FromSource(text):
-        Ok(isSitePath(request.source_path ?? "") || AecDeliveryState.isSiteSource(text));
+        Ok(isSitePath(request.source_path ?? "") || BuildingState.isSiteSource(text));
     };
   }
 
@@ -266,7 +266,7 @@ class AecVerificationGate {
 
   static function inspect(plan:Plan):Result<BuildingFindings, String> {
     try {
-      return Ok(BuildingFindings(plan, try HouseCheck.read(plan)));
+      return Ok(BuildingFindings(plan, try BuildingCheck.read(plan)));
     } catch (error:Exception) {
       return Err(error.message);
     }

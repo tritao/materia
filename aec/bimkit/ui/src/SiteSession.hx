@@ -11,7 +11,7 @@ import bimkit.core.Site.PlacedBuilding;
 import bimkit.geometry.FastPreviewModel.FastPreviewCache;
 import bimkit.geometry.FastPreviewModel.FastPreviewStats;
 import bimkit.geometry.LiveModel;
-import buildingkit.AecDeliveryState;
+import buildingkit.BuildingState;
 import buildingkit.SiteBudget;
 import buildingkit.SiteCheck;
 import buildingkit.SiteDocument;
@@ -69,7 +69,7 @@ class SiteSession implements Observable implements std.Disposable {
   public private(set) var check:SiteCheck;
   public private(set) var budget:Null<SiteBudget> = null;
   public private(set) var budgetError:Null<String> = null;
-  public final delivery = AecDeliveryState();
+  public final delivery = BuildingState();
   public private(set) var revision:Int = 0;
   public private(set) var closed:Bool = false;
   public private(set) var referencedBuildingPaths:Array<String> = [];
@@ -208,7 +208,7 @@ class SiteSession implements Observable implements std.Disposable {
 
   /**
    * Atomically reload the site document and all referenced buildings from disk, reusing
-   * `FastPreviewCache` entries for unchanged buildings and updating `AecDeliveryState` in-place.
+   * `FastPreviewCache` entries for unchanged buildings and updating `BuildingState` in-place.
    * Leaves existing state untouched if the new site or any referenced building fails validation.
    */
   public function reloadExternal(diskSource:String, ?diskPath:String):Result<PreparedSiteScene, String> {

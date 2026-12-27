@@ -1,7 +1,7 @@
 import archkit.ServiceLayout;
 import archkit.ServiceReview;
 import buildingkit.BuildingBudget;
-import buildingkit.HouseCheck;
+import buildingkit.BuildingCheck;
 import buildingkit.SiteBudget;
 import buildingkit.SiteDocument;
 import buildingkit.SitePackage;
@@ -75,7 +75,7 @@ import terrainkit.Terrain.SurveyPoint;
   Expect.that(submission.drafts().unwrap().length > 0);
   Expect.that(submission.checklist().unwrap().contains("Lista de verificação"));
 
-  // 7. BuildingBudget + SupplyPlan + HouseCheck purely in memory.
+  // 7. BuildingBudget + SupplyPlan + BuildingCheck purely in memory.
   final today = DateTime.parseIso("2026-12-24").unwrap();
   final budget = BuildingBudget.compute(plan, null, catalog, today, "R-WASM").unwrap();
   Expect.that(budget.account.verifyComplete().isOk());
@@ -83,7 +83,7 @@ import terrainkit.Terrain.SurveyPoint;
   Expect.that(budget.grandTotalIncVat > 40000.0);
   final supplyPlan = SupplyPlan.read(catalog, budget.supplies(plan).unwrap(), today).unwrap();
   Expect.that(supplyPlan.shoppingList().contains("Wall linings"));
-  final check = HouseCheck.read(plan).unwrap();
+  final check = BuildingCheck.read(plan).unwrap();
   Expect.equal(check.problems.length, 0);
 
   // 8. Multi-building SiteDocument + SiteBudget + SitePackage purely in memory.

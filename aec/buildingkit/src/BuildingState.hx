@@ -22,13 +22,13 @@ import supplykit.SupplyAccounting.QuantityAccount;
  * Headless, WASM-safe live AEC delivery, compliance, accounting, wall-linings, ADR-006 kit lockfile,
  * and multi-building site review state.
  */
-class AecDeliveryState implements Observable {
+class BuildingState implements Observable {
   public private(set) var revision:Int = 0;
   public private(set) var buildingLabel:String = "";
   public private(set) var sourcePath:Null<String> = null;
 
   // House check (clashes, steel audit, Portuguese rules, cost)
-  public private(set) var houseCheck:Null<HouseCheck> = null;
+  public private(set) var houseCheck:Null<BuildingCheck> = null;
   public private(set) var houseCheckError:Null<String> = null;
   public private(set) var serviceClashes:Array<ServiceClash> = [];
   public private(set) var clashCount:Int = 0;
@@ -178,11 +178,11 @@ class AecDeliveryState implements Observable {
     buildingLabel = plan.label;
     sourcePath = documentPath;
 
-    // 1. Live HouseCheck (clashes, steel audit, Portuguese rules, team/hired cost)
+    // 1. Live BuildingCheck (clashes, steel audit, Portuguese rules, team/hired cost)
     houseCheck = null;
     houseCheckError = null;
     try {
-      switch HouseCheck.read(plan, before) {
+      switch BuildingCheck.read(plan, before) {
         case Ok(check): houseCheck = check;
         case Err(reason): houseCheckError = reason;
       }

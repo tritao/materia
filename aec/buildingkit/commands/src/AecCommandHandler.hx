@@ -6,8 +6,8 @@ import archkit.ServiceReview;
 import archkit.Sheets;
 import bimkit.IfcExporter;
 import buildingkit.BuildingBudget;
-import buildingkit.HouseCheck;
-import buildingkit.HousingPackage;
+import buildingkit.BuildingCheck;
+import buildingkit.BuildingPackage;
 import buildingkit.SiteBudget;
 import buildingkit.SiteCheck;
 import buildingkit.commands.AecCommandService;
@@ -38,7 +38,7 @@ class AecCommandHandler implements AecCommandService {
     final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
     final building = plan.building;
 
-    final houseCheck = try HouseCheck.read(plan).mapErr(msg -> CommandError("check_failed", msg));
+    final houseCheck = try BuildingCheck.read(plan).mapErr(msg -> CommandError("check_failed", msg));
     var framing:ResolvedFraming;
     try {
       framing = ResolvedFraming(building);
@@ -298,12 +298,12 @@ class AecCommandHandler implements AecCommandService {
       }
     }
 
-    final pkg = try HousingPackage.build(plan, "", catalog, includeSvg, includeDxf, includeIfc)
+    final pkg = try BuildingPackage.build(plan, "", catalog, includeSvg, includeDxf, includeIfc)
       .mapErr(msg -> CommandError("package_failed", msg));
     final outDir = HxonInput.absolutePath(request.output_dir);
-    final written = try HousingPackage.savePackage(pkg, outDir, includePdf)
+    final written = try BuildingPackage.savePackage(pkg, outDir, includePdf)
       .mapErr(msg -> CommandError("export_failed", msg));
-    final check = try HouseCheck.read(plan).mapErr(msg -> CommandError("check_failed", msg));
+    final check = try BuildingCheck.read(plan).mapErr(msg -> CommandError("check_failed", msg));
 
     final budget = pkg.budget;
     final totalExVat:Null<Float> = round2(budget.grandTotalExVat);

@@ -1,6 +1,6 @@
 import archkit.Plan;
-import buildingkit.DeliveryCli;
-import buildingkit.HouseCheck;
+import buildingkit.BuildingCheck;
+import buildingkit.BuildingCli;
 import buildingkit.HousingAccounting;
 import buildingkit.HousingCost;
 import buildingkit.HousingCost.HousingPrices;
@@ -27,7 +27,7 @@ function loadT2():Plan {
 
 function loadT2ZRoof():Plan {
   WasmTestFs.ensure();
-  return DeliveryCli.loadHouse("../../framingkit/examples/housing-t2-z-roof.hxon").unwrap();
+  return BuildingCli.loadHouse("../../framingkit/examples/housing-t2-z-roof.hxon").unwrap();
 }
 
 function near(actual:Float, expected:Float):Void
@@ -125,7 +125,7 @@ function exampleSupplies():SupplyCatalog {
 
 @:test function houseCheckPassesOnCanonicalT2():Void {
   final plan = loadT2();
-  final check = HouseCheck.read(plan).unwrap();
+  final check = BuildingCheck.read(plan).unwrap();
   Expect.equal(check.problems.length, 0);
   Expect.that(check.report().contains("No problems found."));
 }

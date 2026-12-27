@@ -2,7 +2,7 @@ package bimkit.ui;
 
 import app.core.editor.chrome.StyledBox;
 import archkit.ServiceReview.ServiceClash;
-import buildingkit.AecDeliveryState;
+import buildingkit.BuildingState;
 import buildingkit.SiteBudget;
 import buildingkit.SiteCheck;
 import codes.pt.Rule.RuleResult;
@@ -39,12 +39,12 @@ struct DeliverySourceLink {
 }
 
 /**
- * Live AEC Delivery & Check panel rendering `AecDeliveryState` using Materia's `haxeon.ui`
- * component style: HouseCheck (clashes, steel audit, Portuguese `codes-pt` rules, team/hired cost),
+ * Live AEC Delivery & Check panel rendering `BuildingState` using Materia's `haxeon.ui`
+ * component style: BuildingCheck (clashes, steel audit, Portuguese `codes-pt` rules, team/hired cost),
  * Quantity Accounting, Wall-Linings Budget, ADR-006 `KitLockfile` pins/drift, and multi-building `SiteCheck`.
  */
 class AecDeliveryPanel {
-  public static function build(state:AecDeliveryState, ?editor:ArchitectureSession, tokens:ThemeTokens,
+  public static function build(state:BuildingState, ?editor:ArchitectureSession, tokens:ThemeTokens,
       ?documentPath:String):View {
     _ = state.revision;
     final wrap = TextStyleOverride.paragraph(TextWrap.WordCharacter);
@@ -112,7 +112,7 @@ class AecDeliveryPanel {
     return ScrollView(Column(rows, panelStyle), viewportStyle, ScrollAxis.Vertical);
   }
 
-  static function appendSiteSection(rows:Array<Keyed>, state:AecDeliveryState, check:SiteCheck, tokens:ThemeTokens,
+  static function appendSiteSection(rows:Array<Keyed>, state:BuildingState, check:SiteCheck, tokens:ThemeTokens,
       wrap:TextStyleOverride, caption:TextStyleOverride):Void {
     rows.push(Keyed("site-div", divider(tokens)));
     rows.push(Keyed("site-heading", Text("Multi-Building Site Check", null, tokens.textPrimary)));
@@ -298,7 +298,7 @@ class AecDeliveryPanel {
   }
 
   /** Collect all resolvable diagnostic and kit-pin HXON source links from the current delivery state. */
-  public static function sourceLinks(state:AecDeliveryState, editor:ArchitectureSession):Array<DeliverySourceLink> {
+  public static function sourceLinks(state:BuildingState, editor:ArchitectureSession):Array<DeliverySourceLink> {
     final links:Array<DeliverySourceLink> = [];
     for (c in state.serviceClashes) {
       final id = resolveClashBlockId(editor, c);
@@ -363,7 +363,7 @@ class AecDeliveryPanel {
       }, true, ButtonVariant.Secondary))], lineStyle));
   }
 
-  static function appendHouseCheckSection(rows:Array<Keyed>, state:AecDeliveryState,
+  static function appendHouseCheckSection(rows:Array<Keyed>, state:BuildingState,
       editor:Null<ArchitectureSession>, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):Void {
     rows.push(Keyed("hc-div", divider(tokens)));
     rows.push(Keyed("hc-heading", Text("House Check", null, tokens.textPrimary)));
@@ -460,7 +460,7 @@ class AecDeliveryPanel {
     }
   }
 
-  static function appendAccountingSection(rows:Array<Keyed>, state:AecDeliveryState, tokens:ThemeTokens,
+  static function appendAccountingSection(rows:Array<Keyed>, state:BuildingState, tokens:ThemeTokens,
       wrap:TextStyleOverride, caption:TextStyleOverride):Void {
     rows.push(Keyed("acc-div", divider(tokens)));
     final statusBadge = if (state.accounting == null) badge("Unavailable", tokens.border, tokens)
@@ -479,7 +479,7 @@ class AecDeliveryPanel {
     }
   }
 
-  static function appendWallLiningSection(rows:Array<Keyed>, state:AecDeliveryState, tokens:ThemeTokens,
+  static function appendWallLiningSection(rows:Array<Keyed>, state:BuildingState, tokens:ThemeTokens,
       wrap:TextStyleOverride, caption:TextStyleOverride):Void {
     rows.push(Keyed("wl-div", divider(tokens)));
     rows.push(Keyed("wl-heading", Text("Wall-Linings Budget", null, tokens.textPrimary)));
@@ -500,7 +500,7 @@ class AecDeliveryPanel {
       + '${Numbers.fixed(budget.totalOrderedAreaM2, 1)} m² ordered', null, tokens.textSecondary, caption)));
   }
 
-  static function appendKitLockSection(rows:Array<Keyed>, state:AecDeliveryState,
+  static function appendKitLockSection(rows:Array<Keyed>, state:BuildingState,
       editor:Null<ArchitectureSession>, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):Void {
     rows.push(Keyed("lock-div", divider(tokens)));
     final report = state.kitLockReport;

@@ -6,9 +6,9 @@ import archkit.RoomSchedule.RoomQuery;
 import archkit.SheetExport;
 import archkit.Sheets;
 import buildingkit.BuildingBudget;
-import buildingkit.DeliveryCli;
-import buildingkit.HouseCheck;
-import buildingkit.HousingPackage;
+import buildingkit.BuildingCli;
+import buildingkit.BuildingCheck;
+import buildingkit.BuildingPackage;
 import drawingkit.SheetSvg;
 import framingkit.authoring.FramingPipeline;
 import std.bytes.Bytes;
@@ -25,13 +25,13 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
 
 @:test function houseCheckAndDefaultCheckAllIncludeTwoStoreyHip():Void {
   WasmTestFs.ensure();
-  Expect.that(DeliveryCli.defaultHouses.contains("housing-two-storey-hip.hxon"));
-  Expect.that(DeliveryCli.defaultHouses.contains("housing-t1.hxon"));
-  Expect.that(DeliveryCli.defaultHouses.contains("housing-t2.hxon"));
-  Expect.that(DeliveryCli.defaultHouses.contains("housing-t3.hxon"));
+  Expect.that(BuildingCli.defaultHouses.contains("housing-two-storey-hip.hxon"));
+  Expect.that(BuildingCli.defaultHouses.contains("housing-t1.hxon"));
+  Expect.that(BuildingCli.defaultHouses.contains("housing-t2.hxon"));
+  Expect.that(BuildingCli.defaultHouses.contains("housing-t3.hxon"));
 
-  final plan = DeliveryCli.loadHouse(twoStoreyHipPath).unwrap();
-  final check = HouseCheck.read(plan).unwrap();
+  final plan = BuildingCli.loadHouse(twoStoreyHipPath).unwrap();
+  final check = BuildingCheck.read(plan).unwrap();
   Expect.equal(check.problems.length, 0);
   final report = check.report();
   Expect.that(report.contains("Clashes: none"));
@@ -107,15 +107,15 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
 @:test function housingPackageBuildsCleanlyForMultiStoreySingleStoreyAndWarehouse():Void {
   WasmTestFs.ensure();
   // 1. Multi-storey Casa Serra T3 (2 storeys, hip/dormer roof, BuildingBudget + ADR-006 lockfile/BOM).
-  final serraPlan = DeliveryCli.loadHouse(twoStoreyHipPath).unwrap();
-  final serraPkg = HousingPackage.build(serraPlan, "R-SERRA").unwrap();
+  final serraPlan = BuildingCli.loadHouse(twoStoreyHipPath).unwrap();
+  final serraPkg = BuildingPackage.build(serraPlan, "R-SERRA").unwrap();
   Expect.that(serraPkg.sheets.length >= 8);
   for (page in serraPkg.sheets) {
     Expect.equal(page.problem(), "");
     Expect.that(SheetSvg.render(page).isOk());
   }
   for (name in [
-    HousingPackage.ifcFileName,
+    BuildingPackage.ifcFileName,
     "assembly-manual.html",
     "kit-labels.html",
     "kit-list.csv",
@@ -177,15 +177,15 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   Expect.that(serraUpperDxf.contains("Primary bedroom") && serraUpperDxf.contains("Bedroom 2"));
   final serraRoofDxf = serraPkg.file("sheets/A151-roof-plan.dxf")?.text ?? "";
   Expect.that(serraRoofDxf.contains("hip 38%"));
-  final serraIfc = serraPkg.file(HousingPackage.ifcFileName)?.text ?? "";
+  final serraIfc = serraPkg.file(BuildingPackage.ifcFileName)?.text ?? "";
   Expect.that(serraIfc.contains("ISO-10303-21;") && serraIfc.contains("FILE_SCHEMA(('IFC4'))")
     && serraIfc.contains("IFCBUILDINGSTOREY") && serraIfc.contains("IFCWALL") && serraIfc.contains("IFCROOF")
     && serraIfc.contains("END-ISO-10303-21;"));
-  Expect.that(serraPkg.index.contains(HousingPackage.ifcFileName));
+  Expect.that(serraPkg.index.contains(BuildingPackage.ifcFileName));
 
   // 2. Single-storey Casa Pátio T2 continues to build cleanly with unified BuildingBudget + Pataias pricing & sheets.
-  final t2Plan = DeliveryCli.loadHouse(housingT2Path).unwrap();
-  final t2Pkg = HousingPackage.build(t2Plan, "R-T2").unwrap();
+  final t2Plan = BuildingCli.loadHouse(housingT2Path).unwrap();
+  final t2Pkg = BuildingPackage.build(t2Plan, "R-T2").unwrap();
   Expect.that(t2Pkg.sheets.length >= 7);
   final t2Dxfs = [for (f in t2Pkg.files) if (f.name.startsWith("sheets/") && f.name.endsWith(".dxf")) f];
   Expect.equal(t2Dxfs.length, t2Pkg.sheets.length);
@@ -196,7 +196,7 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   Expect.that(t2Pkg.file("millwork/cut-list.csv") != null);
   Expect.that(t2Pkg.file("millwork/hardware-bom.csv") != null);
   Expect.that(t2Pkg.files.exists(f -> f.name.startsWith("millwork/") && f.name.endsWith(".dxf")));
-  final t2Ifc = t2Pkg.file(HousingPackage.ifcFileName)?.text ?? "";
+  final t2Ifc = t2Pkg.file(BuildingPackage.ifcFileName)?.text ?? "";
   Expect.that(t2Ifc.contains("ISO-10303-21;") && t2Ifc.contains("FILE_SCHEMA(('IFC4'))")
     && t2Ifc.contains("IFCBUILDINGSTOREY") && t2Ifc.contains("IFCWALL") && t2Ifc.contains("IFCROOF")
     && t2Ifc.contains("END-ISO-10303-21;"));
@@ -210,8 +210,8 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   Expect.that(t2Pkg.file("windows.csv") != null);
 
   // 3. Industrial Warehouse 500 builds cleanly with unified BuildingBudget, wall-boards.csv & delivery sheets.
-  final whPlan = DeliveryCli.loadHouse(warehouse500Path).unwrap();
-  final whPkg = HousingPackage.build(whPlan, "R-WH500").unwrap();
+  final whPlan = BuildingCli.loadHouse(warehouse500Path).unwrap();
+  final whPkg = BuildingPackage.build(whPlan, "R-WH500").unwrap();
   Expect.that(whPkg.sheets.length >= 7);
   final whDxfs = [for (f in whPkg.files) if (f.name.endsWith(".dxf")) f];
   Expect.equal(whDxfs.length, whPkg.sheets.length);
@@ -219,7 +219,7 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
     Expect.that(f.name.startsWith("sheets/"));
     Expect.that(f.text.contains("AC1009") && f.text.contains("ENTITIES") && f.text.contains("0\nEOF\n"));
   }
-  final whIfc = whPkg.file(HousingPackage.ifcFileName)?.text ?? "";
+  final whIfc = whPkg.file(BuildingPackage.ifcFileName)?.text ?? "";
   Expect.that(whIfc.contains("ISO-10303-21;") && whIfc.contains("FILE_SCHEMA(('IFC4'))")
     && whIfc.contains("IFCBUILDINGSTOREY") && whIfc.contains("IFCWALL") && whIfc.contains("IFCROOF")
     && whIfc.contains("END-ISO-10303-21;"));
@@ -234,10 +234,10 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   final dir = TempDir.create("delivery-pkg-").unwrap();
   defer dir.dispose();
 
-  final plan = DeliveryCli.loadHouse(twoStoreyHipPath).unwrap();
-  final pkg = HousingPackage.build(plan, "R-FULL").unwrap();
+  final plan = BuildingCli.loadHouse(twoStoreyHipPath).unwrap();
+  final pkg = BuildingPackage.build(plan, "R-FULL").unwrap();
   final outDir = dir.path.join("serra-pkg").toString();
-  final written = HousingPackage.savePackage(pkg, outDir).unwrap();
+  final written = BuildingPackage.savePackage(pkg, outDir).unwrap();
 
   final pdfFiles = written.filter(p -> p.endsWith(".pdf"));
   final svgFiles = written.filter(p -> p.endsWith(".svg"));
@@ -259,7 +259,7 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   Expect.that(groundPdf.length > 1024 && groundPdf.getString(0, 8) == "%PDF-1.7");
   Expect.that(bytesContainAscii(groundPdf, "<pdfaid:conformance>B</pdfaid:conformance>"));
 
-  final inMemoryPdf = HousingPackage.renderDrawingsPdf(pkg).unwrap();
+  final inMemoryPdf = BuildingPackage.renderDrawingsPdf(pkg).unwrap();
   Expect.that(inMemoryPdf.length > 2048 && inMemoryPdf.getString(0, 8) == "%PDF-1.7");
 
   final ifcText = Files.readText(dir.path.join("serra-pkg/model.ifc")).unwrap();
@@ -290,15 +290,15 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
   defer dir.dispose();
 
   final outFile = dir.path.join("nested/casa-serra.ifc");
-  DeliveryCli.dispatch(["--ifc", twoStoreyHipPath, outFile.toString()]).unwrap();
+  BuildingCli.dispatch(["--ifc", twoStoreyHipPath, outFile.toString()]).unwrap();
   final ifcText = Files.readText(outFile).unwrap();
   Expect.that(ifcText.contains("ISO-10303-21;") && ifcText.contains("FILE_SCHEMA(('IFC4'))")
     && ifcText.contains("IFCBUILDINGSTOREY") && ifcText.contains("IFCWALL") && ifcText.contains("IFCROOF")
     && ifcText.contains("END-ISO-10303-21;"));
 
   // Bad argument count refuses cleanly.
-  Expect.that(DeliveryCli.dispatch(["--ifc"]).isErr());
-  Expect.that(DeliveryCli.dispatch(["--ifc", twoStoreyHipPath, outFile.toString(), "extra"]).isErr());
+  Expect.that(BuildingCli.dispatch(["--ifc"]).isErr());
+  Expect.that(BuildingCli.dispatch(["--ifc", twoStoreyHipPath, outFile.toString(), "extra"]).isErr());
 }
 
 @:test function deliveryCliDxfExportsSingleSheetAndFullSet():Void {
@@ -308,7 +308,7 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
 
   // Full drawing set export to a directory.
   final setDir = dir.path.join("serra-dxf");
-  DeliveryCli.dispatch(["--dxf", twoStoreyHipPath, setDir.toString()]).unwrap();
+  BuildingCli.dispatch(["--dxf", twoStoreyHipPath, setDir.toString()]).unwrap();
   final a101Path = setDir.join("A101-ground-floor-plan.dxf");
   final a151Path = setDir.join("A151-roof-plan.dxf");
   final a101Text = Files.readText(a101Path).unwrap();
@@ -318,17 +318,17 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
 
   // Single sheet export by sheet number to an explicit .dxf file matches SheetExport.dxfText.
   final singleFile = dir.path.join("ground.dxf").toString();
-  DeliveryCli.dispatch(["--dxf", twoStoreyHipPath, singleFile, "A101"]).unwrap();
+  BuildingCli.dispatch(["--dxf", twoStoreyHipPath, singleFile, "A101"]).unwrap();
   final singleText = Files.readText(singleFile).unwrap();
   Expect.equal(singleText, a101Text);
-  final plan = DrawingSet.createDeliverySet(DeliveryCli.loadHouse(twoStoreyHipPath).unwrap()).unwrap();
+  final plan = DrawingSet.createDeliverySet(BuildingCli.loadHouse(twoStoreyHipPath).unwrap()).unwrap();
   final groundId = plan.binding.value.sheet.find(s -> s.number == "A101")?.header?.id ?? "";
   Expect.equal(singleText, SheetExport.dxfText(plan, groundId).unwrap());
 
   // Refusals: unknown sheet, multi-sheet single .dxf without sheet ID, bad arg count.
-  Expect.that(DeliveryCli.dispatch(["--dxf", twoStoreyHipPath, dir.path.join("bad.dxf").toString(), "Z999"]).isErr());
-  Expect.that(DeliveryCli.dispatch(["--dxf", twoStoreyHipPath, dir.path.join("multi.dxf").toString()]).isErr());
-  Expect.that(DeliveryCli.dispatch(["--dxf", twoStoreyHipPath]).isErr());
+  Expect.that(BuildingCli.dispatch(["--dxf", twoStoreyHipPath, dir.path.join("bad.dxf").toString(), "Z999"]).isErr());
+  Expect.that(BuildingCli.dispatch(["--dxf", twoStoreyHipPath, dir.path.join("multi.dxf").toString()]).isErr());
+  Expect.that(BuildingCli.dispatch(["--dxf", twoStoreyHipPath]).isErr());
 }
 
 @:test function unifiedBuildingBudgetAndSuppliesWorkAcrossSingleStoreyTwoStoreyAndWarehouse():Void {
@@ -342,7 +342,7 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
   final today = DateTime.parseIso("2026-12-24").unwrap();
 
   // 2-storey Casa Serra: unified takeoff + BuildingBudget + Pataias rate-sheet comparison + SupplyPlan.
-  final serraPlan = DeliveryCli.loadHouse(twoStoreyHipPath).unwrap();
+  final serraPlan = BuildingCli.loadHouse(twoStoreyHipPath).unwrap();
   final serraBudget = BuildingBudget.compute(serraPlan, null, catalog, today, "R-SERRA").unwrap();
   Expect.that(serraBudget.account.verifyComplete().isOk());
   Expect.that(serraBudget.rateSheet != null);
@@ -359,7 +359,7 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
   Expect.that(serraSupplies.comparison(serraSupplyPlan).unwrap().contains("PT32"));
 
   // Industrial Warehouse 500: unified takeoff + BuildingBudget (general, no residential rateSheet) + SupplyPlan.
-  final whPlan = DeliveryCli.loadHouse(warehouse500Path).unwrap();
+  final whPlan = BuildingCli.loadHouse(warehouse500Path).unwrap();
   final whBudget = BuildingBudget.compute(whPlan, null, catalog, today, "R-WH500").unwrap();
   Expect.that(whBudget.account.verifyComplete().isOk());
   Expect.that(whBudget.rateSheet == null);

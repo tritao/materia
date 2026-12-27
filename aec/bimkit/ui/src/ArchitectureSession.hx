@@ -15,7 +15,7 @@ import app.core.workbench.WorkbenchRegistry;
 import archkit.Plan;
 import bimkit.geometry.LiveModel;
 import bimkit.ui.RoomPresets.RoomPreset;
-import buildingkit.AecDeliveryState;
+import buildingkit.BuildingState;
 import buildingkit.BuildingWarnings.BuildingWarning;
 import cadkit.parametric.CompiledBlueprintCache;
 import haxeon.ui.editing.EditHistory.EditOperation;
@@ -406,7 +406,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
   public final section = SectionSettings();
   public final elevation = ElevationSettings();
   public final quantities = QuantityPanel();
-  public final delivery = AecDeliveryState();
+  public final delivery = BuildingState();
   public final sheets = SheetSettings();
   public final sheetCamera = projectkit.drawing.DrawingCamera();
   public final camera = projectkit.drawing.DrawingCamera();
@@ -1204,7 +1204,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
 
   /**
    * Reload an externally edited building (or imported kit / variant layer) in-place, rebuilding
-   * `plan`, `LiveModel`, `SceneSurface`, and `AecDeliveryState`. Leaves existing state untouched on error.
+   * `plan`, `LiveModel`, `SceneSurface`, and `BuildingState`. Leaves existing state untouched on error.
    */
   public function reloadExternal(diskSource:String, ?diskPath:String):Result<Plan, String> {
     final resolvedPath = diskPath ?? sourcePath;

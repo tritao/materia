@@ -1,4 +1,4 @@
-import buildingkit.DeliveryCli;
+import buildingkit.BuildingCli;
 import std.process.Environment;
 
-function main():Void DeliveryCli.run(Environment.arguments(), Embed.text("../wall.hxon"));
+function main():Void BuildingCli.run(Environment.arguments(), Embed.text("../wall.hxon"));

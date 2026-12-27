@@ -10108,12 +10108,12 @@
      "name": "AecDeliveryPanel",
      "kind": "class",
      "file": "aec/bimkit/ui/src/AecDeliveryPanel.hx",
-     "doc": "Live AEC Delivery & Check panel rendering `AecDeliveryState` using Materia's `haxeon.ui`\ncomponent style: HouseCheck (clashes, steel audit, Portuguese `codes-pt` rules, team/hired cost),\nQuantity Accounting, Wall-Linings Budget, ADR-006 `KitLockfile` pins/drift, and multi-building `SiteCheck`.",
+     "doc": "Live AEC Delivery & Check panel rendering `BuildingState` using Materia's `haxeon.ui`\ncomponent style: BuildingCheck (clashes, steel audit, Portuguese `codes-pt` rules, team/hired cost),\nQuantity Accounting, Wall-Linings Budget, ADR-006 `KitLockfile` pins/drift, and multi-building `SiteCheck`.",
      "fields": [
       {
        "name": "build",
        "kind": "method",
-       "signature": "(state:AecDeliveryState, ?editor:ArchitectureSession, tokens:ThemeTokens, ?documentPath:String):View",
+       "signature": "(state:BuildingState, ?editor:ArchitectureSession, tokens:ThemeTokens, ?documentPath:String):View",
        "static": true
       },
       {
@@ -10147,7 +10147,7 @@
       {
        "name": "sourceLinks",
        "kind": "method",
-       "signature": "(state:AecDeliveryState, editor:ArchitectureSession):Array<DeliverySourceLink>",
+       "signature": "(state:BuildingState, editor:ArchitectureSession):Array<DeliverySourceLink>",
        "static": true,
        "doc": "Collect all resolvable diagnostic and kit-pin HXON source links from the current delivery state."
       }
@@ -10421,6 +10421,14 @@
      "doc": "The session owns the BIM document. Its scene is a projection of the last accepted source.",
      "fields": [
       {
+       "name": "DOC_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ArchitectureSession>",
+       "static": true,
+       "final": true,
+       "doc": "Document session extension slot key storing the active BIM architecture session."
+      },
+      {
        "name": "live",
        "kind": "var",
        "signature": ":LiveModel",
@@ -10526,7 +10534,7 @@
       {
        "name": "delivery",
        "kind": "var",
-       "signature": ":AecDeliveryState",
+       "signature": ":BuildingState",
        "final": true
       },
       {
@@ -11368,7 +11376,7 @@
        "name": "reloadExternal",
        "kind": "method",
        "signature": "(diskSource:String, ?diskPath:String):Result<Plan, String>",
-       "doc": "Reload an externally edited building (or imported kit / variant layer) in-place, rebuilding\n`plan`, `LiveModel`, `SceneSurface`, and `AecDeliveryState`. Leaves existing state untouched on error."
+       "doc": "Reload an externally edited building (or imported kit / variant layer) in-place, rebuilding\n`plan`, `LiveModel`, `SceneSurface`, and `BuildingState`. Leaves existing state untouched on error."
       },
       {
        "name": "dispose",
@@ -14914,6 +14922,14 @@
      "doc": "Multi-building `Site` document session for Materia's desktop editor.\n\nLoads a root `Site` `.hxon` document via `buildingkit.SiteDocument` (resolving each building with\n`FramingAuthoring.extension()`), runs live `SiteCheck` (setbacks, clearances, coverage, truck\naccess corridors, earthworks, drainage) and `SiteBudget`, composes all placed buildings via\n`FastPreviewModel` + `SiteSession`-owned `FastPreviewCache` instances (reused across repeated\nplacements and hot-reloads) into `SceneSurface` at their exact `(x, y, z, yaw)` world transforms,\nand keeps exact OCCT `LiveModel` compilation opt-in/lazy via `liveModelFor(...)`.",
      "fields": [
       {
+       "name": "DOC_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<SiteSession>",
+       "static": true,
+       "final": true,
+       "doc": "Document session extension slot key storing the active multi-building site session."
+      },
+      {
        "name": "BUILDING_PREFIX",
        "kind": "var",
        "signature": ":String",
@@ -14955,7 +14971,7 @@
       {
        "name": "delivery",
        "kind": "var",
-       "signature": ":AecDeliveryState",
+       "signature": ":BuildingState",
        "final": true
       },
       {
@@ -15070,7 +15086,7 @@
        "name": "reloadExternal",
        "kind": "method",
        "signature": "(diskSource:String, ?diskPath:String):Result<PreparedSiteScene, String>",
-       "doc": "Atomically reload the site document and all referenced buildings from disk, reusing\n`FastPreviewCache` entries for unchanged buildings and updating `AecDeliveryState` in-place.\nLeaves existing state untouched if the new site or any referenced building fails validation."
+       "doc": "Atomically reload the site document and all referenced buildings from disk, reusing\n`FastPreviewCache` entries for unchanged buildings and updating `BuildingState` in-place.\nLeaves existing state untouched if the new site or any referenced building fails validation."
       },
       {
        "name": "prepareScene",

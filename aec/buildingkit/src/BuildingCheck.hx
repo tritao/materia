@@ -11,28 +11,28 @@ import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import framingkit.authoring.FramingAuthoring;
 
-/** The part of a `HouseCheck` a finding is from. */
-enum HouseCheckSection {
+/** The part of a `BuildingCheck` a finding is from. */
+enum BuildingCheckSection {
   Clashes;
   Millwork;
   Steel;
   Rules;
 }
 
-/** One finding of a `HouseCheck`. */
-struct HouseFinding {
-  public final section:HouseCheckSection;
-  /** True when it has to be put right and is in `HouseCheck.problems`, false when it is only to be looked at. */
+/** One finding of a `BuildingCheck`. */
+struct BuildingFinding {
+  public final section:BuildingCheckSection;
+  /** True when it has to be put right and is in `BuildingCheck.problems`, false when it is only to be looked at. */
   public final blocking:Bool;
   public final message:String;
 }
 
-/** The questions to ask after every change to a house. All answers come from the house file, never from an export. */
-class HouseCheck {
+/** The questions to ask after every change to a building. All answers come from the building file, never from an export. */
+class BuildingCheck {
   /** What has to be put right. */
   public final problems:Array<String> = [];
   /** Every problem, and every note to look at, with the section it is from. */
-  public final findings:Array<HouseFinding> = [];
+  public final findings:Array<BuildingFinding> = [];
   /** Cabinetry-vs-MEP coordination findings from `BuildingMillwork.analyze`. */
   public final millworkIssues:Array<CabinetMepIssue> = [];
   /** Full pure-data millwork analysis snapshot for this building. */
@@ -48,8 +48,8 @@ class HouseCheck {
   final headline:Array<String> = [];
 
   /** Costs are compared with `before` when it is given. */
-  public static function read(plan:Plan, ?before:Plan):Result<HouseCheck, String> {
-    final check = HouseCheck();
+  public static function read(plan:Plan, ?before:Plan):Result<BuildingCheck, String> {
+    final check = BuildingCheck();
     try check.clashes(plan);
     check.millworkAudit(plan);
     check.steel(plan);
@@ -156,13 +156,13 @@ class HouseCheck {
 
   function section(name:String, result:String):Void lines.push('$name: $result');
 
-  function note(section:HouseCheckSection, text:String):Void {
-    findings.push(HouseFinding(section, false, text));
+  function note(section:BuildingCheckSection, text:String):Void {
+    findings.push(BuildingFinding(section, false, text));
     lines.push("  " + text);
   }
 
-  function problem(section:HouseCheckSection, text:String):Void {
-    findings.push(HouseFinding(section, true, text));
+  function problem(section:BuildingCheckSection, text:String):Void {
+    findings.push(BuildingFinding(section, true, text));
     problems.push(text);
     lines.push("  PROBLEM: " + text);
   }

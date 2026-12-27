@@ -3,8 +3,8 @@ import buildingkit.BuildingBudget;
 import buildingkit.BuildingMillwork;
 import buildingkit.BuildingWarnings;
 import buildingkit.BuildingWarnings.WarningTarget;
-import buildingkit.HouseCheck;
-import buildingkit.HousingPackage;
+import buildingkit.BuildingCheck;
+import buildingkit.BuildingPackage;
 import cabinetrykit.CabinetMepAudit;
 import cabinetrykit.CabinetMepAudit.MepIssueSeverity;
 import cabinetrykit.CabinetUnits.MillworkKind;
@@ -116,8 +116,8 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
     Expect.that(parsed.curves.count(c -> c.layer == "OUTLINE") >= 4);
   }
 
-  // HousingPackage emits millwork/cut-list.csv, millwork/hardware-bom.csv, and millwork/sheet-*.dxf.
-  final t2Pkg = HousingPackage.build(t2Plan, "R-MW-T2").unwrap();
+  // BuildingPackage emits millwork/cut-list.csv, millwork/hardware-bom.csv, and millwork/sheet-*.dxf.
+  final t2Pkg = BuildingPackage.build(t2Plan, "R-MW-T2").unwrap();
   Expect.that(t2Pkg.millwork.hasMillwork());
   Expect.equal(t2Pkg.millwork.sheetCount(), report.sheetCount());
   final cutFile = t2Pkg.file("millwork/cut-list.csv");
@@ -131,7 +131,7 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   for (f in mwDxfs) Expect.that(t2Pkg.index.contains(f.name));
 
   // Respecting includeDxf = false omits millwork/*.dxf while keeping CSV registers.
-  final noDxfPkg = HousingPackage.build(t2Plan, "R-MW-NODXF", null, true, false, false).unwrap();
+  final noDxfPkg = BuildingPackage.build(t2Plan, "R-MW-NODXF", null, true, false, false).unwrap();
   Expect.that(noDxfPkg.file("millwork/cut-list.csv") != null);
   Expect.that(noDxfPkg.file("millwork/hardware-bom.csv") != null);
   Expect.that(!noDxfPkg.files.exists(f -> f.name.endsWith(".dxf")));
@@ -149,7 +149,7 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   Expect.equal(whReport.sheetCount(), 0);
   Expect.equal(whReport.mepIssues.length, 0);
 
-  final whPkg = HousingPackage.build(whPlan, "R-MW-WH").unwrap();
+  final whPkg = BuildingPackage.build(whPlan, "R-MW-WH").unwrap();
   Expect.that(!whPkg.millwork.hasMillwork());
   Expect.that(!whPkg.files.exists(f -> f.name.startsWith("millwork/")));
   Expect.that(!whPkg.index.contains("millwork/"));
@@ -158,7 +158,7 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   Expect.equal(whBudget.millworkSummary(), "");
 }
 
-@:test function drawerBaseRoleAndMepServiceBoxConflictSurfaceInHouseCheckAndWarnings():Void {
+@:test function drawerBaseRoleAndMepServiceBoxConflictSurfaceInBuildingCheckAndWarnings():Void {
   // Dedicated kitchen building fixture with a drawer base, tall pantry, and a ServiceBox trapped behind the pantry.
   final conflictSource = 'Building "Kitchen MEP Conflict" #km1 {\n'
     + '  exterior = #ext\n'
@@ -224,8 +224,8 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   Expect.that(report.mepIssues.exists(i -> i.severity == MepIssueSeverity.Error
     && i.code == CabinetMepAudit.CODE_SERVICE_BEHIND_TALL && i.serviceId == "sb_clash"));
 
-  // HouseCheck surfaces the MEP conflict in millworkIssues and problems.
-  final check = HouseCheck.read(plan).unwrap();
+  // BuildingCheck surfaces the MEP conflict in millworkIssues and problems.
+  final check = BuildingCheck.read(plan).unwrap();
   Expect.that(check.millworkIssues.exists(i -> i.code == CabinetMepAudit.CODE_SERVICE_BEHIND_TALL));
   Expect.that(check.problems.exists(p -> p.contains(CabinetMepAudit.CODE_SERVICE_BEHIND_TALL)
     && p.contains("sb_clash")));
@@ -337,10 +337,10 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
       '${c.name} millwork MEP errors: ${[for (i in report.mepIssues) i.message].join("; ")}');
     Expect.that(BuildingWarnings.millworkWarnings(plan).length == 0, '${c.name} millwork warnings');
 
-    final check = HouseCheck.read(plan).unwrap();
-    Expect.that(check.millworkIssues.length == 0, '${c.name} HouseCheck millwork issues');
+    final check = BuildingCheck.read(plan).unwrap();
+    Expect.that(check.millworkIssues.length == 0, '${c.name} BuildingCheck millwork issues');
     if (c.residential) {
-      Expect.that(check.problems.length == 0, '${c.name} HouseCheck problems: ${check.problems.join("; ")}');
+      Expect.that(check.problems.length == 0, '${c.name} BuildingCheck problems: ${check.problems.join("; ")}');
     }
   }
 }

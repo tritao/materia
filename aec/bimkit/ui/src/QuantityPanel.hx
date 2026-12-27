@@ -15,7 +15,7 @@ import archkit.Schedules;
 import bimkit.core.QuantitySchedule.QuantityOption;
 import bimkit.core.QuantitySchedule.QuantityRow;
 import bimkit.core.QuantitySchedule.QuantitySummary;
-import buildingkit.HousingCostState;
+import buildingkit.BuildingCostState;
 import cabinetrykit.BaseCabinets;
 import materia.project.FileAccess;
 import std.Exception;
@@ -55,7 +55,7 @@ private typedef RoomsSectionSpec = {
 
 class QuantityPanel {
   final state = QuantityState();
-  final costs = HousingCostState();
+  final costs = BuildingCostState();
   /** The mode of the cabinet list. It cannot be saved as a schedule, so it has no filters or name. */
   static inline final CABINETS = "cabinets";
   /** Starts the key of a layer that has no library material. */
@@ -342,7 +342,7 @@ class QuantityPanel {
     files.chooseExport("Save default prices", "pataias-pt.tsv", (path, error) -> {
       if (error != null) costs.message = error;
       else if (path != null) {
-        costs.message = switch HousingCostState.saveTemplate(path) {
+        costs.message = switch BuildingCostState.saveTemplate(path) {
           case Ok(msg): msg;
           case Err(msg): msg;
         };
@@ -392,7 +392,7 @@ class QuantityPanel {
           }
           costs.message = "";
           editor.sheets.export(dialogs, panels ? "Exporting roof panel cuts…" : "Exporting costs…",
-            () -> HousingCostState.saveCsv(snapshot, base, panels, path), result -> costs.message = switch result {
+            () -> BuildingCostState.saveCsv(snapshot, base, panels, path), result -> costs.message = switch result {
               case Ok(): BackgroundExport.saved(path, editor.plan != plan);
               case Err(reason): reason;
             });

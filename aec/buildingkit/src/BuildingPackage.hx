@@ -24,31 +24,31 @@ import std.fs.Path;
 import std.text.StringBuilder;
 import supplykit.SupplyCatalog;
 
-struct PackageFile {
+struct BuildingPackageFile {
   public final name:String;
   public final use:String;
   public final text:String;
 }
 
 /** Resolved in-memory building delivery bundle ready to inspect or write to disk. */
-class HousingPackageResult {
+class BuildingPackageResult {
   public final sheets:ReadonlyArray<Sheet>;
-  public final files:ReadonlyArray<PackageFile>;
+  public final files:ReadonlyArray<BuildingPackageFile>;
   public final millwork:BuildingMillworkReport;
 
   public function new(public final revision:String, public final plan:Plan, sheets:Array<Sheet>,
-      files:Array<PackageFile>, public final index:String,
+      files:Array<BuildingPackageFile>, public final index:String,
       public final budget:BuildingBudget, ?millwork:BuildingMillworkReport) {
     this.sheets = sheets;
     this.files = files;
     this.millwork = millwork ?? BuildingMillwork.empty();
   }
 
-  public function file(name:String):Null<PackageFile> return files.find(f -> f.name == name);
+  public function file(name:String):Null<BuildingPackageFile> return files.find(f -> f.name == name);
 }
 
 /** One review issue of a building. Every file is resolved from the same source, whose hash is the revision. */
-class HousingPackage {
+class BuildingPackage {
   /** Deterministic filename of the pure-data IFC4 STEP building model inside a package folder. */
   public static inline final ifcFileName:String = "model.ifc";
 
@@ -57,11 +57,11 @@ class HousingPackage {
    * in memory from `plan`.
    */
   public static function build(plan:Plan, revision:String = "", ?catalog:SupplyCatalog, includeSvg:Bool = true,
-      includeDxf:Bool = true, includeIfc:Bool = true):Result<HousingPackageResult, String> {
+      includeDxf:Bool = true, includeIfc:Bool = true):Result<BuildingPackageResult, String> {
     final rev = revision.trim() != "" ? revision.trim() : computeRevision(plan.binding.document.source);
     final sheeted = plan.binding.value.sheet.length > 0 ? plan : try DrawingSet.createDeliverySet(plan);
     final pages:Array<Sheet> = [];
-    final sheetFiles:Array<PackageFile> = [];
+    final sheetFiles:Array<BuildingPackageFile> = [];
     final usedNames:Map<String, Bool> = [];
     final framing = plan.framing ?? FramingAuthoring.extension();
     for (s in sheeted.binding.value.sheet) {
@@ -72,35 +72,38 @@ class HousingPackage {
       final dxfName = uniqueSheetFileName(s.number, s.header.labels[0], page.id, usedNames);
       if (includeDxf) {
         final dxf = try SheetDxf.render(page).mapErr(reason -> 'Sheet ${s.number} DXF: $reason');
-        sheetFiles.push(PackageFile('sheets/$dxfName', 'CAD R12 DXF for ${s.number} · ${s.header.labels[0]}', dxf));
+        sheetFiles.push(BuildingPackageFile('sheets/$dxfName', 'CAD R12 DXF for ${s.number} · ${s.header.labels[0]}',
+          dxf));
       }
       if (includeSvg) {
         final svg = try SheetSvg.render(page).mapErr(reason -> 'Sheet ${s.number} SVG: $reason');
         final svgName = dxfName.removeSuffix(".dxf") + ".svg";
-        sheetFiles.push(PackageFile('sheets/$svgName', 'Vector SVG for ${s.number} · ${s.header.labels[0]}', svg));
+        sheetFiles.push(BuildingPackageFile('sheets/$svgName', 'Vector SVG for ${s.number} · ${s.header.labels[0]}',
+          svg));
       }
     }
     if (includeIfc) {
       final ifc = try IfcExporter.exportBuilding(sheeted.building)
         .mapErr(reason -> 'IFC4 export: $reason');
-      sheetFiles.push(PackageFile(ifcFileName, 'Pure-data IFC4 STEP building model (${sheeted.building.label})', ifc));
+      sheetFiles.push(BuildingPackageFile(ifcFileName, 'Pure-data IFC4 STEP building model (${sheeted.building.label})',
+        ifc));
     }
     final reg = try registers(sheeted, rev, catalog, includeDxf);
     final files = sheetFiles.concat(reg.files);
     final idx = index(sheeted, rev, files);
-    return Ok(HousingPackageResult(rev, sheeted, pages, files, idx, reg.budget, reg.millwork));
+    return Ok(BuildingPackageResult(rev, sheeted, pages, files, idx, reg.budget, reg.millwork));
   }
 
   /** Render the combined multi-page PDF/A-2b document (`drawings.pdf`) in memory (host & Wasm-safe). */
-  public static function renderDrawingsPdf(pkg:HousingPackageResult):Result<Bytes, String>
+  public static function renderDrawingsPdf(pkg:BuildingPackageResult):Result<Bytes, String>
     return SheetPdf.render([for (p in pkg.sheets) p], pkg.plan.label);
 
   /**
-   * Write a built `HousingPackageResult` to `directory` and return the list of written file paths.
+   * Write a built `BuildingPackageResult` to `directory` and return the list of written file paths.
    * When `includePdf` is true (default), writes both the combined `drawings.pdf` and per-sheet
    * `sheets/<number>-<slug>.pdf` PDF/A-2b files cleanly on host and Wasm.
    */
-  public static function savePackage(pkg:HousingPackageResult, directory:String,
+  public static function savePackage(pkg:BuildingPackageResult, directory:String,
       includePdf:Bool = true):Result<Array<String>, String> {
     final out = Path.of(directory);
     if (!Files.metadata(out).isOk())
@@ -204,7 +207,7 @@ class HousingPackage {
   }
 
   public static function write(house:String, directory:String):Result<String, String> {
-    final plan = try DeliveryCli.loadHouse(house);
+    final plan = try BuildingCli.loadHouse(house);
     final revision = computeRevision(plan.binding.document.source);
     final pkg = try build(plan, revision);
     final written = try savePackage(pkg, directory);
@@ -218,7 +221,7 @@ class HousingPackage {
 
   static function registers(plan:Plan, revision:String, ?catalog:SupplyCatalog,
       includeDxf:Bool = true):Result<{
-        files:Array<PackageFile>,
+        files:Array<BuildingPackageFile>,
         budget:BuildingBudget,
         millwork:BuildingMillworkReport
       }, String> {
@@ -233,99 +236,102 @@ class HousingPackage {
     final windows = OpeningSchedule(plan, OpeningQuery("windows"));
 
     final result = [
-      PackageFile("assembly-manual.html", "Steel elevations, kits and fixings. Open in a browser", manual.html()),
-      PackageFile("kit-labels.html", "Printable label for each kit and member",
+      BuildingPackageFile("assembly-manual.html", "Steel elevations, kits and fixings. Open in a browser",
+        manual.html()),
+      BuildingPackageFile("kit-labels.html", "Printable label for each kit and member",
         framingkit.AssemblyReport.labels(kits)),
-      PackageFile("kit-list.csv", "Receiving register for shop-cut steel, by kit and member", kits.register()),
-      PackageFile("house-fixings.csv", "Every steel fixing and its world position", manual.csv()),
-      PackageFile("cut-list.csv", "Shop-cut steel members and lengths",
+      BuildingPackageFile("kit-list.csv", "Receiving register for shop-cut steel, by kit and member", kits.register()),
+      BuildingPackageFile("house-fixings.csv", "Every steel fixing and its world position", manual.csv()),
+      BuildingPackageFile("cut-list.csv", "Shop-cut steel members and lengths",
         framingkit.SteelFraming.cutList(building, framing)),
-      PackageFile("steel-reconciliation.csv", "All steel members by supply route. Each is counted once",
+      BuildingPackageFile("steel-reconciliation.csv", "All steel members by supply route. Each is counted once",
         framingkit.SteelReconciliation(kits.production.audit).csv()),
-      PackageFile("machining.csv", "Holes, notches and other steel operations",
+      BuildingPackageFile("machining.csv", "Holes, notches and other steel operations",
         framingkit.SteelFraming.machiningSchedule(building, framing)),
-      PackageFile("connection-audit.csv", "Checks on steel connections",
+      BuildingPackageFile("connection-audit.csv", "Checks on steel connections",
         framingkit.ConnectionAudit(framing).csv()),
-      PackageFile("raft-edge.csv", "Base support over the raft", framingkit.DeckRaftReview.csv(building)),
-      PackageFile("wall-panels.csv", "Weight, balance point, contents and transport position of each wall panel",
+      BuildingPackageFile("raft-edge.csv", "Base support over the raft", framingkit.DeckRaftReview.csv(building)),
+      BuildingPackageFile("wall-panels.csv",
+        "Weight, balance point, contents and transport position of each wall panel",
         ShopPanel.csv(wallPanels, framingkit.ShopPanels.LorryLimits())),
-      PackageFile("cables.csv", "Every power and data cable, its wall panel, joint and length",
+      BuildingPackageFile("cables.csv", "Every power and data cable, its wall panel, joint and length",
         framingkit.authoring.CableRun.csv(framingkit.authoring.CableRun.all(plan, wallPanels))),
-      PackageFile("service-frames.csv", "Steel, pipes, fittings and site joints of each water frame",
+      BuildingPackageFile("service-frames.csv", "Steel, pipes, fittings and site joints of each water frame",
         framingkit.authoring.WorkshopFrame.csv(plan)),
-      PackageFile("rooms.csv", "Rooms and areas across all storeys", rooms.csv(RoomSchedule.columns())),
-      PackageFile("doors.csv", "Doors across all storeys", doors.csv(OpeningSchedule.columns("doors"))),
-      PackageFile("windows.csv", "Windows across all storeys", windows.csv(OpeningSchedule.columns("windows"))),
-      PackageFile("openings.csv", "Doors and windows for suppliers", OpeningSchedule.supplierCsv(plan)),
-      PackageFile("opening-installation.csv", "Door and window installation dimensions",
+      BuildingPackageFile("rooms.csv", "Rooms and areas across all storeys", rooms.csv(RoomSchedule.columns())),
+      BuildingPackageFile("doors.csv", "Doors across all storeys", doors.csv(OpeningSchedule.columns("doors"))),
+      BuildingPackageFile("windows.csv", "Windows across all storeys", windows.csv(OpeningSchedule.columns("windows"))),
+      BuildingPackageFile("openings.csv", "Doors and windows for suppliers", OpeningSchedule.supplierCsv(plan)),
+      BuildingPackageFile("opening-installation.csv", "Door and window installation dimensions",
         framingkit.OpeningInstallation.csv(building)),
-      PackageFile("services.csv", "Water, waste, extract and rainwater routes",
+      BuildingPackageFile("services.csv", "Water, waste, extract and rainwater routes",
         archkit.ServiceLayout.csv(plan, plan.framing ?? FramingAuthoring.extension())),
-      PackageFile("electrical.csv", "Devices and circuits", archkit.ElectricalLayout.csv(plan))
+      BuildingPackageFile("electrical.csv", "Devices and circuits", archkit.ElectricalLayout.csv(plan))
     ];
     if (HousingBoards.csv(plan) is Ok(boardsCsv))
-      result.push(PackageFile("wall-boards.csv", "Wall board areas and pieces", boardsCsv));
+      result.push(BuildingPackageFile("wall-boards.csv", "Wall board areas and pieces", boardsCsv));
     if (HousingFloor.cuts(plan) is Ok(floorCuts))
-      result.push(PackageFile("floor-insulation.csv", "Floor insulation cuts", floorCuts));
+      result.push(BuildingPackageFile("floor-insulation.csv", "Floor insulation cuts", floorCuts));
     if (archkit.RainwaterReview.csv(plan, codes.pt.Rainfall.regionA()) is Ok(rainCsv))
-      result.push(PackageFile("rainwater.csv", "Gutter, downpipe and drain check", rainCsv));
+      result.push(BuildingPackageFile("rainwater.csv", "Gutter, downpipe and drain check", rainCsv));
     if (archkit.RoofMoistureReview.csv(plan) is Ok(moistureCsv))
-      result.push(PackageFile("roof-moisture.csv", "Condensation check under the roof panel", moistureCsv));
+      result.push(BuildingPackageFile("roof-moisture.csv", "Condensation check under the roof panel", moistureCsv));
 
     final budget = try BuildingBudget.compute(plan, null, catalog, null, revision);
-    result.push(PackageFile("budget.md", "Building budget summary", budget.summary()));
+    result.push(BuildingPackageFile("budget.md", "Building budget summary", budget.summary()));
     final rateSheet = budget.rateSheet;
     if (rateSheet != null) {
-      result.push(PackageFile("costs.csv", "Quantities, rates and totals", rateSheet.csv(budget.measures)));
-      result.push(PackageFile("budget.csv", "Materials, waste and labour budget by category", budget.csv()));
+      result.push(BuildingPackageFile("costs.csv", "Quantities, rates and totals", rateSheet.csv(budget.measures)));
+      result.push(BuildingPackageFile("budget.csv", "Materials, waste and labour budget by category", budget.csv()));
       final account = switch HousingAccounting.read(plan, rateSheet, revision:) {
         case Ok(acc): acc;
         case Err(_): budget.account;
       };
-      result.push(PackageFile("accounting.csv", "Reconciled building quantity account", account.csv()));
+      result.push(BuildingPackageFile("accounting.csv", "Reconciled building quantity account", account.csv()));
     } else {
-      result.push(PackageFile("costs.csv", "Materials, waste and labour budget by category", budget.csv()));
-      result.push(PackageFile("accounting.csv", "Reconciled building quantity account", budget.account.csv()));
+      result.push(BuildingPackageFile("costs.csv", "Materials, waste and labour budget by category", budget.csv()));
+      result.push(BuildingPackageFile("accounting.csv", "Reconciled building quantity account", budget.account.csv()));
     }
     final panels = budget.measures.panels;
     if (panels != null)
-      result.push(PackageFile("roof-panels.csv", "Roof panel pieces and lengths", panels.csv()));
+      result.push(BuildingPackageFile("roof-panels.csv", "Roof panel pieces and lengths", panels.csv()));
 
     if (framing.purlins.length > 0) {
-      result.push(PackageFile("roof-steel.csv", "Purlins, beams, posts and ceiling carriers",
+      result.push(BuildingPackageFile("roof-steel.csv", "Purlins, beams, posts and ceiling carriers",
         framingkit.PurlinRoof.schedule(framing.purlins)));
     }
     switch BlueprintBomBridge.fromPlan(plan) {
       case Ok(bom) if (bom.items.length > 0):
-        result.push(PackageFile("bom.csv", "Component and opening BOM reconciled across all storeys", bom.csv()));
+        result.push(BuildingPackageFile("bom.csv", "Component and opening BOM reconciled across all storeys",
+          bom.csv()));
       default:
     }
     if (plan.components.length > 0) {
       if (KitLockfile.capturePlan(plan) is Ok(lockText)) {
-        result.push(PackageFile("kit-lockfile.hxon", "Deterministic ADR-006 component blueprint lockfile",
+        result.push(BuildingPackageFile("kit-lockfile.hxon", "Deterministic ADR-006 component blueprint lockfile",
           lockText));
       }
     }
-    result.push(PackageFile("rules-pt.csv",
+    result.push(BuildingPackageFile("rules-pt.csv",
       "Portuguese rules for rooms, power and telecom, checked against the model",
       RuleResult.csv(try RuleResult.all(plan))));
     switch archkit.BoardSchedule.resolve(plan) {
       case Ok(board) if (board != null):
-        result.push(PackageFile("board.csv", "Breakers, cable sizes and spaces in the electrical board",
+        result.push(BuildingPackageFile("board.csv", "Breakers, cable sizes and spaces in the electrical board",
           board.csv()));
       default:
     }
     final millwork = BuildingMillwork.analyze(plan);
     if (millwork.hasMillwork()) {
-      result.push(PackageFile("millwork/cut-list.csv",
+      result.push(BuildingPackageFile("millwork/cut-list.csv",
         "CNC millwork panel cut list with dimensions, grain, and edge banding",
         BuildingMillwork.cutListCsv(millwork)));
-      result.push(PackageFile("millwork/hardware-bom.csv",
+      result.push(BuildingPackageFile("millwork/hardware-bom.csv",
         "Millwork hardware BOM, edge-banding takeoff, and nested sheet stock counts",
         BuildingMillwork.hardwareBomCsv(millwork)));
       if (includeDxf) {
         for (sheet in BuildingMillwork.sheetDxfs(millwork)) {
-          result.push(PackageFile(sheet.name,
+          result.push(BuildingPackageFile(sheet.name,
             'CNC nested panel cutting sheet #${sheet.sheetIndex} (${sheet.material} ${sheet.thicknessMm} mm R12 DXF)',
             sheet.dxf));
         }
@@ -334,7 +340,7 @@ class HousingPackage {
     return Ok({files: result, budget: budget, millwork: millwork});
   }
 
-  static function index(plan:Plan, revision:String, files:Array<PackageFile>):String {
+  static function index(plan:Plan, revision:String, files:Array<BuildingPackageFile>):String {
     final lines = [
       '# ${plan.label}',
       "",

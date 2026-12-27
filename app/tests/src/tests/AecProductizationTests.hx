@@ -22,7 +22,7 @@ import bimkit.ui.FloorPlanEdit.PlanFrame;
 import bimkit.ui.FloorPlanRenderer;
 import bimkit.ui.SheetInspector;
 import bimkit.ui.SiteSession;
-import buildingkit.AecDeliveryState;
+import buildingkit.BuildingState;
 import cabinetrykit.KitchenCabinetBlueprint;
 import cadkit.ui.HxonDocumentSession;
 import componentkit.ComponentRegistry;
@@ -43,7 +43,7 @@ import std.fs.TempDir;
 /**
  * Regression suite for Wave 5 · Track 4 AEC Desktop Editor productization:
  *  1. Variant-safe save guard (`ProjectDocumentSession` & `HxonDocumentSession`)
- *  2. Live `AecDeliveryState` + `AecDeliveryPanel` on `housing-t2-m3.hxon` & `plot-two-houses-warehouse.hxon`
+ *  2. Live `BuildingState` + `AecDeliveryPanel` on `housing-t2-m3.hxon` & `plot-two-houses-warehouse.hxon`
  *  3. All 7 ADR-006 `AecComponentRegistry` descriptors in `BlueprintAssemblySession` & `BlueprintInspectorPanel`
  *  4. Rescued Drafting Waves A–D integration (`SheetSettings`, `SheetInspector`, `QuantityState`, `FloorPlanRenderer`)
  */
@@ -144,7 +144,7 @@ class AecProductizationTests {
       "variant file on disk remains a valid DocumentVariant after blocked save");
   }
 
-  static function testAecDeliveryStateAndPanel():Void {
+  static function testBuildingStateAndPanel():Void {
     final ui = UiContext(null, TestPaths.hostFonts());
     final frame = LayoutFrame(720, 1400);
     final tokens = Theme.light().tokens;
@@ -152,12 +152,12 @@ class AecProductizationTests {
     // 1. Live building delivery review on housing-t2.hxon
     final housePath = RepositoryFiles.resolve("aec/framingkit/examples/housing-t2.hxon");
     final housePlan = framingkit.authoring.FramingPipeline.loadFile(housePath).unwrap();
-    final state = AecDeliveryState();
+    final state = BuildingState();
     state.refreshFromPlan(housePlan, housePath);
 
     check(state.hasBuildingReport && !state.hasSiteReport, "building delivery state active for housing-t2");
     check(state.houseCheck != null && state.houseCheckError == null,
-      "HouseCheck succeeded: " + (state.houseCheckError ?? ""));
+      "BuildingCheck succeeded: " + (state.houseCheckError ?? ""));
     check(state.rulesTotal > 0, 'codes-pt evaluated rules (${state.rulesTotal})');
     check(state.teamHouseCost != null && state.teamHouseCost > 0, "team house cost computed");
     check(state.hiredHouseCost != null && state.hiredHouseCost > 0, "hired house cost computed");
@@ -260,7 +260,7 @@ class AecProductizationTests {
     final initialSpanY = sceneSpanY();
     check(initialSpanY > 6.0, 'initial scene Y span reflects building footprint (${initialSpanY}m)');
 
-    // 1. External edit to root building `.hxon` auto-reloads plan + LiveModel + EditorScene + AecDeliveryState!
+    // 1. External edit to root building `.hxon` auto-reloads plan + LiveModel + EditorScene + BuildingState!
     final widenedHouse = houseSource.replace("depth = 4200mm", "depth = 5000mm");
     Files.writeText(housePath, widenedHouse).unwrap();
     check(waitForSessionPoll(session, wakeSignal, () -> {
@@ -272,7 +272,7 @@ class AecProductizationTests {
     final updatedSpanY = sceneSpanY();
     check(Math.abs((updatedSpanY - initialSpanY) - 0.8) < 0.1,
       'EditorScene expanded Y span by +0.8m (${initialSpanY}m -> ${updatedSpanY}m)');
-    check(editing.delivery.hasBuildingReport, "AecDeliveryState refreshed automatically on external reload");
+    check(editing.delivery.hasBuildingReport, "BuildingState refreshed automatically on external reload");
     check(!session.isDirty() && session.externalChangeNotice == null,
       "clean building hot-reload leaves session clean without conflict notice");
 
@@ -439,9 +439,9 @@ class AecProductizationTests {
     check(records.exists(r -> r.id.startsWith('${SiteSession.GUIDE_PREFIX}footprint:house-1:')),
       "EditorScene includes building footprint guide strips");
 
-    // Verify AecDeliveryState & AecDeliveryPanel live population for the opened Site.
+    // Verify BuildingState & AecDeliveryPanel live population for the opened Site.
     final delivery = siteSession.delivery;
-    check(delivery.hasSiteReport, "SiteSession auto-populated AecDeliveryState");
+    check(delivery.hasSiteReport, "SiteSession auto-populated BuildingState");
     final sc = delivery.siteCheck ?? throw Exception("Missing SiteCheck on SiteSession.delivery");
     check(sc.buildingCount == 3 && sc.problems.length == 0,
       'SiteCheck reports 3 buildings and 0 problems (problems=${sc.problems.length})');
@@ -780,18 +780,18 @@ class AecProductizationTests {
       check(page.problem() == "", 'sheet ${s.number} problem: ${page.problem()}');
     }
 
-    // 3. Live AecDeliveryState + AecDeliveryPanel render BuildingBudget, reconciled accounting, and lockfile cleanly.
+    // 3. Live BuildingState + AecDeliveryPanel render BuildingBudget, reconciled accounting, and lockfile cleanly.
     editor.setTool("Delivery");
     final delivery = editor.delivery;
     check(delivery.hasBuildingReport && !delivery.hasSiteReport,
-      "AecDeliveryState active for housing-two-storey-hip");
+      "BuildingState active for housing-two-storey-hip");
     check(delivery.houseCheck != null && delivery.houseCheckError == null && delivery.problemCount == 0,
-      'HouseCheck passed with 0 problems for housing-two-storey-hip (problems=${delivery.problemCount})');
+      'BuildingCheck passed with 0 problems for housing-two-storey-hip (problems=${delivery.problemCount})');
     check(delivery.clashCount == 0 && delivery.steelErrorCount == 0 && delivery.rulesFailed == 0,
       '0 clashes, 0 steel errors, 0 failed PT rules (rules=${delivery.rulesPassed}/${delivery.rulesTotal})');
     final budget = delivery.buildingBudget;
     check(budget != null && budget.grandTotalIncVat > 30000.0,
-      "BuildingBudget populated in AecDeliveryState for multi-storey house");
+      "BuildingBudget populated in BuildingState for multi-storey house");
     check(delivery.accounting != null && delivery.accountedCount > 0 && delivery.unresolvedCount == 0,
       'Quantity accounting reconciled (${delivery.accountedCount} items, ${delivery.unresolvedCount} unresolved)');
     check(delivery.kitPinCount > 0, 'KitLockfile discovered ${delivery.kitPinCount} pins on multi-storey house');
@@ -811,7 +811,7 @@ class AecProductizationTests {
   public static function run():Void {
     TestPaths.fromRepository(() -> {
       testVariantSafeSaveGuard();
-      testAecDeliveryStateAndPanel();
+      testBuildingStateAndPanel();
       testBuildingWatcherHotReloadAndDraftSafety();
       testMultiBuildingSiteOpenComposeAndHotReload();
       testAllSevenAecBlueprints();

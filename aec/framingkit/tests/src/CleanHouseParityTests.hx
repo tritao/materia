@@ -10,7 +10,7 @@ import archkit.WindowBlueprint;
 import buildingkit.BlueprintBomBridge;
 import buildingkit.BlueprintBomBridge.BlueprintBomOptions;
 import buildingkit.BuildingBudget;
-import buildingkit.DeliveryCli;
+import buildingkit.BuildingCli;
 import buildingkit.HousingMeasures;
 import buildingkit.KitLockfile;
 import cabinetrykit.KitchenCabinetBlueprint;
@@ -261,7 +261,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.that(zVariant.dependencies().exists(d -> d.endsWith("casa-patio-lgs.hxon")));
   Expect.that(zVariant.dependencies().exists(d -> d.endsWith("casa-patio-t2-plan.hxon")));
 
-  final zPlan = DeliveryCli.loadHouse(t2ZRoofPath).unwrap();
+  final zPlan = BuildingCli.loadHouse(t2ZRoofPath).unwrap();
   Expect.equal(zPlan.label, "Casa Pátio T2 · Z purlin roof");
   Expect.equal(clashList(zPlan), "");
   Expect.equal(codeFailures(zPlan), "");
@@ -284,7 +284,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   // Workshop panel + Z-purlin roof variant: 23 lorry-safe shop panels + 2 IPE160 girders + 0 clashes!
   final wText = Files.readText(Path.of(t2WorkshopPath)).unwrap();
   Expect.that(wText.trim().split("\n").length <= 10);
-  final wPlan = DeliveryCli.loadHouse(t2WorkshopPath).unwrap();
+  final wPlan = BuildingCli.loadHouse(t2WorkshopPath).unwrap();
   Expect.equal(clashList(wPlan), "");
   Expect.equal(codeFailures(wPlan), "");
 
@@ -391,7 +391,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
 
 @:test function canonicalHouseZPurlinRoofClearsGirdersWithZeroClashes():Void {
   HouseFiles.ensureVirtualFs();
-  final zPlan = DeliveryCli.loadHouse(t2ZRoofPath).unwrap();
+  final zPlan = BuildingCli.loadHouse(t2ZRoofPath).unwrap();
   final zFraming = ResolvedFraming(zPlan.building);
 
   // Confirm both IPE160 girders resolved cleanly over the house's interior walls.

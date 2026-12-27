@@ -12,9 +12,9 @@ import bimkit.geometry.LiveModel;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.QuantityPanel;
 import bimkit.ui.SheetInspector;
+import buildingkit.BuildingCostState;
 import buildingkit.HousingCost;
 import buildingkit.HousingCost.HousingPrices;
-import buildingkit.HousingCostState;
 import buildingkit.HousingMeasures;
 import cabinetrykit.BaseCabinets;
 import cadkit.ui.CadFeatureEditing;
@@ -295,8 +295,8 @@ class AsyncExportTests {
     final layout = measures.panels ?? throw Exception("The study has no roof panels");
     final path = folder.join("costs.csv").toString();
     final cuts = folder.join("panels.csv").toString();
-    written(events, "Costs", () -> HousingCostState.saveCsv(cost, measures, false, path));
-    written(events, "Roof panels", () -> HousingCostState.saveCsv(cost, measures, true, cuts));
+    written(events, "Costs", () -> BuildingCostState.saveCsv(cost, measures, false, path));
+    written(events, "Roof panels", () -> BuildingCostState.saveCsv(cost, measures, true, cuts));
     check(text(path) == cost.csv(measures), "the cost comparison matches");
     check(text(cuts) == layout.csv() && layout.pieces.length > 0, "the roof panel cuts match");
   }

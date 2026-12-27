@@ -4,7 +4,7 @@ import CliDocumentHandler.CliJson;
 import archkit.commands.ArchCommandService.ListRoomsRequest;
 import archkit.commands.ArchCommandService.PlanInput;
 import archkit.commands.ArchCommandService.ValidatePlanRequest;
-import buildingkit.AecDeliveryState;
+import buildingkit.BuildingState;
 import buildingkit.commands.AecCommandHandler;
 import buildingkit.commands.AecCommandService.AecExportIfcRequest;
 import buildingkit.commands.AecCommandService.AecExportPackageRequest;
@@ -27,7 +27,7 @@ class SiteCliHandler implements CliDocumentHandler {
     final lower = path.toLowerCase();
     if (lower.endsWith(".site.hxon")) return true;
     if (lower.endsWith(".hxon")) {
-      if (Files.readText(path) is Ok(text)) return AecDeliveryState.isSiteSource(text);
+      if (Files.readText(path) is Ok(text)) return BuildingState.isSiteSource(text);
     }
     return false;
   }

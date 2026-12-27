@@ -1,6 +1,6 @@
 import archkit.Plan;
 import archkit.ServiceReview;
-import buildingkit.DeliveryCli;
+import buildingkit.BuildingCli;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
 import framingkit.ConnectionAudit;
@@ -13,7 +13,7 @@ import std.test.Expect;
 
 function openVariant(name:String):Plan {
   HouseFiles.ensureVirtualFs();
-  return DeliveryCli.loadHouse('../examples/$name').unwrap();
+  return BuildingCli.loadHouse('../examples/$name').unwrap();
 }
 
 function problems(plan:Plan):String {

@@ -126,311 +126,6 @@
      ]
     },
     {
-     "name": "AecDeliveryState",
-     "kind": "class",
-     "file": "aec/buildingkit/src/AecDeliveryState.hx",
-     "implements": [
-      "Observable"
-     ],
-     "doc": "Headless, WASM-safe live AEC delivery, compliance, accounting, wall-linings, ADR-006 kit lockfile,\nand multi-building site review state.",
-     "fields": [
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "buildingLabel",
-       "kind": "var",
-       "signature": "(default, null):String"
-      },
-      {
-       "name": "sourcePath",
-       "kind": "var",
-       "signature": "(default, null):Null<String>"
-      },
-      {
-       "name": "houseCheck",
-       "kind": "var",
-       "signature": "(default, null):Null<HouseCheck>"
-      },
-      {
-       "name": "houseCheckError",
-       "kind": "var",
-       "signature": "(default, null):Null<String>"
-      },
-      {
-       "name": "serviceClashes",
-       "kind": "var",
-       "signature": "(default, null):Array<ServiceClash>"
-      },
-      {
-       "name": "clashCount",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "steelFindings",
-       "kind": "var",
-       "signature": "(default, null):Array<AuditFinding>"
-      },
-      {
-       "name": "steelErrorCount",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "steelWarningCount",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "steelSummary",
-       "kind": "var",
-       "signature": "(default, null):String"
-      },
-      {
-       "name": "rulesTotal",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "rulesPassed",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "rulesFailed",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "rulesReview",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "ruleResults",
-       "kind": "var",
-       "signature": "(default, null):Array<RuleResult>"
-      },
-      {
-       "name": "housingCost",
-       "kind": "var",
-       "signature": "(default, null):Null<HousingCost>"
-      },
-      {
-       "name": "buildingBudget",
-       "kind": "var",
-       "signature": "(default, null):Null<BuildingBudget>"
-      },
-      {
-       "name": "teamHouseCost",
-       "kind": "var",
-       "signature": "(default, null):Null<Float>"
-      },
-      {
-       "name": "hiredHouseCost",
-       "kind": "var",
-       "signature": "(default, null):Null<Float>"
-      },
-      {
-       "name": "costError",
-       "kind": "var",
-       "signature": "(default, null):Null<String>"
-      },
-      {
-       "name": "accounting",
-       "kind": "var",
-       "signature": "(default, null):Null<QuantityAccount>"
-      },
-      {
-       "name": "accountedCount",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "unresolvedCount",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "accountingError",
-       "kind": "var",
-       "signature": "(default, null):Null<String>"
-      },
-      {
-       "name": "wallLiningBudget",
-       "kind": "var",
-       "signature": "(default, null):Null<WallLiningBudget>"
-      },
-      {
-       "name": "wallLiningError",
-       "kind": "var",
-       "signature": "(default, null):Null<String>"
-      },
-      {
-       "name": "kitPins",
-       "kind": "var",
-       "signature": "(default, null):Array<KitBlueprintPin>"
-      },
-      {
-       "name": "kitPinCount",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "lockfilePath",
-       "kind": "var",
-       "signature": "(default, null):Null<String>"
-      },
-      {
-       "name": "lockfileSource",
-       "kind": "var",
-       "signature": "(default, null):Null<String>"
-      },
-      {
-       "name": "kitLockReport",
-       "kind": "var",
-       "signature": "(default, null):Null<KitLockReport>"
-      },
-      {
-       "name": "kitLockError",
-       "kind": "var",
-       "signature": "(default, null):Null<String>"
-      },
-      {
-       "name": "siteDocument",
-       "kind": "var",
-       "signature": "(default, null):Null<SiteDocument>"
-      },
-      {
-       "name": "siteCheck",
-       "kind": "var",
-       "signature": "(default, null):Null<SiteCheck>"
-      },
-      {
-       "name": "siteBudget",
-       "kind": "var",
-       "signature": "(default, null):Null<SiteBudget>"
-      },
-      {
-       "name": "siteBudgetError",
-       "kind": "var",
-       "signature": "(default, null):Null<String>"
-      },
-      {
-       "name": "siteError",
-       "kind": "var",
-       "signature": "(default, null):Null<String>"
-      },
-      {
-       "name": "hasBuildingReport",
-       "kind": "var",
-       "signature": "(get, never):Bool"
-      },
-      {
-       "name": "hasSiteReport",
-       "kind": "var",
-       "signature": "(get, never):Bool"
-      },
-      {
-       "name": "problemCount",
-       "kind": "var",
-       "signature": "(get, never):Int"
-      },
-      {
-       "name": "kitLockClean",
-       "kind": "var",
-       "signature": "(get, never):Bool"
-      },
-      {
-       "name": "wallLiningWastePercent",
-       "kind": "var",
-       "signature": "(get, never):Float"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "refreshFromPlan",
-       "kind": "method",
-       "signature": "(plan:Plan, ?documentPath:String, ?before:Plan):Void",
-       "doc": "Refresh live delivery diagnostics from an open building `Plan`, optionally auto-detecting\na sibling `materia.lock.hxon` beside `documentPath`."
-      },
-      {
-       "name": "refreshPlan",
-       "kind": "method",
-       "signature": "(plan:Plan, ?explicitLockSource:String, ?explicitLockPath:String, ?before:Plan, ?documentPath:String):Void",
-       "doc": "Refresh all building-level AEC delivery checks from `plan`."
-      },
-      {
-       "name": "captureKitLockfile",
-       "kind": "method",
-       "signature": "(plan:Plan):Result<String, String>",
-       "doc": "Capture a canonical `.lock.hxon` for `plan` and immediately verify it in state."
-      },
-      {
-       "name": "verifyKitLockfile",
-       "kind": "method",
-       "signature": "(plan:Plan, lockSource:String, ?lockPath:String):Result<KitLockReport, String>",
-       "doc": "Verify `plan` against an explicit `.lock.hxon` string and update lockfile drift state."
-      },
-      {
-       "name": "refreshSitePath",
-       "kind": "method",
-       "signature": "(sitePath:String):Result<SiteCheck, String>",
-       "doc": "Load a multi-building `Site` `.hxon` file from disk and populate `SiteCheck` summary state."
-      },
-      {
-       "name": "refreshSiteText",
-       "kind": "method",
-       "signature": "(source:String, loader:(String) -> Result<String, String>, sitePath:String = \"\"):Result<SiteCheck, String>",
-       "doc": "Load a multi-building `Site` `.hxon` document from source text with a custom file loader."
-      },
-      {
-       "name": "installSiteDocument",
-       "kind": "method",
-       "signature": "(doc:SiteDocument, ?documentPath:String):Result<SiteCheck, String>",
-       "doc": "Populate live site check and combined site budget directly from an already-loaded `SiteDocument`."
-      },
-      {
-       "name": "headline",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "Human-readable single-line status headline suitable for panel headers or status bars."
-      },
-      {
-       "name": "isSiteSource",
-       "kind": "method",
-       "signature": "(source:String):Bool",
-       "static": true,
-       "doc": "Detect whether an HXON source file is a multi-building `Site` document."
-      },
-      {
-       "name": "siblingLockfilePath",
-       "kind": "method",
-       "signature": "(filePath:String):String",
-       "static": true,
-       "doc": "Conventional sibling lockfile path (`materia.lock.hxon`) beside a document path."
-      },
-      {
-       "name": "siblingPath",
-       "kind": "method",
-       "signature": "(baseFile:String, relative:String):String",
-       "static": true,
-       "doc": "Resolve a relative path against a sibling directory, helper for site loading."
-      }
-     ]
-    },
-    {
      "name": "BlueprintBomBridge",
      "kind": "class",
      "file": "aec/buildingkit/src/BlueprintBomBridge.hx",
@@ -1590,6 +1285,105 @@
      ]
     },
     {
+     "name": "BuildingCheck",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingCheck.hx",
+     "doc": "The questions to ask after every change to a building. All answers come from the building file, never from an export.",
+     "fields": [
+      {
+       "name": "problems",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "What has to be put right."
+      },
+      {
+       "name": "findings",
+       "kind": "var",
+       "signature": ":Array<BuildingFinding>",
+       "final": true,
+       "doc": "Every problem, and every note to look at, with the section it is from."
+      },
+      {
+       "name": "millworkIssues",
+       "kind": "var",
+       "signature": ":Array<CabinetMepIssue>",
+       "final": true,
+       "doc": "Cabinetry-vs-MEP coordination findings from `BuildingMillwork.analyze`."
+      },
+      {
+       "name": "millwork",
+       "kind": "var",
+       "signature": "(default, null):BuildingMillworkReport",
+       "doc": "Full pure-data millwork analysis snapshot for this building."
+      },
+      {
+       "name": "steelAudit",
+       "kind": "var",
+       "signature": "(default, null):Null<ConnectionAudit>",
+       "doc": "The steel connection audit, null before it has run."
+      },
+      {
+       "name": "ruleResults",
+       "kind": "var",
+       "signature": "(default, null):Array<RuleResult>",
+       "doc": "Every Portuguese rule the model was compared with."
+      },
+      {
+       "name": "budget",
+       "kind": "var",
+       "signature": "(default, null):Null<BuildingBudget>",
+       "doc": "The budget at the default rates, null before it has been computed."
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(plan:Plan, ?before:Plan):Result<BuildingCheck, String>",
+       "static": true,
+       "doc": "Costs are compared with `before` when it is given."
+      },
+      {
+       "name": "brief",
+       "kind": "method",
+       "signature": "(name:String):String",
+       "doc": "One line for the house, then what has to be put right."
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "BuildingCheckSection",
+     "kind": "enum",
+     "file": "aec/buildingkit/src/BuildingCheck.hx",
+     "doc": "The part of a `BuildingCheck` a finding is from.",
+     "fields": [
+      {
+       "name": "Clashes",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Millwork",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Steel",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Rules",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
      "name": "BuildingCheckSummary",
      "kind": "class",
      "file": "aec/buildingkit/src/SitePackage.hx",
@@ -1636,6 +1430,183 @@
        "kind": "method",
        "signature": "(id:String, label:String, applicable:Bool, problemCount:Int, brief:String, report:String)",
        "doc": "Per-building check outcome inside a SitePackage."
+      }
+     ]
+    },
+    {
+     "name": "BuildingCli",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingCli.hx",
+     "doc": "CLI command dispatcher for house checks, takeoffs, packages, and manufacturing reports.",
+     "fields": [
+      {
+       "name": "defaultHouses",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "static": true,
+       "final": true,
+       "doc": "Default canonical houses checked by `--check-all` when no explicit paths are supplied."
+      },
+      {
+       "name": "defaultHousePaths",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true,
+       "doc": "Resolves `defaultHouses` against either the current examples directory or the repository root."
+      },
+      {
+       "name": "loadHouse",
+       "kind": "method",
+       "signature": "(path:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Every command accepts a complete house or a variant of one."
+      },
+      {
+       "name": "checkAll",
+       "kind": "method",
+       "signature": "(paths:Array<String>):Bool",
+       "static": true,
+       "doc": "Houses built from shared files break together, so one that cannot be read must not hide the rest."
+      },
+      {
+       "name": "dispatch",
+       "kind": "method",
+       "signature": "(rawArgs:Array<String>, defaultSource:String = \"\"):Result<Void, String>",
+       "static": true
+      },
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(rawArgs:Array<String>, defaultSource:String = \"\"):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BuildingCostState",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingCostState.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Per-document cost comparison state. Pure, headless, and WASM-safe.",
+     "fields": [
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "current",
+       "kind": "var",
+       "signature": ":Null<HousingCost>"
+      },
+      {
+       "name": "baseline",
+       "kind": "var",
+       "signature": ":Null<HousingMeasures>"
+      },
+      {
+       "name": "prices",
+       "kind": "var",
+       "signature": ":HousingPrices"
+      },
+      {
+       "name": "priceName",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "baselineName",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "(plan:Plan):Void"
+      },
+      {
+       "name": "pinCurrentAsBaseline",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Replace the comparison baseline with the current accepted measures."
+      },
+      {
+       "name": "loadBaselineSource",
+       "kind": "method",
+       "signature": "(source:String, name:String):Void",
+       "doc": "Load a comparison baseline design from HXON text without changing the active design."
+      },
+      {
+       "name": "loadPricesSource",
+       "kind": "method",
+       "signature": "(source:String, name:String):Void",
+       "doc": "Load a custom TSV rate table and reprice the current design against it."
+      },
+      {
+       "name": "standardPrices",
+       "kind": "method",
+       "signature": "():HousingPrices",
+       "static": true,
+       "doc": "Parse the built-in indicative Pataias PT rate table."
+      },
+      {
+       "name": "saveTemplate",
+       "kind": "method",
+       "signature": "(path:String):Result<String, String>",
+       "static": true,
+       "doc": "Write the default rate table TSV template to `path`."
+      },
+      {
+       "name": "saveCsv",
+       "kind": "method",
+       "signature": "(cost:HousingCost, base:HousingMeasures, panels:Bool, path:String):Result<Void, String>",
+       "static": true,
+       "doc": "Write either the cost comparison CSV or the roof panel cut list CSV to `path`."
+      }
+     ]
+    },
+    {
+     "name": "BuildingFinding",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingCheck.hx",
+     "doc": "One finding of a `BuildingCheck`.",
+     "fields": [
+      {
+       "name": "section",
+       "kind": "var",
+       "signature": ":BuildingCheckSection",
+       "final": true
+      },
+      {
+       "name": "blocking",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when it has to be put right and is in `BuildingCheck.problems`, false when it is only to be looked at."
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(section:BuildingCheckSection, blocking:Bool, message:String)",
+       "doc": "One finding of a `BuildingCheck`."
       }
      ]
     },
@@ -1782,6 +1753,451 @@
      ]
     },
     {
+     "name": "BuildingPackage",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingPackage.hx",
+     "doc": "One review issue of a building. Every file is resolved from the same source, whose hash is the revision.",
+     "fields": [
+      {
+       "name": "ifcFileName",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Deterministic filename of the pure-data IFC4 STEP building model inside a package folder."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(plan:Plan, revision:String = \"\", ?catalog:SupplyCatalog, includeSvg:Bool = true, includeDxf:Bool = true, includeIfc:Bool = true):Result<BuildingPackageResult, String>",
+       "static": true,
+       "doc": "Resolves all sheets, DXF/SVG drawings, pure-data IFC4 model, schedules, steel registers, budgets, and BOM\nin memory from `plan`."
+      },
+      {
+       "name": "renderDrawingsPdf",
+       "kind": "method",
+       "signature": "(pkg:BuildingPackageResult):Result<Bytes, String>",
+       "static": true,
+       "doc": "Render the combined multi-page PDF/A-2b document (`drawings.pdf`) in memory (host & Wasm-safe)."
+      },
+      {
+       "name": "savePackage",
+       "kind": "method",
+       "signature": "(pkg:BuildingPackageResult, directory:String, includePdf:Bool = true):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Write a built `BuildingPackageResult` to `directory` and return the list of written file paths.\nWhen `includePdf` is true (default), writes both the combined `drawings.pdf` and per-sheet\n`sheets/<number>-<slug>.pdf` PDF/A-2b files cleanly on host and Wasm."
+      },
+      {
+       "name": "sheetFileName",
+       "kind": "method",
+       "signature": "(number:String, title:String, fallbackId:String = \"sheet\"):String",
+       "static": true,
+       "doc": "Returns a safe `<number>-<slug>.dxf` filename for a drawing sheet."
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(house:String, directory:String):Result<String, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BuildingPackageFile",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingPackage.hx",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "use",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, use:String, text:String)"
+      }
+     ]
+    },
+    {
+     "name": "BuildingPackageResult",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingPackage.hx",
+     "doc": "Resolved in-memory building delivery bundle ready to inspect or write to disk.",
+     "fields": [
+      {
+       "name": "sheets",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Sheet>",
+       "final": true
+      },
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BuildingPackageFile>",
+       "final": true
+      },
+      {
+       "name": "millwork",
+       "kind": "var",
+       "signature": ":BuildingMillworkReport",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "budget",
+       "kind": "var",
+       "signature": ":BuildingBudget",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String, plan:Plan, sheets:Array<Sheet>, files:Array<BuildingPackageFile>, index:String, budget:BuildingBudget, ?millwork:BuildingMillworkReport)"
+      },
+      {
+       "name": "file",
+       "kind": "method",
+       "signature": "(name:String):Null<BuildingPackageFile>"
+      }
+     ]
+    },
+    {
+     "name": "BuildingState",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingState.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Headless, WASM-safe live AEC delivery, compliance, accounting, wall-linings, ADR-006 kit lockfile,\nand multi-building site review state.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "buildingLabel",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "sourcePath",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "houseCheck",
+       "kind": "var",
+       "signature": "(default, null):Null<BuildingCheck>"
+      },
+      {
+       "name": "houseCheckError",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "serviceClashes",
+       "kind": "var",
+       "signature": "(default, null):Array<ServiceClash>"
+      },
+      {
+       "name": "clashCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "steelFindings",
+       "kind": "var",
+       "signature": "(default, null):Array<AuditFinding>"
+      },
+      {
+       "name": "steelErrorCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "steelWarningCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "steelSummary",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "rulesTotal",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "rulesPassed",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "rulesFailed",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "rulesReview",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "ruleResults",
+       "kind": "var",
+       "signature": "(default, null):Array<RuleResult>"
+      },
+      {
+       "name": "housingCost",
+       "kind": "var",
+       "signature": "(default, null):Null<HousingCost>"
+      },
+      {
+       "name": "buildingBudget",
+       "kind": "var",
+       "signature": "(default, null):Null<BuildingBudget>"
+      },
+      {
+       "name": "teamHouseCost",
+       "kind": "var",
+       "signature": "(default, null):Null<Float>"
+      },
+      {
+       "name": "hiredHouseCost",
+       "kind": "var",
+       "signature": "(default, null):Null<Float>"
+      },
+      {
+       "name": "costError",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "accounting",
+       "kind": "var",
+       "signature": "(default, null):Null<QuantityAccount>"
+      },
+      {
+       "name": "accountedCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "unresolvedCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "accountingError",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "wallLiningBudget",
+       "kind": "var",
+       "signature": "(default, null):Null<WallLiningBudget>"
+      },
+      {
+       "name": "wallLiningError",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "kitPins",
+       "kind": "var",
+       "signature": "(default, null):Array<KitBlueprintPin>"
+      },
+      {
+       "name": "kitPinCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "lockfilePath",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "lockfileSource",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "kitLockReport",
+       "kind": "var",
+       "signature": "(default, null):Null<KitLockReport>"
+      },
+      {
+       "name": "kitLockError",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "siteDocument",
+       "kind": "var",
+       "signature": "(default, null):Null<SiteDocument>"
+      },
+      {
+       "name": "siteCheck",
+       "kind": "var",
+       "signature": "(default, null):Null<SiteCheck>"
+      },
+      {
+       "name": "siteBudget",
+       "kind": "var",
+       "signature": "(default, null):Null<SiteBudget>"
+      },
+      {
+       "name": "siteBudgetError",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "siteError",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "hasBuildingReport",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "hasSiteReport",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "problemCount",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "kitLockClean",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "wallLiningWastePercent",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "refreshFromPlan",
+       "kind": "method",
+       "signature": "(plan:Plan, ?documentPath:String, ?before:Plan):Void",
+       "doc": "Refresh live delivery diagnostics from an open building `Plan`, optionally auto-detecting\na sibling `materia.lock.hxon` beside `documentPath`."
+      },
+      {
+       "name": "refreshPlan",
+       "kind": "method",
+       "signature": "(plan:Plan, ?explicitLockSource:String, ?explicitLockPath:String, ?before:Plan, ?documentPath:String):Void",
+       "doc": "Refresh all building-level AEC delivery checks from `plan`."
+      },
+      {
+       "name": "captureKitLockfile",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<String, String>",
+       "doc": "Capture a canonical `.lock.hxon` for `plan` and immediately verify it in state."
+      },
+      {
+       "name": "verifyKitLockfile",
+       "kind": "method",
+       "signature": "(plan:Plan, lockSource:String, ?lockPath:String):Result<KitLockReport, String>",
+       "doc": "Verify `plan` against an explicit `.lock.hxon` string and update lockfile drift state."
+      },
+      {
+       "name": "refreshSitePath",
+       "kind": "method",
+       "signature": "(sitePath:String):Result<SiteCheck, String>",
+       "doc": "Load a multi-building `Site` `.hxon` file from disk and populate `SiteCheck` summary state."
+      },
+      {
+       "name": "refreshSiteText",
+       "kind": "method",
+       "signature": "(source:String, loader:(String) -> Result<String, String>, sitePath:String = \"\"):Result<SiteCheck, String>",
+       "doc": "Load a multi-building `Site` `.hxon` document from source text with a custom file loader."
+      },
+      {
+       "name": "installSiteDocument",
+       "kind": "method",
+       "signature": "(doc:SiteDocument, ?documentPath:String):Result<SiteCheck, String>",
+       "doc": "Populate live site check and combined site budget directly from an already-loaded `SiteDocument`."
+      },
+      {
+       "name": "headline",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Human-readable single-line status headline suitable for panel headers or status bars."
+      },
+      {
+       "name": "isSiteSource",
+       "kind": "method",
+       "signature": "(source:String):Bool",
+       "static": true,
+       "doc": "Detect whether an HXON source file is a multi-building `Site` document."
+      },
+      {
+       "name": "siblingLockfilePath",
+       "kind": "method",
+       "signature": "(filePath:String):String",
+       "static": true,
+       "doc": "Conventional sibling lockfile path (`materia.lock.hxon`) beside a document path."
+      },
+      {
+       "name": "siblingPath",
+       "kind": "method",
+       "signature": "(baseFile:String, relative:String):String",
+       "static": true,
+       "doc": "Resolve a relative path against a sibling directory, helper for site loading."
+      }
+     ]
+    },
+    {
      "name": "BuildingWarning",
      "kind": "typedef",
      "file": "aec/buildingkit/src/BuildingWarnings.hx",
@@ -1898,187 +2314,6 @@
      ]
     },
     {
-     "name": "DeliveryCli",
-     "kind": "class",
-     "file": "aec/buildingkit/src/DeliveryCli.hx",
-     "doc": "CLI command dispatcher for house checks, takeoffs, packages, and manufacturing reports.",
-     "fields": [
-      {
-       "name": "defaultHouses",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "static": true,
-       "final": true,
-       "doc": "Default canonical houses checked by `--check-all` when no explicit paths are supplied."
-      },
-      {
-       "name": "defaultHousePaths",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "static": true,
-       "doc": "Resolves `defaultHouses` against either the current examples directory or the repository root."
-      },
-      {
-       "name": "loadHouse",
-       "kind": "method",
-       "signature": "(path:String):Result<Plan, String>",
-       "static": true,
-       "doc": "Every command accepts a complete house or a variant of one."
-      },
-      {
-       "name": "checkAll",
-       "kind": "method",
-       "signature": "(paths:Array<String>):Bool",
-       "static": true,
-       "doc": "Houses built from shared files break together, so one that cannot be read must not hide the rest."
-      },
-      {
-       "name": "dispatch",
-       "kind": "method",
-       "signature": "(rawArgs:Array<String>, defaultSource:String = \"\"):Result<Void, String>",
-       "static": true
-      },
-      {
-       "name": "run",
-       "kind": "method",
-       "signature": "(rawArgs:Array<String>, defaultSource:String = \"\"):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "HouseCheck",
-     "kind": "class",
-     "file": "aec/buildingkit/src/HouseCheck.hx",
-     "doc": "The questions to ask after every change to a house. All answers come from the house file, never from an export.",
-     "fields": [
-      {
-       "name": "problems",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "What has to be put right."
-      },
-      {
-       "name": "findings",
-       "kind": "var",
-       "signature": ":Array<HouseFinding>",
-       "final": true,
-       "doc": "Every problem, and every note to look at, with the section it is from."
-      },
-      {
-       "name": "millworkIssues",
-       "kind": "var",
-       "signature": ":Array<CabinetMepIssue>",
-       "final": true,
-       "doc": "Cabinetry-vs-MEP coordination findings from `BuildingMillwork.analyze`."
-      },
-      {
-       "name": "millwork",
-       "kind": "var",
-       "signature": "(default, null):BuildingMillworkReport",
-       "doc": "Full pure-data millwork analysis snapshot for this building."
-      },
-      {
-       "name": "steelAudit",
-       "kind": "var",
-       "signature": "(default, null):Null<ConnectionAudit>",
-       "doc": "The steel connection audit, null before it has run."
-      },
-      {
-       "name": "ruleResults",
-       "kind": "var",
-       "signature": "(default, null):Array<RuleResult>",
-       "doc": "Every Portuguese rule the model was compared with."
-      },
-      {
-       "name": "budget",
-       "kind": "var",
-       "signature": "(default, null):Null<BuildingBudget>",
-       "doc": "The budget at the default rates, null before it has been computed."
-      },
-      {
-       "name": "read",
-       "kind": "method",
-       "signature": "(plan:Plan, ?before:Plan):Result<HouseCheck, String>",
-       "static": true,
-       "doc": "Costs are compared with `before` when it is given."
-      },
-      {
-       "name": "brief",
-       "kind": "method",
-       "signature": "(name:String):String",
-       "doc": "One line for the house, then what has to be put right."
-      },
-      {
-       "name": "report",
-       "kind": "method",
-       "signature": "():String"
-      }
-     ]
-    },
-    {
-     "name": "HouseCheckSection",
-     "kind": "enum",
-     "file": "aec/buildingkit/src/HouseCheck.hx",
-     "doc": "The part of a `HouseCheck` a finding is from.",
-     "fields": [
-      {
-       "name": "Clashes",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Millwork",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Steel",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Rules",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "HouseFinding",
-     "kind": "class",
-     "file": "aec/buildingkit/src/HouseCheck.hx",
-     "doc": "One finding of a `HouseCheck`.",
-     "fields": [
-      {
-       "name": "section",
-       "kind": "var",
-       "signature": ":HouseCheckSection",
-       "final": true
-      },
-      {
-       "name": "blocking",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "True when it has to be put right and is in `HouseCheck.problems`, false when it is only to be looked at."
-      },
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(section:HouseCheckSection, blocking:Bool, message:String)",
-       "doc": "One finding of a `HouseCheck`."
-      }
-     ]
-    },
-    {
      "name": "HousingAccounting",
      "kind": "class",
      "file": "aec/buildingkit/src/HousingAccounting.hx",
@@ -2164,101 +2399,6 @@
        "kind": "method",
        "signature": "(base:HousingMeasures):String",
        "doc": "Reprice both geometry snapshots with the same catalogue."
-      }
-     ]
-    },
-    {
-     "name": "HousingCostState",
-     "kind": "class",
-     "file": "aec/buildingkit/src/HousingCostState.hx",
-     "implements": [
-      "Observable"
-     ],
-     "doc": "Per-document cost comparison state. Pure, headless, and WASM-safe.",
-     "fields": [
-      {
-       "name": "active",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "current",
-       "kind": "var",
-       "signature": ":Null<HousingCost>"
-      },
-      {
-       "name": "baseline",
-       "kind": "var",
-       "signature": ":Null<HousingMeasures>"
-      },
-      {
-       "name": "prices",
-       "kind": "var",
-       "signature": ":HousingPrices"
-      },
-      {
-       "name": "priceName",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "baselineName",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "refresh",
-       "kind": "method",
-       "signature": "(plan:Plan):Void"
-      },
-      {
-       "name": "pinCurrentAsBaseline",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Replace the comparison baseline with the current accepted measures."
-      },
-      {
-       "name": "loadBaselineSource",
-       "kind": "method",
-       "signature": "(source:String, name:String):Void",
-       "doc": "Load a comparison baseline design from HXON text without changing the active design."
-      },
-      {
-       "name": "loadPricesSource",
-       "kind": "method",
-       "signature": "(source:String, name:String):Void",
-       "doc": "Load a custom TSV rate table and reprice the current design against it."
-      },
-      {
-       "name": "standardPrices",
-       "kind": "method",
-       "signature": "():HousingPrices",
-       "static": true,
-       "doc": "Parse the built-in indicative Pataias PT rate table."
-      },
-      {
-       "name": "saveTemplate",
-       "kind": "method",
-       "signature": "(path:String):Result<String, String>",
-       "static": true,
-       "doc": "Write the default rate table TSV template to `path`."
-      },
-      {
-       "name": "saveCsv",
-       "kind": "method",
-       "signature": "(cost:HousingCost, base:HousingMeasures, panels:Bool, path:String):Result<Void, String>",
-       "static": true,
-       "doc": "Write either the cost comparison CSV or the roof panel cut list CSV to `path`."
       }
      ]
     },
@@ -2416,116 +2556,6 @@
        "kind": "method",
        "signature": "(plan:Plan):String",
        "static": true
-      }
-     ]
-    },
-    {
-     "name": "HousingPackage",
-     "kind": "class",
-     "file": "aec/buildingkit/src/HousingPackage.hx",
-     "doc": "One review issue of a building. Every file is resolved from the same source, whose hash is the revision.",
-     "fields": [
-      {
-       "name": "ifcFileName",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true,
-       "doc": "Deterministic filename of the pure-data IFC4 STEP building model inside a package folder."
-      },
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(plan:Plan, revision:String = \"\", ?catalog:SupplyCatalog, includeSvg:Bool = true, includeDxf:Bool = true, includeIfc:Bool = true):Result<HousingPackageResult, String>",
-       "static": true,
-       "doc": "Resolves all sheets, DXF/SVG drawings, pure-data IFC4 model, schedules, steel registers, budgets, and BOM\nin memory from `plan`."
-      },
-      {
-       "name": "renderDrawingsPdf",
-       "kind": "method",
-       "signature": "(pkg:HousingPackageResult):Result<Bytes, String>",
-       "static": true,
-       "doc": "Render the combined multi-page PDF/A-2b document (`drawings.pdf`) in memory (host & Wasm-safe)."
-      },
-      {
-       "name": "savePackage",
-       "kind": "method",
-       "signature": "(pkg:HousingPackageResult, directory:String, includePdf:Bool = true):Result<Array<String>, String>",
-       "static": true,
-       "doc": "Write a built `HousingPackageResult` to `directory` and return the list of written file paths.\nWhen `includePdf` is true (default), writes both the combined `drawings.pdf` and per-sheet\n`sheets/<number>-<slug>.pdf` PDF/A-2b files cleanly on host and Wasm."
-      },
-      {
-       "name": "sheetFileName",
-       "kind": "method",
-       "signature": "(number:String, title:String, fallbackId:String = \"sheet\"):String",
-       "static": true,
-       "doc": "Returns a safe `<number>-<slug>.dxf` filename for a drawing sheet."
-      },
-      {
-       "name": "write",
-       "kind": "method",
-       "signature": "(house:String, directory:String):Result<String, String>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "HousingPackageResult",
-     "kind": "class",
-     "file": "aec/buildingkit/src/HousingPackage.hx",
-     "doc": "Resolved in-memory building delivery bundle ready to inspect or write to disk.",
-     "fields": [
-      {
-       "name": "sheets",
-       "kind": "var",
-       "signature": ":ReadonlyArray<Sheet>",
-       "final": true
-      },
-      {
-       "name": "files",
-       "kind": "var",
-       "signature": ":ReadonlyArray<PackageFile>",
-       "final": true
-      },
-      {
-       "name": "millwork",
-       "kind": "var",
-       "signature": ":BuildingMillworkReport",
-       "final": true
-      },
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "plan",
-       "kind": "var",
-       "signature": ":Plan",
-       "final": true
-      },
-      {
-       "name": "index",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "budget",
-       "kind": "var",
-       "signature": ":BuildingBudget",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(revision:String, plan:Plan, sheets:Array<Sheet>, files:Array<PackageFile>, index:String, budget:BuildingBudget, ?millwork:BuildingMillworkReport)"
-      },
-      {
-       "name": "file",
-       "kind": "method",
-       "signature": "(name:String):Null<PackageFile>"
       }
      ]
     },
@@ -3272,36 +3302,6 @@
        "kind": "method",
        "signature": "(unitId:String, label:String, levelId:String, levelLabel:String, hostId:String, hostLabel:String)",
        "doc": "Traceability metadata linking one derived `MillworkUnit` back to its host storey and wall or room."
-      }
-     ]
-    },
-    {
-     "name": "PackageFile",
-     "kind": "class",
-     "file": "aec/buildingkit/src/HousingPackage.hx",
-     "fields": [
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "use",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "text",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(name:String, use:String, text:String)"
       }
      ]
     },
@@ -4597,7 +4597,7 @@
      "name": "SitePackage",
      "kind": "class",
      "file": "aec/buildingkit/src/SitePackage.hx",
-     "doc": "Multi-building site review package: runs SiteCheck, per-building HouseCheck where applicable, and SiteBudget.",
+     "doc": "Multi-building site review package: runs SiteCheck, per-building BuildingCheck where applicable, and SiteBudget.",
      "fields": [
       {
        "name": "build",

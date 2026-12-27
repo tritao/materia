@@ -26,7 +26,7 @@ import supplykit.SupplyCatalog;
 import supplykit.SupplyPlan;
 
 /** CLI command dispatcher for house checks, takeoffs, packages, and manufacturing reports. */
-class DeliveryCli {
+class BuildingCli {
   /** Default canonical houses checked by `--check-all` when no explicit paths are supplied. */
   public static final defaultHouses:Array<String> = [
     "housing-t1.hxon",
@@ -89,9 +89,9 @@ class DeliveryCli {
     return failed == 0;
   }
 
-  static function readCheck(path:String):Result<HouseCheck, String> {
+  static function readCheck(path:String):Result<BuildingCheck, String> {
     try {
-      return HouseCheck.read(try loadHouse(path));
+      return BuildingCheck.read(try loadHouse(path));
     } catch (error:Exception) return Err(error.message);
   }
 
@@ -364,7 +364,7 @@ class DeliveryCli {
         final outDir = Path.of(destination);
         if (!Files.metadata(outDir).isOk())
           try Files.createDirectory(outDir).mapErr(e -> 'Cannot create $destination: ${e.describe()}');
-        final fileName = HousingPackage.sheetFileName(match.number, match.header.labels[0], sheetId);
+        final fileName = BuildingPackage.sheetFileName(match.number, match.header.labels[0], sheetId);
         final target = outDir.join(fileName).toString();
         try SheetExport.dxf(plan, sheetId, target);
         println('Wrote ${match.number} to $target');
@@ -387,7 +387,7 @@ class DeliveryCli {
     final used:Map<String, Bool> = [];
     for (s in sheets) {
       final id = s.header.id ?? "";
-      final name = HousingPackage.uniqueSheetFileName(s.number, s.header.labels[0], id, used);
+      final name = BuildingPackage.uniqueSheetFileName(s.number, s.header.labels[0], id, used);
       try SheetExport.dxf(plan, id, outDir.join(name).toString());
     }
     println('Wrote ${sheets.length} DXF sheets to $destination');
@@ -422,7 +422,7 @@ class DeliveryCli {
     if (args.length > 0 && args[0] == "--check") {
       if (args.length != 2 && args.length != 3) return Err("Usage: --check building.hxon [before.hxon]");
       final before = args.length == 3 ? try loadHouse(args[2]) : null;
-      final check = try HouseCheck.read(try loadHouse(args[1]), before);
+      final check = try BuildingCheck.read(try loadHouse(args[1]), before);
       println(check.report());
       if (check.problems.length > 0) return exitFailure('House check found ${check.problems.length} problem(s)');
       return Ok();
@@ -452,7 +452,7 @@ class DeliveryCli {
     }
     if (args.length > 0 && args[0] == "--package") {
       if (args.length != 3) return Err("Usage: --package building.hxon output-directory");
-      println(try HousingPackage.write(args[1], args[2]));
+      println(try BuildingPackage.write(args[1], args[2]));
       return Ok();
     }
     if (args.length > 0 && args[0] == "--dxf") {

@@ -9,7 +9,7 @@ import std.Observable;
 import std.fs.Files;
 
 /** Per-document cost comparison state. Pure, headless, and WASM-safe. */
-class HousingCostState implements Observable {
+class BuildingCostState implements Observable {
   public var active = false;
   public var current:Null<HousingCost>;
   public var baseline:Null<HousingMeasures>;
