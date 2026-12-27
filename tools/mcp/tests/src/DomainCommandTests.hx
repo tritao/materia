@@ -77,12 +77,17 @@ function simulationCode<T>(result:Result<T, SimulationCommandError>):String retu
 @:test function cadTypedCalls():Void {
   final cad = new CadCommandHandler();
   defer cad.dispose();
-  Expect.equal(cadCode(cad.inspectDocument()), "no_document");
-  Expect.equal(cad.newDocument().unwrap().lengthUnit, "mm");
-  Expect.equal(cadCode(cad.measureBounds(CadShapeRequest())), "no_shape");
-  final box = cad.addBox(AddBoxRequest(20, 30, 10, "Base")).unwrap();
-  Expect.equal(box.label, "Base");
-  Expect.equal(box.parameters.length, 3);
+  Expect.equal(cadCode(cad.inspectHxon()), "no_document");
+  Expect.equal(cadCode(cad.measureBounds(CadShapeRequest())), "no_document");
+  final boxSource = 'part "Base" #p0 {\n'
+    + '  length_unit = "mm"\n'
+    + '  param "width" #w { export = true value = 20mm }\n'
+    + '  block "Base" #b1 { x = param.width.value y = 30mm z = 10mm }\n'
+    + '}\n';
+  final opened = cad.openHxon(CadHxonInput(null, boxSource)).unwrap();
+  Expect.equal(opened.lengthUnit, "mm");
+  Expect.equal(opened.partLabel, "Base");
+  Expect.equal(opened.timeline.length, 1);
 
   final bounds = cad.measureBounds(CadShapeRequest()).unwrap();
   Expect.near(bounds.size.x, 20, 1e-4);
@@ -96,11 +101,7 @@ function simulationCode<T>(result:Result<T, SimulationCommandError>):String retu
   Expect.near(mass.inertia.xx, 0.0162 * (0.03 * 0.03 + 0.01 * 0.01) / 12, 1e-12);
 
   // A change shows in what is measured, and undo and redo move between the two.
-  final width = box.parameters.find(item -> item.value == 20);
-  if (width == null) throw new Exception("The box has no parameter of 20 mm");
-  Expect.equal(width.unit, "mm");
-  final wider = SetCadParameterRequest(width.name, 50, box.id);
-  Expect.equal(cad.setParameter(wider).unwrap().value, 50.0);
+  _ = cad.editHxonField(EditHxonFieldRequest("w", "value", "50mm")).unwrap();
   Expect.near(cad.measureBounds(CadShapeRequest()).unwrap().size.x, 50, 1e-4);
   _ = cad.undo().unwrap();
   Expect.near(cad.measureBounds(CadShapeRequest()).unwrap().size.x, 20, 1e-4);
@@ -108,36 +109,26 @@ function simulationCode<T>(result:Result<T, SimulationCommandError>):String retu
   Expect.near(cad.measureBounds(CadShapeRequest()).unwrap().size.x, 50, 1e-4);
   Expect.equal(cadCode(cad.redo()), "nothing_to_redo");
 
-  final before = cad.readDocument().unwrap().source;
-  Expect.that(cad.setParameter(SetCadParameterRequest(width.name, -1, box.id)).isErr());
-  Expect.equal(cad.readDocument().unwrap().source, before);
+  final before = cad.readHxon().unwrap().source;
+  Expect.that(cad.editHxonField(EditHxonFieldRequest("w", "value", "-1mm")).isErr());
+  Expect.equal(cad.readHxon().unwrap().source, before);
   Expect.near(cad.measureBounds(CadShapeRequest()).unwrap().size.x, 50, 1e-4);
-  Expect.equal(cadCode(cad.setParameter(SetCadParameterRequest("nope", 1, box.id))), "unknown_parameter");
-  Expect.equal(cadCode(cad.setParameter(SetCadParameterRequest("nope", 1))), "unknown_parameter");
-  Expect.equal(cadCode(cad.setParameter(SetCadParameterRequest(width.name, 1, 99))), "unknown_feature");
+  Expect.equal(cadCode(cad.editHxonField(EditHxonFieldRequest("nope", "value", "1mm"))), "invalid_edit");
 
-  final pin = cad.addCylinder(AddCylinderRequest(5, 40)).unwrap();
-  Expect.that(cad.inspectDocument().unwrap().output == pin.id);
-  Expect.near(cad.measureBounds(CadShapeRequest()).unwrap().maximum.z, 40, 1e-4);
-  Expect.near(cad.measureBounds(CadShapeRequest(box.id)).unwrap().maximum.z, 10, 1e-4);
-
-  // The JSON opens as the same document, and a broken one leaves the open document alone.
-  final saved = cad.readDocument().unwrap();
-  Expect.equal(cadCode(cad.openDocument(CadDocumentSource("{}"))), "invalid_document");
-  Expect.equal(cad.inspectDocument().unwrap().features.length, 2);
-  Expect.equal(cad.openDocument(saved).unwrap().features.length, 2);
-  Expect.equal(cad.readDocument().unwrap().source, saved.source);
+  // Broken HXON leaves the open document untouched.
+  Expect.equal(cadCode(cad.openHxon(CadHxonInput(null, "part {"))), "invalid_hxon");
+  Expect.equal(cad.inspectHxon().unwrap().timeline.length, 1);
+  Expect.equal(cad.readHxon().unwrap().source, before);
 }
 
 @:test function cadExportsStep():Void {
   final cad = new CadCommandHandler();
   defer cad.dispose();
-  _ = cad.newDocument().unwrap();
   final directory = TempDir.create().unwrap();
   defer directory.dispose();
   final path = '${directory.path}/box.step';
-  Expect.equal(cadCode(cad.exportStep(ExportStepRequest(path))), "no_shape");
-  _ = cad.addBox(AddBoxRequest(1, 2, 3)).unwrap();
+  Expect.equal(cadCode(cad.exportStep(ExportStepRequest(path))), "no_document");
+  _ = cad.openHxon(CadHxonInput(null, 'part "Box" #b { block "Box" #k { x = 1mm y = 2mm z = 3mm } }\n')).unwrap();
   Expect.equal(cad.exportStep(ExportStepRequest(path)).unwrap().path, path);
   Expect.that(Files.readText(path).unwrap().startsWith("ISO-10303-21"));
   Expect.equal(cadCode(cad.exportStep(ExportStepRequest(path))), "file_exists");
@@ -148,37 +139,30 @@ function simulationCode<T>(result:Result<T, SimulationCommandError>):String retu
   final cad = new CadCommandHandler();
   defer cad.dispose();
   final client = new Client(cadCommands(cad));
-  client.refuses("no_document", "cad.inspect_document");
-  _ = client.answer("cad.new_document");
-  Expect.that(client.answer("cad.add_box", '{"x":20,"y":30,"z":10}').contains('"label":"Box"'));
+  client.refuses("no_document", "cad.inspect_hxon");
+  final src = 'part "Box" #p0 { block "Box" #b1 { x = 20mm y = 30mm z = 10mm } }\n';
+  Expect.that(client.answer("cad.open_hxon", '{"source":${Json.print(Text(src))}}').contains('"partLabel":"Box"'));
   Expect.equal(client.answer("cad.measure_mass", '{"density":7850}'),
     Json.encode(cad.measureMass(CadMassRequest(7850)).unwrap()));
   client.refuses("unknown_feature", "cad.measure_bounds", '{"feature":99}');
-  client.refuses("unknown_parameter", "cad.set_parameter", '{"name":"nope","value":1}');
+  client.refuses("invalid_edit", "cad.edit_hxon_field", '{"blockId":"nope","field":"x","expression":"1mm"}');
 
-  for (args in ['{"x":20,"y":30}', '{"x":0,"y":30,"z":10}', '{"x":"20","y":30,"z":10}'])
-    client.invalid("cad.add_box", args);
-  client.invalid("cad.add_cylinder", '{"radius":-1,"height":1}');
   client.invalid("cad.measure_mass", '{"density":0}');
   client.invalid("cad.measure_bounds", '{"feature":0}');
-  client.invalid("cad.set_parameter", '{"name":"","value":1}');
+  client.invalid("cad.edit_hxon_field", '{"blockId":"","field":"x","expression":"1mm"}');
   client.invalid("cad.export_step", '{"path":"box.txt"}');
-  Expect.equal(cad.inspectDocument().unwrap().features.length, 1);
+  Expect.equal(cad.inspectHxon().unwrap().timeline.length, 1);
 }
 
 @:test function unknownArgumentsNeverReachTheCommand():Void {
   final cad = new CadCommandHandler();
   defer cad.dispose();
   final client = new Client(cadCommands(cad));
-  client.invalid("cad.new_document", '{"unit":"mm"}');
-  Expect.equal(cadCode(cad.inspectDocument()), "no_document");
-  _ = cad.newDocument().unwrap();
-  // The label is optional, so only its misspelt name is wrong.
-  final mistyped = client.invalid("cad.add_box", '{"x":20,"y":30,"z":10,"lable":"Base"}');
-  Expect.that(mistyped.contains('Unknown argument "lable"'));
-  Expect.equal(cad.inspectDocument().unwrap().features.length, 0);
-  _ = client.answer("cad.add_box", '{"x":20,"y":30,"z":10,"label":"Base"}');
-  Expect.equal(cad.inspectDocument().unwrap().features.length, 1);
+  client.invalid("cad.inspect_hxon", '{"unit":"mm"}');
+  Expect.equal(cadCode(cad.inspectHxon()), "no_document");
+  final mistyped = client.invalid("cad.open_hxon", '{"sorce":"part \\"B\\" #b {}"}');
+  Expect.that(mistyped.contains('Unknown argument "sorce"'));
+  Expect.equal(cadCode(cad.inspectHxon()), "no_document");
 
   final assembly = new AssemblyCommandHandler();
   _ = assembly.newAssembly(NewAssemblyRequest("stack")).unwrap();
@@ -191,9 +175,10 @@ function simulationCode<T>(result:Result<T, SimulationCommandError>):String retu
 @:test function schemasGiveLiteralDefaults():Void {
   final cad = new CadCommandHandler();
   defer cad.dispose();
-  final box = cadCommands(cad).find(command -> command.name == "cad.add_box");
-  if (box == null) throw new Exception("There is no cad.add_box");
-  Expect.equal(box.inputSchema.field("properties")?.field("label")?.field("default")?.asText() ?? "", "Box");
+  final stl = cadCommands(cad).find(command -> command.name == "cad.export_stl");
+  if (stl == null) throw new Exception("There is no cad.export_stl");
+  Expect.near(stl.inputSchema.field("properties")?.field("deflection")?.field("default")?.asNumber() ?? 0.0,
+    0.08, 1e-6);
 }
 
 /** A grounded plate and a block, each with a connector `face`, the block's 5 below its origin. */

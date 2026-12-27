@@ -4,7 +4,6 @@ import cadkit.commands.AssemblyCommandService.assemblyCommands;
 import cadkit.commands.CadCommandHandler;
 import cadkit.commands.CadCommandService;
 import cadkit.commands.CadCommandService.cadCommands;
-import cadkit.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -26,31 +25,27 @@ class CommandServiceSmoke {
     return command.invokeJson(Json.parse(args).unwrap()).map(value -> Json.print(value));
   }
 
-  /** A parameter of the document sizes its features, and one with a rule of its own is not for a caller to set. */
-  static function documentParameters():Void {
-    final cad = new CadCommandHandler(DocumentBuilder.build(builder -> {
-      final length = builder.length("plate.length", 40);
-      final thickness = builder.length("plate.thickness", 5).fixedBy("ground flat stock 5 mm");
-      builder.output(builder.box(length, length, thickness));
-    }));
+  /** A `.part.hxon` parameter sizes its features, invalid edits roll back atomically, and undo restores it. */
+  static function hxonParameters():Void {
+    final cad = new CadCommandHandler();
     defer cad.dispose();
-    final listed = cad.inspectDocument().unwrap();
-    check(listed.parameters.map(item -> '${item.name}=${item.value} ${item.unit} ${item.editable}').join(", ")
-      == "plate.length=40 mm true, plate.thickness=5 mm false", '${listed.parameters}');
-    _ = cad.setParameter(SetCadParameterRequest("plate.length", 60)).unwrap();
+    final source = 'part "Plate" #p0 {\n'
+      + '  length_unit = "mm"\n'
+      + '  param "length" #len { export = true value = 40mm }\n'
+      + '  block "Plate" #b1 { x = param.length.value y = param.length.value z = 5mm }\n'
+      + '}\n';
+    final opened = cad.openHxon(CadHxonInput(null, source)).unwrap();
+    check(opened.params.length == 1 && opened.params[0].value == 40.0, '${opened.params}');
+
+    _ = cad.editHxonField(EditHxonFieldRequest("len", "value", "60mm")).unwrap();
     final size = cad.measureBounds(CadShapeRequest()).unwrap().size;
     check((size.x - 60).abs() < 1e-4 && (size.y - 60).abs() < 1e-4, "one parameter sizes both sides");
 
-    refused(cad.setParameter(SetCadParameterRequest("plate.thickness", 6)), "read_only_parameter");
-    final fixed = [for (feature in listed.features) for (item in feature.parameters) if (!item.editable) item];
-    check(fixed.length == 1, "the feature's thickness follows the fixed parameter");
-    refused(cad.setParameter(SetCadParameterRequest(fixed[0].name, 6, fixed[0].feature)), "read_only_parameter");
-
     // A size the kernel refuses leaves the document, its shapes and its history as they were.
-    refused(cad.setParameter(SetCadParameterRequest("plate.length", -5)), "invalid_edit");
+    refused(cad.editHxonField(EditHxonFieldRequest("len", "value", "-5mm")), "recompute_failed");
     check((cad.measureBounds(CadShapeRequest()).unwrap().size.x - 60).abs() < 1e-4, "the shape is restored");
     _ = cad.undo().unwrap();
-    check(cad.inspectDocument().unwrap().parameters[0].value == 40, "undo takes back the last change that was made");
+    check(cad.inspectHxon().unwrap().params[0].value == 40.0, "undo takes back the last change that was made");
   }
 
   /** The members of a nested assembly can be read, and its solution is not written to the definition. */
@@ -94,16 +89,19 @@ class CommandServiceSmoke {
         && command.errorSchema?.field("properties")?.field("code") != null,
         '${command.name} describes itself and its error');
     }
-    check([for (command in commands) if (command.readOnly) command.name].join(" ") == "cad.read_document "
-      + "cad.inspect_document cad.measure_bounds cad.measure_mass assembly.read_definition assembly.list_occurrences "
-      + "assembly.inspect_occurrence assembly.check_mates", "the commands that change nothing");
-    check(call(commands, "cad.new_document", "{}").isOk(), "called by name");
-    check(call(commands, "cad.add_box", '{"x":1,"y":2,"z":0}').match(Err(InvalidArgs(_))), "a limit is enforced");
+    check([for (command in commands) if (command.readOnly) command.name].join(" ")
+      == "cad.validate_hxon cad.read_hxon cad.inspect_hxon cad.measure_bounds cad.measure_mass "
+      + "cad.inspect_topology cad.check_fast_preview cad.render_views_svg "
+      + "assembly.read_definition assembly.list_occurrences assembly.inspect_occurrence assembly.check_mates",
+      "the commands that change nothing");
+    check(call(commands, "cad.validate_hxon", '{"source":"part \\"B\\" #b { block \\"Box\\" #k { x = 10mm y = 10mm z = 10mm } }"}').isOk(),
+      "called by name");
+    check(call(commands, "cad.measure_mass", '{"density":0}').match(Err(InvalidArgs(_))), "a limit is enforced");
     check(call(commands, "cad.measure_bounds", "{}").match(Err(HandlerError(_, _))), "a refusal is the handler's");
   }
 
   public static function run():Void {
-    documentParameters();
+    hxonParameters();
     nestedAssembly();
     dispatch();
     println("CommandServiceSmoke: CAD and assembly commands edit whole or not at all");

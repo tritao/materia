@@ -70,7 +70,9 @@ private class TextOutput implements Writer {
     "aec.budget",
     "aec.export_sheets",
     "aec.site_check",
-    "cad.add_box",
+    "cad.open_hxon",
+    "cad.validate_hxon",
+    "cad.validate_drawing",
     "assembly.set_mate",
     "cnc.open_gcode",
     "stock.cut_program",
@@ -209,21 +211,24 @@ function height(server:McpProtocol, occurrence:String):Float
   final empty = call(server, "project.inspect_session");
   Expect.that(empty.field("project")?.asText() == null && (empty.field("plan")?.field("rooms")?.asNumber() ?? 0) > 0);
 
-  _ = call(server, "cad.new_document");
-  Expect.equal(part(server)?.field("features")?.asNumber() ?? -1, 0.0);
-  final box = call(server, "cad.add_box", '{"x":20,"y":30,"z":10}');
+  final boxHxon = 'part "Box" #p0 {\n'
+    + '  length_unit = "mm"\n'
+    + '  param "width" #w { export = true value = 20mm }\n'
+    + '  block "Box" #b1 { x = param.width.value y = 30mm z = 10mm }\n'
+    + '}\n';
+  _ = call(server, "cad.open_hxon", '{"source":${jsonText(boxHxon)}}');
   Expect.near(width(server), 20, 1e-4);
-  final wide = box.field("parameters")?.asList()?.find(item -> item.field("value")?.asNumber() == 20);
-  _ = call(server, "cad.set_parameter",
-    '{"name":${wide?.field("name")?.toString()},"value":50,"feature":${box.field("id")?.toString()}}');
+  _ = call(server, "cad.edit_hxon_field", '{"blockId":"w","field":"value","expression":"50mm"}');
   Expect.near(width(server), 50, 1e-4);
 
-  final path = '${directory.path}/box.json', building = '${directory.path}/stack.hxon';
+  final path = '${directory.path}/box.part.hxon', building = '${directory.path}/stack.hxon';
   _ = call(server, "cad.save_document", '{"path":"$path"}');
   Expect.equal(refusal(server, "cad.save_document", '{"path":"$path"}'), "file_exists");
   _ = call(server, "arch.resize_room", '{"room":"a0","side":"East","target":4500}');
   _ = call(server, "arch.save_plan", '{"path":"$building"}');
-  final again = new McpSession(null, openPart(path).unwrap()?.document, openPlan(building).unwrap()?.plan);
+  final reopenedPart = openPart(path).unwrap();
+  final again = new McpSession(null, reopenedPart?.document, openPlan(building).unwrap()?.plan, null, null,
+    reopenedPart?.hxon);
   defer again.dispose();
   Expect.near(width(again.protocol()), 50, 1e-4);
   Expect.that((call(again.protocol(), "arch.read_hxon").field("source")?.asText() ?? "")
@@ -361,8 +366,8 @@ function assemblyVariants(directory:String):{base:String, high:String, both:Stri
   Expect.equal(refusal(server, "stock.create", '{"shape":{"AroundPart":[{"top":2}]}}'), "no_part");
 
   // 40 by 30 by 10, centred on X and Y with its bottom at zero.
-  _ = call(server, "cad.new_document");
-  _ = call(server, "cad.add_box", '{"x":40,"y":30,"z":10}');
+  final part40 = 'part "StockTest" #p0 { block "Block" #b1 { x = 40mm y = 30mm z = 10mm } }\n';
+  _ = call(server, "cad.open_hxon", '{"source":${jsonText(part40)}}');
   final stock = call(server, "stock.create", '{"shape":{"AroundPart":[{"top":2}]},"resolution":0.5}');
   Expect.near(number(stock, "volume"), 14400, 1);
 
@@ -390,7 +395,7 @@ function assemblyVariants(directory:String):{base:String, high:String, both:Stri
   Expect.near(number(gouged, "gougeVolume"), 400, 20);
   Expect.equal(gouged.field("gougingLines")?.toString() ?? "", "[6]");
 
-  _ = call(server, "cad.add_box", '{"x":60,"y":30,"z":10}');
+  _ = call(server, "cad.edit_hxon_field", '{"blockId":"b1","field":"x","expression":"60mm"}');
   Expect.equal(refusal(server, "stock.compare_part"), "part_outside_stock");
 }
 
@@ -946,4 +951,100 @@ function jsonText(text:String):String return Json.print(Text(text));
   _ = MateriaCli.execute(["export", drawingPath, "--out", outDrwSvg]).unwrap();
   final drwSvgText = Files.readText(outDrwSvg).unwrap();
   Expect.that(drwSvgText.contains("M301") && drwSvgText.contains("REV C") && drwSvgText.contains("Detail B"));
+}
+
+@:test function fastPreviewParityCoversConstrainedSketchAndModernFeatures():Void {
+  final session = new McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+
+  // 1. Exact Manifold fast-preview parity (`skippedBrepOps == 0`, < 1% volume error vs OCCT)
+  final exactCases:Array<{name:String, source:String, maxRelErr:Float}> = [
+    {
+      name: "constrained-sketch-with-circle-bore",
+      source: 'part "SketchPlate" #sp0 {\n'
+        + '  length_unit = "mm"\n'
+        + '  constrained "Base" #s1 {\n'
+        + '    plane = "XY"\n'
+        + '    point #p1 { x = -25mm y = -15mm }\n'
+        + '    point #p2 { x = 25mm y = -15mm }\n'
+        + '    point #p3 { x = 25mm y = 15mm }\n'
+        + '    point #p4 { x = -25mm y = 15mm }\n'
+        + '    point #c0 { x = 0mm y = 0mm }\n'
+        + '    line #l1 { start = "p1" end = "p2" }\n'
+        + '    line #l2 { start = "p2" end = "p3" }\n'
+        + '    line #l3 { start = "p3" end = "p4" }\n'
+        + '    line #l4 { start = "p4" end = "p1" }\n'
+        + '    circle #b0 { center = "c0" radius = 5mm }\n'
+        + '  }\n'
+        + '  extrude "Body" #e1 { source = #s1 amount = 12mm }\n'
+        + '}\n',
+      maxRelErr: 0.01
+    },
+    {
+      name: "mirror-both",
+      source: 'part "Twin" #tw0 {\n'
+        + '  length_unit = "mm"\n'
+        + '  block "Half" #b1 { x = 20mm y = 20mm z = 10mm align = ["min", "centre", "min"] }\n'
+        + '  mirror "Mirrored" #m1 { source = #b1 normal = [1, 0, 0] offset = 0mm mode = "both" }\n'
+        + '}\n',
+      maxRelErr: 0.01
+    },
+    {
+      name: "tapered-extrude",
+      source: 'part "Drafted" #dr0 {\n'
+        + '  length_unit = "mm"\n'
+        + '  sketch "Base" #s1 { plane = "XY" profile = "rectangle" width = 40mm height = 30mm }\n'
+        + '  extrude "Taper" #e1 { source = #s1 amount = 20mm draft = 5deg }\n'
+        + '}\n',
+      maxRelErr: 0.01
+    },
+    {
+      name: "linear-pattern",
+      source: 'part "Array" #ar0 {\n'
+        + '  length_unit = "mm"\n'
+        + '  block "Rib" #b1 { x = 8mm y = 20mm z = 10mm }\n'
+        + '  linearPattern "Row" #lp1 { source = #b1 direction = [1, 0, 0] count = 3 spacing = 15mm }\n'
+        + '}\n',
+      maxRelErr: 0.01
+    }
+  ];
+
+  for (c in exactCases) {
+    _ = call(server, "cad.open_hxon", '{"source":${jsonText(c.source)}}');
+    final fp = call(server, "cad.check_fast_preview", '{"circularSegments":64}');
+    Expect.that(fp.field("lowered")?.asBool() == true);
+    Expect.that(fp.field("watertight")?.asBool() == true);
+    Expect.equal(fp.field("skippedBrepOps")?.asInteger()?.toInt() ?? -1, 0);
+    Expect.that((fp.field("triangleCount")?.asInteger()?.toInt() ?? 0) > 0);
+    Expect.that((fp.field("relativeVolumeError")?.asNumber() ?? 1.0) <= c.maxRelErr);
+  }
+
+  // 2. B-Rep `shell` (`open_faces = ["top"]` and signed `face_axis` thickness): exact OCCT shell volume + lowered fast preview
+  final shellCases:Array<{source:String, expectedOcctVol:Float}> = [
+    {
+      source: 'part "Tray" #tr0 {\n'
+        + '  length_unit = "mm"\n'
+        + '  block "Outer" #b1 { x = 40mm y = 30mm z = 15mm }\n'
+        + '  shell "Hollow" #sh1 { source = #b1 thickness = 2mm open_faces = ["top"] }\n'
+        + '}\n',
+      expectedOcctVol: 40.0 * 30.0 * 15.0 - 36.0 * 26.0 * 13.0
+    },
+    {
+      source: 'part "Enclosure" #en0 {\n'
+        + '  length_unit = "mm"\n'
+        + '  block "Outer" #b1 { x = 60mm y = 40mm z = 30mm }\n'
+        + '  shell "Tray" #sh1 { source = #b1 face_axis = [0, 0, 1] thickness = -3mm }\n'
+        + '}\n',
+      expectedOcctVol: 60.0 * 40.0 * 30.0 - 54.0 * 34.0 * 27.0
+    }
+  ];
+  for (sc in shellCases) {
+    _ = call(server, "cad.open_hxon", '{"source":${jsonText(sc.source)}}');
+    final fp = call(server, "cad.check_fast_preview", '{"circularSegments":64}');
+    Expect.that(fp.field("lowered")?.asBool() == true);
+    Expect.that(fp.field("watertight")?.asBool() == true);
+    Expect.equal(fp.field("skippedBrepOps")?.asInteger()?.toInt() ?? -1, 1);
+    Expect.near(fp.field("occtVolume")?.asNumber() ?? 0.0, sc.expectedOcctVol, 1.0);
+  }
 }
