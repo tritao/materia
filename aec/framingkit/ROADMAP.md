@@ -2,9 +2,9 @@
 
 **Draft for review · 22 December 2026 · Framing baseline `9a07aea3a`**
 
-The first milestone is [one editable house](HOUSING-PILOT.md). Use [Casa Pátio T2](examples/housing-t2.hxon), a single-storey long-term rental in Pataias, Portugal, with a small terrace. Start with supplier-machined loose parts assembled by our team. Compare the [kit and assembly budget](examples/housing-budget.html) with an installed offer. Prioritize robust, replaceable finishes and manufacturing simplicity. Confirm a local section catalog before pricing. Defer the carport. Exercise it from plan through framing and export review, then use the failures to order the backlog. A rectangular house can start now. General roof topology is the first platform change if the selected design needs intersecting roofs.
+The first milestone is [one editable house](docs/casa-patio-overview.md). Use [Casa Pátio T2](examples/housing-t2.hxon), a single-storey long-term rental in Pataias, Portugal, with a small terrace. Start with supplier-machined loose parts assembled by our team. Compare the [kit and assembly budget](examples/housing-budget.html) with an installed offer. Prioritize robust, replaceable finishes and manufacturing simplicity. Confirm a local section catalog before pricing. Defer the carport. Exercise it from plan through framing and export review, then use the failures to order the backlog. A rectangular house can start now. General roof topology is the first platform change if the selected design needs intersecting roofs.
 
-[Current workflows](README.md) · [FreeCAD port audit](FREECAD-PORT.md) · [FreeCAD source inventory](freecad-source-index.csv)
+[Current workflows](README.md) · [Casa Pátio docs](docs/casa-patio-overview.md)
 
 ## Starting point
 

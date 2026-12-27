@@ -18,7 +18,7 @@ function line(prices:HousingPrices, id:String):PriceLine
 
 function near(a:Float, b:Float):Bool return Math.abs(a - b) < 1e-6;
 
-/** PT04 is the only loss allowance, so every steel mass it covers must be net. HOUSING-COSTS.md has the rule. */
+/** PT04 is the only loss allowance, so every steel mass it covers must be net. docs/costs-and-procurement-pt.md has the rule. */
 @:test function onlyNetSteelIsPricedByMass():Void {
   final prices = rates();
   final byMass = [for (row in prices.rows) if (row.unit == "kg") '${row.id} ${row.measure}'];

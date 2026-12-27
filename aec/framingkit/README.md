@@ -1,25 +1,11 @@
 # Residential steel framing
 
-Start with the [housing pilot brief](HOUSING-PILOT.md) and [LGS roadmap](ROADMAP.md).
-Review the [M2 buildability findings](HOUSING-BUILDABILITY.md) before requesting a kit or issuing site work.
-Start with the [M3 review package](HOUSING-M3-PACKAGE.md) for the drawings, registers and order of work.
-Review [M3-G01 roof edges and condensation](HOUSING-M3-ROOF.md).
-Review [M3-F01 raft edge, ground level and waterproofing](HOUSING-M3-EDGE.md).
-Review [M3-E01 gutters, downpipes and buried rainwater drains](HOUSING-M3-RAINWATER.md).
-Review [M2 manufacturing families and standardisation options](HOUSING-MANUFACTURING.md).
-Compare [steel purchasing, cut batches and delivery limits](HOUSING-PRODUCTION.md).
-Open the [assembly study](HOUSING-ASSEMBLY.md) and [generate](HOUSING-ASSEMBLY.md#regenerate) the kit labels, whole-house manual and illustrated south wall review.
-Compare accepted designs using the [Pataias quantity and price workflow](HOUSING-COSTS.md).
-Review the [roof alternatives](HOUSING-ROOFS.md) and [test a panel quote](examples/housing-roofs.html).
-Compare [wall framing](HOUSING-WALLS.md) and [test steel and insulation offers](examples/housing-walls.html).
-Review [W1 board purchasing](HOUSING-ENVELOPE.md) and [compare envelope quotes](examples/housing-envelope.html).
-Compare [foundation and ground floor quantities](HOUSING-GROUND.md) and [test a groundworks quote](examples/housing-ground.html).
-Compare [windows, doors and shading](HOUSING-JOINERY.md) and [enter installed offers](examples/housing-joinery.html).
-Review the [kitchen and bathroom options](HOUSING-KITCHEN.md) and [compare layouts and quotes](examples/housing-kitchen.html).
-Review [building services](HOUSING-SERVICES.md) and [compare installation, electricity and upkeep](examples/housing-services-study.html).
-See [electrical coordination](HOUSING-PILOT.md#electrical-coordination) for E101 and the provisional circuits.
-See the [wet core study](HOUSING-PILOT.md#wet-core-and-services-study) for the service schedule, IFC overlay and crossing checks.
-See the [FreeCAD port audit](FREECAD-PORT.md) for historical source coverage and reference captures.
+Start with the [LGS roadmap](ROADMAP.md) and the consolidated **Casa Pátio** engineering docs under `docs/`:
+- [Pilot overview & review package](docs/casa-patio-overview.md) — brief, canonical T1/T2/T3 HXON variants, `--check`/`--package`/`--submission-pt`, order of work, and open decisions
+- [LGS structure](docs/lgs-structure.md) — wall framing (`W1`), lattice vs Z-purlin roof, steel reconciliation, raft edge (`M3-F01`), and floor build-up
+- [Envelope, drainage & MEP](docs/envelope-and-mep.md) — heated loft & condensation (`M3-G01`), rainwater (`M3-E01`), RTIEBT/ITED electrical, HVAC loads, joinery, wet core, and service coordination
+- [Fabrication, workshop panels & assembly](docs/fabrication-and-assembly.md) — lorry-legal panels, manufacturing audit, 12,010 mm bar batching, sheet nesting, kit manuals, and pre-release checklist
+- [Costs, 6% VAT & Portuguese RFQ](docs/costs-and-procurement-pt.md) — Pataias rate catalogue, `PT04` stock-loss rule, `supplykit` reports, and unified supplier enquiry specification
 
 FramingKit resolves the `lgs-90` wall contribution in an HXON assembly to
 straight-wall components and CSV cut lengths. The architecture editor displays
@@ -48,7 +34,7 @@ uses its polygon part ID followed by the layer ID. Match it to the IFC
 part tag. Room pieces are geometric regions, not purchase units. Skirting
 length follows the wall. Its net area accounts for mitred ends. Raft
 volume is gross including edge thickening, while the IFC solid accounts
-for drilled holes. See the [pilot assumptions](HOUSING-PILOT.md#ground-floor-and-wall-base).
+for drilled holes. See the [raft edge and floor build-up](docs/lgs-structure.md#raft-edge-ground-level--floor-build-up-m3-f01).
 
 ### Opening enquiries
 
@@ -63,7 +49,7 @@ haxeon/scripts/haxeon run --project aec/framingkit/examples -- --openings aec/fr
 The nominal base is the sill or finished floor. The wall cut starts below
 that elevation by the sill board thickness or the threshold pocket inside
 the wall. Steel sill channels sit below the return lining. Compare the
-[quotation CSV](examples/housing-openings.csv) with the [window](PATAIAS-VAOS.md) and [façade and roof](PATAIAS-ENVOLVENTE.md) requests
+[quotation CSV](examples/housing-openings.csv) with the [window](docs/costs-and-procurement-pt.md#vãos-caixilharia-e-portas) and [façade and roof](docs/costs-and-procurement-pt.md#envolvente-cobertura-fachada-e-águas-pluviais) requests
 before using the dimensions. They are provisional design sizes.
 
 ## Edit walls in Materia
@@ -681,7 +667,7 @@ The `lgs-90` provider accepts these `steelPreset` values on a partition or wall.
 | FERMAC-LSF02 | 90 × 43 × 15 | 1.5 |
 | FERMAC-LSF04 | 150 × 43 × 15 | 1.5 |
 
-The [Pataias example](HOUSING-PILOT.md) pairs these studs with FERMAC-LSF01
+The [Pataias example](docs/casa-patio-overview.md) pairs these studs with FERMAC-LSF01
 (U93) and FERMAC-LSF03 (U153) respectively. Both guides use 43 mm flanges
 and 1.5 mm steel. The modeled flush joint has zero nominal gap. Confirm
 tolerances and machining before ordering.
@@ -820,7 +806,7 @@ Run the ArchKit IFC command from the Materia root with a catalog-wall HXON
 building and an output path:
 
 ```sh
-haxeon/scripts/haxeon run --project aec/archkit/ifc -- \
+haxeon/scripts/haxeon run --project aec/bimkit/ifc -- \
   aec/framingkit/examples/wall-assemblies.hxon wall-assemblies.ifc
 ```
 
@@ -842,7 +828,7 @@ fabrication. Boards and insulation carry thickness, net installed area and
 volume. Ordinary walls use one wall solid.
 
 Expand the wall's decomposition in FreeCAD NativeIFC to inspect the individual
-parts. The [FreeCAD verifier](../archkit/ifc/tests/fixtures/verify_layered_ifc_freecad.py)
+parts. The [FreeCAD verifier](../bimkit/ifc/tests/fixtures/verify_layered_ifc_freecad.py)
 checks the assembly and junction examples before and after a window or tee
 move. Point `LAYERED_IFC_DIR` at the four exports named
 `lgs-wall-assemblies.ifc`, `lgs-wall-assemblies-moved.ifc`,
@@ -851,7 +837,7 @@ move. Point `LAYERED_IFC_DIR` at the four exports named
 Python. The moved cases put both windows at 3800 mm and the tee branch at
 2400 mm, respectively.
 
-The [machined IFC verifier](../archkit/ifc/tests/fixtures/verify_machined_ifc_freecad.py)
+The [machined IFC verifier](../bimkit/ifc/tests/fixtures/verify_machined_ifc_freecad.py)
 compares the imported jamb, header and top track against the FreeCAD profile
 captures. Export the authored machining example as
 `machined-ifc-original.ifc`, move the window to 3800 mm for
@@ -866,7 +852,7 @@ in one HXON building. Use Haxeon and `uv` to assemble the ZIP archive
 no external runtime dependencies).
 
 ```sh
-haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication \
+haxeon/scripts/haxeon run --project aec/bimkit/ifc -- --fabrication \
   "$PWD/aec/framingkit/examples/authored-machining.hxon" "$PWD/window-wall.zip"
 ```
 
@@ -883,7 +869,7 @@ marks through edits. The existing member IDs remain available on the CSVs
 and in the IFC part tags. A through wall's elevation also identifies its tee
 branch and station.
 
-The [issue verifier](../archkit/ifc/tests/fixtures/verify_fabrication_issue.py)
+The [issue verifier](../bimkit/ifc/tests/fixtures/verify_fabrication_issue.py)
 uses IfcOpenShell to compare the packaged schedules with IFC and optionally
 check stable marks between two issues.
 
@@ -996,7 +982,7 @@ and adds 40 kg/m², a planning weight that the supplier must replace.
 anchors, open areas and position on a lorry. `OVERSIZE` means that no upright,
 leaning or turned position meets `LorryLimits`. `CableRun.all` in ArchKit
 follows each cable from its device to its joint or the board, and names the
-panel that holds the device. See the [panel house](HOUSING-M3-PANELS.md).
+panel that holds the device. See the [workshop wall panels option](docs/fabrication-and-assembly.md#workshop-wall-panels-option).
 
 Retained members use the same component IDs. The new end studs and right-hand
 track segments use IDs derived from the break ID, so moving a break preserves
@@ -1168,7 +1154,7 @@ The `wall` column identifies the host, e.g. `slab-a1`. The plan appears in
 the machined members under an IfcSlab without a second solid slab body.
 
 ```sh
-haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication aec/framingkit/examples/floor.hxon floor.zip
+haxeon/scripts/haxeon run --project aec/bimkit/ifc -- --fabrication aec/framingkit/examples/floor.hxon floor.zip
 haxeon/scripts/haxeon test --project aec/framingkit -- --filter FloorFramingTests
 ```
 
@@ -1302,7 +1288,7 @@ as an IfcCovering of type CEILING with its members, fasteners, insulation
 and lining underneath the storey.
 
 ```sh
-haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication aec/framingkit/examples/ceiling.hxon ceiling.zip
+haxeon/scripts/haxeon run --project aec/bimkit/ifc -- --fabrication aec/framingkit/examples/ceiling.hxon ceiling.zip
 haxeon/scripts/haxeon test --project aec/framingkit -- --filter CeilingTests.ceilingEdits
 ```
 
@@ -1355,7 +1341,7 @@ and steel density of 7850 kg/m³ before machining. IFC exports the machined
 solids and their net volumes.
 
 ```sh
-haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication aec/framingkit/examples/lattice.hxon lattice.zip
+haxeon/scripts/haxeon run --project aec/bimkit/ifc -- --fabrication aec/framingkit/examples/lattice.hxon lattice.zip
 haxeon/scripts/haxeon test --project aec/framingkit -- --filter LatticeJoistTests
 ```
 
@@ -1468,7 +1454,7 @@ and bearing before fabrication. Roof openings, hips, valleys, sheathing and
 support selection remain outside this example.
 
 ```sh
-haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication aec/framingkit/examples/cassettes.hxon roof.zip
+haxeon/scripts/haxeon run --project aec/bimkit/ifc -- --fabrication aec/framingkit/examples/cassettes.hxon roof.zip
 haxeon/scripts/haxeon test --project aec/framingkit -- --filter RoofCassetteTests
 ```
 
@@ -1504,8 +1490,8 @@ a load path or validate wall capacity, seat spacing, uplift resistance,
 fasteners, bend deductions or other structural requirements.
 
 ```sh
-haxeon/scripts/haxeon run --project aec/archkit/ifc -- --fabrication aec/framingkit/examples/eaves.hxon eaves.zip
-python3 aec/archkit/ifc/tests/fixtures/verify_fabrication_issue.py eaves.zip
+haxeon/scripts/haxeon run --project aec/bimkit/ifc -- --fabrication aec/framingkit/examples/eaves.hxon eaves.zip
+python3 aec/bimkit/ifc/tests/fixtures/verify_fabrication_issue.py eaves.zip
 ```
 
 ### Paired cassette holes and fasteners
@@ -1635,7 +1621,7 @@ all findings. The fabrication ZIP includes the same `connection-audit.csv`.
 To inspect an accepted plan without generating solids, run from the repository root
 
 ```sh
-haxeon/scripts/haxeon run --project aec/archkit/ifc -- --audit aec/framingkit/examples/foundation.hxon foundation.csv
+haxeon/scripts/haxeon run --project aec/bimkit/ifc -- --audit aec/framingkit/examples/foundation.hxon foundation.csv
 ```
 
 Each member has one path result. Combine `host` and `member` with a slash
