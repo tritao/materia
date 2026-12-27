@@ -5,15 +5,13 @@ import spatialkit.Transform3;
 
 /** One environment body owned by a session. */
 class SimObject implements std.Disposable {
-  @:allow(nativekit.sim.SimSession) final session:SimSession;
   public final initialConfiguration:SimObjectConfiguration;
   public private(set) var motion:MotionType;
   /** The collision shape the object was created with. */
   public private(set) var shape:SimShape;
 
-  @:allow(nativekit.sim.SimSession) private function new(session:SimSession, public final handle:nksim_object,
+  internal function new(internal final session:SimSession, public final handle:nksim_object,
       configuration:SimObjectConfiguration) {
-    this.session = session;
     initialConfiguration = configuration;
     this.motion = configuration.motion;
     this.shape = configuration.shape;
@@ -25,7 +23,7 @@ class SimObject implements std.Disposable {
       ?surface:SimContactSurface, ?inertial:SimInertialProperties):Void session.reconfigureObject(this, motion, shape,
     mass, restContactGroup, surface, inertial);
 
-  @:allow(nativekit.sim.SimSession) private function reconfigured(motion:MotionType, shape:SimShape):Void {
+  internal function reconfigured(motion:MotionType, shape:SimShape):Void {
     this.motion = motion;
     this.shape = shape;
   }

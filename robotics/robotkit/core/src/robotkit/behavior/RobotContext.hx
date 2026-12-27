@@ -10,7 +10,7 @@ class RobotContext {
 
   public final events:Array<RobotEvent>;
 
-  @:allow(robotkit.behavior.RobotBehaviorRunner) function new(public final snapshot:RobotSnapshot,
+  internal function new(public final snapshot:RobotSnapshot,
       final intents:IntentBuffer,
       events:Array<RobotEvent>) {
     this.events = events.copy();

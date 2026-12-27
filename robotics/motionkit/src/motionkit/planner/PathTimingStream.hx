@@ -15,7 +15,7 @@ enum TimingStreamStep {
 /** Owned candidate. Peek for certification, then commit to transfer its result.
  * Discarding an uncommitted candidate disposes both its motion and distance map.
  */
-@:allow(motionkit.planner.PathTimingStream) class PathTimingPreview implements std.Disposable {
+class PathTimingPreview implements std.Disposable {
   public final windowIndex:Int;
   /** Zero while a lazy producer has not reached its final window. */
   public final totalWindows:Int;
@@ -30,7 +30,7 @@ enum TimingStreamStep {
   var result:Null<TimedPath>;
   var disposed = false;
 
-  function new(final stream:PathTimingStream,
+  internal function new(final stream:PathTimingStream,
       final token:Ownedmk_path_timing_preview_handle,
       progress:mk_path_timing_stream_progress,
       result:TimedPath) {
@@ -79,8 +79,8 @@ enum TimingStreamStep {
 /** One planning worker's bounded native timing queue. Returned candidates own
  * their results independently of the source path and this stream's lifetime.
  */
-@:allow(motionkit.path.NativeJointPath) @:allow(motionkit.planner.ToppraPathTiming) @:allow(motionkit.planner.PathTimingPreview) class PathTimingStream implements std.Disposable {
-  var windowObserver:Null<(Int) -> Void> = null;
+class PathTimingStream implements std.Disposable {
+  internal var windowObserver:Null<(Int) -> Void> = null;
   var disposed = false;
   var started = false;
   var selectedJoints:Null<Array<Int>>;
@@ -118,7 +118,7 @@ enum TimingStreamStep {
     return this;
   }
 
-  function new(final owner:Ownedmk_path_timing_stream_handle,
+  internal function new(final owner:Ownedmk_path_timing_stream_handle,
       final geometry:motionkit.path.NativeJointPath,
       final requireFeasible:Bool = false) {}
 
@@ -175,7 +175,7 @@ enum TimingStreamStep {
     }
   }
 
-  @:allow(motionkit.planner.PathTimingPreview) function commit(token:mk_path_timing_preview_handle):Void {
+  internal function commit(token:mk_path_timing_preview_handle):Void {
     if (disposed) throw "Path timing stream has been disposed";
     final status = MotionKitNative.mk_path_timing_stream_commit(owner.borrow(), token);
     if (status != TrajectoryCoreConstants.MK_OK) throw 'path.timing.stream.commit failed with MotionKit error $status';

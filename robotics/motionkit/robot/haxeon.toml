@@ -3,6 +3,7 @@ sourceRoots = ["src"]
 rootPackage = "motionkit.robot"
 [package]
 name = "motionkit-robot"
+friends = ["motionkit-tests"]
 
 [dependencies]
 collisionkit = { workspace = true }

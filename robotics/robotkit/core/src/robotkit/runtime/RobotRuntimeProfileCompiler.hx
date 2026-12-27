@@ -9,10 +9,8 @@ import spatialkit.Vec3;
 /**
  * Compiles mobile-base and fork-mechanism profile roles for `RobotRuntimeCompiler`.
  */
-@:allow(robotkit.runtime.RobotRuntimeCompiler)
-@:allow(robotkit.runtime.RobotRuntimeValidator)
 class RobotRuntimeProfileCompiler {
-  static function compileConfiguration(robot:RobotModel, profile:RobotProfile):RobotRuntimeConfiguration {
+  internal static function compileConfiguration(robot:RobotModel, profile:RobotProfile):RobotRuntimeConfiguration {
     function jointIndex(id:String):Int {
       for (index in 0...robot.joints.length) {
         if (robot.joints[index].id == id) return index;
@@ -82,7 +80,7 @@ class RobotRuntimeProfileCompiler {
    * joint above it at zero: +1 when the wheel spins about the root link's +Y, so
    * it rolls along +X, -1 about -Y, and 0 when its axis is not lateral.
    */
-  static function wheelDirection(robot:RobotModel, index:Int):Int {
+  internal static function wheelDirection(robot:RobotModel, index:Int):Int {
     final joint = robot.joints[index];
     if (joint == null || joint.axis == null || joint.axis.length != 3) return 0;
     // Rotation from the joint frame to the root: child = parent · parentFrame · motion · childFrame⁻¹.

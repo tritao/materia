@@ -120,7 +120,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
   public function upper():Array<Float> return bodyUpper.copy();
 
   /** A selected chain cannot move other DOFs; their observed positions still set its reach bounds. */
-  @:allow(motionkit.robot.ManipulatorPlannerSpace) function holdOtherDofs(reference:Array<Float>,
+  internal function holdOtherDofs(reference:Array<Float>,
       active:Array<Int>):Void {
     if (reference.length != dimension()) throw "Held collision state has the wrong model dimension";
     for (i in 0...reference.length) {

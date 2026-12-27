@@ -18,9 +18,8 @@ import std.Int64;
 import std.wire.MessagePack;
 
 /** Command frame dispatch, lease checks, and safety transitions for `RobotServer`. */
-@:allow(robotd)
 class RobotServerCommands {
-  static function handleFrame(s:RobotServer, frame:RobotFrame):Void {
+  internal static function handleFrame(s:RobotServer, frame:RobotFrame):Void {
     switch frame.messageType {
       case RobotMessageType.DeploymentChange:
         if (s.client != null) s.handleDeploymentChange(s.client, s.sessionId, frame);
@@ -62,7 +61,8 @@ class RobotServerCommands {
     }
   }
 
-  static function handleStop(s:RobotServer, transport:TransportHandle, targetSession:Int64, frame:RobotFrame):Void {
+  internal static function handleStop(s:RobotServer, transport:TransportHandle, targetSession:Int64,
+      frame:RobotFrame):Void {
     if (!s.principals.exists(transport.rawValue)) {
       s.sendTo(transport,
         targetSession,
@@ -258,7 +258,7 @@ class RobotServerCommands {
     return Int64.toInt(sequence);
   }
 
-  static function checkControlLeaseTimeout(s:RobotServer):Void {
+  internal static function checkControlLeaseTimeout(s:RobotServer):Void {
     if (!s.controllerGranted || !remoteOwnsControl(s)
       || Int64.compare(s.lastLeaseRenewalNs, Int64.ofInt(0)) <= 0) {
       return;
@@ -279,7 +279,7 @@ class RobotServerCommands {
     Int64.ofInt(0)) > 0 && Int64.compare(sequence,
     s.lastRequestSequence) > 0;
 
-  static function nextRuntimeSequence(s:RobotServer):Int64 {
+  internal static function nextRuntimeSequence(s:RobotServer):Int64 {
     s.runtimeSequence = Int64.add(s.runtimeSequence, Int64.ofInt(1));
     return s.runtimeSequence;
   }
@@ -293,7 +293,7 @@ class RobotServerCommands {
       false;
   }
 
-  static function releaseRemoteOwner(s:RobotServer):Void {
+  internal static function releaseRemoteOwner(s:RobotServer):Void {
     if (!remoteOwnsControl(s)) return;
     s.controlOwner = None;
     s.behaviorPositions = null;

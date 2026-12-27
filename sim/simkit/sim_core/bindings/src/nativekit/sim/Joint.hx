@@ -6,7 +6,7 @@ import NativeKitSim;
 class Joint implements std.Disposable {
   var disposed:Bool = false;
 
-  @:allow(nativekit.sim.SimWorld) private function new(final world:SimWorld, final value:nksim_joint) {}
+  internal function new(final world:SimWorld, final value:nksim_joint) {}
 
   public function nativeHandle():nksim_joint {
     ensureLive();

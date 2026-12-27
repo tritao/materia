@@ -25,7 +25,7 @@ class TimedPath {
   var mapReleased:Bool = false;
   var nativeLaw:Null<PathTimeLaw> = null;
   final timingSupplier:Null<() -> PathTimingSnapshot>;
-  @:allow(motionkit.planner.TimedPathSeries) var selectedJoints:Null<ReadonlyArray<Int>> = null;
+  internal var selectedJoints:Null<ReadonlyArray<Int>> = null;
 
   /**
    * `timesToDistancesMap`, when the timing backend can invert its time law directly, maps many times to

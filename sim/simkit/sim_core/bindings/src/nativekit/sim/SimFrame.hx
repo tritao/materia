@@ -7,7 +7,7 @@ import spatialkit.Transform3;
 class SimFrame implements std.Disposable {
   var disposed:Bool = false;
 
-  @:allow(nativekit.sim.SimSession) private function new(final owner:Ownednksim_frame) {}
+  internal function new(final owner:Ownednksim_frame) {}
 
   public function nativeHandle():nksim_frame {
     ensureLive();

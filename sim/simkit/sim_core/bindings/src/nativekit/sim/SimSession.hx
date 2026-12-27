@@ -295,7 +295,7 @@ class SimSession implements std.Disposable {
   }
 
   /** Tests one free dynamic object against an oriented query box. */
-  @:allow(nativekit.sim.SimObject) private function objectOverlapsVolume(object:SimObject,
+  internal function objectOverlapsVolume(object:SimObject,
       pose:Transform3, halfExtents:Array<Float>):Bool {
     ensureLive();
     if (object.session != this || halfExtents == null
@@ -313,7 +313,7 @@ class SimSession implements std.Disposable {
   }
 
   /** Tests one dynamic object against an oriented query box whether free or carried. */
-  @:allow(nativekit.sim.SimObject) private function objectOverlapsVolumeIncludingCarried(object:SimObject,
+  internal function objectOverlapsVolumeIncludingCarried(object:SimObject,
       pose:Transform3, halfExtents:Array<Float>):Bool {
     ensureLive();
     if (object.session != this || halfExtents == null
@@ -331,7 +331,7 @@ class SimSession implements std.Disposable {
   }
 
   /** Updates a dynamic object's mass while preserving its current state. */
-  @:allow(nativekit.sim.SimObject) private function setObjectMass(object:SimObject, mass:Float):Void {
+  internal function setObjectMass(object:SimObject, mass:Float):Void {
     ensureLive();
     if (object.session != this || object.motion != MotionType.Dynamic || !Math.isFinite(mass)
       || mass <= 0.0) {
@@ -454,7 +454,7 @@ class SimSession implements std.Disposable {
    * Places a free dynamic object at the start of the next physics tick and clears its velocity.
    * Unlike teleport(), this is safe while the session is hosted and does not change the reset pose.
    */
-  @:allow(nativekit.sim.SimObject) private function setObjectPoseForNextTick(object:SimObject, pose:Transform3):Void {
+  internal function setObjectPoseForNextTick(object:SimObject, pose:Transform3):Void {
     ensureLive();
     if (object.session != this || object.motion
       != MotionType.Dynamic) {
@@ -602,7 +602,7 @@ class SimSession implements std.Disposable {
     return value;
   }
 
-  @:allow(nativekit.sim.SimObject, nativekit.sim.SimActor) function ensureLive():Void {
+  internal function ensureLive():Void {
     if (disposed) throw "Simulation session has been disposed";
   }
 }

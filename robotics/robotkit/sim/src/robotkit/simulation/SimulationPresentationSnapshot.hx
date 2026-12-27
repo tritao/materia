@@ -14,7 +14,7 @@ class SimulationPresentationSnapshot implements std.Disposable {
   final linkPoses:Array<Array<Null<SimulationPresentationPose>>> = [];
   var disposed:Bool = false;
 
-  @:allow(robotkit.simulation.Simulation) private function new(final owner:Ownedrk_simulation_presentation) {
+  internal function new(final owner:Ownedrk_simulation_presentation) {
     final info = new rk_simulation_presentation_info();
     info.set_struct_size(rk_simulation_presentation_info.byteSize());
     check(RobotKitSimKit.rk_simulation_presentation_get_info(owner.borrow(), info).status,

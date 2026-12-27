@@ -7,7 +7,7 @@ import NativeKitSim;
 class Body implements std.Disposable {
   var disposed:Bool = false;
 
-  @:allow(nativekit.sim.SimWorld) private function new(final world:SimWorld, final value:nksim_body) {}
+  internal function new(final world:SimWorld, final value:nksim_body) {}
 
   public function nativeHandle():nksim_body {
     ensureLive();

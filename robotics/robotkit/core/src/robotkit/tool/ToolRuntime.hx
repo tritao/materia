@@ -23,7 +23,7 @@ class ToolRuntime {
   public final surface:Null<SurfaceTool>;
   public final sprayer:Null<Sprayer>;
   public final sander:Null<Sander>;
-  @:allow(robotkit.tool.ToolRuntimeSelection) final adapter:ChannelToolAdapter = ChannelToolAdapter();
+  internal final adapter:ChannelToolAdapter = ChannelToolAdapter();
   final declaredChannels:Array<ProcessChannelDeclaration> = [];
   final channelValues:Map<String, ProcessEventValue> = Map();
 
@@ -82,12 +82,12 @@ class ToolRuntime {
 
   public function channelDeclarations():ReadonlyArray<ProcessChannelDeclaration> return declaredChannels;
 
-  @:allow(robotkit.tool.ToolRuntimeSelection) function apply(event:robotkit.execution.FiredProcessEvent):Void {
+  internal function apply(event:robotkit.execution.FiredProcessEvent):Void {
     adapter.apply(event);
     channelValues.set(event.channel, event.value);
   }
 
-  @:allow(robotkit.tool.ToolRuntimeSelection) function applySafeValues(timestampNs:Int64):Void {
+  internal function applySafeValues(timestampNs:Int64):Void {
     for (channel in declaredChannels) {
       apply(robotkit.execution.FiredProcessEvent(std.Int64.ofInt(0),
         channel.id,
@@ -98,8 +98,7 @@ class ToolRuntime {
     }
   }
 
-  @:allow(robotkit.tool.ToolRuntimeSelection,
-    robotkit.tool.ToolChangeTransaction) function unsafeChannels():Array<String> {
+  internal function unsafeChannels():Array<String> {
     final result:Array<String> = [];
     for (channel in declaredChannels) {
       final value = channelValues.get(channel.id);

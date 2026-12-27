@@ -93,8 +93,7 @@ class SceneViewport implements std.Disposable {
   public function build(context:BuildContext):ViewRoot
     return context.buildKeyed(Key(key), SceneViewportComponent(this));
 
-  @:allow(viewer.SceneViewportComponent)
-  function render(context:BuildContext):ViewRoot {
+  internal function render(context:BuildContext):ViewRoot {
     final node = context.createNode(context.rootId("scene-viewport"), LayoutVisualKind.Custom, style);
     node.hitTestSelf = true;
     node.focusable = true;

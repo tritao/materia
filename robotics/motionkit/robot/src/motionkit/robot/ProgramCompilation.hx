@@ -11,31 +11,29 @@ import motionkit.program.MotionProgram;
   it plans to `sink`, which owns the plans from then on; a compilation owns
   only the motion it has not finished planning.
  **/
-@:allow(motionkit.robot.ProgramCompiler)
-@:allow(motionkit.robot.ProgramSectionLowering)
 class ProgramCompilation implements ProgramPlanningWork implements std.Disposable {
   /** Whether every op is planned. */
   public private(set) var done:Bool = false;
   /** The speed of paths planned from now on, as a fraction of their programmed speed. */
 
-  var q:Array<Float>;
-  var nextId:Int64;
-  var cursor:Int;
-  var currentIndex:Int = -1;
+  internal var q:Array<Float>;
+  internal var nextId:Int64;
+  internal var cursor:Int;
+  internal var currentIndex:Int = -1;
   /** Following ops already compiled into the motion just lowered (blends and fly-bys). */
-  var skip:Int = 0;
-  var pending:Null<ProgramCompiler.PendingMotion> = null;
-  var leadingOutputs:Array<{channel:String, value:EventValue}> = [];
+  internal var skip:Int = 0;
+  internal var pending:Null<ProgramCompiler.PendingMotion> = null;
+  internal var leadingOutputs:Array<{channel:String, value:EventValue}> = [];
   /** The current path op's stretches between sharp corners, planned one a step. */
-  var sections:Array<{path:PosePath, offset:Float}> = [];
-  var sectionIndex:Int = 0;
-  var sectionCursor:Null<motionkit.robot.PathSampler.TimingSectionCursor> = null;
-  var streaming:Null<StreamingPathMotion> = null;
-  var streamingComplete:Null<() -> Void> = null;
-  var streamingCleanup:Null<() -> Void> = null;
-  var sectionCurves:Null<Array<motionkit.planner.JointPathSamples>> = null;
-  var sectionFeed:Float = 0.0;
-  var sectionEvents:Array<PathEvent> = [];
+  internal var sections:Array<{path:PosePath, offset:Float}> = [];
+  internal var sectionIndex:Int = 0;
+  internal var sectionCursor:Null<motionkit.robot.PathSampler.TimingSectionCursor> = null;
+  internal var streaming:Null<StreamingPathMotion> = null;
+  internal var streamingComplete:Null<() -> Void> = null;
+  internal var streamingCleanup:Null<() -> Void> = null;
+  internal var sectionCurves:Null<Array<motionkit.planner.JointPathSamples>> = null;
+  internal var sectionFeed:Float = 0.0;
+  internal var sectionEvents:Array<PathEvent> = [];
 
   public function new(public final compiler:ProgramCompiler,
       public final program:MotionProgram,
@@ -55,6 +53,8 @@ class ProgramCompilation implements ProgramPlanningWork implements std.Disposabl
     this.nextId = firstPlanId;
     this.cursor = firstOp;
   }
+
+  internal function markDone():Void done = true;
 
   public function workerCompiler():ProgramCompiler return compiler;
 

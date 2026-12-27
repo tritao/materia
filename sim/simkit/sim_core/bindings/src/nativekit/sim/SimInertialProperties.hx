@@ -20,12 +20,12 @@ class SimInertialProperties {
     center = centerOfMass.copy();
     tensor = inertiaTensor.copy();
   }
-  @:allow(nativekit.sim.SimSession) private function writeNative(desc:nksim_object_desc):Void {
+  internal function writeNative(desc:nksim_object_desc):Void {
     desc.set_has_inertial_properties(1);
     for (i in 0...3) desc.set_center_of_mass(i, center[i]);
     for (i in 0...9) desc.set_inertia_tensor(i, tensor[i]);
   }
-  @:allow(nativekit.sim.SimWorld) private function writeBodyNative(desc:nksim_body_desc):Void {
+  internal function writeBodyNative(desc:nksim_body_desc):Void {
     desc.set_has_inertial_properties(1);
     for (i in 0...3) desc.set_center_of_mass(i, center[i]);
     for (i in 0...9) desc.set_inertia_tensor(i, tensor[i]);

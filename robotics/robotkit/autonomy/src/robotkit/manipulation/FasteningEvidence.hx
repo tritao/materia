@@ -25,11 +25,10 @@ typedef FasteningAcquisition = {
  * Producers establish clock synchronization and identity; this boundary never
  * relabels clocks or replaces a receipt timestamp with acquisition time.
  */
-@:allow(robotkit.manipulation.FasteningRetentionEvidence)
 class FasteningEvidence {
-  final monitor:FasteningAcceptance;
-  final stream:FasteningAcquisitionStream;
-  final samples:Array<FasteningAcquisition> = [];
+  internal final monitor:FasteningAcceptance;
+  internal final stream:FasteningAcquisitionStream;
+  internal final samples:Array<FasteningAcquisition> = [];
   public var phase:FasteningPhase {
     get return monitor.phase;
   }

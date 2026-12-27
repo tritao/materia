@@ -3,6 +3,7 @@ sourceRoots = ["src"]
 rootPackage = "processkit.session"
 [package]
 name = "processkit-session"
+friends = ["app-tests", "editor-performance", "project-source-tests"]
 
 [dependencies]
 "processkit.pressbrake" = { workspace = true }

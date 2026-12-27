@@ -118,7 +118,7 @@ class RobotSnapshot {
   }
 
   /** Converts the native ABI value while leaving the semantic robot ID unset. */
-  @:allow(robotkit.runtime.RobotRuntime) static function fromNative(value:rk_robot_snapshot,
+  internal static function fromNative(value:rk_robot_snapshot,
       layout:Array<RobotRuntimeSensorBlueprint>,
       sourceClockId:String):RobotSnapshot {
     final count = value.get_joint_count();
@@ -243,7 +243,7 @@ class RobotSnapshot {
   }
 
   /** Returns a snapshot sharing immutable joint arrays with replaced sensor frames. */
-  @:allow(robotkit.runtime.RobotRuntime) function withSensors(frames:Array<SensorFrame>):RobotSnapshot return RobotSnapshot(robotId,
+  internal function withSensors(frames:Array<SensorFrame>):RobotSnapshot return RobotSnapshot(robotId,
     sequence,
     sourceTimestampNs,
     {mode: mode, safety: safety, endpoint: endpoint, faultCode: faultCode},

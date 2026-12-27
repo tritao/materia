@@ -8,7 +8,7 @@ import std.collections.ReadonlyArray;
 /** Immutable after certification. Stores direction changes, rather than one
  * checker per sampling point, and no native plan/trajectory ownership.
  */
-@:allow(motionkit.robot.PlanCheck) class PlanCheckHistory {
+class PlanCheckHistory {
   final publicationIdentity:{};
   final planId:Int64;
   final modelRevision:Int64;
@@ -19,7 +19,7 @@ import std.collections.ReadonlyArray;
   final events:ReadonlyArray<TimedEvent>;
   final changes:Array<Array<{time:Float, direction:Float}>>;
 
-  function new(final initial:PlanCheck, plan:ExecutionPlan) {
+  internal function new(final initial:PlanCheck, plan:ExecutionPlan) {
     publicationIdentity = plan.publicationIdentity;
     planId = plan.planId;
     modelRevision = plan.modelRevision;
@@ -35,7 +35,7 @@ import std.collections.ReadonlyArray;
     changes = [for (_ in initial.lastDirection) []];
   }
 
-  function record(time:Float, axis:Int, direction:Float):Void {
+  internal function record(time:Float, axis:Int, direction:Float):Void {
     changes[axis].push({time: time, direction: direction});
   }
 

@@ -69,8 +69,6 @@ jobs:
         run: python3 -B tools/check-private-access.py
       - name: Check that production code does not use @:access(...)
         run: python3 -B tools/check-access-escape.py
-      - name: Check that app shell and app-core do not use @:allow(...)
-        run: python3 -B tools/check-app-allow.py
       - name: Check that production code does not add @:allow(...)
         run: python3 -B tools/check-allow-escape.py
       - name: Check that every Haxeon manifest is covered by CI
@@ -89,7 +87,6 @@ jobs:
           python3 -B -m unittest tools/test_check_production_cast.py
           python3 -B -m unittest tools/test_check_private_access.py
           python3 -B -m unittest tools/test_check_access_escape.py
-          python3 -B -m unittest tools/test_check_app_allow.py
           python3 -B -m unittest tools/test_check_allow_escape.py
           python3 -B -m unittest tools/test_check_manifest_coverage.py
           python3 -B -m unittest tools/test_check_robotkit_packages.py

@@ -114,8 +114,7 @@ class MissionPerception {
     targets.clear();
   }
 
-  @:allow(processkit.session.LookSkill)
-  function sensor(camera:String):RobotRuntimeSensorBlueprint {
+  internal function sensor(camera:String):RobotRuntimeSensorBlueprint {
     final colour = [
       for (item in robot.blueprint.externalSensorLayout()) if (item.id == camera + "/" + COLOR) item
     ];
@@ -123,8 +122,7 @@ class MissionPerception {
     return colour[0];
   }
 
-  @:allow(processkit.session.LookSkill)
-  function latest(stream:String):Null<SensorFrame> {
+  internal function latest(stream:String):Null<SensorFrame> {
     for (frame in robot.robot.streams().latestFrames()) {
       if (frame.sensorId == stream) return frame;
     }
@@ -136,8 +134,7 @@ class MissionPerception {
   internal function mountLinkPose(camera:String):Transform3 return linkPose(sensor(camera).link);
 
   /** Registers the target in one colour frame: its pose in the camera, or a failure. */
-  @:allow(processkit.session.LookSkill)
-  function register(view:SceneArtifactLook, colour:SensorFrame):Result<MarkerRegistration, PerceptionFailure> {
+  internal function register(view:SceneArtifactLook, colour:SensorFrame):Result<MarkerRegistration, PerceptionFailure> {
     final mount = sensor(view.camera);
     final k = mount.camera;
     if (k == null) throw 'Camera "${view.camera}" has no intrinsics';
@@ -178,8 +175,7 @@ class MissionPerception {
     return Ok(registration);
   }
 
-  @:allow(processkit.session.LookSkill)
-  function addCalibrationView(view:SceneArtifactLook, link:Transform3, registration:MarkerRegistration):Void {
+  internal function addCalibrationView(view:SceneArtifactLook, link:Transform3, registration:MarkerRegistration):Void {
     var list = views.get(view.camera);
     if (list == null) views.set(view.camera, list = []);
     list.push({
@@ -190,8 +186,7 @@ class MissionPerception {
     });
   }
 
-  @:allow(processkit.session.SolveCameraSkill)
-  function solve(view:SceneArtifactLook):Null<PerceptionFailure> {
+  internal function solve(view:SceneArtifactLook):Null<PerceptionFailure> {
     final list = views.get(view.camera);
     if (list == null || list.length < 3)
       return PerceptionFailure('camera "${view.camera}" has ${list?.length ?? 0} calibration views, not three');
@@ -223,8 +218,7 @@ class MissionPerception {
   }
 
   /** Measures each site of a registered target from one depth frame. */
-  @:allow(processkit.session.LookSkill)
-  function measure(view:SceneArtifactLook,
+  internal function measure(view:SceneArtifactLook,
       link:Transform3,
       cameraTTarget:Transform3,
       depth:SensorFrame):Null<PerceptionFailure> {

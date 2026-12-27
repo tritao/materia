@@ -6,7 +6,7 @@ import NativeKitSim;
 class Shape implements std.Disposable {
   var disposed:Bool = false;
 
-  @:allow(nativekit.sim.SimWorld) private function new(final world:SimWorld, final value:nksim_shape) {}
+  internal function new(final world:SimWorld, final value:nksim_shape) {}
 
   public function nativeHandle():nksim_shape {
     ensureLive();

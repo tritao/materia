@@ -327,7 +327,7 @@ class ProgramPlanner implements std.Disposable {
   #end
 
   /** Worker side: queues a step for the frame thread, or disposes it once cancelled. */
-  @:allow(motionkit.robot.WorkerSink) function deliver(step:PlannedStep):Void {
+  internal function deliver(step:PlannedStep):Void {
     final accepted = monitor.with((s, cond) -> {
       if (s.cancelled) return false;
       if (step is Planned(plan, _, _, _, _)) {

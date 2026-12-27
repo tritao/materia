@@ -14,9 +14,8 @@ import robotkit.profile.RobotProfile;
 /**
  * Semantic validation for `RobotRuntimeCompiler.validate`.
  */
-@:allow(robotkit.runtime.RobotRuntimeCompiler)
 class RobotRuntimeValidator {
-  static function validate(robot:RobotModel,
+  internal static function validate(robot:RobotModel,
       profile:RobotProfile,
       revision:Int,
       calibrationRevision:Int):Array<RobotCompileDiagnostic> {

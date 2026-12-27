@@ -5,8 +5,8 @@ import std.collections.ReadonlyArray;
 
 /** A collision shape for session objects; actors currently use primitives. */
 class SimShape {
-  @:allow(nativekit.sim.SimSession) final vertices:Array<Float>;
-  @:allow(nativekit.sim.SimSession) final pieceCounts:Array<Int>;
+  internal final vertices:Array<Float>;
+  internal final pieceCounts:Array<Int>;
 
   function new(public final type:ShapeType, final a:Float, final b:Float, final c:Float, ?vertices:Array<Float>,
       ?pieceCounts:Array<Int>) {

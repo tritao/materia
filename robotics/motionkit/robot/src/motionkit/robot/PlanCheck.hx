@@ -74,7 +74,7 @@ class PlanCheckOptions {
  * The model's actuators, couplings, masses and inertias supply everything: see `DriveLoads`. Joint
  * `jointIds[i]` is plan joint `i`; axes the plan does not move are not checked.
  */
-@:allow(motionkit.robot.PlanCheckHistory) class PlanCheck {
+class PlanCheck {
   /** Process-only spindle rating check. Call for every cutting operation before admitting its plan.
       Ratings must be available mechanical power/torque at the commanded rpm, not input kVA. */
   public static function spindle(operation:String,
@@ -90,7 +90,7 @@ class PlanCheckOptions {
   }
 
   public final options:PlanCheckOptions;
-  var gears:GearCheckState;
+  internal var gears:GearCheckState;
   final loads:Array<AxisLoad> = [];
   final planJoint:Array<Int> = [];
   final modelJoint:Array<Int> = [];
@@ -101,7 +101,7 @@ class PlanCheckOptions {
   final motorSlots:Array<Array<Int>> = [];
   final jointIds:Array<String>;
   /** The way each axis last moved, to see a reversal between plans. */
-  final lastDirection:Array<Float>;
+  internal final lastDirection:Array<Float>;
 
   public function new(final model:RobotModel, jointIds:Array<String>, ?options:PlanCheckOptions) {
     if (model == null || jointIds == null) throw "A plan check needs a model and its joint ids";
@@ -214,7 +214,7 @@ class PlanCheckOptions {
     return {velocity: gearV, acceleration: gearA};
   }
 
-  function observePlanAnchor(plan:ExecutionPlan, clock:Int64):Void {
+  internal function observePlanAnchor(plan:ExecutionPlan, clock:Int64):Void {
     observeAnchor(CheckedPlanSegments(plan), clock);
   }
 

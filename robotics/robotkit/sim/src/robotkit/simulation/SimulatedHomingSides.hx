@@ -12,7 +12,7 @@ class SimulatedHomingSides implements HomingSideControl {
   final leaders:Map<String, Int> = Map();
   var squaring:Array<String> = [];
 
-  @:allow(robotkit.simulation.Simulation) private function new(final simulation:Simulation,
+  internal function new(final simulation:Simulation,
       final robotIndex:Int,
       final runtime:RobotRuntime,
       blueprint:RobotRuntimeBlueprint) {

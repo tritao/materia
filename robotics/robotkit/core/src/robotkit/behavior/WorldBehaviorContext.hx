@@ -10,7 +10,7 @@ class WorldBehaviorContext {
   public final sensors:Array<SensorFrame>;
   public final events:Array<RobotEvent>;
 
-  @:allow(robotkit.behavior.WorldBehaviorRunner) function new(public final snapshot:RobotSnapshot,
+  internal function new(public final snapshot:RobotSnapshot,
       events:Array<RobotEvent>,
       final commands:Array<RobotCommand>,
       sensorFrames:Array<SensorFrame>) {

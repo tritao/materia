@@ -17,9 +17,8 @@ typedef DifferentialDriveSpec = {
 /**
  * Native kinematic base drive, pose, velocity, and wrench queries for `Simulation`.
  */
-@:allow(robotkit.simulation.Simulation)
 class SimulationDriveControl {
-  static function setDifferentialDrive(owner:Ownedrk_simulation,
+  internal static function setDifferentialDrive(owner:Ownedrk_simulation,
       robotIndex:Int,
       spec:DifferentialDriveSpec):Void {
     final leftWheelJoint = spec.leftWheelJoint;
@@ -43,7 +42,7 @@ class SimulationDriveControl {
       "simulation.setDifferentialDrive");
   }
 
-  static function differentialDriveState(owner:Ownedrk_simulation,
+  internal static function differentialDriveState(owner:Ownedrk_simulation,
       robotIndex:Int):SimulationDifferentialDriveState {
     final state = new rk_simulation_differential_drive_state();
     state.set_struct_size(rk_simulation_differential_drive_state.byteSize());
@@ -58,7 +57,7 @@ class SimulationDriveControl {
       rightWheelRate: state.get_right_wheel_rate());
   }
 
-  static function setOmniDrive(owner:Ownedrk_simulation,
+  internal static function setOmniDrive(owner:Ownedrk_simulation,
       robotIndex:Int,
       wheelJoints:Array<Int>,
       wheelAngles:Array<Float>,
@@ -83,7 +82,7 @@ class SimulationDriveControl {
       "simulation.setOmniDrive");
   }
 
-  static function omniDriveState(owner:Ownedrk_simulation, robotIndex:Int):SimulationOmniDriveState {
+  internal static function omniDriveState(owner:Ownedrk_simulation, robotIndex:Int):SimulationOmniDriveState {
     final state = new rk_simulation_omni_drive_state();
     state.set_struct_size(rk_simulation_omni_drive_state.byteSize());
     final result = RobotKitSimKit.rk_simulation_get_omni_drive_state(owner.borrow(), robotIndex, state);
@@ -96,7 +95,7 @@ class SimulationDriveControl {
       wheelRates: [for (index in 0...3) state.get_wheel_rates(index)]);
   }
 
-  static function applyRobotForce(owner:Ownedrk_simulation,
+  internal static function applyRobotForce(owner:Ownedrk_simulation,
       robotIndex:Int,
       force:Array<Float>,
       ?torque:Array<Float>):Void {
@@ -115,8 +114,11 @@ class SimulationDriveControl {
       "simulation.applyRobotForce");
   }
 
-  static function robotPose(owner:Ownedrk_simulation,
-      robotIndex:Int):{position:Array<Float>, rotation:Array<Float>} {
+  internal static function robotPose(owner:Ownedrk_simulation,
+      robotIndex:Int):{
+        position:Array<Float>,
+        rotation:Array<Float>
+      } {
     final pose = new rk_simulation_pose();
     pose.set_struct_size(rk_simulation_pose.byteSize());
     final result = RobotKitSimKit.rk_simulation_get_robot_pose(owner.borrow(), robotIndex, pose);
@@ -124,7 +126,7 @@ class SimulationDriveControl {
     return SimulationRobotDescBuilder.poseValue(pose);
   }
 
-  static function robotBaseVelocity(owner:Ownedrk_simulation,
+  internal static function robotBaseVelocity(owner:Ownedrk_simulation,
       robotIndex:Int):{
         linear:Array<Float>,
         angular:Array<Float>
@@ -139,7 +141,7 @@ class SimulationDriveControl {
     };
   }
 
-  static function linkPose(owner:Ownedrk_simulation,
+  internal static function linkPose(owner:Ownedrk_simulation,
       robotIndex:Int,
       linkIndex:Int):{
         position:Array<Float>,

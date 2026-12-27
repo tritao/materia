@@ -48,59 +48,58 @@ typedef RobotServerHooks = {
 }
 
 /** Authoritative robot process boundary. RobotRuntime ownership stays off the network path. */
-@:allow(robotd)
 class RobotServer implements std.Disposable {
   public static inline final CONTROL_LEASE_TIMEOUT_MS:Int = 3000;
   public static inline final VELOCITY_TARGET_EXPIRY_MS:Int = 100;
 
-  final port:Int;
-  final robotId:Int;
-  final authorization:robotkit.auth.RobotAuthorization;
-  final listenAddress:String;
-  final bulkBudgetBytes:Int;
-  final nativeRuntime:Runtime;
-  final listener:OwnedListenerHandle;
-  final velocityTargetExpiryNs:Int64;
-  final principals:Map<Int, robotkit.auth.AuthPrincipal> = [];
-  final deploymentSequences:Map<Int, Int64> = [];
+  internal final port:Int;
+  internal final robotId:Int;
+  internal final authorization:robotkit.auth.RobotAuthorization;
+  internal final listenAddress:String;
+  internal final bulkBudgetBytes:Int;
+  internal final nativeRuntime:Runtime;
+  internal final listener:OwnedListenerHandle;
+  internal final velocityTargetExpiryNs:Int64;
+  internal final principals:Map<Int, robotkit.auth.AuthPrincipal> = [];
+  internal final deploymentSequences:Map<Int, Int64> = [];
   public private(set) var nextDeployment:Null<String> = null;
-  var subscription:Null<EventSubscription> = null;
-  final behaviorRunner:Null<RobotBehaviorRunner>;
-  var client:Null<TransportHandle>;
-  final observers:Array<TransportHandle> = [];
-  final observerStreams:Map<Int, RobotFrameStream> = Map<Int, RobotFrameStream>();
-  final observerSessions:Map<Int, Int64> = Map<Int, Int64>();
-  final observerHello:Map<Int, Bool> = Map<Int, Bool>();
-  final outbound:Map<Int, OutboundScheduler> = Map<Int, OutboundScheduler>();
-  final fixtureTick:Null<() -> Void>;
-  final perception:Null<PerceptionHost>;
-  final perceptionConsumers:Map<String, Array<String>> = Map<String, Array<String>>();
-  final perceptionSequences:Map<String, Int64> = Map<String, Int64>();
-  final inferenceSequences:Map<String, robotkit.protocol.StreamSequenceMsg> = [];
-  final producedEvents = RobotEventRing();
-  final hostedRobot:RuntimeRobotAdapter;
-  var stream:RobotFrameStream = RobotFrameStream();
-  final snapshots = RobotSnapshotMailbox();
-  var sessionId:Int64 = Int64.ofInt(0);
-  var nextSessionId:Int64 = Int64.ofInt(1);
-  var controllerGranted:Bool = false;
-  var lastRequestSequence:Int64 = Int64.ofInt(0);
-  var lastSentSnapshotSequence:Int64 = Int64.ofInt(-1);
-  var lastPublishedSnapshotSequence:Int64 = Int64.ofInt(-1);
-  var helloComplete:Bool = false;
-  var servedState:Bool = false;
-  var onceMode:Bool = false;
-  var behaviorPositions:Null<Array<Float>> = null;
-  var controlOwner:ControlOwner = None;
-  var runtimeSequence:Int64 = Int64.ofInt(0);
-  var lastLeaseRenewalNs:Int64 = Int64.ofInt(0);
-  var behaviorStopped:Bool = false;
-  var disposed:Bool = false;
+  internal var subscription:Null<EventSubscription> = null;
+  internal final behaviorRunner:Null<RobotBehaviorRunner>;
+  internal var client:Null<TransportHandle>;
+  internal final observers:Array<TransportHandle> = [];
+  internal final observerStreams:Map<Int, RobotFrameStream> = Map<Int, RobotFrameStream>();
+  internal final observerSessions:Map<Int, Int64> = Map<Int, Int64>();
+  internal final observerHello:Map<Int, Bool> = Map<Int, Bool>();
+  internal final outbound:Map<Int, OutboundScheduler> = Map<Int, OutboundScheduler>();
+  internal final fixtureTick:Null<() -> Void>;
+  internal final perception:Null<PerceptionHost>;
+  internal final perceptionConsumers:Map<String, Array<String>> = Map<String, Array<String>>();
+  internal final perceptionSequences:Map<String, Int64> = Map<String, Int64>();
+  internal final inferenceSequences:Map<String, robotkit.protocol.StreamSequenceMsg> = [];
+  internal final producedEvents = RobotEventRing();
+  internal final hostedRobot:RuntimeRobotAdapter;
+  internal var stream:RobotFrameStream = RobotFrameStream();
+  internal final snapshots = RobotSnapshotMailbox();
+  internal var sessionId:Int64 = Int64.ofInt(0);
+  internal var nextSessionId:Int64 = Int64.ofInt(1);
+  internal var controllerGranted:Bool = false;
+  internal var lastRequestSequence:Int64 = Int64.ofInt(0);
+  internal var lastSentSnapshotSequence:Int64 = Int64.ofInt(-1);
+  internal var lastPublishedSnapshotSequence:Int64 = Int64.ofInt(-1);
+  internal var helloComplete:Bool = false;
+  internal var servedState:Bool = false;
+  internal var onceMode:Bool = false;
+  internal var behaviorPositions:Null<Array<Float>> = null;
+  internal var controlOwner:ControlOwner = None;
+  internal var runtimeSequence:Int64 = Int64.ofInt(0);
+  internal var lastLeaseRenewalNs:Int64 = Int64.ofInt(0);
+  internal var behaviorStopped:Bool = false;
+  internal var disposed:Bool = false;
 
-  public function new(final robot:RobotModel,
-      final blueprint:RobotRuntimeBlueprint,
-      final runtime:RobotRuntime,
-      final simulation:Null<SimulationHarness>,
+  public function new(internal final robot:RobotModel,
+      internal final blueprint:RobotRuntimeBlueprint,
+      internal final runtime:RobotRuntime,
+      internal final simulation:Null<SimulationHarness>,
       endpoint:RobotServerEndpoint,
       ?hooks:RobotServerHooks) {
     final port = endpoint.port;
@@ -345,7 +344,9 @@ class RobotServer implements std.Disposable {
     }
   }
 
-  function closeClient(currentClient:TransportHandle):Void {
+  internal function setNextDeployment(path:Null<String>):Void nextDeployment = path;
+
+  internal function closeClient(currentClient:TransportHandle):Void {
     if (client != null && client.rawValue == currentClient.rawValue) {
       releaseRemoteOwner();
       client = null;
@@ -370,7 +371,7 @@ class RobotServer implements std.Disposable {
     return null;
   }
 
-  function closeObserver(value:TransportHandle):Void {
+  internal function closeObserver(value:TransportHandle):Void {
     var index = -1;
     var candidateIndex = 0;
     for (candidate in observers) {
@@ -394,25 +395,25 @@ class RobotServer implements std.Disposable {
     }
   }
 
-  function pollPerception():Void RobotServerTelemetry.pollPerception(this);
-  function publishSnapshot(forceSend:Bool):Void RobotServerTelemetry.publishSnapshot(this, forceSend);
-  function flushBulk():Void RobotServerTelemetry.flushBulk(this);
-  function sendState(snapshot:RobotSnapshot):Void RobotServerTelemetry.sendState(this, snapshot);
-  function sendStateTo(target:Null<TransportHandle>, targetSession:Int64, snapshot:RobotSnapshot):Void
+  internal function pollPerception():Void RobotServerTelemetry.pollPerception(this);
+  internal function publishSnapshot(forceSend:Bool):Void RobotServerTelemetry.publishSnapshot(this, forceSend);
+  internal function flushBulk():Void RobotServerTelemetry.flushBulk(this);
+  internal function sendState(snapshot:RobotSnapshot):Void RobotServerTelemetry.sendState(this, snapshot);
+  internal function sendStateTo(target:Null<TransportHandle>, targetSession:Int64, snapshot:RobotSnapshot):Void
     RobotServerTelemetry.sendStateTo(this, target, targetSession, snapshot);
-  function sendFault(code:Int, message:String, fatal:Bool):Void
+  internal function sendFault(code:Int, message:String, fatal:Bool):Void
     RobotServerTelemetry.sendFault(this, code, message, fatal);
-  function send(frame:RobotFrame):Void RobotServerTelemetry.send(this, frame);
-  function sendTo(target:Null<TransportHandle>, targetSession:Int64, frame:RobotFrame):Void
+  internal function send(frame:RobotFrame):Void RobotServerTelemetry.send(this, frame);
+  internal function sendTo(target:Null<TransportHandle>, targetSession:Int64, frame:RobotFrame):Void
     RobotServerTelemetry.sendTo(this, target, targetSession, frame);
-  function handleFrame(frame:RobotFrame):Void RobotServerCommands.handleFrame(this, frame);
-  function handleObserverFrame(transport:TransportHandle, frame:RobotFrame):Void
+  internal function handleFrame(frame:RobotFrame):Void RobotServerCommands.handleFrame(this, frame);
+  internal function handleObserverFrame(transport:TransportHandle, frame:RobotFrame):Void
     RobotServerAuth.handleObserverFrame(this, transport, frame);
-  function handleHello(value:robotkit.protocol.Hello):Void RobotServerAuth.handleHello(this, value);
-  function handleDeploymentChange(transport:TransportHandle, targetSession:Int64, frame:RobotFrame):Void
+  internal function handleHello(value:robotkit.protocol.Hello):Void RobotServerAuth.handleHello(this, value);
+  internal function handleDeploymentChange(transport:TransportHandle, targetSession:Int64, frame:RobotFrame):Void
     RobotServerAuth.handleDeploymentChange(this, transport, targetSession, frame);
-  function handleStop(transport:TransportHandle, targetSession:Int64, frame:RobotFrame):Void
+  internal function handleStop(transport:TransportHandle, targetSession:Int64, frame:RobotFrame):Void
     RobotServerCommands.handleStop(this, transport, targetSession, frame);
-  function checkControlLeaseTimeout():Void RobotServerCommands.checkControlLeaseTimeout(this);
-  function releaseRemoteOwner():Void RobotServerCommands.releaseRemoteOwner(this);
+  internal function checkControlLeaseTimeout():Void RobotServerCommands.checkControlLeaseTimeout(this);
+  internal function releaseRemoteOwner():Void RobotServerCommands.releaseRemoteOwner(this);
 }

@@ -356,7 +356,7 @@ class RobotModel {
   }
 
   /** Mass of the link a joint moves and of everything mounted on it, in kg. */
-  @:allow(robotkit.model.DriveLoads) function carriedMass(joint:Joint):Float {
+  internal function carriedMass(joint:Joint):Float {
     var mass = 0.0;
     final frontier = [joint.child];
     final seen:Array<Link> = [];

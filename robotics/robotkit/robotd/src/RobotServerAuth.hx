@@ -14,9 +14,8 @@ import std.wire.MessagePack;
 import std.wire.WireFailure;
 
 /** Hello handshake, authentication, observer promotion, and deployment switching for `RobotServer`. */
-@:allow(robotd)
 class RobotServerAuth {
-  static function handleObserverFrame(s:RobotServer, transport:TransportHandle, frame:RobotFrame):Void {
+  internal static function handleObserverFrame(s:RobotServer, transport:TransportHandle, frame:RobotFrame):Void {
     final observerSession = s.observerSessions.get(transport.rawValue);
     if (observerSession == null) return;
     if (frame.messageType == RobotMessageType.DeploymentChange) {
@@ -118,7 +117,7 @@ class RobotServerAuth {
     s.sendStateTo(transport, observerSession, latest);
   }
 
-  static function principalFor(s:RobotServer, transport:Null<TransportHandle>):robotkit.auth.AuthPrincipal {
+  internal static function principalFor(s:RobotServer, transport:Null<TransportHandle>):robotkit.auth.AuthPrincipal {
     if (transport == null) throw "No session transport";
     final value = s.principals.get(transport.rawValue);
     if (value == null) throw "Session is not authenticated";
@@ -143,7 +142,7 @@ class RobotServerAuth {
     }
     s.principals.set(transport.rawValue, principal);
   }
-  static function handleDeploymentChange(s:RobotServer, transport:TransportHandle, targetSession:Int64,
+  internal static function handleDeploymentChange(s:RobotServer, transport:TransportHandle, targetSession:Int64,
       frame:RobotFrame):Void {
     final principal = s.principals.get(transport.rawValue);
     try {
@@ -170,7 +169,7 @@ class RobotServerAuth {
       final path = s.authorization.deploymentPath(principal, request.name);
       // Validate the complete configured deployment before relinquishing the current host.
       RobotDeployment(path);
-      s.nextDeployment = path;
+      s.setNextDeployment(path);
     } catch (_:Exception) {
       s.sendTo(transport,
         targetSession,
@@ -182,7 +181,7 @@ class RobotServerAuth {
     }
   }
 
-  static function handleHello(s:RobotServer, value:Hello):Void {
+  internal static function handleHello(s:RobotServer, value:Hello):Void {
     if (s.helloComplete) {
       s.sendFault(409, "session already established", false);
       return;

@@ -6,7 +6,7 @@ import NativeKitSim;
 class SimSnapshot implements std.Disposable {
   var disposed:Bool = false;
 
-  @:allow(nativekit.sim.SimWorld) private function new(final owner:Ownednksim_snapshot) {}
+  internal function new(final owner:Ownednksim_snapshot) {}
 
   public function bodyCount():Int {
     ensureLive();

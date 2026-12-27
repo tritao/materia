@@ -42,7 +42,5 @@ class BodyState {
     sleeping = value.get_sleeping() != 0;
   }
 
-  @:allow(nativekit.sim.SimWorld,
-    nativekit.sim.SimSnapshot, nativekit.sim.SimFrame,
-    nativekit.sim.Body) static function fromNative(value:nksim_body_state):BodyState return BodyState(value);
+  internal static function fromNative(value:nksim_body_state):BodyState return BodyState(value);
 }

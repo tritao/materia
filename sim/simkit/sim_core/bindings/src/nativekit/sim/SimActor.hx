@@ -10,7 +10,7 @@ import spatialkit.Transform3;
 class SimActor implements std.Disposable {
   var pushScratch:Null<Array<nksim_pose>>;
 
-  @:allow(nativekit.sim.SimSession) private function new(final session:SimSession, public final handle:nksim_actor,
+  internal function new(final session:SimSession, public final handle:nksim_actor,
       public final partCount:Int) {}
 
   /**

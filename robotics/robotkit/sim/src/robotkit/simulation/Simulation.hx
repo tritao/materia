@@ -33,9 +33,6 @@ private struct StepObserverEntry {
  * tick. It is intentionally separate from SimulatedRobot, which is only a
  * live Robot adapter for RobotWorld.
  */
-@:allow(robotkit.simulation.SimulationRobotDescBuilder)
-@:allow(robotkit.simulation.SimulationDriveControl)
-@:allow(robotkit.simulation.SimulationAttachments)
 class Simulation implements std.Disposable {
   final owner:Ownedrk_simulation;
   final robots:Array<RobotRuntime> = [];
@@ -677,7 +674,7 @@ class Simulation implements std.Disposable {
     if (disposed) throw "RobotKit simulation has been disposed";
   }
 
-  static function check(status:Int, operation:String):Void {
+  internal static function check(status:Int, operation:String):Void {
     if (status != RobotKitRuntimeConstants.RK_OK) throw '$operation failed with RobotKit status $status';
   }
 }

@@ -12,7 +12,7 @@ class RobotRuntimeLinkBlueprint {
     this.inertiaTensor = inertiaTensor.copy();
   }
 
-  @:allow(robotkit.runtime.RobotRuntimeBlueprint) function nativeValue():rk_robot_runtime_link {
+  internal function nativeValue():rk_robot_runtime_link {
     final value = new rk_robot_runtime_link();
     value.set_mass(mass);
     for (i in 0...3) value.set_center_of_mass(i, centerOfMass[i]);

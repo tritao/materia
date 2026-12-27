@@ -23,7 +23,7 @@ struct PathSourceBlock {
  * a previously certified finite profile may use controls outside those boxes.
  * These values supply provenance for replanning, not an execution certificate.
  */
-@:allow(motionkit.path.PathTimeLaw) class PathTimingSource implements std.Disposable {
+class PathTimingSource implements std.Disposable {
   var disposed = false;
   public final outputEpochNs:Int64;
   public final rawBeginNs:Int64;
@@ -32,7 +32,7 @@ struct PathSourceBlock {
   public final blockCount:Int;
   public final impulseCount:Int;
 
-  function new(final law:PathTimeLaw, info:mk_path_source_info) {
+  internal function new(final law:PathTimeLaw, info:mk_path_source_info) {
     outputEpochNs = info.get_output_epoch_ns();
     rawBeginNs = info.get_raw_begin_ns();
     rawEndNs = info.get_raw_end_ns();

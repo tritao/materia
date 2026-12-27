@@ -151,7 +151,7 @@ class PathExecutionContext implements ExecutionPlanContext implements std.Dispos
     }
   }
 
-  @:allow(motionkit.robot.PlanCertification) function attachCheckHistory(value:PlanCheckHistory):Void {
+  internal function attachCheckHistory(value:PlanCheckHistory):Void {
     live();
     if (checkHistory != null) throw "Path check history already attached";
     checkHistory = value;

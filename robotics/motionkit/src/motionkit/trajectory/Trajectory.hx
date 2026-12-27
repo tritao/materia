@@ -39,12 +39,12 @@ typedef MergeSegmentLimits = {
 }
 
 /** Owns a native piecewise-polynomial joint trajectory. */
-@:allow(motionkit.trajectory.ExecutionPlan) @:allow(motionkit.path.NativeJointPath) @:allow(motionkit.path.PathTimeLaw) class Trajectory implements TimedJointTrajectory implements std.Disposable {
+class Trajectory implements TimedJointTrajectory implements std.Disposable {
   var disposed:Bool = false;
   /** Requested joint acceleration for controlled stops; independent of physical ratings. */
   public var controlAcceleration:Null<Array<Float>> = null;
 
-  @:allow(motionkit.planner.PathTimingStream) private function new(final owner:Ownedmk_trajectory_handle) {}
+  internal function new(internal final owner:Ownedmk_trajectory_handle) {}
 
   /** Builds a native trajectory from already-timed polynomial segments. */
   public static function fromSegments(segments:Array<{

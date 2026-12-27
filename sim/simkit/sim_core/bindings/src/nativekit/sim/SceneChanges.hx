@@ -6,7 +6,7 @@ import NativeKitScene;
 class SceneChanges implements std.Disposable {
   var disposed:Bool = false;
 
-  @:allow(nativekit.sim.StepResult) private function new(final value:nkscene_change_set) {}
+  internal function new(final value:nkscene_change_set) {}
 
   public function revision():Int64 {
     ensureLive();

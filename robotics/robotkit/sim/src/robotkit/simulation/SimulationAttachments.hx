@@ -28,9 +28,8 @@ typedef ObjectScrewJointSpec = {
 /**
  * Contact capture and runtime object/robot mounting helpers for `Simulation`.
  */
-@:allow(robotkit.simulation.Simulation)
 class SimulationAttachments {
-  static function robotContacts(owner:Ownedrk_simulation, runtime:RobotRuntime):Array<RobotContact> {
+  internal static function robotContacts(owner:Ownedrk_simulation, runtime:RobotRuntime):Array<RobotContact> {
     final native = runtime.endpoint as? NativeRuntimeEndpoint
       ?? throw Exception("Simulation contacts require NativeRuntimeEndpoint");
     final capture = RobotKitSimKit.rk_simulation_capture_robot_contacts(owner.borrow(),
@@ -73,7 +72,7 @@ class SimulationAttachments {
     return contacts;
   }
 
-  static function createObjectScrewJoint(owner:Ownedrk_simulation,
+  internal static function createObjectScrewJoint(owner:Ownedrk_simulation,
       session:SimSession,
       robotIndex:Int,
       spindleJointIndex:Int,
@@ -108,7 +107,7 @@ class SimulationAttachments {
     return result.out_joint;
   }
 
-  static function observeRobotMount(owner:Ownedrk_simulation, childRobotIndex:Int):RobotMountObservation {
+  internal static function observeRobotMount(owner:Ownedrk_simulation, childRobotIndex:Int):RobotMountObservation {
     final observed = new rk_simulation_robot_mount_observation();
     observed.set_struct_size(rk_simulation_robot_mount_observation.byteSize());
     Simulation.check(RobotKitSimKit.rk_simulation_observe_robot_mount(owner.borrow(), childRobotIndex, observed).status,
@@ -131,7 +130,7 @@ class SimulationAttachments {
     };
   }
 
-  static function holdObjectOnLink(owner:Ownedrk_simulation,
+  internal static function holdObjectOnLink(owner:Ownedrk_simulation,
       session:SimSession,
       linkBody:nksim_body,
       object:SimObject,

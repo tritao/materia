@@ -48,15 +48,11 @@ typedef ProgramCompilerOptions = {
 }
 
 /** Lowers an authored program to validated, exact-stop plans. */
-@:allow(motionkit.robot.ProgramJointMoves)
-@:allow(motionkit.robot.ProgramPathLowering)
-@:allow(motionkit.robot.ProgramSectionLowering)
-@:allow(motionkit.robot.ProgramPlanBuilder)
 class ProgramCompiler {
   public final cartesianResolution:Float;
   public final positionTolerance:Float;
   public final orientationTolerance:Float;
-  final controllerPeriodSeconds:Float;
+  internal final controllerPeriodSeconds:Float;
   public final timing:PathTimingBackend;
   public final maxVelocity:Array<Float>;
   public final maxAcceleration:Array<Float>;
@@ -71,12 +67,12 @@ class ProgramCompiler {
   public final maxJointJump:Float;
   public final perJointMaxJump:Array<Float>;
   /** The couplings as one projection (a follower is the sum of its terms, each after the joints it follows), or null for none. */
-  final projection:Null<CouplingProjection>;
+  internal final projection:Null<CouplingProjection>;
   public final ikTolerance:IkTolerance;
   public final jointPathPlanner:Null<JointPathPlanner>;
-  final jointIds:Null<Array<String>>;
-  final couplings:Null<Array<JointCoupling>>;
-  var configurationConstraint:Null<ConfigurationConstraint> = null;
+  internal final jointIds:Null<Array<String>>;
+  internal final couplings:Null<Array<JointCoupling>>;
+  internal var configurationConstraint:Null<ConfigurationConstraint> = null;
   /**
    * The plan check every compiled program goes through, or null for none, for simulation and device.
    * Its findings are on `ExecutionPlan.checked`. Direct MotionSystem moves and live ServoSession
@@ -110,15 +106,15 @@ class ProgramCompiler {
     amplitudes are positive and add up to one, so shaping blends delayed copies of a plan's motion and cannot raise a
     velocity or an acceleration past the limits the plan was timed for.
    **/
-  var shaping:Null<Array<ShaperImpulses>> = null;
+  internal var shaping:Null<Array<ShaperImpulses>> = null;
   /** Unaligned, snapshotted families; each immutable path chooses its active support. */
-  var shapingSources:Null<Array<Null<ShaperImpulses>>> = null;
+  internal var shapingSources:Null<Array<Null<ShaperImpulses>>> = null;
   /** How far the shaped motion lags the lowered one on average, seconds: every joint is lined up to this. */
-  var shapingDelay:Float = 0.0;
+  internal var shapingDelay:Float = 0.0;
   /** The shaped plan's extra length: the longest impulse delay, seconds. */
-  var shapingTail:Float = 0.0;
+  internal var shapingTail:Float = 0.0;
   /** Bound on how far shaping can move the tool from the lowered motion delayed by `shapingDelay`, metres. */
-  var shapingDeviation:Float = 0.0;
+  internal var shapingDeviation:Float = 0.0;
   /** Seconds a path's distance-driven joint (an extruder) runs ahead of the flow it feeds; 0 is off. */
   public var pressureAdvance:Float = 0.0;
   /** The window, seconds, over which the driven joint's velocity is averaged for the advance. */
@@ -451,7 +447,7 @@ class ProgramCompiler {
     return ProgramPlanBuilder.restartPublished(this, sources, sourceNs, settings, id);
 
   /** Finishes the pending motion as a plan and delivers it. */
-  function retire(c:ProgramCompilation):Void {
+  internal function retire(c:ProgramCompilation):Void {
     final pending = c.pending;
     if (pending == null) return;
     final plan = ProgramPlanBuilder.finish(this, pending, c.nextId);
@@ -472,14 +468,14 @@ class ProgramCompiler {
   }
 
   /** Ends the current block at a barrier. */
-  function barrier(c:ProgramCompilation, barrier:ProgramBarrier):Void {
+  internal function barrier(c:ProgramCompilation, barrier:ProgramBarrier):Void {
     retire(c);
     ProgramSectionLowering.retireOutputs(this, c);
     c.sink.barrier(barrier);
   }
 
   /** Plans the next op of `c`; at the end, finishes its last plan and block. Returns false once done. */
-  @:allow(motionkit.robot.ProgramCompilation) function advance(c:ProgramCompilation):Bool {
+  internal function advance(c:ProgramCompilation):Bool {
     if (c.done) return false;
     final program = c.program;
     try {
@@ -496,7 +492,7 @@ class ProgramCompiler {
       if (c.cursor >= program.ops.length) {
         retire(c);
         ProgramSectionLowering.retireOutputs(this, c);
-        c.done = true;
+        c.markDone();
         c.sink.finish(c.nextId);
         return false;
       }
@@ -536,7 +532,7 @@ class ProgramCompiler {
     }
   }
 
-  function filterSettings(?geometry:JointPathSamples):MotionFilterSettings
+  internal function filterSettings(?geometry:JointPathSamples):MotionFilterSettings
     return ProgramShaping.filterSettings(shaping,
       shapingSources,
       shapingDelay,
@@ -544,7 +540,7 @@ class ProgramCompiler {
       pressureAdvanceWindow,
       geometry);
 
-  function retimingBudget():Null<RetimingErrorBudget>
+  internal function retimingBudget():Null<RetimingErrorBudget>
     return ProgramPlanBuilder.retimingBudget(this);
 
   function resetClearanceScene():Void {
@@ -556,13 +552,13 @@ class ProgramCompiler {
   }
 
   /** Keep the follower polynomial exact after independent Hermite lowering. */
-  function projectCouplings(source:Trajectory):Trajectory {
+  internal function projectCouplings(source:Trajectory):Trajectory {
     final couplings = projection;
     return couplings?.trajectory(source) ?? source;
   }
 
   /** Sets every coupled joint to the sum of its terms, in dependency order. */
-  function completeCoupled(q:Array<Float>):Void {
+  internal function completeCoupled(q:Array<Float>):Void {
     projection?.complete(q);
   }
 }

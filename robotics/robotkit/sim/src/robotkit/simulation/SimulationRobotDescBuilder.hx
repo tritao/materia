@@ -29,9 +29,6 @@ typedef AddRobotOptions = {
  * Builds native `rk_simulation_robot_desc` descriptors, overflow convex hulls,
  * and coupling stiffness laws for `Simulation.addRobotWithPose`.
  */
-@:allow(robotkit.simulation.Simulation)
-@:allow(robotkit.simulation.SimulationDriveControl)
-@:allow(robotkit.simulation.SimulationAttachments)
 class SimulationRobotDescBuilder {
   /**
    * `rk_simulation_robot_desc` is >1 MB because of inline link-shape/hull/exclude
@@ -94,17 +91,17 @@ class SimulationRobotDescBuilder {
     }
   }
 
-  static function acquireScratch():rk_simulation_robot_desc {
+  internal static function acquireScratch():rk_simulation_robot_desc {
     descMutex.acquire();
     resetScratch(descScratch);
     return descScratch;
   }
 
-  static function releaseScratch():Void {
+  internal static function releaseScratch():Void {
     descMutex.release();
   }
 
-  static function build(blueprint:RobotRuntimeBlueprint,
+  internal static function build(blueprint:RobotRuntimeBlueprint,
       initialPose:Null<rk_simulation_pose>,
       ?options:AddRobotOptions,
       interpolatePosition:Bool = false):{
@@ -609,7 +606,7 @@ class SimulationRobotDescBuilder {
     desc.set_flags(desc.get_flags() | RobotKitSimKitConstants.RK_SIMULATION_ROBOT_EXPLICIT_EXCLUDES);
   }
 
-  static function validateCouplingLaws(blueprint:RobotRuntimeBlueprint):Void {
+  internal static function validateCouplingLaws(blueprint:RobotRuntimeBlueprint):Void {
     // Validate descriptor capacity before adding a robot, so a malformed law leaves no partial robot.
     for (coupling in blueprint.couplings) {
       if (coupling.stiffnessLaw != null) {
@@ -625,14 +622,14 @@ class SimulationRobotDescBuilder {
     }
   }
 
-  static function hasCouplingLaws(blueprint:RobotRuntimeBlueprint):Bool {
+  internal static function hasCouplingLaws(blueprint:RobotRuntimeBlueprint):Bool {
     for (coupling in blueprint.couplings) {
       if (coupling.stiffnessLaw != null) return true;
     }
     return false;
   }
 
-  static function applyCouplingLaws(owner:Ownedrk_simulation,
+  internal static function applyCouplingLaws(owner:Ownedrk_simulation,
       robotIndex:Int,
       blueprint:RobotRuntimeBlueprint):Void {
     for (coupling in blueprint.couplings) {
@@ -660,7 +657,7 @@ class SimulationRobotDescBuilder {
     }
   }
 
-  static function makePose(position:Array<Float>, ?rotation:Array<Float>):rk_simulation_pose {
+  internal static function makePose(position:Array<Float>, ?rotation:Array<Float>):rk_simulation_pose {
     final pose = new rk_simulation_pose();
     pose.set_struct_size(rk_simulation_pose.byteSize());
     for (index in 0...3) pose.set_position(index, position[index]);
@@ -670,7 +667,7 @@ class SimulationRobotDescBuilder {
     return pose;
   }
 
-  static function poseValue(pose:rk_simulation_pose):{position:Array<Float>, rotation:Array<Float>} return {
+  internal static function poseValue(pose:rk_simulation_pose):{position:Array<Float>, rotation:Array<Float>} return {
     position: [for (index in 0...3) pose.get_position(index)],
     rotation: [for (index in 0...4) pose.get_rotation(index)]
   };

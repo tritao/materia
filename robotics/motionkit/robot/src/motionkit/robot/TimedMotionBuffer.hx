@@ -17,18 +17,18 @@ private typedef TimedMotionChunkWindow = {
 }
 
 /** Independently owned output and speculative retained context. */
-@:allow(motionkit.robot.TimedMotionBuffer) class TimedMotionChunk implements std.Disposable {
+class TimedMotionChunk implements std.Disposable {
   public final startNs:Int64;
   public final endNs:Int64;
   public final finalChunk:Bool;
   public final shaped:Bool;
-  var disposed = false;
+  internal var disposed = false;
 
-  function new(public final trajectory:Trajectory,
+  internal function new(public final trajectory:Trajectory,
       window:TimedMotionChunkWindow,
-      final revision:BufferRevision,
-      final retainedFrom:Int64,
-      var nextBuffer:Null<Trajectory>) {
+      internal final revision:BufferRevision,
+      internal final retainedFrom:Int64,
+      internal var nextBuffer:Null<Trajectory>) {
     startNs = window.startNs;
     endNs = window.endNs;
     finalChunk = window.finalChunk;

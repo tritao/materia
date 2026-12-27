@@ -20,9 +20,8 @@ import std.Int64;
 import std.wire.MessagePack;
 
 /** Snapshot publishing, perception polling, local behavior updates, and outbound framing for `RobotServer`. */
-@:allow(robotd)
 class RobotServerTelemetry {
-  static function pollPerception(s:RobotServer):Void {
+  internal static function pollPerception(s:RobotServer):Void {
     if (s.perception == null) return;
     for (observation in s.perception.poll()) {
       final streamId = "inference/" + observation.pipelineId;
@@ -66,7 +65,7 @@ class RobotServerTelemetry {
       RobotProtocol.imageDetectionObservation(value, targetSession));
   }
 
-  static function publishSnapshot(s:RobotServer, forceSend:Bool):Void {
+  internal static function publishSnapshot(s:RobotServer, forceSend:Bool):Void {
     final snapshot = s.runtime.snapshot().withRobotId(Int64.ofInt(s.robotId));
     s.snapshots.publish(snapshot);
     final latest = s.snapshots.latest();
@@ -135,11 +134,11 @@ class RobotServerTelemetry {
     s.behaviorStopped = true;
   }
 
-  static function sendState(s:RobotServer, snapshot:RobotSnapshot):Void {
+  internal static function sendState(s:RobotServer, snapshot:RobotSnapshot):Void {
     s.sendStateTo(s.client, s.sessionId, snapshot);
   }
 
-  static function sendStateTo(s:RobotServer, target:Null<TransportHandle>, targetSession:Int64,
+  internal static function sendStateTo(s:RobotServer, target:Null<TransportHandle>, targetSession:Int64,
       snapshot:RobotSnapshot):Void {
     if (target == null) return;
     final message = RobotStateMsg({
@@ -235,18 +234,19 @@ class RobotServerTelemetry {
     }
   }
 
-  static function sendFault(s:RobotServer, code:Int, message:String, fatal:Bool):Void {
+  internal static function sendFault(s:RobotServer, code:Int, message:String, fatal:Bool):Void {
     final fault = Fault(Int64.ofInt(s.robotId), code, message, fatal);
     s.send(RobotFrame(RobotMessageType.Fault, MessagePack.encode(fault), 0, null, s.sessionId));
   }
 
-  static function send(s:RobotServer, frame:RobotFrame):Void {
+  internal static function send(s:RobotServer, frame:RobotFrame):Void {
     final currentClient = s.client;
     if (currentClient == null) return;
     s.sendTo(currentClient, s.sessionId, frame);
   }
 
-  static function sendTo(s:RobotServer, target:Null<TransportHandle>, _targetSession:Int64, frame:RobotFrame):Void {
+  internal static function sendTo(s:RobotServer, target:Null<TransportHandle>, _targetSession:Int64,
+      frame:RobotFrame):Void {
     if (target == null) return;
     if (OutboundPolicy.family(frame.messageType)
       != OutboundFamily.Essential) {
@@ -261,7 +261,7 @@ class RobotServerTelemetry {
     }
   }
 
-  static function flushBulk(s:RobotServer):Void {
+  internal static function flushBulk(s:RobotServer):Void {
     final currentClient = s.client;
     if (currentClient != null && s.helloComplete) flushTo(s, currentClient, s.sessionId);
     for (observer in s.observers.copy()) {
