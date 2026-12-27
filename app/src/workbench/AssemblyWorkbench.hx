@@ -3,7 +3,6 @@ package app.workbench;
 import app.Main.ReferenceEditorApp;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchDescriptor;
-import app.editor.blueprint.ProjectVariantPanel;
 import app.editor.commands.AssemblyCommands;
 import app.recipe.RecipeDocumentDomain;
 import haxeon.ui.LayoutAxis;
@@ -17,6 +16,7 @@ import machinekit.ui.ExtrusionObjectKind;
 import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import simkit.blueprint.ui.BlueprintCatalogSource;
 import simkit.blueprint.ui.BlueprintContextBar;
+import simkit.blueprint.ui.ProjectVariantPanel;
 
 /** Built-in Assembly workbench: mates, interference checks, exports, extrusion framing, blueprint & recipe domains. */
 class AssemblyWorkbench {
@@ -63,7 +63,7 @@ class AssemblyWorkbench {
           contents.push(DockPanelContent.observing("extrusions",
             context -> host.catalogBrowser.build(context, host.invalidateView)));
           contents.push(DockPanelContent.observing("project-variants",
-            context -> ProjectVariantPanel.buildForApp(host, context)));
+            context -> ProjectVariantPanel.build(host.designVariantModel, context.theme.tokens)));
         }
       },
         inspectorView: (host, context) -> BlueprintDocumentDomain.inspectorView(host, context)

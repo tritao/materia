@@ -5,7 +5,6 @@ import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchRegistry;
 
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.editor.blueprint.ProjectVariantModel;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
 import app.simulation.ApplicationSimulation;
@@ -16,6 +15,7 @@ import machinekit.ui.FidelityPanel.GeometryPreviewTransport;
 import nativekit.sim.SimulationFidelity;
 import processkit.moonraker.PrinterLink;
 import processkit.session.SessionProvider;
+import simkit.blueprint.ui.ProjectVariantModel;
 import std.collections.ReadonlyArray;
 
 /** App-shell host capability exposing concrete `EditorScene`, `ProjectDocumentSession`, and `EditorPerspectiveViewport`. */

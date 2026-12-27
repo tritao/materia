@@ -1,11 +1,7 @@
-package app.editor.blueprint;
+package simkit.blueprint.ui;
 
-import app.Main.ReferenceEditorApp;
 import app.core.editor.chrome.StyledBox;
 import app.core.ui.EditorStyles;
-import app.editor.blueprint.ProjectVariantModel.JobInspectorCard;
-import app.editor.blueprint.ProjectVariantModel.ProjectVariantPanelSnapshot;
-import app.editor.blueprint.ProjectVariantModel.VariantChoice;
 import haxeon.ui.Color;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
@@ -16,7 +12,6 @@ import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.LayoutStyle.LayoutDirection;
 import haxeon.ui.Length;
 import haxeon.ui.TextStyle.TextWrap;
-import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
@@ -30,6 +25,9 @@ import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
+import simkit.blueprint.ui.ProjectVariantModel.JobInspectorCard;
+import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantPanelSnapshot;
+import simkit.blueprint.ui.ProjectVariantModel.VariantChoice;
 import std.fs.Path;
 
 private typedef PanelStyles = {
@@ -44,11 +42,6 @@ private typedef PanelStyles = {
  * declared job variants) and live-inspecting attached `.job.hxon` capabilities with 1-click Play Mode.
  */
 class ProjectVariantPanel {
-  /** Build the dock panel view bound to a live `ReferenceEditorApp`. */
-  public static function buildForApp(app:ReferenceEditorApp, context:BuildContext):View {
-    return build(app.designVariantModel, context.theme.tokens);
-  }
-
   /** Build the panel view directly from a `ProjectVariantModel` and `ThemeTokens` (desktop & headless tests). */
   public static function build(model:ProjectVariantModel, tokens:ThemeTokens):View {
     final snap = model.snapshot();

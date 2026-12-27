@@ -1,7 +1,5 @@
-package app.editor.blueprint;
+package simkit.blueprint.ui;
 
-import app.project.ProjectDocumentSession;
-import app.project.ProjectDocumentSession.ProjectVariantSummary;
 import componentkit.commands.BlueprintAssemblyExport;
 import componentkit.commands.CamPostProcessor;
 import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
@@ -15,6 +13,48 @@ import std.Observable;
 import std.fs.Files;
 import std.fs.Path;
 import std.text.StringBuilder;
+
+/** Summary of one attached overlay document declared by a project variant. */
+typedef ProjectVariantAttachmentSummary = {
+  final id:String;
+  final label:String;
+  final kind:String;
+  final source:String;
+}
+
+/** Inspectable summary of a declarative variant declared in `materia.project.hxon`. */
+typedef ProjectVariantSummary = {
+  final id:String;
+  final label:String;
+  final summary:String;
+  final kind:String;
+  final rootId:String;
+  final attachedDocumentIds:Array<String>;
+  final attachedDocumentKinds:Array<String>;
+  final attachments:Array<ProjectVariantAttachmentSummary>;
+}
+
+/**
+ * Minimal document-session contract read by `ProjectVariantModel` for declarative project variant
+ * switching, attached `.job.hxon` inspection, and shop-floor CAM export.
+ * Implemented directly by `app.project.ProjectDocumentSession` without adapter wrappers.
+ */
+interface ProjectVariantSessionSurface {
+  public private(set) var generation:Int;
+  public var projectFilePath:Null<String> {
+    get;
+  }
+  public var activeVariantId:Null<String> {
+    get;
+  }
+  public var availableVariants:Array<ProjectVariantSummary> {
+    get;
+  }
+  public private(set) var attachedContributors:Array<AttachedDocumentRecord>;
+
+  public function designProjectName():Null<String>;
+  public function switchDesignVariant(variantId:Null<String>):Result<Void, String>;
+}
 
 /** Optional editor callbacks wired into `ProjectVariantModel` for simulation & UI refresh coordination. */
 typedef ProjectVariantModelHooks = {
@@ -110,16 +150,16 @@ class ProjectVariantModel implements Observable {
   var errorGeneration:Int = -1;
   var exportGeneration:Int = -1;
 
-  @:unobservable final sessionProvider:() -> ProjectDocumentSession;
+  @:unobservable final sessionProvider:() -> ProjectVariantSessionSurface;
   @:unobservable final hooks:ProjectVariantModelHooks;
 
-  public function new(sessionProvider:() -> ProjectDocumentSession, ?hooks:ProjectVariantModelHooks) {
+  public function new(sessionProvider:() -> ProjectVariantSessionSurface, ?hooks:ProjectVariantModelHooks) {
     this.sessionProvider = sessionProvider;
     this.hooks = hooks ?? {};
   }
 
-  /** Convenience factory binding directly to a single `ProjectDocumentSession`. */
-  public static function forSession(session:ProjectDocumentSession,
+  /** Convenience factory binding directly to a single `ProjectVariantSessionSurface`. */
+  public static function forSession(session:ProjectVariantSessionSurface,
       ?hooks:ProjectVariantModelHooks):ProjectVariantModel {
     return ProjectVariantModel(() -> session, hooks);
   }
@@ -133,7 +173,7 @@ class ProjectVariantModel implements Observable {
     final declared = session.availableVariants;
     final hasProject = projectFile != null && declared.length > 0;
     final activeId = session.activeVariantId;
-    final projectName = session.designProject?.name ?? fallbackProjectName(projectFile);
+    final projectName = session.designProjectName() ?? fallbackProjectName(projectFile);
     final blocked = hooks.isBlocked != null && hooks.isBlocked();
     final simActive = hooks.isSimulationActive != null && hooks.isSimulationActive();
     final simRunning = hooks.isSimulationRunning != null && hooks.isSimulationRunning();
@@ -337,7 +377,7 @@ class ProjectVariantModel implements Observable {
   }
 
   /** Dynamically inspect `session.attachedContributors` across all 5 registered declarative job attachment types. */
-  public static function describeAttachedJobs(session:ProjectDocumentSession):Array<JobInspectorCard> {
+  public static function describeAttachedJobs(session:ProjectVariantSessionSurface):Array<JobInspectorCard> {
     final projectDir = projectDirectoryOf(session.projectFilePath);
     final cards:Array<JobInspectorCard> = [];
     for (record in session.attachedContributors) {
@@ -604,7 +644,7 @@ class ProjectVariantModel implements Observable {
     };
   }
 
-  function recordError(session:ProjectDocumentSession, message:String):Void {
+  function recordError(session:ProjectVariantSessionSurface, message:String):Void {
     statusError = message;
     errorGeneration = session.generation;
     revision++;

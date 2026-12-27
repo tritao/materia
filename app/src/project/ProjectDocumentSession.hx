@@ -64,30 +64,13 @@ import projectkit.scene.SceneObjectData;
 import simkit.blueprint.BlueprintSimulationBridge.BlueprintGeometryCache;
 import simkit.blueprint.ui.BlueprintAssemblySession;
 import simkit.blueprint.ui.BlueprintScene;
+import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantAttachmentSummary;
+import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSessionSurface;
+import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSummary;
 import std.Observable;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
 import std.document.DocumentVariant;
-
-/** Summary of one attached overlay document declared by a project variant. */
-typedef ProjectVariantAttachmentSummary = {
-  final id:String;
-  final label:String;
-  final kind:String;
-  final source:String;
-}
-
-/** Inspectable summary of a declarative variant declared in `materia.project.hxon`. */
-typedef ProjectVariantSummary = {
-  final id:String;
-  final label:String;
-  final summary:String;
-  final kind:String;
-  final rootId:String;
-  final attachedDocumentIds:Array<String>;
-  final attachedDocumentKinds:Array<String>;
-  final attachments:Array<ProjectVariantAttachmentSummary>;
-}
 
 /** Which source owns assembly edits. */
 enum AssemblyAuthority {
@@ -99,7 +82,7 @@ enum AssemblyAuthority {
 }
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements DocumentSessionSurface implements MachineDocumentSurface implements JointHandlesHost implements Observable implements std.Disposable {
+class ProjectDocumentSession implements DocumentSessionSurface implements MachineDocumentSurface implements JointHandlesHost implements ProjectVariantSessionSurface implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
@@ -112,6 +95,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   }
 
   public function hasScriptOwnership():Bool return scriptOwnership != null;
+  public function designProjectName():Null<String> return designProject?.name;
 
   public private(set) var document:EditorDocument;
   public private(set) var edits:ProjectEditCoordinator;

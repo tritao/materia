@@ -67,7 +67,7 @@ import app.editor.InspectorPanel;
 import app.editor.InspectorPanel.RecentInspector;
 import app.editor.ProjectUiExtension;
 import app.core.ui.ReadScope;
-import app.editor.blueprint.ProjectVariantModel;
+import simkit.blueprint.ui.ProjectVariantModel;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.workbench.DocumentDomain.DocumentDomainHandler;
