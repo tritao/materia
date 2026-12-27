@@ -325,7 +325,7 @@ class EnclosureRuntimeTests {
     closeup.preparePresentationFrame();
     check(camera.distance == distance,
       "Optical zoom keeps the camera outside the cutter instead of moving it into the geometry");
-    var wheelRoot = editor.ui.submit(closeup, new haxeon.ui.LayoutFrame(400, 300));
+    var wheelRoot = editor.ui.submit(closeup.view(), new haxeon.ui.LayoutFrame(400, 300));
     var imageNode = find(wheelRoot, "Scene perspective GPU view");
     if (imageNode == null) throw "Missing inspection image";
     var lens = 0.5;

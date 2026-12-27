@@ -68,7 +68,7 @@ class OrthographicState implements Disposable {
 }
 
 /** Drawing coordinates are always horizontal millimetres and absolute Z. */
-class OrthographicView implements Stateful<OrthographicState> {
+struct OrthographicView implements Stateful<OrthographicState> {
   public static final Kind = new StyleType("architecture-orthographic");
   final editor:ArchitectureSession;
   final scene:EditorScene;

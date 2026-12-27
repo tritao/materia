@@ -15,7 +15,7 @@ private class LocatorState implements std.Observable {
 }
 
 /** A storey key plan for rooms that may be occluded in the 3D view. */
-class RoomLocator implements Stateful<LocatorState> {
+struct RoomLocator implements Stateful<LocatorState> {
   public static final Kind = new StyleType("room-locator");
   final level:Storey;
   final id:String;

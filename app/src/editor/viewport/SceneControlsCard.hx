@@ -307,7 +307,7 @@ class SceneControlsCard {
   }
 }
 
-private class SceneCardLayer implements View {
+private struct SceneCardLayer implements View {
   final owner:SceneControlsCard;
   final controls:Array<Keyed>;
   final summaryText:String;
@@ -458,7 +458,7 @@ private class SceneCardLayer implements View {
 }
 
 /** The part of the header that drags the card and toggles it on double-click. */
-private class DragRegion implements View {
+private struct DragRegion implements View {
   final owner:SceneControlsCard;
   final content:View;
 

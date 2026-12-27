@@ -89,7 +89,7 @@ private class StripDrag implements Observable {
 }
 
 /** Measure actual button bounds so dragging also works in a scrolled strip. */
-private class FeatureStrip implements Stateful<StripDrag> {
+private struct FeatureStrip implements Stateful<StripDrag> {
   public static final Kind = new StyleType("part-feature-strip");
   final part:HxonPartProject;
   final enabled:Bool;

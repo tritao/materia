@@ -1459,7 +1459,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function perspectivePanel(context:BuildContext, availableWidth:Float):View {
     return perspectiveViewport
       == null ? new Text("Perspective rendering requires the desktop GPU host.") : viewportWithControls(context,
-      perspectiveViewport,
+      perspectiveViewport.view(),
       availableWidth);
   }
 

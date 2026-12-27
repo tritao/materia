@@ -322,7 +322,7 @@ class HxonCodeState implements Observable {
   }
 }
 
-class HxonCodePanel implements View {
+struct HxonCodePanel implements View {
   final session:ProjectDocumentSession;
   final state:ArchitectureSession;
 

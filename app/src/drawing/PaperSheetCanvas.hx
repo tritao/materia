@@ -78,7 +78,7 @@ typedef PaperSheetCanvasConfig = {
  * middle-drag pan, `page.align(...)` magnetic viewport dragging, and footer validation feedback.
  * Used by both architectural `SheetView` and mechanical `MechanicalDrawingPanel`.
  */
-class PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
+struct PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
   public static final Kind = new StyleType("paper-drawing-sheet");
 
   final page:Sheet;

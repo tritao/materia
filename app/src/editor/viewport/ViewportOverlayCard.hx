@@ -71,7 +71,7 @@ class ViewportOverlayCard {
   }
 }
 
-private class PassthroughCornerLayer implements View {
+private struct PassthroughCornerLayer implements View {
   final id:String;
   final child:View;
   final alignX:LayoutAlignmentX;
@@ -106,7 +106,7 @@ private class PassthroughCornerLayer implements View {
   }
 }
 
-private class TopRightStrip implements View {
+private struct TopRightStrip implements View {
   final child:View;
   final margin:Float;
 

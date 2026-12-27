@@ -10,7 +10,7 @@ import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 
 /** The document's path in the file bar's remaining width, shortened in the middle; a shortened one shows whole on hover. */
-class DocumentPathLabel implements View {
+struct DocumentPathLabel implements View {
   final value:String;
   final label:MiddleEllipsisText;
 

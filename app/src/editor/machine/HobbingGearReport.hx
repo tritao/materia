@@ -50,7 +50,7 @@ class HobbingReportState implements Observable {
 }
 
 /** Scrollable report with progressive disclosure; opening details never reruns the cut. */
-class HobbingGearReport implements Stateful<HobbingReportState> {
+struct HobbingGearReport implements Stateful<HobbingReportState> {
   /** The kind of every report. */
   public static final Kind = new StyleType("hobbing-report");
 
@@ -370,7 +370,7 @@ private struct ReportPlot implements Component implements Equatable {
 }
 
 /** Native accessibility announces disclosure state along with its action. */
-private class ReportDisclosure implements View {
+private struct ReportDisclosure implements View {
   final button:Button;
   public function new(label:String, expanded:Bool, style:LayoutStyle, onClick:() -> Void) {
     var semantics = new haxeon.ui.semantics.Semantics(haxeon.ui.semantics.Semantics.AccessibilityRole.Button,

@@ -85,7 +85,7 @@ class MissionStatusView {
   }
 }
 
-private class MissionStatusContent implements View {
+private struct MissionStatusContent implements View {
   final controller:MissionController;
   final tokens:ThemeTokens;
   final showSteps:Null<() -> Void>;
@@ -100,7 +100,7 @@ private class MissionStatusContent implements View {
   public function headline():View return new MissionHeadline(controller, tokens);
 }
 
-private class MissionHeadline implements View {
+private struct MissionHeadline implements View {
   final controller:MissionController;
   final tokens:ThemeTokens;
   public function new(controller:MissionController, tokens:ThemeTokens) {

@@ -11,7 +11,7 @@ import haxeon.ui.style.StyleType;
  * A component keyed `key` whose body depends only on what it reads: it runs again when one of those reads changes,
  * and otherwise keeps its tree, whichever builder the next description brings.
  */
-class ReadScope implements View {
+struct ReadScope implements View {
   /** The kind of every read scope; each is placed at its own key's slot. */
   public static final Kind = new StyleType("read-scope");
 

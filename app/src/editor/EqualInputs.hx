@@ -8,7 +8,7 @@ import haxeon.ui.core.ViewRoot;
 import haxeon.ui.style.StyleType;
 
 /** A component keyed `key` whose body `make(input)` is kept while `input` stays equal and nothing it read changed. */
-class EqualInputs<T:Equatable> implements View {
+struct EqualInputs<T:Equatable> implements View {
   /** The kind of every equal-inputs component; each is placed at its own key's slot. */
   public static final Kind = new StyleType("equal-inputs");
 

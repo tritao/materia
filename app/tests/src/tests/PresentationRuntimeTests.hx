@@ -135,7 +135,7 @@ import std.wire.JsonWire;
     // Builds a viewport's body as a frame would, each in a context of its own: one build places a viewport once.
     function build(view:EditorPerspectiveViewport):Void {
       var ui = new haxeon.ui.core.UiContext(null, TestPaths.hostFonts());
-      ui.buildContext.build(view);
+      ui.buildContext.build(view.view());
       ui.dispose();
     }
     function bind(view:EditorPerspectiveViewport, readOnly:Bool = false):Void {
@@ -462,7 +462,7 @@ import std.wire.JsonWire;
       check(viewport.beginPresentationOffsetEdit("project:cover", _ -> saves++),
         "offset dismissal fixture starts editing");
       viewport.preparePresentationFrame();
-      ui.submit(viewport, frame);
+      ui.submit(viewport.view(), frame);
     }
     begin();
     tree.selectKey("project:base");

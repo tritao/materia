@@ -525,7 +525,7 @@ private class GcodeListModel implements ListViewModel implements ListViewItemMet
 }
 
 /** One numbered line of the program. */
-private class GcodeRow implements View {
+private struct GcodeRow implements View {
   final label:String;
   final executing:Bool;
 
@@ -648,7 +648,7 @@ private struct CncControls implements Equatable {
   }
 }
 
-private class CncPanelView implements View {
+private struct CncPanelView implements View {
   final panel:CncPanel;
   final simulation:ApplicationSimulation;
   final tokens:ThemeTokens;

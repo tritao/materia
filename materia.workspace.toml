@@ -57,6 +57,7 @@ enable = [
   "prefer-map-key-value-iter",
   "consistent-control-braces",
   "sentinel-extrema-literal",
+  "class-view",
 ]
 
 [dependencies]

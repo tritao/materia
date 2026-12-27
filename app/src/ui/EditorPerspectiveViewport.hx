@@ -62,7 +62,7 @@ import nativekit.scene.Transform;
 import processkit.session.MissionPlayer.MissionOverlay;
 
 /** Interactive SceneKit GPU viewport composited into the editor UI. */
-class EditorPerspectiveViewport implements View implements Observable implements std.Disposable {
+class EditorPerspectiveViewport implements Observable implements std.Disposable {
   /** The kind of the component every viewport mounts. */
   public static final Kind = new StyleType("editor-perspective-viewport");
 
@@ -718,6 +718,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
    * Places the viewport at its key, as a component kept while this same viewport describes it again: what it draws
    * changes its paint (`updateRetainedPaint`), not its build.
    */
+  public function view():View
+    return new PerspectiveViewportView(this);
+
   public function build(context:BuildContext):ViewRoot
     return context.buildKeyed(new Key(key), new PerspectiveViewportComponent(this));
 
@@ -1771,4 +1774,15 @@ private struct PerspectiveViewportComponent implements Component implements Equa
 
   public function body(context:BuildContext):ViewRoot
     return viewport.render(context);
+}
+
+/** Lightweight value view mounting an `EditorPerspectiveViewport` controller. */
+private struct PerspectiveViewportView implements View {
+  final viewport:EditorPerspectiveViewport;
+
+  public function new(viewport:EditorPerspectiveViewport)
+    this.viewport = viewport;
+
+  public function build(context:BuildContext):ViewRoot
+    return viewport.build(context);
 }

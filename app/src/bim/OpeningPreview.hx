@@ -16,7 +16,7 @@ private class PreviewState implements std.Observable {
 }
 
 /** Schematic elevation of the opening above the finished floor. */
-class OpeningPreview implements Stateful<PreviewState> {
+struct OpeningPreview implements Stateful<PreviewState> {
   public static final Kind = new StyleType("opening-preview");
   final o:bimkit.core.Opening;
   final axon:Bool;

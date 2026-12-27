@@ -18,7 +18,7 @@ import haxeon.ui.widgets.controls.Slider;
  * Adds pointer gesture boundaries, and the angle controls' fine and coarse keys, to the shared slider. Each key press is
  * an edit of its own; a key held down is one gesture, from `hold` to `release`.
  */
-class MachineControlSlider implements View {
+struct MachineControlSlider implements View {
   final slider:Slider;
   public final enabled:Bool;
   final begin:(UiEvent) -> Void;

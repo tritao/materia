@@ -48,7 +48,7 @@ class AngleControlState implements Observable {
 }
 
 /** A dial and an endless scrub strip share accumulated degrees and gesture transactions. */
-class MachineAngleControl implements Stateful<AngleControlState> {
+struct MachineAngleControl implements Stateful<AngleControlState> {
   /** The kind of every angle control; two side by side need slots of their own (`Keyed`). */
   public static final Kind = new StyleType("machine-angle-control");
 
@@ -64,7 +64,7 @@ class MachineAngleControl implements Stateful<AngleControlState> {
   /** Ascending positions the joint clicks into, which keys step between; empty when it turns freely. */
   final detents:Array<Float>;
   public var value:Float;
-  public var enabled = true;
+  public var enabled:Bool = true;
   public var style:LayoutStyle;
   /** Where Reset returns the joint, marked on the dial; null marks nothing. */
   public var initial:Null<Float> = null;

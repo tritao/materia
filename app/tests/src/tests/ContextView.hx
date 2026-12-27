@@ -6,7 +6,7 @@ import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
 
 /** A view made during the build, for editor helpers that measure with the BuildContext. */
-class ContextView implements View {
+struct ContextView implements View {
   final make:(BuildContext) -> View;
 
   public function new(make:(BuildContext) -> View) this.make = make;

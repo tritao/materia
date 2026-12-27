@@ -93,7 +93,7 @@ class FloorPlanState implements Observable implements Disposable {
   }
 }
 
-class FloorPlanView implements Stateful<FloorPlanState> {
+struct FloorPlanView implements Stateful<FloorPlanState> {
   public static final Kind = new StyleType("architecture-floor-plan");
   final editor:ArchitectureSession;
   final scene:EditorScene;

@@ -203,7 +203,7 @@ class TelemetryPanel implements Observable {
 }
 
 /** The live caption, which also samples the interface's frame clock while it is mounted and `running`. */
-private class FrameTimeProbe implements Stateful<FrameTimeSampler> {
+private struct FrameTimeProbe implements Stateful<FrameTimeSampler> {
   public static final Kind = new StyleType("frame-time-probe");
 
   final running:Bool;

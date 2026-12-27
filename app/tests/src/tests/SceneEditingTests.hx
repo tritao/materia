@@ -1585,7 +1585,7 @@ import tests.UiQuery.PaintMark;
     viewport.frameSelected();
     frameRequests = 0;
     final beforeKey = viewport.presentationKey();
-    ui.submit(viewport, new LayoutFrame(800.0, 600.0));
+    ui.submit(viewport.view(), new LayoutFrame(800.0, 600.0));
 
     ui.pointerMove(400.0, 300.0);
     check(viewport.hoveredId() == "box", "perspective pointer hover resolves the object under the cursor");
@@ -1614,7 +1614,7 @@ import tests.UiQuery.PaintMark;
     check(viewport.hoveredId() == "box", "the cursor is over the box again");
     scene.setVisible("box", false);
     viewport.advanceNavigation(0.0);
-    ui.submit(viewport, new LayoutFrame(800.0, 600.0));
+    ui.submit(viewport.view(), new LayoutFrame(800.0, 600.0));
     check(viewport.hoveredId() == null, "hiding the hovered part clears the hover without a pointer move");
     // Even if a stale hover id reaches the render view, a hidden object shows no hover highlight.
     final hiddenHoverView = scene.configureRenderView(new SceneView(),

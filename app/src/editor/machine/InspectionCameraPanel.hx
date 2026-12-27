@@ -217,7 +217,7 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
     });
     return keys.modify(new Column([
       new Keyed("tools", new Row(tools, toolRowStyle())),
-      new Keyed("camera", new SizedBox(viewport, LayoutAxis.grow(), LayoutAxis.grow()))
+      new Keyed("camera", new SizedBox(viewport.view(), LayoutAxis.grow(), LayoutAxis.grow()))
     ], style));
   }
 
@@ -267,7 +267,7 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
     })));
     rows.push(new Keyed("tools", new Row(tools, toolRowStyle())));
     rows.push(new Keyed("camera",
-      new SizedBox(activeViewport, LayoutAxis.grow(), LayoutAxis.grow(PICTURE_MINIMUM))));
+      new SizedBox(activeViewport.view(), LayoutAxis.grow(), LayoutAxis.grow(PICTURE_MINIMUM))));
     // The shared controls lock while a simulation or preview is active, as explode and procedures move parts; a view
     // only looks.
     rows.push(new Keyed("views",

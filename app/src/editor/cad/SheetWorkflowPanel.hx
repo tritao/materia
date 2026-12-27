@@ -108,7 +108,7 @@ private class SheetDrawingState implements Observable implements Disposable {
 }
 
 /** The sheet to scale, with numbered blanks, saw cuts and kept remnants. The origin is at the lower left. */
-private class SheetDrawing implements Stateful<SheetDrawingState> {
+private struct SheetDrawing implements Stateful<SheetDrawingState> {
   public static final Kind = new StyleType("sheet-cutting-layout");
   final plan:SheetCutPlan;
   final widthMm:Float;

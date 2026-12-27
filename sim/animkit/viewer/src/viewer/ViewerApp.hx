@@ -159,7 +159,7 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider implem
       new Keyed("clips", list)
     ], side);
     var column = new Column([
-      new Keyed("viewport", viewport),
+      new Keyed("viewport", viewport.view()),
       new Keyed("controls", controls())
     ], main);
     return new Row([new Keyed("panel", panel), new Keyed("main", column)], root);

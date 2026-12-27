@@ -11,7 +11,7 @@ import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
 
 /** An empty box drawn with its own style: a divider, a status dot, a highlight. */
-class StyledBox implements View {
+struct StyledBox implements View {
   final style:LayoutStyle;
   final hitTest:Bool;
 

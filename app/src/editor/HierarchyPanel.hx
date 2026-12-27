@@ -679,7 +679,7 @@ class HierarchyPanel {
 }
 
 /** A field that takes the keyboard on the first build for which `wanted` holds. */
-private class FocusedOnce implements View {
+private struct FocusedOnce implements View {
   final field:View;
   final wanted:() -> Bool;
 

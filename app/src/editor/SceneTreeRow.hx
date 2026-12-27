@@ -148,7 +148,7 @@ struct SceneTreeRow implements Component implements Equatable {
 }
 
 /** Quiet row action: its target and keyboard semantics remain available while the glyph is hidden. */
-private class IsolateAction implements View {
+private struct IsolateAction implements View {
   final label:String;
   final rowId:NodeId;
   var paintNode:Null<RenderNode> = null;
@@ -208,7 +208,7 @@ private class IsolateAction implements View {
   }
 }
 
-private class VisibilityEye implements View {
+private struct VisibilityEye implements View {
   final label:String;
   final open:Bool;
   final effective:Bool;

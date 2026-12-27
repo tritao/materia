@@ -68,7 +68,7 @@ class SheetCache {
 }
 
 /** The active sheet. While it has no views, a card over the paper offers the active floor plan or a full drawing set. */
-class SheetView implements View {
+struct SheetView implements View {
   /** Tried in order after the scale in the sheet's form, until the plan fits the paper. */
   static final SCALES = [50, 75, 100, 125, 150, 200, 250, 500, 1000, 2000, 5000];
 
@@ -133,7 +133,7 @@ class SheetView implements View {
 }
 
 /** Architectural sheet canvas delegating paper framing, pan/zoom, and viewport drag to `PaperSheetCanvas`. */
-private class SheetCanvas implements Stateful<SheetState> {
+private struct SheetCanvas implements Stateful<SheetState> {
   public static final Kind = new StyleType("architecture-sheet");
   final editor:ArchitectureSession;
   final id:String;

@@ -89,7 +89,7 @@ import nativekit.scene.SceneView;
       viewport.dispose();
       scene.dispose();
     }
-    ui.submit(viewport, new LayoutFrame(800, 600));
+    ui.submit(viewport.view(), new LayoutFrame(800, 600));
     var revision = scene.revision, key = viewport.presentationKey();
     viewport.inspectObject("part");
     viewport.preparePresentationFrame();
@@ -199,7 +199,7 @@ import nativekit.scene.SceneView;
     var viewport = new EditorPerspectiveViewport("coordinate-test", scene, host, fill()), ui = new UiContext();
     var row = new Row([
       new Keyed("left", new Spacer(LayoutAxis.fixed(300), LayoutAxis.grow())),
-      new Keyed("viewport", viewport),
+      new Keyed("viewport", viewport.view()),
       new Keyed("right", new Spacer(LayoutAxis.fixed(200), LayoutAxis.grow()))
     ],
       fill());

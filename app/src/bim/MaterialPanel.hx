@@ -30,7 +30,7 @@ import haxeon.ui.widgets.text.TextField;
 import std.Observable;
 
 /** Says beside a field, or an action, what is wrong. */
-private class Problem implements View {
+private struct Problem implements View {
   final message:String;
 
   public function new(message:String) this.message = message;

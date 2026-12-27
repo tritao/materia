@@ -52,7 +52,7 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
       scene.dispose();
       fonts.dispose();
     }
-    ui.submit(viewport, frame);
+    ui.submit(viewport.view(), frame);
     tree.selectKey("scene");
     var baseView = viewport.prepareRenderView(viewport.camera.viewProjection(800 / 600));
     check(baseView.selectionOverrideCount() == 0, "rendering starts without selection overrides");
@@ -151,9 +151,9 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
       "empty-space click removes the tree-selected object's render highlight");
     tree.selectKey("project:tool");
     ui.pointerMove(2, 2);
-    ui.submit(viewport, frame);
+    ui.submit(viewport.view(), frame);
     ui.pointerDown(2, 2, 0);
-    ui.submit(viewport, frame);
+    ui.submit(viewport.view(), frame);
     check(viewport.navigationPointer != null, "a frame between press and release preserves the pending click");
     ui.pointerUp(2, 2, 0);
     check(scene.selectedId == "scene" && tree.selectionKey() == "scene",

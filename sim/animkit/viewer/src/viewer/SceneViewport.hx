@@ -32,7 +32,7 @@ import nativekit.scene.SceneView;
  * Renders only when the source, camera or size changes, using Haxeon's shared `ViewportLook` and light grid lines
  * over a dark studio backdrop.
  */
-class SceneViewport implements View implements std.Disposable {
+class SceneViewport implements std.Disposable {
   public static final Kind = new StyleType("scene-viewport");
   public final key:String;
   public final camera:PerspectiveCamera = new PerspectiveCamera();
@@ -91,6 +91,9 @@ class SceneViewport implements View implements std.Disposable {
     if (renderedRevision != source.revision() || renderedCamera != camera.revision || renderedImageArrived())
       current.invalidatePaint();
   }
+
+  public function view():View
+    return new SceneViewportView(this);
 
   public function build(context:BuildContext):ViewRoot
     return context.buildKeyed(new Key(key), new SceneViewportComponent(this));
@@ -262,4 +265,14 @@ private struct SceneViewportComponent implements Component implements Equatable 
 
   public function body(context:BuildContext):ViewRoot
     return viewport.render(context);
+}
+
+private struct SceneViewportView implements View {
+  final viewport:SceneViewport;
+
+  public function new(viewport:SceneViewport)
+    this.viewport = viewport;
+
+  public function build(context:BuildContext):ViewRoot
+    return viewport.build(context);
 }

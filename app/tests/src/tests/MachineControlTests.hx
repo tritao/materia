@@ -855,7 +855,7 @@ import projectkit.scene.SceneObjectData;
   }
 }
 
-private class DecoratedMachineControl implements haxeon.ui.core.View {
+private struct DecoratedMachineControl implements haxeon.ui.core.View {
   final buildControl:(haxeon.ui.core.BuildContext) -> haxeon.ui.core.ViewRoot;
   public function new(buildControl:(haxeon.ui.core.BuildContext) -> haxeon.ui.core.ViewRoot) this.buildControl =
     buildControl;

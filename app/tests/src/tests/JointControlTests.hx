@@ -289,10 +289,10 @@ import tests.PrismaticJointTests.rejects;
       new app.editor.RecipeDomain().attachViewportHandles(session, viewport, session.scene);
       final ui = new UiContext(null, fonts);
       final viewportFrame = new LayoutFrame(800, 600);
-      final root = ui.submit(viewport, viewportFrame);
+      final root = ui.submit(viewport.view(), viewportFrame);
       viewport.frameSelected();
       viewport.setPlacementOptions(false, 0.01, true);
-      ui.submit(viewport, viewportFrame);
+      ui.submit(viewport.view(), viewportFrame);
       final bounds = UiQuery.require(root, "Scene perspective GPU view", AccessibilityRole.Image).globalBounds();
       viewport.viewportWidth = bounds.width;
       viewport.viewportHeight = bounds.height;
@@ -411,7 +411,7 @@ import tests.PrismaticJointTests.rejects;
       final released = project.current.source;
       final bounded = limited(released, -5, value() + 4);
       check(project.apply(released, Ok(bounded)).unwrap(), "Limits rejected");
-      ui.submit(viewport, viewportFrame);
+      ui.submit(viewport.view(), viewportFrame);
       var from = at(0), to = at(30);
       ui.pointerDown(from.x, from.y, 0);
       ui.pointerMove(to.x, to.y);
@@ -419,7 +419,7 @@ import tests.PrismaticJointTests.rejects;
       check(value() == joint(bounded).upper, "Clamp: " + value());
 
       // An edit under a drag drops it without history.
-      ui.submit(viewport, viewportFrame);
+      ui.submit(viewport.view(), viewportFrame);
       from = at(0);
       to = at(-6);
       ui.pointerDown(from.x, from.y, 0);
@@ -433,14 +433,14 @@ import tests.PrismaticJointTests.rejects;
         && viewport.editPoses == null, "A stale drag edited the source");
 
       // Expression-driven coordinates have no handle.
-      ui.submit(viewport, viewportFrame);
+      ui.submit(viewport.view(), viewportFrame);
       final control = joint(reverted);
       final key = control.prismatic ? "position" : "angle", unit = control.prismatic ? "mm" : "deg";
       final block = reverted.document.byId(control.id) ?? throw new Exception("Missing joint block");
       final formula = RecipeDocument.load(reverted.binding,
         reverted.document.setField(block, key, '${control.value}$unit * 1').unwrap().source).unwrap();
       check(project.apply(reverted, Ok(formula)).unwrap(), "Formula");
-      ui.submit(viewport, viewportFrame);
+      ui.submit(viewport.view(), viewportFrame);
       from = at(0);
       ui.pointerDown(from.x, from.y, 0);
       check(!viewport.dragging(), "Captured an expression-driven joint");

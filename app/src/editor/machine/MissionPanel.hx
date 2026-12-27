@@ -307,7 +307,7 @@ private class MissionListModel implements ListViewModel implements ListViewItemM
 }
 
 /** One numbered step of the mission. */
-private class MissionStepRow implements View {
+private struct MissionStepRow implements View {
   final label:String;
   final done:Bool;
   final current:Bool;
@@ -333,7 +333,7 @@ private class MissionStepRow implements View {
   }
 }
 
-private class MissionPanelView implements View {
+private struct MissionPanelView implements View {
   final panel:MissionPanel;
   final controller:MissionController;
   final tokens:ThemeTokens;

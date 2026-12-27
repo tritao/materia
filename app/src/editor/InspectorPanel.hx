@@ -226,7 +226,7 @@ class InspectorPanel {
 }
 
 /** Rebuilds only the title when the selected object's label changes. */
-private class ObservableInspectorHeading implements View {
+private struct ObservableInspectorHeading implements View {
   final app:ReferenceEditorApp;
   final selected:EditorSceneObject;
 
