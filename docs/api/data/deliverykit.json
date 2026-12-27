@@ -2165,18 +2165,33 @@
      "doc": "One review issue of a building. Every file is resolved from the same source, whose hash is the revision.",
      "fields": [
       {
+       "name": "ifcFileName",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Deterministic filename of the pure-data IFC4 STEP building model inside a package folder."
+      },
+      {
        "name": "build",
        "kind": "method",
-       "signature": "(plan:Plan, revision:String = \"\", ?catalog:SupplyCatalog, includeSvg:Bool = true, includeDxf:Bool = true):Result<HousingPackageResult, String>",
+       "signature": "(plan:Plan, revision:String = \"\", ?catalog:SupplyCatalog, includeSvg:Bool = true, includeDxf:Bool = true, includeIfc:Bool = true):Result<HousingPackageResult, String>",
        "static": true,
-       "doc": "Resolves all sheets, DXF/SVG drawings, schedules, steel registers, budgets, and BOM in memory from `plan`."
+       "doc": "Resolves all sheets, DXF/SVG drawings, pure-data IFC4 model, schedules, steel registers, budgets, and BOM\nin memory from `plan`."
+      },
+      {
+       "name": "renderDrawingsPdf",
+       "kind": "method",
+       "signature": "(pkg:HousingPackageResult):Result<Bytes, String>",
+       "static": true,
+       "doc": "Render the combined multi-page PDF/A-2b document (`drawings.pdf`) in memory (host & Wasm-safe)."
       },
       {
        "name": "savePackage",
        "kind": "method",
        "signature": "(pkg:HousingPackageResult, directory:String, includePdf:Bool = true):Result<Array<String>, String>",
        "static": true,
-       "doc": "Write a built `HousingPackageResult` to `directory` and return the list of written file paths."
+       "doc": "Write a built `HousingPackageResult` to `directory` and return the list of written file paths.\nWhen `includePdf` is true (default), writes both the combined `drawings.pdf` and per-sheet\n`sheets/<number>-<slug>.pdf` PDF/A-2b files cleanly on host and Wasm."
       },
       {
        "name": "sheetFileName",
@@ -5554,10 +5569,16 @@
        "doc": "Compose and export architectural delivery sheets to `.pdf`, `.svg`, or `.dxf` (auto-generating\na delivery drawing set when the building has no authored sheets)."
       },
       {
+       "name": "exportIfc",
+       "kind": "method",
+       "signature": "(request:AecExportIfcRequest):Result<AecExportIfcResult, CommandError>",
+       "doc": "Export a building `.hxon` file or source to pure-data IFC4 STEP (`.ifc`, zero OCCT, Wasm-safe).\nWrites atomically to `output_path` when supplied, or returns the IFC4 STEP text inline in `ifc`."
+      },
+      {
        "name": "exportPackage",
        "kind": "method",
        "signature": "(request:AecExportPackageRequest):Result<AecExportPackageResult, CommandError>",
-       "doc": "Build and save a complete building delivery package (PDF/SVG/DXF sheets, BOQ and budgets,\nsteel cut lists, House Assembly Manual, schedules, and Portuguese code compliance summary)."
+       "doc": "Build and save a complete building delivery package (PDF/A-2b, SVG, and DXF R12 sheets, pure-data\nIFC4 STEP `model.ifc`, BOQ and budgets, steel cut lists, House Assembly Manual, schedules, and\nPortuguese code compliance summary)."
       },
       {
        "name": "siteCheck",
@@ -5592,10 +5613,16 @@
        "doc": "Compose and export architectural delivery sheets to `.pdf`, `.svg`, or `.dxf` (auto-generating\na delivery drawing set when the building has no authored sheets)."
       },
       {
+       "name": "exportIfc",
+       "kind": "method",
+       "signature": "(request:AecExportIfcRequest):Result<AecExportIfcResult, CommandError>",
+       "doc": "Export a building `.hxon` file or source to pure-data IFC4 STEP (`.ifc`, zero OCCT, Wasm-safe).\nWrites atomically to `output_path` when supplied, or returns the IFC4 STEP text inline in `ifc`."
+      },
+      {
        "name": "exportPackage",
        "kind": "method",
        "signature": "(request:AecExportPackageRequest):Result<AecExportPackageResult, CommandError>",
-       "doc": "Build and save a complete building delivery package (PDF/SVG/DXF sheets, BOQ and budgets,\nsteel cut lists, House Assembly Manual, schedules, and Portuguese code compliance summary)."
+       "doc": "Build and save a complete building delivery package (PDF/A-2b, SVG, and DXF R12 sheets, pure-data\nIFC4 STEP `model.ifc`, BOQ and budgets, steel cut lists, House Assembly Manual, schedules, and\nPortuguese code compliance summary)."
       },
       {
        "name": "siteCheck",
@@ -5616,6 +5643,111 @@
        "signature": "(handler:AecCommandService):Array<ServiceMethodInfo>",
        "static": true,
        "doc": "Returns the service dispatch table for `AecCommandService`."
+      }
+     ]
+    },
+    {
+     "name": "AecExportIfcRequest",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "doc": "Parameters for `aec.export_ifc`. Provide either `path` or `source`, and optionally `output_path`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Path to a building `.hxon` file (or variant)."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Inline building `.hxon` source text."
+      },
+      {
+       "name": "source_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional virtual file path used to resolve `import` directives when `source` is provided."
+      },
+      {
+       "name": "output_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional destination `.ifc` file path. When omitted, returns the IFC4 STEP text inline in `ifc`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, output_path:Null<String> = null)",
+       "doc": "Parameters for `aec.export_ifc`. Provide either `path` or `source`, and optionally `output_path`."
+      }
+     ]
+    },
+    {
+     "name": "AecExportIfcResult",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "doc": "Structured result returned by `aec.export_ifc`.",
+     "fields": [
+      {
+       "name": "building_id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "building_label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "output_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "byte_length",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "storey_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "wall_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "opening_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "ifc",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Inline IFC4 STEP text when `output_path` is omitted; null when written to disk."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(building_id:String, building_label:String, output_path:Null<String>, byte_length:Int, storey_count:Int, wall_count:Int, opening_count:Int, ifc:Null<String>)",
+       "doc": "Structured result returned by `aec.export_ifc`."
       }
      ]
     },
@@ -5665,7 +5797,7 @@
        "kind": "var",
        "signature": ":Null<Array<String>>",
        "final": true,
-       "doc": "Optional subset of drawing sheet formats to include (`\"pdf\"`, `\"svg\"`, `\"dxf\"`). Defaults to all three."
+       "doc": "Optional subset of handover formats to include (`\"pdf\"`, `\"svg\"`, `\"dxf\"`, `\"ifc\"`). Defaults to all four."
       },
       {
        "name": "new",
