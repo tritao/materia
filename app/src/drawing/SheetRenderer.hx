@@ -53,6 +53,22 @@ class SheetRenderer {
             path.moveTo(x0, y0).lineTo(x1, y1);
             canvas.strokeTransient(path.build(), c, sw);
           }
+        case Circle(cx, cy, r, ink, stroke):
+          if (Math.isFinite(r) && r > 1e-6 && stroke > 0) {
+            final px = left + cx * scale, py = top + cy * scale, pr = r * scale;
+            final sw = Math.max(0.6, stroke * scale);
+            final c = parseHex(ink);
+            final dash = style == null ? null : style.dashArray;
+            strokeArc(canvas, px, py, pr, 0.0, 360.0, dash, scale, c, sw);
+          }
+        case Arc(cx, cy, r, startDeg, sweepDeg, ink, stroke):
+          if (Math.isFinite(r) && r > 1e-6 && Math.isFinite(startDeg) && Math.isFinite(sweepDeg) && stroke > 0) {
+            final px = left + cx * scale, py = top + cy * scale, pr = r * scale;
+            final sw = Math.max(0.6, stroke * scale);
+            final c = parseHex(ink);
+            final dash = style == null ? null : style.dashArray;
+            strokeArc(canvas, px, py, pr, startDeg, sweepDeg, dash, scale, c, sw);
+          }
         case VerticalLabel(x, y, text, size, ink):
           canvas.save();
           canvas.translate(left + x * scale, top + y * scale);
@@ -103,6 +119,67 @@ class SheetRenderer {
       final end = Math.min(len, pos + segLen);
       if (drawOn && end > pos + 0.1) {
         path.moveTo(x0 + ux * pos, y0 + uy * pos).lineTo(x0 + ux * end, y0 + uy * end);
+        hasSeg = true;
+      }
+      pos = end;
+      idx++;
+      drawOn = !drawOn;
+    }
+    if (hasSeg) canvas.strokeTransient(path.build(), color, strokeWidth);
+  }
+
+  static function appendArcBezier(path:PathBuilder, cx:Float, cy:Float, r:Float, startRad:Float,
+      sweepRad:Float, moveToStart:Bool):Void {
+    final absSweep = Math.abs(sweepRad);
+    if (absSweep < 1e-6) return;
+    final segments = Math.max(1, Math.ceil(absSweep / (Math.PI * 0.5))).toInt();
+    final step = sweepRad / segments;
+    final alpha = (4.0 / 3.0) * Math.tan(step * 0.25);
+    if (moveToStart) path.moveTo(cx + Math.cos(startRad) * r, cy + Math.sin(startRad) * r);
+    for (i in 0...segments) {
+      final t0 = startRad + step * i;
+      final t1 = t0 + step;
+      final cos0 = Math.cos(t0), sin0 = Math.sin(t0);
+      final cos1 = Math.cos(t1), sin1 = Math.sin(t1);
+      final x0 = cx + cos0 * r, y0 = cy + sin0 * r;
+      final x3 = cx + cos1 * r, y3 = cy + sin1 * r;
+      path.cubicTo(x0 - alpha * r * sin0,
+        y0 + alpha * r * cos0,
+        x3 + alpha * r * sin1,
+        y3 - alpha * r * cos1,
+        x3,
+        y3);
+    }
+  }
+
+  static function strokeArc(canvas:Canvas, cx:Float, cy:Float, r:Float, startDeg:Float, sweepDeg:Float,
+      dashSpec:Null<String>, scale:Float, color:Color, strokeWidth:Float):Void {
+    final clampedSweep = Math.abs(sweepDeg) >= 360.0 ? (sweepDeg >= 0.0 ? 360.0 : -360.0) : sweepDeg;
+    if (Math.abs(clampedSweep) < 1e-4 || r < 1e-4) return;
+    final startRad = startDeg * Math.PI / 180.0;
+    final sweepRad = clampedSweep * Math.PI / 180.0;
+    final pattern = dashSpec != null && dashSpec != "" ? parseDashPattern(dashSpec, scale) : [];
+    if (pattern.length < 2) {
+      final path = new PathBuilder();
+      appendArcBezier(path, cx, cy, r, startRad, sweepRad, true);
+      if (Math.abs(clampedSweep) >= 359.999) path.close();
+      canvas.strokeTransient(path.build(), color, strokeWidth);
+      return;
+    }
+    final totalLen = r * Math.abs(sweepRad);
+    final dir = sweepRad >= 0.0 ? 1.0 : -1.0;
+    final path = new PathBuilder();
+    var pos = 0.0;
+    var idx = 0;
+    var drawOn = true;
+    var hasSeg = false;
+    while (pos < totalLen) {
+      final segLen = pattern[idx % pattern.length];
+      final end = Math.min(totalLen, pos + segLen);
+      if (drawOn && end > pos + 0.1) {
+        final a0 = startRad + dir * (pos / r);
+        final dA = dir * ((end - pos) / r);
+        appendArcBezier(path, cx, cy, r, a0, dA, true);
         hasSeg = true;
       }
       pos = end;

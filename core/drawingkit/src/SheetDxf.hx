@@ -78,6 +78,43 @@ class SheetDxf {
       num(out, 31, 0.0);
     }
 
+    function emitCircle(layer:String, cx:Float, cy:Float, r:Float):Void {
+      if (!Math.isFinite(r) || r <= 1e-5) return;
+      pair(out, 0, "CIRCLE");
+      pair(out, 8, layer);
+      num(out, 10, cx);
+      num(out, 20, h - cy);
+      num(out, 30, 0.0);
+      num(out, 40, r);
+    }
+
+    function normAngleDeg(deg:Float):Float {
+      var a = deg % 360.0;
+      if (a < 0.0) a += 360.0;
+      return a >= 360.0 ? 0.0 : a;
+    }
+
+    function emitArc(layer:String, cx:Float, cy:Float, r:Float, startDeg:Float, sweepDeg:Float):Void {
+      if (!Math.isFinite(r) || r <= 1e-5 || !Math.isFinite(startDeg) || !Math.isFinite(sweepDeg)) return;
+      final absSweep = Math.abs(sweepDeg);
+      if (absSweep >= 359.999) {
+        emitCircle(layer, cx, cy, r);
+        return;
+      }
+      if (absSweep <= 1e-4) return;
+      // Paper angles: 0° = +X, 90° = +Y down; DXF Y-up angle phi = -paperAngle, always sweeping CCW.
+      final dxfStart = sweepDeg > 0.0 ? normAngleDeg(-(startDeg + sweepDeg)) : normAngleDeg(-startDeg);
+      final dxfEnd = sweepDeg > 0.0 ? normAngleDeg(-startDeg) : normAngleDeg(-(startDeg + sweepDeg));
+      pair(out, 0, "ARC");
+      pair(out, 8, layer);
+      num(out, 10, cx);
+      num(out, 20, h - cy);
+      num(out, 30, 0.0);
+      num(out, 40, r);
+      num(out, 50, dxfStart);
+      num(out, 51, dxfEnd);
+    }
+
     function emitText(layer:String, x:Float, y:Float, size:Float, raw:String, rotationDeg:Float):Void {
       final ascii = toR12Ascii(raw);
       if (ascii == "" || !Math.isFinite(size) || size <= 0.1) return;
@@ -98,6 +135,10 @@ class SheetDxf {
         switch marks[index] {
           case Line(x, y, u, v, _, _):
             emitLine(layer, ox + x, oy + y, ox + u, oy + v);
+          case Circle(cx, cy, r, _, stroke):
+            if (stroke > 0) emitCircle(layer, ox + cx, oy + cy, r);
+          case Arc(cx, cy, r, startDeg, sweepDeg, _, stroke):
+            if (stroke > 0) emitArc(layer, ox + cx, oy + cy, r, startDeg, sweepDeg);
           case Box(x, y, w, bh, _, stroke):
             if (stroke > 0 && w > 1e-5 && bh > 1e-5) {
               emitLine(layer, ox + x, oy + y, ox + x + w, oy + y);
@@ -173,12 +214,12 @@ class SheetDxf {
   static function layerForStyle(style:Null<MarkStyle>):String {
     if (style == null) return LAYER_VISIBLE;
     return switch style.styleName {
-      case "hidden" | "thread-minor": LAYER_HIDDEN;
-      case "centre" | "center": LAYER_CENTER;
+      case "hidden" | "thread-minor" | "detail-ring": LAYER_HIDDEN;
+      case "centre" | "center" | "section-cut": LAYER_CENTER;
       case "section": LAYER_SECTION;
-      case "section-hatch": LAYER_HATCH;
-      case "dimension" | "callout-leader": LAYER_DIMENSION;
-      case "callout-label" | "view-title" | "view-scale": LAYER_TEXT;
+      case "section-hatch" | "hatch": LAYER_HATCH;
+      case "dimension" | "dimension-arrow" | "callout-leader" | "detail-leader" | "balloon" | "gdt": LAYER_DIMENSION;
+      case "callout-label" | "dimension-text" | "view-title" | "view-scale": LAYER_TEXT;
       default: LAYER_VISIBLE;
     };
   }

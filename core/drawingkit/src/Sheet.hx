@@ -2,13 +2,55 @@ package drawingkit;
 
 import std.text.TextIndex;
 
-/** Paper millimetres, origin at the upper left. */
+/**
+ * Paper millimetres, origin at the upper left (Y down).
+ *
+ * Angle convention for `Arc`:
+ * - Angles are in paper-space degrees where `0°` points along `+X` (right) and `90°` points along `+Y` (down).
+ * - Positive `sweepDeg` sweeps clockwise in paper space (increasing paper angle: `endDeg = startDeg + sweepDeg`),
+ *   which corresponds to counter-clockwise in Y-up model space.
+ * - All renderers (`SheetSvg`, `SheetPdf`, `SheetDxf`, and UI `Canvas`) interpret `Arc` identically.
+ */
 enum Mark {
   Polygon(points:Array<{x:Float, y:Float}>, ink:String, stroke:Float);
   Box(x:Float, y:Float, w:Float, h:Float, ink:String, stroke:Float);
   Line(x:Float, y:Float, endX:Float, endY:Float, ink:String, stroke:Float);
+  Circle(cx:Float, cy:Float, r:Float, ink:String, stroke:Float);
+  Arc(cx:Float, cy:Float, r:Float, startDeg:Float, sweepDeg:Float, ink:String, stroke:Float);
   VerticalLabel(x:Float, y:Float, text:String, size:Float, ink:String);
   Label(x:Float, y:Float, text:String, size:Float, ink:String);
+}
+
+/** Affine mapping between model millimetres (Y up) and viewport-local paper millimetres (Y down). */
+struct ViewportTransform {
+  /** Paper millimetres per model millimetre (e.g. `1.0 / scale`). */
+  public final scaleFactor:Float;
+  /** Model X coordinate mapped to `originX`. */
+  public final minX:Float;
+  /** Model Y coordinate (Y up) mapped to `originY`. */
+  public final maxY:Float;
+  /** Viewport-local paper X coordinate of `minX`. */
+  public final originX:Float;
+  /** Viewport-local paper Y coordinate of `maxY`. */
+  public final originY:Float;
+
+  /** Map model X (mm) to viewport-local paper X (mm). */
+  public function localX(mx:Float):Float return originX + (mx - minX) * scaleFactor;
+
+  /** Map model Y (mm, Y up) to viewport-local paper Y (mm, Y down). */
+  public function localY(my:Float):Float return originY + (maxY - my) * scaleFactor;
+
+  /** Map viewport-local paper X (mm) back to model X (mm). */
+  public function modelX(lx:Float):Float {
+    final s = scaleFactor > 1e-9 ? scaleFactor : 1.0;
+    return minX + (lx - originX) / s;
+  }
+
+  /** Map viewport-local paper Y (mm, Y down) back to model Y (mm, Y up). */
+  public function modelY(ly:Float):Float {
+    final s = scaleFactor > 1e-9 ? scaleFactor : 1.0;
+    return maxY - (ly - originY) / s;
+  }
 }
 
 /** Optional SVG/stroke metadata attached to a mark by index without altering Mark's geometry enum. */
@@ -61,25 +103,31 @@ class Viewport {
   public final width:Float;
   public final height:Float;
   public final scale:Int;
+  public final transform:Null<ViewportTransform>;
   public final marks:Array<Mark> = [];
   public final markStyles:Map<Int, MarkStyle> = [];
   final left:Float;
   final top:Float;
 
-  /** Paper content has no model scale, dimension margins or drawing caption. */
-  public static function paper(id:String, x:Float, y:Float, content:PaperContent):Viewport
-    return new Viewport(id, "", x, y, 1, 0, 0, 0, 0, content:);
+  /** Paper content has no model scale, dimension margins or drawing caption unless `transform` is supplied. */
+  public static function paper(id:String, x:Float, y:Float, content:PaperContent,
+      ?transform:ViewportTransform):Viewport
+    return new Viewport(id, "", x, y, 1, 0, 0, 0, 0, content:, transform:);
 
   /** Bounds are in model millimetres with Y up. Keep annotations in paper units. */
   public function new(id:String, title:String, x:Float, y:Float, scale:Int,
       left:Float, bottom:Float, right:Float, top:Float, extraRight:Float = 0, extraBottom:Float = 0,
-      ?content:PaperContent, ?captionInset:(Float) -> Float) {
+      ?content:PaperContent, ?captionInset:(Float) -> Float, ?transform:ViewportTransform) {
     this.id = id;
     this.x = x;
     this.y = y;
     this.scale = scale;
     this.left = left;
     this.top = top;
+    final defaultFactor = scale > 0 ? 1.0 / scale : 1.0;
+    this.transform = content == null
+      ? (transform ?? new ViewportTransform(defaultFactor, left, top, 6.0, 4.0))
+      : transform;
     width = content?.width ?? Math.max(55, (right - left) / scale + 12 + extraRight);
     height = content?.height ?? (top - bottom) / scale + 27 + extraBottom;
     if (content != null) {
@@ -106,6 +154,20 @@ class Viewport {
 
   public function px(value:Float):Float return 6 + (value - left) / scale;
   public function py(value:Float):Float return 4 + (top - value) / scale;
+
+  /** Map a model-space point `(mx, my)` (mm, Y up) to sheet paper millimetres `(x, y)` (Y down). */
+  public function modelToPaper(mx:Float, my:Float):Null<{x:Float, y:Float}> {
+    final t = transform;
+    if (t == null) return null;
+    return {x: x + t.localX(mx), y: y + t.localY(my)};
+  }
+
+  /** Map a sheet paper coordinate `(px, py)` (mm, Y down) back to model millimetres `(x, y)` (Y up). */
+  public function paperToModel(px:Float, py:Float):Null<{x:Float, y:Float}> {
+    final t = transform;
+    if (t == null) return null;
+    return {x: t.modelX(px - x), y: t.modelY(py - y)};
+  }
 
   public function label(cx:Float, cy:Float, text:String, size:Float, limit:Float, ink:String = Sheet.dark):Void {
     final actual = Math.min(size, limit / Math.max(1, text.codePointCount() * 0.73));
@@ -326,6 +388,11 @@ class Sheet {
       return Math.round(best);
     }
     return new PaperPosition(axis(x, item.width, true), axis(y, item.height, false));
+  }
+
+  public function viewportById(id:String):Null<Viewport> {
+    for (view in views) if (view.id == id) return view;
+    return null;
   }
 
   public function pick(x:Float, y:Float):Null<Viewport> {
