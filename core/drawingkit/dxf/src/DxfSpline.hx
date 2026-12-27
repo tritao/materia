@@ -1,6 +1,6 @@
-package cadkit.drawing;
+package drawingkit.dxf;
 
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import spatialkit.Vec2;
 
 /** Positive-weight rational B-splines, split into Bezier spans before tolerance-bounded flattening. */

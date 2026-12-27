@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import drawingkit.dxf.Segment;
+
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;

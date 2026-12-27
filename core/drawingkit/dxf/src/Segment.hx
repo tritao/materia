@@ -1,4 +1,4 @@
-package cadkit.sheetmetal;
+package drawingkit.dxf;
 
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;

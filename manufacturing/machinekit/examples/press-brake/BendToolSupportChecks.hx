@@ -2,7 +2,7 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendZone;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.WallOutline;
 import machinekit.pressbrake.ToolContactPrism;

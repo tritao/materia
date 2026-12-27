@@ -8,7 +8,7 @@ import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sheetmetal.BendRadialCuts;
 import cadkit.sheetmetal.HemSpec;
 import cadkit.sheetmetal.HemType;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetCutFeature;

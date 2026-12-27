@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import drawingkit.dxf.Segment;
+
 import cadkit.sheetmetal.BendSeam.SeamInterval;
 import spatialkit.Vec2;
 

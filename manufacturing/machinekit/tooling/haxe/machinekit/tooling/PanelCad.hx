@@ -1,7 +1,7 @@
 package machinekit.tooling;
 
 import cadkit.modeling.Part;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import materia.casting.CastingProfile.CastingSegment;
 import materia.tooling.panel.PanelContours;
 import materia.tooling.panel.PanelPlan.PanelOperation;

@@ -1,6 +1,6 @@
 package machinekit.pressbrake;
 
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.WallOutline;
 import spatialkit.Vec2;
 

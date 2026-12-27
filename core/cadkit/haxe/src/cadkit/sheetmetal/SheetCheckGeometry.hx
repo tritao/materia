@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import drawingkit.dxf.Segment;
+
 import cadkit.sheetmetal.FlatDomain.FlatOwner;
 import materia.sheetmetal.BoundaryOrigin;
 import spatialkit.Vec2;

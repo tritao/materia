@@ -23,7 +23,7 @@ class CamCastingContours {
     if (!Math.isFinite(z)) throw context + " needs a finite work plane";
     try CastingProfileGeometry.validate(profile) catch (error:Exception) throw context + ": " + '$error';
     var points:Array<Vec3> = [];
-    var exact:Array<cadkit.sheetmetal.Segment> = [];
+    var exact:Array<drawingkit.dxf.Segment> = [];
     function map(p:materia.casting.CastingPrism.CastingPoint2):spatialkit.Vec2 {
       var x = p.x - minX;
       return new spatialkit.Vec2((mirrorX ? widthMm - x : x) * 0.001 + margin, (p.y - minY) * 0.001 + margin);
@@ -32,11 +32,11 @@ class CamCastingContours {
       var a = map(s.start), b = map(s.end);
       var centerPt = s.center;
       if (centerPt == null) {
-        exact.push(cadkit.sheetmetal.Segment.line(a, b));
+        exact.push(drawingkit.dxf.Segment.line(a, b));
       }
       else {
         var center = map(centerPt);
-        exact.push(cadkit.sheetmetal.Segment.arc(center,
+        exact.push(drawingkit.dxf.Segment.arc(center,
           CastingProfiles.distance(centerPt, s.start) * 0.001,
           Math.atan2(a.y - center.y, a.x - center.x),
           s.sweep * (mirrorX ? -1 : 1)));

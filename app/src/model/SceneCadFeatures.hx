@@ -7,9 +7,10 @@ import app.EditorScene;
 import app.editor.ObjectKindRegistry;
 import app.editor.SketchEditController;
 import cadkit.Shape;
-import cadkit.drawing.Drawing2D;
-import cadkit.drawing.Dxf;
-import cadkit.drawing.Svg;
+import cadkit.sheetmetal.SheetDrawing;
+import drawingkit.dxf.Drawing2D;
+import drawingkit.dxf.Dxf;
+import drawingkit.dxf.Svg;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.SelectionRecipe;
@@ -220,7 +221,7 @@ class SceneCadFeatures {
 
   /** The selected sheet's flat drawing: plain lines, arcs and text of its own, which no edit of the part changes. */
   public static function selectedSheetDrawing(scene:EditorScene):Drawing2D
-    return Drawing2D.of(selectedSheetFlatPattern(scene));
+    return SheetDrawing.of(selectedSheetFlatPattern(scene));
 
   /** Encodes and writes a drawing. It reads no scene and calls no CAD kernel, so a worker thread may run it. */
   public static function saveDrawing(drawing:Drawing2D, path:String, svg:Bool):std.Result<Void, String>

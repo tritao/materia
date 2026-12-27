@@ -1,7 +1,7 @@
 import CadKit;
 import cadkit.sheetmetal.FlangePosition;
 import cadkit.sheetmetal.LengthSpec;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetFlange;

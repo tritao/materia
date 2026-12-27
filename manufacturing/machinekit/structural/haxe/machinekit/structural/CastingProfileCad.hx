@@ -6,7 +6,7 @@ import cadkit.modeling.Scope;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import cadkit.parametric.features.ProfileFeature.ProfileEdge;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfileGeometry;
 import materia.casting.CastingProfiles;

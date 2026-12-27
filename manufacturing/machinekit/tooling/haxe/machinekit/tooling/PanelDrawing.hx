@@ -1,8 +1,8 @@
 package machinekit.tooling;
 
-import cadkit.drawing.Drawing2D;
-import cadkit.drawing.DrawingEntity;
-import cadkit.drawing.DrawingLayer;
+import drawingkit.dxf.Drawing2D;
+import drawingkit.dxf.DrawingEntity;
+import drawingkit.dxf.DrawingLayer;
 import materia.casting.CastingProfileGeometry;
 import materia.tooling.panel.PanelCodec;
 import materia.tooling.panel.PanelContours;

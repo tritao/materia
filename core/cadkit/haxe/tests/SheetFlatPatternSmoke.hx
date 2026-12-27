@@ -3,7 +3,7 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetCutGeometry;

@@ -1,15 +1,15 @@
-package cadkit.drawing;
+package drawingkit.dxf;
 
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import std.bytes.Bytes;
 import std.text.StringBuilder;
 /** ASCII R12 drawing writer. Curves remain exact; clockwise arcs use the negative-Z OCS. */
 class Dxf {
   public static function tryRead(source:String,
-      ?options:cadkit.drawing.DxfReader.DxfReadOptions):Result<cadkit.drawing.DxfReader.DxfDocument, DxfError> return DxfReader.tryRead(source,
+      ?options:drawingkit.dxf.DxfReader.DxfReadOptions):Result<drawingkit.dxf.DxfReader.DxfDocument, DxfError> return DxfReader.tryRead(source,
     options);
   public static function read(source:String,
-      ?options:cadkit.drawing.DxfReader.DxfReadOptions):cadkit.drawing.DxfReader.DxfDocument return DxfReader.read(source,
+      ?options:drawingkit.dxf.DxfReader.DxfReadOptions):drawingkit.dxf.DxfReader.DxfDocument return DxfReader.read(source,
     options);
   static function pair(output:StringBuilder, code:Int, value:String):Void {
     output.append('$code');

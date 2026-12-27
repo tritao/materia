@@ -1,4 +1,4 @@
-package cadkit.drawing;
+package drawingkit.dxf;
 
 /** Manufacturing layers shared by drawing formats. */
 enum DrawingLayer implements Equatable {

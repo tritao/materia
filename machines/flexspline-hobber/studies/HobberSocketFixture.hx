@@ -226,8 +226,8 @@ class HobberSocketFixture {
     for (member in plan.assembly.members) {
       var drawing = machinekit.tooling.PanelDrawing.drawing(member.panel);
       FileAccess.writeText(out + "/" + member.panel.id + ".panel.json", PanelCodec.encode(member.panel));
-      FileAccess.writeText(out + "/" + member.panel.id + ".svg", cadkit.drawing.Svg.write(drawing));
-      FileAccess.writeText(out + "/" + member.panel.id + ".dxf", cadkit.drawing.Dxf.write(drawing));
+      FileAccess.writeText(out + "/" + member.panel.id + ".svg", drawingkit.dxf.Svg.write(drawing));
+      FileAccess.writeText(out + "/" + member.panel.id + ".dxf", drawingkit.dxf.Dxf.write(drawing));
     }
     var baseScene = AssemblyPreview.scene(assembly, "blind-socket-fixture");
     var assemblyDefinition = baseScene.assemblyDefinition;

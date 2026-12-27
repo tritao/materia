@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import drawingkit.dxf.Segment;
+
 import cadkit.sheetmetal.BendRadialCuts.RadialCutEvent;
 import materia.sheetmetal.BoundaryOrigin;
 import materialkit.sheetmetal.SheetDiagnosis;

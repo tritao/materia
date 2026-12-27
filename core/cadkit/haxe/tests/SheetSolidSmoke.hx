@@ -1,7 +1,7 @@
 import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;

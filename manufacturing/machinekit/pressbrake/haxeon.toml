@@ -6,6 +6,7 @@ rootPackage = "machinekit.pressbrake"
 name = "machinekit-pressbrake"
 
 [dependencies]
+"drawingkit.dxf" = { workspace = true }
 cadkit = { workspace = true }
 collisionkit = { workspace = true }
 collisionkit-native = { workspace = true }

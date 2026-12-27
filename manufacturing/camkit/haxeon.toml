@@ -5,6 +5,7 @@ rootPackage = "camkit"
 name = "camkit"
 
 [dependencies]
+"drawingkit.dxf" = { workspace = true }
 cadkit = { workspace = true }
 gearkit = { workspace = true }
 manufacturingkit = { workspace = true }

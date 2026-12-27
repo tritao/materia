@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import drawingkit.dxf.Segment;
+
 import std.collections.ReadonlyArray;
 
 /** Target bend data and the material-covered fold-line intervals in the exported frame. */

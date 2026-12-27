@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import drawingkit.dxf.Segment;
+
 import cadkit.sheetmetal.OutlineBoolean.OutlineMode;
 import materia.sheetmetal.BoundaryOrigin;
 import materialkit.sheetmetal.SheetDiagnosis;

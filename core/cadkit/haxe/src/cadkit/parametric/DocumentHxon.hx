@@ -1,9 +1,10 @@
 package cadkit.parametric;
 
 import cadkit.Shape;
-import cadkit.drawing.Drawing2D;
-import cadkit.drawing.Dxf;
-import cadkit.drawing.Svg;
+import cadkit.sheetmetal.SheetDrawing;
+import drawingkit.dxf.Drawing2D;
+import drawingkit.dxf.Dxf;
+import drawingkit.dxf.Svg;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentHxonCompiler.CompileOutput;
@@ -134,7 +135,7 @@ class DocumentHxon implements std.Disposable {
   /** Export the developed flat pattern as DXF or SVG text. */
   public function exportSheetFlat(svg:Bool = false):String {
     final pattern = sheetFlatPattern() ?? throw new ParametricError("Part output is not a sheet-metal feature");
-    final drawing = Drawing2D.of(pattern);
+    final drawing = SheetDrawing.of(pattern);
     return svg ? Svg.write(drawing) : Dxf.write(drawing);
   }
 

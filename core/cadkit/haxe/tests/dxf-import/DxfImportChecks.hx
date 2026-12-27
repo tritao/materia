@@ -1,7 +1,8 @@
 import cadkit.drawing.*;
-import cadkit.drawing.DxfError.DxfErrors;
-import cadkit.drawing.DxfReader.DxfCurve;
 import cadkit.sheetmetal.*;
+import drawingkit.dxf.*;
+import drawingkit.dxf.DxfError.DxfErrors;
+import drawingkit.dxf.DxfReader.DxfCurve;
 import spatialkit.Vec2;
 
 class DxfImportChecks {

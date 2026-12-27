@@ -357,19 +357,19 @@ class FormerShopExport {
             [0, machining.heightMm / 2, machining.heightMm]);
         }
         var entities = sheet.drawing.entities().copy();
-        entities.push(cadkit.drawing.DrawingEntity.Label(Text,
+        entities.push(drawingkit.dxf.DrawingEntity.Label(Text,
           new spatialkit.Vec2(0, -18),
           2.5,
           "Stock: " + board.stock.materialSpec
           + " / " + board.stock.measuredThickness + " mm; seal all routed edges and faced surfaces"));
-        entities.push(cadkit.drawing.DrawingEntity.Label(Text,
+        entities.push(drawingkit.dxf.DrawingEntity.Label(Text,
           new spatialkit.Vec2(0, -25),
           2.5,
           "Sealing face IDs and bounds: former-manufacturing.json; machine and sealing qualification pending"));
-        var drawing = new cadkit.drawing.Drawing2D(entities),
+        var drawing = new drawingkit.dxf.Drawing2D(entities),
           name = materia.tooling.ToolingIds.derive("shop-", board.id);
-        FileAccess.writeText(dir + "/" + name + ".svg", cadkit.drawing.Svg.write(drawing));
-        FileAccess.writeText(dir + "/" + name + ".dxf", cadkit.drawing.Dxf.write(drawing));
+        FileAccess.writeText(dir + "/" + name + ".svg", drawingkit.dxf.Svg.write(drawing));
+        FileAccess.writeText(dir + "/" + name + ".dxf", drawingkit.dxf.Dxf.write(drawing));
       }
     }
     FileAccess.writeText(dir + "/former-board-stock.csv",

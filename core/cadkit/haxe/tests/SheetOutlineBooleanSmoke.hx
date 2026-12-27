@@ -1,6 +1,6 @@
 import CadKit;
 import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetSolid;

@@ -68,6 +68,7 @@ collisionkit-native = { path = "core/collisionkit/native" }
 componentkit = { path = "core/componentkit" }
 deliverykit = { path = "aec/deliverykit" }
 drawingkit = { path = "core/drawingkit" }
+"drawingkit.dxf" = { path = "core/drawingkit/dxf" }
 flexspline-hobber = { path = "machines/flexspline-hobber" }
 flexspline-hobber-parts = { path = "machines/flexspline-hobber/machine/hobber" }
 flexspline-hobber-session = { path = "machines/flexspline-hobber/session" }
@@ -217,7 +218,7 @@ lineWidth = 120
 # so only the packages that differ from their directory's default are named.
 layers = [
   ["core/*"],
-  ["terrainkit", "projectkit", "projectkit.authoring", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit-gizmo", "sensorkit-laser"],
+  ["terrainkit", "drawingkit.dxf", "projectkit", "projectkit.authoring", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit-gizmo", "sensorkit-laser"],
   ["manufacturing/*", "robotics/*", "sensorkit-wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render", "projectkit.drawing", "projectkit.presentation"],
   ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
   ["robotics/robotkit/*", "archkit.commands", "cadkit.commands", "codes-pt", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],

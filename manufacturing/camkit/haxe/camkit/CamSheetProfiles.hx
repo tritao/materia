@@ -16,16 +16,16 @@ class CamSheetProfiles {
       } {
     if (part == null || !Math.isFinite(surfaceZMetres) || !Math.isFinite(chordToleranceMetres)
       || chordToleranceMetres <= 0) throw "DXF CAM needs a part, finite surface and positive chord tolerance";
-    function contour(loop:Array<cadkit.sheetmetal.Segment>):CamContour {
-      var boundary:Array<cadkit.sheetmetal.Segment> = [], points:Array<Vec3> = [];
+    function contour(loop:Array<drawingkit.dxf.Segment>):CamContour {
+      var boundary:Array<drawingkit.dxf.Segment> = [], points:Array<Vec3> = [];
       for (s in loop) {
         var count = s.isLine() ? 1 : Math.max(1, Math.ceil(Math.abs(s.sweep) / Math.PI)).toInt();
         for (i in 0...count) {
           var segment = s.isLine()
-            ? cadkit.sheetmetal.Segment.line(new spatialkit.Vec2(LengthUnit.mmToMetres(s.start.x),
+            ? drawingkit.dxf.Segment.line(new spatialkit.Vec2(LengthUnit.mmToMetres(s.start.x),
             LengthUnit.mmToMetres(s.start.y)),
             new spatialkit.Vec2(LengthUnit.mmToMetres(s.end.x),
-            LengthUnit.mmToMetres(s.end.y))) : cadkit.sheetmetal.Segment
+            LengthUnit.mmToMetres(s.end.y))) : drawingkit.dxf.Segment
             .arc(new spatialkit.Vec2(LengthUnit.mmToMetres(s.arcCenter().x),
             LengthUnit.mmToMetres(s.arcCenter().y)),
             LengthUnit.mmToMetres(s.radius),
@@ -66,7 +66,7 @@ class CamSheetProfiles {
           LengthUnit.mmToMetres(v.y), surfaceZMetres)],
           contour = new CamContour(points);
         contour.exactBoundary = [for (i in 0...loop.length)
-          cadkit.sheetmetal.Segment.line(new spatialkit.Vec2(points[i].x, points[i].y),
+          drawingkit.dxf.Segment.line(new spatialkit.Vec2(points[i].x, points[i].y),
           new spatialkit.Vec2(points[(i + 1) % points.length].x, points[(i + 1) % points.length].y))];
         contours.push(contour);
       }

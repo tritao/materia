@@ -1,10 +1,11 @@
-import cadkit.drawing.Drawing2D;
-import cadkit.drawing.DrawingEntity;
-import cadkit.drawing.DrawingLayer;
-import cadkit.drawing.Dxf;
-import cadkit.drawing.Svg;
+import cadkit.sheetmetal.SheetDrawing;
+import drawingkit.dxf.Drawing2D;
+import drawingkit.dxf.DrawingEntity;
+import drawingkit.dxf.DrawingLayer;
+import drawingkit.dxf.Dxf;
+import drawingkit.dxf.Svg;
 import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
@@ -166,7 +167,7 @@ class SheetDrawingSmoke {
       SheetDemoParts.p5()
     ]) {
       var flat = FlatPattern.of(sheet);
-      var drawing = Drawing2D.of(flat);
+      var drawing = SheetDrawing.of(flat);
       compare(drawing, read(Dxf.write(drawing)));
       var svg = Svg.write(drawing);
       for (owner in Drawing2D.layers()) {
@@ -230,7 +231,7 @@ class SheetDrawingSmoke {
       0,
       -2 * Math.PI)]));
     var pattern = FlatPattern.of(grained);
-    var drawing = Drawing2D.of(pattern);
+    var drawing = SheetDrawing.of(pattern);
     var decoded = read(Dxf.write(drawing));
     compare(drawing, decoded);
     var boundary:Array<Segment> = [];

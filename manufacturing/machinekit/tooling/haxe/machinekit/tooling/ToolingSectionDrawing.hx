@@ -1,8 +1,8 @@
 package machinekit.tooling;
 
-import cadkit.drawing.Drawing2D;
-import cadkit.drawing.DrawingEntity;
-import cadkit.drawing.DrawingLayer;
+import drawingkit.dxf.Drawing2D;
+import drawingkit.dxf.DrawingEntity;
+import drawingkit.dxf.DrawingLayer;
 import cadkit.modeling.Part;
 import cadkit.modeling.Scope;
 import materia.assembly.AssemblyFrames as F;

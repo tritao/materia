@@ -3,7 +3,7 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDefinitionCodec;
 import machinekit.component.ComponentDetail;

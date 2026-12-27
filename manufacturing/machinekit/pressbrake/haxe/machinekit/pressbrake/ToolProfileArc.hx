@@ -1,6 +1,6 @@
 package machinekit.pressbrake;
 
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import spatialkit.Vec2;
 
 /** Circular section arc with a conservative tangent-facet cover. Angles are radians. */

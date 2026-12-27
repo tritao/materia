@@ -4,7 +4,7 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Bend;
 import cadkit.sheetmetal.BendZone;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.WallOutline;
 import spatialkit.Vec2;
 

@@ -4,7 +4,7 @@ import cadkit.modeling.Curve;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.OutlineGeometry;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import materia.sheet.SheetPolygon;
 import materia.sheet.SheetPolygon.SheetPoint;
 import materia.sheet.SheetPolygon.SheetShape;

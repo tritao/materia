@@ -1,8 +1,8 @@
-package cadkit.drawing;
+package drawingkit.dxf;
 
-import cadkit.drawing.DrawingEntity;
-import cadkit.drawing.DxfError.DxfErrors;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.DrawingEntity;
+import drawingkit.dxf.DxfError.DxfErrors;
+import drawingkit.dxf.Segment;
 import spatialkit.Vec2;
 
 struct DxfCurve {

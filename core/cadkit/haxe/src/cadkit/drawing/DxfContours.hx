@@ -1,8 +1,8 @@
 package cadkit.drawing;
 
-import cadkit.drawing.DxfReader.DxfCurve;
+import drawingkit.dxf.DxfReader.DxfCurve;
 import cadkit.sheetmetal.OutlineGeometry;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.WallOutline;
 import spatialkit.Vec2;
 

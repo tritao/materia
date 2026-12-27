@@ -1,6 +1,6 @@
-package cadkit.drawing;
+package drawingkit.dxf;
 
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Segment;
 import spatialkit.Vec2;
 
 /** Exact planar curves and upright annotations, in millimetres. */

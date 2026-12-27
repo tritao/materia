@@ -1,0 +1,10 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "drawingkit.dxf"
+
+[package]
+name = "drawingkit.dxf"
+
+[dependencies]
+materialkit = { workspace = true }
+spatialkit = { workspace = true }

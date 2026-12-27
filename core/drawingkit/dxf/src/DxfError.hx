@@ -1,4 +1,4 @@
-package cadkit.drawing;
+package drawingkit.dxf;
 
 /** Typed parse and conversion failures returned by `DxfReader.tryRead` and `DxfReader.tryDrawing`. */
 enum DxfError {

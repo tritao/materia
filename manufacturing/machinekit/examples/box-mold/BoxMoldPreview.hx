@@ -1,8 +1,8 @@
-import cadkit.drawing.Drawing2D;
-import cadkit.drawing.DrawingEntity;
-import cadkit.drawing.Dxf;
-import cadkit.drawing.Svg;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Drawing2D;
+import drawingkit.dxf.DrawingEntity;
+import drawingkit.dxf.Dxf;
+import drawingkit.dxf.Svg;
+import drawingkit.dxf.Segment;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.tooling.BoxMoldCad;

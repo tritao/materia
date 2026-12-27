@@ -1,9 +1,9 @@
 package machinekit.tooling;
 
-import cadkit.drawing.Drawing2D;
-import cadkit.drawing.DrawingEntity;
-import cadkit.drawing.DrawingLayer;
-import cadkit.sheetmetal.Segment;
+import drawingkit.dxf.Drawing2D;
+import drawingkit.dxf.DrawingEntity;
+import drawingkit.dxf.DrawingLayer;
+import drawingkit.dxf.Segment;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingBounds;
 import materia.tooling.casting.CastingToolingInput.CastingToolingInsert;
