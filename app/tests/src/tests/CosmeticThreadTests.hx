@@ -1,8 +1,6 @@
 package tests;
 
 import NativeKitScene;
-import app.editor.CosmeticThreadMesh;
-import app.editor.CosmeticThreadTexture;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import app.ui.PerspectiveCamera;
@@ -10,6 +8,8 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.scene.CadGeometryData;
 import cadkit.scene.CadSceneGeometry;
+import cadkit.scene.CosmeticThreadMesh;
+import cadkit.scene.CosmeticThreadTexture;
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.ThreadedFace.ThreadStart;
 import cadkit.threads.Threads;

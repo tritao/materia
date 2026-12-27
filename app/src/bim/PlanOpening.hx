@@ -1,10 +1,10 @@
 package app.bim;
 
 import app.bim.FloorPlanEdit.PlanFrame;
-import app.drawing.DrawingSnap.SnapTarget;
 import archkit.PlanDrawing;
 import bimkit.core.Opening;
 import bimkit.core.Wall;
+import projectkit.drawing.DrawingSnap.SnapTarget;
 
 /** Measurements relative to the host baseline, including an uncommitted pointer position. */
 struct PlanOpening {

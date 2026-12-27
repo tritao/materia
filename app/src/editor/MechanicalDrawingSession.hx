@@ -2,7 +2,6 @@ package app.editor;
 
 import app.blueprint.BlueprintAssemblyExporter;
 import app.blueprint.BlueprintAssemblySession;
-import app.drawing.DrawingCamera;
 import app.drawing.PaperSheetCanvas.PaperSnapReticle;
 import app.drawing.SheetToolController;
 import app.drawing.SheetToolController.SheetAnnotationTool;
@@ -25,6 +24,7 @@ import drawingkit.SheetSnap;
 import drawingkit.SheetSnap.SheetSnapTarget;
 import drawingkit.SheetSvg;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import projectkit.drawing.DrawingCamera;
 import projectkit.drawing.DrawingProjection;
 import projectkit.drawing.DrawingProjection.DrawingViewSpec;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;

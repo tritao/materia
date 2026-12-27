@@ -406,8 +406,8 @@ class ArchitectureSession implements Observable implements std.Disposable {
   public final quantities = new QuantityPanel();
   public final delivery = new AecDeliveryState();
   public final sheets = new SheetSettings();
-  public final sheetCamera = new app.drawing.DrawingCamera();
-  public final camera = new app.drawing.DrawingCamera();
+  public final sheetCamera = new projectkit.drawing.DrawingCamera();
+  public final camera = new projectkit.drawing.DrawingCamera();
 
   /** Whether the plan pane has room for labels on its level buttons. The toolbar's layout sets it. */
   public var widePlan:Bool = false;

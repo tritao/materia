@@ -1,9 +1,9 @@
 package app.bim;
 
-import app.drawing.DrawingCamera;
 import archkit.NamedElevation;
 import archkit.Plan;
 import bimkit.core.Boundary.Face;
+import projectkit.drawing.DrawingCamera;
 import std.Observable;
 
 class ElevationSettings implements Observable {

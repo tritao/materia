@@ -1,8 +1,8 @@
 package app.bim;
 
-import app.drawing.DrawingCamera;
 import archkit.NamedSection;
 import archkit.Plan;
+import projectkit.drawing.DrawingCamera;
 import std.Observable;
 
 /** Working plane and camera. Only an explicit save writes a named view. */

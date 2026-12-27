@@ -1,9 +1,5 @@
 package app.bim;
 
-import app.drawing.DrawingCamera;
-import app.drawing.DrawingCamera.DrawingFrame;
-import app.drawing.DrawingSnap;
-import app.drawing.DrawingSnap.SnapTarget;
 import app.ui.DraftInput;
 import archkit.Plan;
 import archkit.PlanDrawing;
@@ -15,6 +11,10 @@ import bimkit.core.Space;
 import bimkit.core.Storey;
 import bimkit.core.Wall;
 import haxeon.ui.core.UiKey;
+import projectkit.drawing.DrawingCamera;
+import projectkit.drawing.DrawingCamera.DrawingFrame;
+import projectkit.drawing.DrawingSnap;
+import projectkit.drawing.DrawingSnap.SnapTarget;
 import std.Observable;
 
 /** Fixed for a whole gesture so a changed footprint cannot move the pointer's origin. */

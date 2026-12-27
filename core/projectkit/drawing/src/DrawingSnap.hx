@@ -1,4 +1,4 @@
-package app.drawing;
+package projectkit.drawing;
 
 enum SnapKind {
   Endpoint;

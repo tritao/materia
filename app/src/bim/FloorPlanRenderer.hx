@@ -170,7 +170,7 @@ class FloorPlanRenderer {
     final frame = view.frame;
     final pos = line.vertical ? frame.x(line.at) : frame.y(line.at);
     if (pos < 0 || pos > (line.vertical ? frame.width : frame.height)) return;
-    surface.guide(canvas, frame.view, new app.drawing.DrawingSnap.SnapTarget(line.at, 0, Guide),
+    surface.guide(canvas, frame.view, new projectkit.drawing.DrawingSnap.SnapTarget(line.at, 0, Guide),
       line.vertical, frame.width, frame.height, color, false, preview ? null : labelBounds);
   }
 
@@ -580,7 +580,7 @@ class FloorPlanRenderer {
           final start = (wall.vertical ? wall.y : wall.x) * 1.0 + cut.along;
           final cross = wall.vertical ? wall.x : wall.y;
           final at = start + archkit.OpeningAlignment.inset(side, cut.width) + link.offset.amount;
-          final mark = new app.drawing.DrawingSnap.SnapTarget(at, cross, Alignment);
+          final mark = new projectkit.drawing.DrawingSnap.SnapTarget(at, cross, Alignment);
           surface.guide(canvas, frame.view, mark, !wall.vertical, width, height, t.success);
           final span = cut.width * frame.view.scale;
           final rect = wall.vertical ? new Rect(frame.x(cross) - 1, frame.y(start + cut.width), 2, span)
@@ -1489,11 +1489,11 @@ class FloorPlanRenderer {
     if (snap != null) {
       final gx = snap.guideX, gy = snap.guideY;
       if (gx != null) {
-        surface.guide(canvas, frame.view, new app.drawing.DrawingSnap.SnapTarget(gx.x, gx.y, Alignment),
+        surface.guide(canvas, frame.view, new projectkit.drawing.DrawingSnap.SnapTarget(gx.x, gx.y, Alignment),
           true, width, height - 30, t.success);
       }
       if (gy != null) {
-        surface.guide(canvas, frame.view, new app.drawing.DrawingSnap.SnapTarget(gy.y, gy.x, Alignment),
+        surface.guide(canvas, frame.view, new projectkit.drawing.DrawingSnap.SnapTarget(gy.y, gy.x, Alignment),
           false, width, height - 30, t.success);
       }
       if (gx != null && gy != null
@@ -1508,11 +1508,11 @@ class FloorPlanRenderer {
       final color = invalid ? t.danger : pick.label == "Grid" || pick.label == "" ? t.accent : t.success;
       final gx = pick.guideX, gy = pick.guideY;
       if (gx != null) {
-        surface.guide(canvas, frame.view, new app.drawing.DrawingSnap.SnapTarget(pick.x, gx, Alignment),
+        surface.guide(canvas, frame.view, new projectkit.drawing.DrawingSnap.SnapTarget(pick.x, gx, Alignment),
           true, width, height - 30, color);
       }
       if (gy != null) {
-        surface.guide(canvas, frame.view, new app.drawing.DrawingSnap.SnapTarget(pick.y, gy, Alignment),
+        surface.guide(canvas, frame.view, new projectkit.drawing.DrawingSnap.SnapTarget(pick.y, gy, Alignment),
           false, width, height - 30, color);
       }
       snapMarker(frame.x(pick.x), frame.y(pick.y), pick.label, color);

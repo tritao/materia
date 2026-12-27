@@ -1,4 +1,4 @@
-package app.editor;
+package cadkit.scene;
 
 import NativeKitScene;
 

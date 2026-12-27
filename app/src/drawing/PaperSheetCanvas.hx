@@ -18,6 +18,7 @@ import haxeon.ui.core.ViewRoot;
 import haxeon.ui.semantics.Semantics;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.style.StyleType;
+import projectkit.drawing.DrawingCamera;
 import std.Observable;
 
 /** Visual snap target reticle drawn over a 2D sheet before clicking. */

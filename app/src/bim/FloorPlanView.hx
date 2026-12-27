@@ -1149,7 +1149,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
     if (editor.tool == "Section") {
       final cut = editor.section;
       final at = state.cutAt ?? cut.offset;
-      final mark = new app.drawing.DrawingSnap.SnapTarget(at, cut.alongX ? frame.west : frame.south, Alignment);
+      final mark = new projectkit.drawing.DrawingSnap.SnapTarget(at, cut.alongX ? frame.west : frame.south, Alignment);
       canvas.save();
       canvas.clip(new Rect(0, 0, width, height - 30));
       surface.guide(canvas, frame.view, mark, !cut.alongX, width, height - 30, t.accent);

@@ -1,7 +1,5 @@
 package app.bim;
 
-import app.drawing.DrawingCamera;
-import app.drawing.DrawingCamera.DrawingFrame;
 import app.drawing.DrawingSurface;
 import app.ui.EditorScene;
 import bimkit.core.Boundary.Face;
@@ -26,6 +24,8 @@ import haxeon.ui.semantics.Semantics;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.style.StyleType;
 import haxeon.ui.theme.ThemeTokens;
+import projectkit.drawing.DrawingCamera;
+import projectkit.drawing.DrawingCamera.DrawingFrame;
 
 class OrthographicState implements Disposable {
   public final surface = new DrawingSurface();

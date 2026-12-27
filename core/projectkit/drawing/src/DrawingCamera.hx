@@ -1,4 +1,4 @@
-package app.drawing;
+package projectkit.drawing;
 
 import std.Observable;
 

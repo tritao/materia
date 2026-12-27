@@ -1,9 +1,9 @@
 package app.bim;
 
-import app.drawing.DrawingCamera.DrawingFrame;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.Path.PathBuilder;
+import projectkit.drawing.DrawingCamera.DrawingFrame;
 import terrainkit.Earthworks;
 
 class TerrainComparison {

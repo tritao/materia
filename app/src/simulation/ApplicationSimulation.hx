@@ -6,6 +6,7 @@ import app.project.ProjectDocumentSession;
 import app.project.ProjectSessionBuildContext;
 import app.ui.EditorScene;
 import app.workbench.BuiltinWorkbenches;
+import machinekit.process.AssemblyToolRuntimes;
 import machinekit.process.SimulationContactSurfaces;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyFrames;

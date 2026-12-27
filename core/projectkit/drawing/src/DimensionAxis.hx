@@ -1,4 +1,4 @@
-package app.drawing;
+package projectkit.drawing;
 
 /** Screen space baseline shared by the dimension label, hit test and input. */
 struct DimensionAxis {

@@ -1,7 +1,5 @@
 package app.drawing;
 
-import app.drawing.DrawingCamera.DrawingFrame;
-import app.drawing.DrawingSnap.SnapTarget;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
@@ -11,6 +9,8 @@ import haxeon.ui.TextLayout;
 import haxeon.ui.TextStyle;
 import haxeon.ui.TextStyle.ParagraphStyle;
 import haxeon.ui.TextStyle.TextWrap;
+import projectkit.drawing.DrawingCamera.DrawingFrame;
+import projectkit.drawing.DrawingSnap.SnapTarget;
 
 /** Consecutive opaque rectangles share one transient path and paint. */
 class DrawingRects {

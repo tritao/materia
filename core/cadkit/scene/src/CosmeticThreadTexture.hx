@@ -1,4 +1,4 @@
-package app.editor;
+package cadkit.scene;
 
 import cadkit.threads.ThreadTexture;
 import materia.project.ThreadSpecData;

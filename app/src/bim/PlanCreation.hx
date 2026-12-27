@@ -1,13 +1,13 @@
 package app.bim;
 
 import app.bim.FloorPlanEdit.PlanFrame;
-import app.drawing.DrawingSnap;
-import app.drawing.DrawingSnap.SnapTarget;
 import app.ui.DraftInput;
 import archkit.Authoring;
 import archkit.Plan;
 import archkit.PlanDrawing;
 import haxeon.ui.Rect;
+import projectkit.drawing.DrawingSnap;
+import projectkit.drawing.DrawingSnap.SnapTarget;
 import std.Observable;
 
 /** Capture the input and camera at press time. Resolve the HXON edit only on release. */

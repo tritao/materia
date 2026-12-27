@@ -1,7 +1,7 @@
 package app.bim;
 
-import app.drawing.DrawingSnap;
 import bimkit.core.Storey;
+import projectkit.drawing.DrawingSnap;
 
 /** Project stationary architectural features onto a single axis at pointer down. */
 class PlanSnaps {
