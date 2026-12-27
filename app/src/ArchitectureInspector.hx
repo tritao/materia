@@ -411,8 +411,7 @@ class ArchitectureInspector {
     }
     final field = block.field(name);
     if (block.kind == "level" && field == null && (name == "slabAssembly" || name == "slab")) return false;
-    if (block.kind == "roof" && field == null && (name == "assembly" || name == "thickness")) return false;
-    return true;
+    return !(block.kind == "roof" && field == null && (name == "assembly" || name == "thickness"));
   }
 
   static function fieldChoices(plan:Plan, block:Block, name:String, roof:Null<bimkit.core.Roof>,

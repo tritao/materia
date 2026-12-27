@@ -5,13 +5,13 @@ import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.ReliefGeometry;
 import cadkit.sheetmetal.ReliefType;
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetProfile;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.WallOutlineEditor;
+import drawingkit.dxf.Segment;
 import materia.sheetmetal.BoundaryOrigin;
 import spatialkit.Vec2;
 

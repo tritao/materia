@@ -1,10 +1,10 @@
 import CadKit;
 import cadkit.sheetmetal.OutlineBoolean;
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.WallOutline;
+import drawingkit.dxf.Segment;
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 

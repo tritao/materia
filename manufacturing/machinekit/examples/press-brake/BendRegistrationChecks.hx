@@ -1,4 +1,3 @@
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -6,6 +5,7 @@ import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.process.ProcessBendRule;
+import drawingkit.dxf.Segment;
 import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.BendRegistration;
 import machinekit.pressbrake.planning.GaugeEdge;

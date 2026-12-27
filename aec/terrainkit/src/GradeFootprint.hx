@@ -388,8 +388,7 @@ class GradeFootprint {
     final aSample = rings.length > 0 ? interiorSample(rings[0]) : null;
     if (aSample != null && other.containsPointStrict(aSample.x, aSample.y)) return true;
     final bSample = other.rings.length > 0 ? interiorSample(other.rings[0]) : null;
-    if (bSample != null && containsPointStrict(bSample.x, bSample.y)) return true;
-    return false;
+    return bSample != null && containsPointStrict(bSample.x, bSample.y);
   }
 
   /** Whether every point of `inner` lies inside or on the boundary of this footprint. */
@@ -414,8 +413,7 @@ class GradeFootprint {
       }
     }
     final sample = inner.rings.length > 0 ? interiorSample(inner.rings[0]) : null;
-    if (sample != null && !containsPoint(sample.x, sample.y)) return false;
-    return true;
+    return sample == null || containsPoint(sample.x, sample.y);
   }
 
   /** Minimum Euclidean distance between two footprints in mm (0 if touching or overlapping). */

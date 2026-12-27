@@ -1,8 +1,8 @@
 import cadkit.modeling.Axis;
 import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.WallOutline;
+import drawingkit.dxf.Segment;
 import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.ConvexPrism;
 import machinekit.pressbrake.planning.SheetPrismProfile;

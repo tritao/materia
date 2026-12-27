@@ -619,7 +619,7 @@ class WelderProjectTests {
       "the torch rests with its arc out, no fault and no touch");
     final path = beads.beadOf(0);
     final bead = path.beads[0];
-    final target = seam.path.length == 1 ? seam.legSize : seam.legSize;
+    final target = seam.legSize;
     final log:Array<String> = [];
     for (run in 0...2) {
       if (run == 1) {

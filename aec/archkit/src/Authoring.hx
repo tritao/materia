@@ -63,8 +63,7 @@ class Authoring {
       // Preserve defaults scoped to a level when duplicating onto another level.
       final doc = plan.binding.document;
       if (doc.roots.length > 0 && doc.roots[0].defaults.contains(scope)) return false;
-      if (doc.files[0].defaultBlocks().contains(scope)) return false;
-      return true;
+      return !doc.files[0].defaultBlocks().contains(scope);
     }
     for (level in plan.binding.value.level) {
       for (s in level.space) {

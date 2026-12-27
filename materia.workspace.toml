@@ -247,6 +247,14 @@ applicationOnly = ["robotkit"]
 [lint]
 # "./haxeon" is the submodule alone; "haxeon" would also leave out the kits' tests/haxeon directories.
 exclude = ["build", "exosuit", "./haxeon", "third_party", "vendor"]
+# Validation evidence records the SHA-256 hashes of these files, so workspace fmt/lint must leave them untouched.
+excludeFiles = [
+  "core/projectkit/src/materia/project/SceneArtifactProgram.hx",
+  "manufacturing/camkit/haxe/camkit/CamJob.hx",
+  "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
+  "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
+  "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
+]
 
 [lint.deny]
 compat = ["haxe"]

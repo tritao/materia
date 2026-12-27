@@ -4,7 +4,6 @@ import cadkit.modeling.Vector;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.ReliefGeometry;
 import cadkit.sheetmetal.ReliefType;
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetChecks;
@@ -20,6 +19,7 @@ import cadkit.sheetmetal.process.CalibrationEntry;
 import cadkit.sheetmetal.process.CalibrationTable;
 import cadkit.sheetmetal.process.ProcessBendRule;
 import cadkit.sheetmetal.process.ProcessTooling;
+import drawingkit.dxf.Segment;
 import materia.sheetmetal.SheetDefinition.SheetDefinitions;
 import spatialkit.Vec2;
 

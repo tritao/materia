@@ -2,7 +2,6 @@ import cadkit.sheetmetal.BendAttachment;
 import cadkit.sheetmetal.FlangeDepth;
 import cadkit.sheetmetal.ReliefGeometry;
 import cadkit.sheetmetal.ReliefType;
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.SegmentDistance;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetCheckKind;
@@ -12,6 +11,7 @@ import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
+import drawingkit.dxf.Segment;
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 

@@ -58,7 +58,7 @@ class SheetRenderer {
             final px = left + cx * scale, py = top + cy * scale, pr = r * scale;
             final sw = Math.max(0.6, stroke * scale);
             final c = parseHex(ink);
-            final dash = style == null ? null : style.dashArray;
+            final dash = style?.dashArray;
             strokeArc(canvas, px, py, pr, 0.0, 360.0, dash, scale, c, sw);
           }
         case Arc(cx, cy, r, startDeg, sweepDeg, ink, stroke):
@@ -66,7 +66,7 @@ class SheetRenderer {
             final px = left + cx * scale, py = top + cy * scale, pr = r * scale;
             final sw = Math.max(0.6, stroke * scale);
             final c = parseHex(ink);
-            final dash = style == null ? null : style.dashArray;
+            final dash = style?.dashArray;
             strokeArc(canvas, px, py, pr, startDeg, sweepDeg, dash, scale, c, sw);
           }
         case VerticalLabel(x, y, text, size, ink):

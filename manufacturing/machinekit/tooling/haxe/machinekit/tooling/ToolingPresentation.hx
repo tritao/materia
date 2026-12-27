@@ -2,10 +2,10 @@ package machinekit.tooling;
 
 import materia.assembly.AssemblyDefinition;
 import materia.presentation.AssemblyPresentation;
-import projectkit.presentation.PresentationGeometry;
-import projectkit.presentation.Procedures;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.tooling.casting.InsertFixturePlanner.InsertPlatePlan;
+import projectkit.presentation.PresentationGeometry;
+import projectkit.presentation.Procedures;
 
 /** Adapts planner order and world withdrawal directions; the viewer never sorts the steps. */
 class ToolingPresentation {

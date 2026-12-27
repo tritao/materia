@@ -2,7 +2,6 @@ package drawingkit.dxf;
 
 import drawingkit.dxf.DrawingEntity;
 import drawingkit.dxf.DxfError.DxfErrors;
-import drawingkit.dxf.Segment;
 import spatialkit.Vec2;
 
 struct DxfCurve {

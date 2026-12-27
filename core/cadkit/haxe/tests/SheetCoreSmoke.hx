@@ -3,7 +3,6 @@ import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendSeam;
 import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.OutlineGeometry;
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -11,6 +10,7 @@ import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
+import drawingkit.dxf.Segment;
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 

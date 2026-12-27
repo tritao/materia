@@ -3,7 +3,6 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.OutlineBoolean;
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetCutGeometry;
@@ -14,6 +13,7 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import drawingkit.dxf.Segment;
 import spatialkit.Vec2;
 
 /** Exact flat blank union, independent tray contour, interrupted fold lines and authored grain frames. */

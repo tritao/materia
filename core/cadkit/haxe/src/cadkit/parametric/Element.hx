@@ -62,8 +62,8 @@ class Element implements Observable {
   /** Internal document history and codec path. */
   public function restoreProperty(name:String, value:Null<TypedProperty>):Void {
     var next = new Map<String, TypedProperty>();
-    for (key => value in propertyValues) {
-      if (key != name) next.set(key, value);
+    for (key => existing in propertyValues) {
+      if (key != name) next.set(key, existing);
     }
     if (value != null) next.set(name, value);
     propertyValues = next;

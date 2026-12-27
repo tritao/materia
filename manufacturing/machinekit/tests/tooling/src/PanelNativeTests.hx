@@ -1,7 +1,7 @@
+import cadkit.modeling.Vector;
 import drawingkit.dxf.DrawingEntity;
 import drawingkit.dxf.Dxf;
 import drawingkit.dxf.Svg;
-import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.tooling.PanelDrawing;
 import machinekit.tooling.PanelKit;

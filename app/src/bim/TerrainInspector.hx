@@ -122,8 +122,7 @@ class TerrainInspector {
       return true;
     }
     if (name.startsWith("wall") && !(footprint?.uses("retained", mode) ?? (mode == "retained"))) return true;
-    if (name == "platformBatter" && !(footprint?.uses("batter", mode) ?? (mode == "batter"))) return true;
-    return false;
+    return name == "platformBatter" && !(footprint?.uses("batter", mode) ?? (mode == "batter"));
   }
 
   /** The heading for a site field, or null when the field belongs to something else. */

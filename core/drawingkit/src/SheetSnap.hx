@@ -25,7 +25,7 @@ struct SheetSnapTarget {
  */
 class SheetSnap {
   /** Extract vertex, midpoint, and circular snap targets from viewports with a `ViewportTransform`. */
-  public static function extract(sheet:Sheet, ?includeViewport:Viewport->Bool):Array<SheetSnapTarget> {
+  public static function extract(sheet:Sheet, ?includeViewport:(Viewport) -> Bool):Array<SheetSnapTarget> {
     final targets:Array<SheetSnapTarget> = [];
     for (vp in sheet.views) {
       final trMaybe = vp.transform;
@@ -199,7 +199,9 @@ class SheetSnap {
       if (fit == null || fit.r < 0.5 || fit.r > 2000.0) continue;
       final ck = '${Math.fround(fit.cx * 10.0)},${Math.fround(fit.cy * 10.0)},${Math.fround(fit.r * 10.0)}';
       final cur = candidates.get(ck);
-      if (cur == null) candidates.set(ck, {cx: fit.cx, cy: fit.cy, r: fit.r, votes: 1});
+      if (cur == null) {
+        candidates.set(ck, {cx: fit.cx, cy: fit.cy, r: fit.r, votes: 1});
+      }
       else {
         final n = cur.votes + 1;
         candidates.set(ck, {

@@ -653,9 +653,8 @@ class DrawingProjectionTests {
       && parsedDrw.includeSection && parsedDrw.drawnBy == "QA" && parsedDrw.revisionCode == "B"
       && parsedDrw.balloons.length == 1 && parsedDrw.gdtFrames.length == 1 && parsedDrw.detailViews.length == 1,
       "MechanicalDrawingDocument.parseHxon parses source, title block, annotations, and detail views");
-    final roundTripped = projectkit.drawing.MechanicalDrawingDocument.parseHxon(
-      projectkit.drawing.MechanicalDrawingDocument.toHxon(parsedDrw)
-    ).unwrap();
+    final roundTripped = projectkit.drawing.MechanicalDrawingDocument
+      .parseHxon(projectkit.drawing.MechanicalDrawingDocument.toHxon(parsedDrw)).unwrap();
     check(roundTripped.sheetNumber == "M202" && roundTripped.source == "large-block.part.hxon"
       && roundTripped.detailViews.length == 1 && roundTripped.gdtFrames.length == 1,
       "MechanicalDrawingDocument.toHxon round-trips declaratively");

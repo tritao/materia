@@ -1,6 +1,5 @@
 package cadkit.sheetmetal;
 
-import cadkit.sheetmetal.FlatPattern;
 import drawingkit.dxf.Drawing2D;
 import drawingkit.dxf.DrawingEntity;
 import drawingkit.dxf.DrawingLayer;

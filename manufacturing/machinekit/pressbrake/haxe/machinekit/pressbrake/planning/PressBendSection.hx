@@ -4,8 +4,8 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Bend;
 import cadkit.sheetmetal.BendZone;
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.WallOutline;
+import drawingkit.dxf.Segment;
 import spatialkit.Vec2;
 
 /** Exact bend material projected through a bed interval when its axis is parallel to the press X axis. */

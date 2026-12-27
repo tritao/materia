@@ -1,6 +1,5 @@
 package drawingkit.dxf;
 
-import drawingkit.dxf.Segment;
 import spatialkit.Vec2;
 
 /** Exact planar curves and upright annotations, in millimetres. */

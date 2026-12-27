@@ -1,6 +1,5 @@
 package drawingkit.dxf;
 
-import drawingkit.dxf.Segment;
 import std.text.StringBuilder;
 
 /** Millimetre SVG drawing with the same manufacturing layers and exact circular curves as DXF. */

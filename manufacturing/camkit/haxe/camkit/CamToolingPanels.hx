@@ -158,18 +158,18 @@ class CamToolingPanels {
         throw "Panel CAM measured diameter exceeds matching tolerance: " + op.id;
       }
       var tool = candidates[0];
-      var matched = matchedTools.get(tool.number);
-      if (matched == null) {
-        matched = new Tool(tool.number,
+      var found = matchedTools.get(tool.number);
+      if (found == null) {
+        found = new Tool(tool.number,
           tool.length,
           tool.diameter,
           tool.cutter,
           tool.fluteLength,
           tool.stickOut,
           nominal[0].diameter);
-        matchedTools.set(tool.number, matched);
+        matchedTools.set(tool.number, found);
       }
-      return matched;
+      return found;
     }
     var nominalNumbers = new Map<Int, Bool>();
     for (nominal in settings.nominalDiameters) {

@@ -1,10 +1,6 @@
 package cadkit.parametric;
 
 import cadkit.Shape;
-import cadkit.sheetmetal.SheetDrawing;
-import drawingkit.dxf.Drawing2D;
-import drawingkit.dxf.Dxf;
-import drawingkit.dxf.Svg;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentHxonCompiler.CompileOutput;
@@ -16,8 +12,11 @@ import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.HoleFeature;
 import cadkit.parametric.features.PocketFeature;
 import cadkit.sheetmetal.FlatPattern;
+import cadkit.sheetmetal.SheetDrawing;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sheetmetal.SheetSolid;
+import drawingkit.dxf.Dxf;
+import drawingkit.dxf.Svg;
 import materia.project.Patterns;
 import std.document.Block;
 import std.document.Field;

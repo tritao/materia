@@ -1,7 +1,7 @@
 package machinekit.pressbrake;
 
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.WallOutline;
+import drawingkit.dxf.Segment;
 import spatialkit.Vec2;
 
 /** Four independent grooves on a square block. The active face is placed at z=0. */

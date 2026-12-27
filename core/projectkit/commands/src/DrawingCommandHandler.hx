@@ -178,9 +178,9 @@ class DrawingCommandHandler implements DrawingCommandService {
       ? " · Exploded Assembly Drawing" : " · Engineering Drawing";
     final composed = switch MechanicalDrawingDocument.composeSheet(sheetState, views, boundsCenter, title, bomRows,
       suffix, "Headless drawing export") {
-      case Ok(res): res;
-      case Err(reason): return Err(CommandError("layout_failed", reason));
-    };
+        case Ok(res): res;
+        case Err(reason): return Err(CommandError("layout_failed", reason));
+      };
 
     return switch DrawingSvgExporter.writeFile(composed.sheet, request.path) {
       case Ok():

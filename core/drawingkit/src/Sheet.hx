@@ -391,7 +391,9 @@ class Sheet {
   }
 
   public function viewportById(id:String):Null<Viewport> {
-    for (view in views) if (view.id == id) return view;
+    for (view in views) {
+      if (view.id == id) return view;
+    }
     return null;
   }
 

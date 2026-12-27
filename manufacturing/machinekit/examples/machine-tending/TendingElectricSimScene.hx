@@ -177,7 +177,7 @@ class TendingElectricSimScene {
     for (opening in [0.0, 17.0, 25.0]) {
       for (side in ["a", "b"]) {
         authored.setJoint(side + "-jaw-opening", opening);
-        state.q[kinematic.dofIndex(side + "-jaw-opening")] = (side == "a" ? 0.017 : 0.017) - opening * 0.001;
+        state.q[kinematic.dofIndex(side + "-jaw-opening")] = 0.017 - opening * 0.001;
       }
       snapshot.evaluate(state);
       for (side in ["a", "b"]) {

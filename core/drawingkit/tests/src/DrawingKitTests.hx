@@ -246,11 +246,13 @@ function approx(a:Float, b:Float, eps:Float = 1e-3):Bool return Math.abs(a - b) 
     var circleCount = 0;
     var arcCount = 0;
     var lineCount = 0;
-    for (m in detailVp.marks) switch m {
-      case Circle(_, _, _, _, _): circleCount++;
-      case Arc(_, _, _, _, _, _, _): arcCount++;
-      case Line(_, _, _, _, _, _): lineCount++;
-      default:
+    for (m in detailVp.marks) {
+      switch m {
+        case Circle(_, _, _, _, _): circleCount++;
+        case Arc(_, _, _, _, _, _, _): arcCount++;
+        case Line(_, _, _, _, _, _): lineCount++;
+        default:
+      }
     }
     Expect.that(circleCount >= 2); // interior bore + native Circle detail frame
     Expect.that(arcCount >= 2); // interior arc + clipped intersecting circle arc

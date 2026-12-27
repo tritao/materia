@@ -128,8 +128,7 @@ class PresentationEvaluator {
     // Flattened solves omit subassembly nodes. Recover each scope from an internal root's
     // solved pose and its authored placement within that scope. Supplied scope poses take precedence.
     var scopePoses = new Map<String, AssemblyFrame>();
-    for (id => value in solved) {
-      var pose = value;
+    for (id => pose in solved) {
       if (pose != null) scopePoses.set(id, pose);
     }
     var library = new Map<String, materia.assembly.AssemblyDefinition.AssemblySubdefinition>();

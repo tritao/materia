@@ -517,8 +517,8 @@ class MechanicalDrawingDocument {
 
   static function appendSectionCut(sheet:Sheet, views:Array<ProjectedDrawingView>, boundsCenter:Array<Float>,
       sectionAxis:Int):Null<String> {
-    final candidates = if (sectionAxis == 1)["Top", "Right"];
-    else if (sectionAxis == 0)["Front", "Top"];
+    final candidates = if (sectionAxis == 1) ["Top", "Right"];
+    else if (sectionAxis == 0) ["Front", "Top"];
     else ["Front", "Right"];
 
     var parentId:Null<String> = null;

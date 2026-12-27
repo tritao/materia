@@ -1,7 +1,6 @@
 import cadkit.modeling.Axis;
 import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -10,6 +9,7 @@ import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.ProcessBendRule;
+import drawingkit.dxf.Segment;
 import machinekit.pressbrake.planning.BackgaugeStroke;
 import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.BendSetup;

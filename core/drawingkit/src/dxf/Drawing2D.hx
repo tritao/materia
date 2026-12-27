@@ -1,6 +1,5 @@
 package drawingkit.dxf;
 
-import drawingkit.dxf.Segment;
 import std.collections.ReadonlyArray;
 
 /** Format-independent exact drawing data; exporting never changes the sheet. */

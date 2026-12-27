@@ -1,7 +1,6 @@
 import CadKit;
 import cadkit.sheetmetal.FlangePosition;
 import cadkit.sheetmetal.LengthSpec;
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetFlange;
@@ -9,6 +8,7 @@ import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.WallOutlineEditor;
+import drawingkit.dxf.Segment;
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 

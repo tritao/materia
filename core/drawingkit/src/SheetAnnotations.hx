@@ -291,7 +291,9 @@ class SheetAnnotations {
   public static function buildDetailViewport(sheet:Sheet, spec:DetailCalloutSpec, ?dx:Float,
       ?dy:Float):Null<Viewport> {
     if (!Math.isFinite(spec.radiusModel) || spec.radiusModel <= 0.1
-      || !Math.isFinite(spec.magnification) || spec.magnification <= 1.0) return null;
+      || !Math.isFinite(spec.magnification) || spec.magnification <= 1.0) {
+      return null;
+    }
     final parentVp = sheet.viewportById(spec.parentViewId);
     if (parentVp == null) return null;
     final parentTrMaybe = parentVp.transform;
@@ -387,7 +389,9 @@ class SheetAnnotations {
             spec.cxModel, spec.cyModel, spec.radiusModel, effScale, ink, stroke, style);
         case Arc(cx, cy, r, startDeg, sweepDeg, ink, stroke):
           if (!Math.isFinite(r) || r <= 1e-5 || !Math.isFinite(startDeg) || !Math.isFinite(sweepDeg)
-            || stroke <= 0) continue;
+            || stroke <= 0) {
+            continue;
+          }
           final mcx = parentTr.modelX(cx), mcy = parentTr.modelY(cy);
           final mr = r / parentScale;
           final isFull = Math.abs(sweepDeg) >= 359.999;
@@ -451,7 +455,7 @@ class SheetAnnotations {
     };
   }
 
-  static function emitClippedCircleOrArc(push:Mark->?MarkStyle->Void, detailTr:ViewportTransform,
+  static function emitClippedCircleOrArc(push:(Mark, ?MarkStyle) -> Void, detailTr:ViewportTransform,
       mcx:Float, mcy:Float, mr:Float, startDeg:Float, sweepDeg:Float, isFullCircle:Bool,
       cropCx:Float, cropCy:Float, cropR:Float, effScale:Float, ink:String, stroke:Float,
       style:Null<MarkStyle>):Void {

@@ -59,12 +59,11 @@ class DocumentSet {
     final directory = Path.of(path).parent() ?? Path.of(".");
     var sources:Array<String> = [];
     if (path.endsWith(".project.hxon")) {
-      switch ProjectReader.parseHxon(text) {
-        case Ok(model): switch model.content {
-            case Documents(_, links): sources = [for (link in links) link.source];
-            case Generator(_): generators.push(path);
-          }
-        case Err(_):
+      if (ProjectReader.parseHxon(text) is Ok(model)) {
+        switch model.content {
+          case Documents(_, links): sources = [for (link in links) link.source];
+          case Generator(_): generators.push(path);
+        }
       }
     } else if (DocumentVariant.sourcesOf(text) is Ok(found)) {
       sources = found ?? [];

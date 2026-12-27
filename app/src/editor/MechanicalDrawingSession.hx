@@ -708,11 +708,11 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       key:String):Result<Sheet, String> {
     final composed = switch MechanicalDrawingDocument.composeSheet(snapshotState(), views, source.boundsCenter,
       source.title, source.bomRows) {
-      case Ok(res): res;
-      case Err(reason):
-        lastError = reason;
-        return Err(reason);
-    };
+        case Ok(res): res;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
     cachedScaleFactor = composed.scale;
     sectionCutParentViewId = composed.sectionCutParentViewId;
     lastSnapTargets = composed.snapTargets;

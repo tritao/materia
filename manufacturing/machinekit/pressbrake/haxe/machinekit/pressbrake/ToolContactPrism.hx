@@ -1,7 +1,7 @@
 package machinekit.pressbrake;
 
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.WallOutline;
+import drawingkit.dxf.Segment;
 import spatialkit.Vec2;
 
 /** Exact line/arc section extruded along a finite bed interval, for contact refinement. */

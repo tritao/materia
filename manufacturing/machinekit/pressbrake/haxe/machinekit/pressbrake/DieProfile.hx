@@ -1,7 +1,7 @@
 package machinekit.pressbrake;
 
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.WallOutline;
+import drawingkit.dxf.Segment;
 import spatialkit.Vec2;
 
 /** Single-V die section with exact circular shoulders, top at z=0 and mounting face at -height. */

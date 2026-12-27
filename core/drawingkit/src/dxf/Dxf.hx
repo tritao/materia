@@ -1,6 +1,5 @@
 package drawingkit.dxf;
 
-import drawingkit.dxf.Segment;
 import std.bytes.Bytes;
 import std.text.StringBuilder;
 /** ASCII R12 drawing writer. Curves remain exact; clockwise arcs use the negative-Z OCS. */

@@ -1,8 +1,8 @@
 package machinekit.pressbrake.planning;
 
 import cadkit.modeling.Vector;
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.WallOutline;
+import drawingkit.dxf.Segment;
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 import std.collections.ReadonlyArray;

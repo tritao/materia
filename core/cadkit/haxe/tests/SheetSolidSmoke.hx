@@ -1,7 +1,6 @@
 import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -9,6 +8,7 @@ import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.WallOutline;
+import drawingkit.dxf.Segment;
 import materialkit.sheetmetal.KFactorTable;
 import spatialkit.Vec2;
 

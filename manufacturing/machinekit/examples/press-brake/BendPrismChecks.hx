@@ -1,12 +1,12 @@
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendZone;
-import drawingkit.dxf.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.ProcessTooling;
+import drawingkit.dxf.Segment;
 import machinekit.pressbrake.planning.BendPrismProfile;
 import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.ConvexPrism;

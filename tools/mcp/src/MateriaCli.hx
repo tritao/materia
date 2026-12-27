@@ -353,7 +353,8 @@ class MateriaCli {
 
     if (kind == "drawing") {
       final state = try MechanicalDrawingDocument.parseFile(path);
-      final rawSource = parsed.flags.get("source") ?? (state.source != "" ? resolveRelativePath(path, state.source) : null);
+      final rawSource = parsed.flags.get("source")
+        ?? (state.source != "" ? resolveRelativePath(path, state.source) : null);
       if (rawSource == null || rawSource == "") {
         return Err('export "$path" needs a geometry source: add `source = "..."` in the .drawing.hxon or pass --source <part.part.hxon|scene.mtrg>');
       }
@@ -371,8 +372,7 @@ class MateriaCli {
         default: 0.0;
       };
       final drawing = new DrawingCommandHandler(new McpDrawingSourceProvider(session.cad, session.project));
-      final res = try drawing.exportDrawing(ExportDrawingRequest(
-        outPath,
+      final res = try drawing.exportDrawing(ExportDrawingRequest(outPath,
         srcKind == "scene" ? "assembly" : "part",
         state.format,
         state.portrait,
@@ -384,8 +384,7 @@ class MateriaCli {
         explodeOverride,
         state.scaleFactor,
         path,
-        null
-      )).mapErr(e -> e.toString());
+        null)).mapErr(e -> e.toString());
       return Ok(Json.print(obj([
         JsonField("path", Text(res.path)),
         JsonField("drawing", Text(path)),

@@ -1,15 +1,15 @@
+import cadkit.sheetmetal.FlatPattern;
+import cadkit.sheetmetal.SheetBuilder;
+import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDrawing;
+import cadkit.sheetmetal.SheetMaterial;
+import cadkit.sheetmetal.WallOutline;
 import drawingkit.dxf.Drawing2D;
 import drawingkit.dxf.DrawingEntity;
 import drawingkit.dxf.DrawingLayer;
 import drawingkit.dxf.Dxf;
-import drawingkit.dxf.Svg;
-import cadkit.sheetmetal.FlatPattern;
 import drawingkit.dxf.Segment;
-import cadkit.sheetmetal.SheetBuilder;
-import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sheetmetal.WallOutline;
+import drawingkit.dxf.Svg;
 import spatialkit.Vec2;
 
 /** Independent R12 entity decoding checks exact curves, winding, layers and shared export data. */

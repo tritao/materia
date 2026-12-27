@@ -123,8 +123,7 @@ class AssemblyState {
       updates.set(target, sum);
       changed.set(target, true);
     }
-    for (jointId => value in updates) {
-      var updated = value;
+    for (jointId => updated in updates) {
       if (updated != null) coordinates.set(jointId, updated);
     }
     dirty = true;

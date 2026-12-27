@@ -92,8 +92,8 @@ class InstanceElement extends Element {
 
   public function restoreOverride(name:String, value:Null<DefinitionValue>):Void {
     var next = new Map<String, JsonValue>();
-    for (key => value in overrides) {
-      if (key != name) next.set(key, value);
+    for (key => existing in overrides) {
+      if (key != name) next.set(key, existing);
     }
     if (value != null) next.set(name, DocumentCodec.toJsonValue(value));
     overrides = next;

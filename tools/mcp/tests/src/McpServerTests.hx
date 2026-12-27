@@ -937,9 +937,7 @@ function jsonText(text:String):String return Json.print(Text(text));
   Expect.equal(cliInspDrw.field("annotations")?.field("detailViews")?.asInteger()?.toInt() ?? 0, 1);
 
   final outDrwPdf = '${directory.path}/m301.pdf';
-  final cliExpDrw = Json.parse(
-    MateriaCli.execute(["export", drawingPath, "--out", outDrwPdf]).unwrap()
-  ).unwrap();
+  final cliExpDrw = Json.parse(MateriaCli.execute(["export", drawingPath, "--out", outDrwPdf]).unwrap()).unwrap();
   Expect.equal(cliExpDrw.field("format")?.asText() ?? "", "A3");
   Expect.that((cliExpDrw.field("viewCount")?.asInteger()?.toInt() ?? 0) >= 6);
   Expect.that(Files.read(outDrwPdf).unwrap().getString(0, 7) == "%PDF-1.");

@@ -11,8 +11,8 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationCodec;
-import projectkit.presentation.PresentationEvaluator.PresentationFrame;
 import nativekit.scene.SceneView;
+import projectkit.presentation.PresentationEvaluator.PresentationFrame;
 import std.collections.ReadonlyMap;
 
 /** Where a presentation view points the camera: a scene point, the size to fit around it, and the angle. */
