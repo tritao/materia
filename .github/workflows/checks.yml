@@ -52,9 +52,9 @@ jobs:
           python3 -B manufacturing/machinekit/tests/test-bom-gate-compare.py
           python3 -B -m unittest discover -s manufacturing/machinekit/examples/zeroerr-arm -p 'test_cover_regression.py'
           python3 -B -m unittest discover -s manufacturing/machinekit/examples/zeroerr-arm -p 'test_j2_bench.py'
-          python3 -B -m unittest discover -s manufacturing/machinekit/examples/sheet-router/fem -p 'test_jerk_limits.py'
-          python3 -B -m unittest discover -s manufacturing/machinekit/examples/sheet-router/fem/tests -p 'test_mount_mass.py'
-          python3 -B -c "import sys, unittest; sys.path.insert(0, 'manufacturing/machinekit/examples/bench-mill/fem'); mods = ['test_column_foot_corners', 'test_compliance', 'test_independent_static', 'test_leveling', 'test_mesh_cache', 'test_modal_mass', 'test_modal_motion', 'test_pose_sweep', 'test_resource_guard', 'test_tool_cases']; res = unittest.TextTestRunner(verbosity=1).run(unittest.TestLoader().loadTestsFromNames(mods)); sys.exit(0 if res.wasSuccessful() else 1)"
+          python3 -B -m unittest discover -s manufacturing/machinekit/tests/sheet-router/fem -p 'test_jerk_limits.py'
+          python3 -B -m unittest discover -s manufacturing/machinekit/tests/sheet-router/fem/tests -p 'test_mount_mass.py'
+          python3 -B -c "import sys, unittest; sys.path.insert(0, 'manufacturing/machinekit/tests/bench-mill/fem'); mods = ['test_column_foot_corners', 'test_compliance', 'test_independent_static', 'test_leveling', 'test_mesh_cache', 'test_modal_mass', 'test_modal_motion', 'test_pose_sweep', 'test_resource_guard', 'test_tool_cases']; res = unittest.TextTestRunner(verbosity=1).run(unittest.TestLoader().loadTestsFromNames(mods)); sys.exit(0 if res.wasSuccessful() else 1)"
       - name: Run flexspline-hobber budget resume regression
         run: python3 -B machines/flexspline-hobber/tests/hobber/test_budget_resume.py
       - name: Check that made parts are recorded
@@ -973,7 +973,7 @@ jobs:
             machines/flexspline-hobber/haxeon.toml
             machines/flexspline-hobber/haxeon.tools.toml
             manufacturing/gearkit/studies/tooth-design/haxeon.toml
-            manufacturing/machinekit/examples/bench-mill/haxeon.checks.toml
+            manufacturing/machinekit/tests/bench-mill/haxeon.checks.toml
             manufacturing/machinekit/examples/cable-harness/haxeon.toml
             manufacturing/machinekit/examples/dh-gripper/haxeon.checks.toml
             manufacturing/machinekit/examples/leadshine-servos/haxeon.toml
@@ -985,7 +985,7 @@ jobs:
             manufacturing/machinekit/tests/press-brake/haxeon.sheet-simulation.toml
             manufacturing/machinekit/examples/reference-arms/haxeon.checks.toml
             manufacturing/machinekit/examples/reference-arms/haxeon.toml
-            manufacturing/machinekit/examples/sheet-router/haxeon.checks.toml
+            manufacturing/machinekit/tests/sheet-router/haxeon.checks.toml
             manufacturing/machinekit/examples/spindle-drive-study/haxeon.catalog.toml
             manufacturing/machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.toml
             manufacturing/machinekit/examples/supplier-fasteners/haxeon.toml

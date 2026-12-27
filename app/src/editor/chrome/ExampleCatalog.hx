@@ -30,7 +30,6 @@ enum ExampleKind {
 /** The Start page's categories; every example names one. */
 enum abstract ExampleCategory(String) to String {
   var RoboticsAndHandling = "Robotics & handling";
-  var Machining = "Machining";
   var GearCutting = "Gear cutting";
   var CadAndDesign = "CAD & design";
   var PeopleAndSimulation = "People & simulation";
@@ -54,7 +53,6 @@ class ExampleCatalog {
   /** The Start page's categories in the order it lists them. */
   public static final categories:Array<ExampleCategory> = [
     ExampleCategory.RoboticsAndHandling,
-    ExampleCategory.Machining,
     ExampleCategory.GearCutting,
     ExampleCategory.CadAndDesign,
     ExampleCategory.PeopleAndSimulation,
@@ -102,38 +100,6 @@ class ExampleCatalog {
       tag: "Editable project",
       category: ExampleCategory.GearCutting,
       kind: Project("machines/flexspline-hobber/materia.project.hxon")
-    },
-    {
-      id: "mill",
-      title: "Mill",
-      description: ["Small and Compact VMC configurations", "with a bearing-block machining mission"],
-      tag: "Editable project",
-      category: ExampleCategory.Machining,
-      kind: Project("manufacturing/machinekit/examples/bench-mill/materia.project.hxon")
-    },
-    {
-      id: "bench-mill",
-      title: "Bench mill",
-      description: ["Open and enclosed servo bench mills", "machining a bearing block"],
-      tag: "Editable project",
-      category: ExampleCategory.Machining,
-      kind: Project("manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxon")
-    },
-    {
-      id: "enclosed-bench-mill",
-      title: "Enclosed bench mill",
-      description: ["A mill enclosure, sliding door", "and preset pneumatic vise"],
-      tag: "Editable project",
-      category: ExampleCategory.Machining,
-      kind: Project("manufacturing/machinekit/examples/bench-mill/materia.enclosed.project.hxon")
-    },
-    {
-      id: "sheet-router",
-      title: "Full-sheet CNC router",
-      description: ["1600 × 2600 mm vacuum bed", "Servo gantry and eight-pocket ATC rack"],
-      tag: "Editable project",
-      category: ExampleCategory.Machining,
-      kind: Project("manufacturing/machinekit/examples/sheet-router/materia.project.hxon")
     },
     {
       id: "cad-modeling",

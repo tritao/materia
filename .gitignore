@@ -19,7 +19,7 @@ __pycache__/
 *.pyc
 
 # Scratch outputs of local investigations.
-/manufacturing/machinekit/examples/bench-mill/debug.json
+/manufacturing/machinekit/tests/bench-mill/debug.json
 /manufacturing/machinekit/tests/haxeon.targeted-tmp.json
 /manufacturing/machinekit/tests/haxeon.targeted-tmp.toml
 /manufacturing/machinekit/tests/tooling/.insert-anchor-compile.json

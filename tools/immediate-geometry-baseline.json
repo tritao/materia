@@ -15,19 +15,19 @@
     "count": 1,
     "reason": "Inverse-poses an evaluated intersection Part into the hobber work frame (PosedParts.moved) for interference reporting."
   },
-  "manufacturing/machinekit/examples/bench-mill/DrillTapHousingProgram.hx": {
+  "manufacturing/machinekit/tests/bench-mill/DrillTapHousingProgram.hx": {
     "count": 1,
     "reason": "Transforms an evaluated housing Part into the machining setup frame (PosedParts.moved) for CAM program checks."
   },
-  "manufacturing/machinekit/examples/bench-mill/DrillTapLayout.hx": {
+  "manufacturing/machinekit/tests/bench-mill/DrillTapLayout.hx": {
     "count": 1,
     "reason": "Poses an evaluated housing Part into an indexer setup frame (PosedParts.moved) to measure swing-clearance bounds."
   },
-  "manufacturing/machinekit/examples/bench-mill/DrillTapScene.hx": {
+  "manufacturing/machinekit/tests/bench-mill/DrillTapScene.hx": {
     "count": 1,
     "reason": "Transforms an evaluated in-process housing Part relative to the workpiece bar frame (PosedParts.moved) for preview target geometry."
   },
-  "manufacturing/machinekit/examples/bench-mill/MillScrewDrivePlacementChecks.hx": {
+  "manufacturing/machinekit/tests/bench-mill/MillScrewDrivePlacementChecks.hx": {
     "count": 1,
     "reason": "Poses an evaluated local cut-tool Part into the cut frame (PosedParts.moved) for placement verification."
   },

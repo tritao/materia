@@ -32,7 +32,7 @@ LGS_BUILDING = ROOT / "aec/framingkit/examples/roof-to-foundation.hxon"
 KITCHEN = ROOT / "aec/cabinetrykit/examples/kitchen.hxon"
 SITE_DRAINAGE = ROOT / "aec/archkit/examples/site-drainage.hxon"
 PICKING_STATION = ROOT / "machines/picking-station/materia.project.hxon"
-BENCH_MILL = ROOT / "manufacturing/machinekit/examples/bench-mill/materia.project.hxon"
+BENCH_MILL = ROOT / "machines/bench-mill/materia.project.hxon"
 FOAM_CUTTER = ROOT / "machines/foam-cutter/materia.project.hxon"
 EXTRUSION_FRAME = ROOT / "manufacturing/machinekit/examples/extrusion-frame/materia.project.hxon"
 PRINTER = ROOT / "machines/printer/materia.project.hxon"
@@ -97,16 +97,14 @@ EXTENDED_SHOTS = (
     Shot("inspection-camera", 1600, 1000, ("--simulate", "--inspection-camera"), document=EXTRUSION_FRAME,
          needs_objects=True),
     Shot("worker-sim", 1600, 1000, ("--worker-demo=rack-to-table",), needs_objects=True),
-    Shot("machine-mill", 1600, 1000, document=BENCH_MILL, needs_objects=True,
-         optional_assets=("build/suppliers/vallder",)),
+    Shot("machine-mill", 1600, 1000, document=BENCH_MILL, needs_objects=True),
     Shot("machine-picking-station", 1600, 1000, document=PICKING_STATION, needs_objects=True),
     Shot("machine-foam-cutter", 1600, 1000, document=FOAM_CUTTER, needs_objects=True),
     Shot("machine-extrusion-frame", 1600, 1000, document=EXTRUSION_FRAME, needs_objects=True),
     # The main editors again in the dark theme, to compare contrast with the light shots above.
     Shot("bim-apartment-dark", 1600, 1000, ("--dark",), document=APARTMENT, needs_objects=True),
     Shot("cad-sketch-dark", 1600, 1000, ("--dark", "--sketch-demo")),
-    Shot("machine-mill-dark", 1600, 1000, ("--dark",), document=BENCH_MILL, needs_objects=True,
-         optional_assets=("build/suppliers/vallder",)),
+    Shot("machine-mill-dark", 1600, 1000, ("--dark",), document=BENCH_MILL, needs_objects=True),
     Shot("worker-sim-dark", 1600, 1000, ("--dark", "--worker-demo=rack-to-table"), needs_objects=True),
     # Non-BIM workbenches: 3D printing, foam cutting, extrusion framing, robotics/tending, vision & cutting plan.
     Shot("machine-printer", 1600, 1000, document=PRINTER, needs_objects=True),

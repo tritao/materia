@@ -1,8 +1,8 @@
 package tests;
 
+import app.BenchMillSceneFixture;
 import app.Present;
 import app.project.ProjectDocumentSession;
-import app.project.ProjectSourceLoader;
 import app.simulation.ApplicationSimulation;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import machinekit.ui.MissionController;
@@ -132,8 +132,7 @@ class MillMissionTests {
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     for (id in ["small", "compact-vmc"]) {
-      final path = RepositoryFiles.resolve("manufacturing/machinekit/examples/bench-mill/materia.project.hxon");
-      final scene = ProjectSourceLoader.load(path, null, null, id);
+      final scene = id == "small" ? BenchMillSceneFixture.loadSmall() : BenchMillSceneFixture.loadCompactVmc();
       println(id + " source loaded");
       _ = std.io.Stdio.stdout().flush();
       check(scene.cncJob != null && scene.cncJob.mission != null, "machining mission survives artifact loading");
@@ -144,7 +143,7 @@ class MillMissionTests {
       for (object in scene.objects) object.collisionEnabled = false;
       simulation.setBackend(std.process.Environment.variable("MILL_MISSION_BACKEND")
         == "mujoco" ? ApplicationSimulation.MUJOCO : ApplicationSimulation.DETERMINISTIC);
-      session.openGeneratedProject(scene, path);
+      session.openGeneratedProject(scene, null);
       final controller = MissionController(session, simulation, () -> {}, _ -> {});
       final ready = controller.snapshot();
       final mission = ready.machining;

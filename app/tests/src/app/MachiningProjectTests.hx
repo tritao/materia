@@ -399,11 +399,8 @@ class MachiningProjectTests {
   }
 
   /** The moving-table mill machines its single-tool bearing block in the shared backend. */
-  public static function checkBenchMill(root:String, dt:Float = 0.01):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkBenchMill(_root:String, dt:Float = 0.01):Void {
+    final generated = BenchMillSceneFixture.loadBench();
     final definition = generated.assemblyDefinition;
     if (definition == null) throw "Mill project has no assembly definition";
     final model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
@@ -451,7 +448,7 @@ class MachiningProjectTests {
     final session = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(RobotWorld());
     session.openGeneratedScene(generated.objects,
-      manifest,
+      null,
       generated.geometryBySnapshot,
       generated.assemblyDefinition,
       generated.assemblyState,
@@ -570,18 +567,15 @@ class MachiningProjectTests {
    * (DRILL_TAP_PLAN.md DT9): the cut matches the in-process part, nothing touches stock at rapid or with its holder, and
    * the simulated time is the operation's cycle on the machine's drives.
    */
-  public static function checkDrillTap(root:String, dt:Float = 0.01):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/bench-mill/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest, null, null, "drill-tap");
+  public static function checkDrillTap(_root:String, dt:Float = 0.01):Void {
+    final generated = BenchMillSceneFixture.loadDrillTap();
     final job = generated.cncJob;
     if (job == null) throw "Drill-tap project has no CNC job";
     check(job.rotaryAxis == "fourthAxis/A", "drill-tap job indexes the 4th axis");
     final session = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(RobotWorld());
     session.openGeneratedScene(generated.objects,
-      manifest,
+      null,
       generated.geometryBySnapshot,
       generated.assemblyDefinition,
       generated.assemblyState,
@@ -640,15 +634,12 @@ class MachiningProjectTests {
       + 'budget ${gougeBudget * 1e9} mm³ over ${Math.round(stock.targetArea * 1e6)} mm²');
   }
 
-  public static function checkVisePoses(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest, null, null, "enclosed");
+  public static function checkVisePoses(_root:String):Void {
+    final generated = BenchMillSceneFixture.loadEnclosed();
     final definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     final state = AssemblyState(definition, generated.assemblyState);
     final session = ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
@@ -680,11 +671,8 @@ class MachiningProjectTests {
   }
 
   /** The enclosure's pressure-clamped vise holds the bearing-block job. */
-  public static function checkEnclosedMillProject(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest, null, null, "enclosed");
+  public static function checkEnclosedMillProject(_root:String):Void {
+    final generated = BenchMillSceneFixture.loadEnclosed();
     check(generated.projectVariant == "enclosed", "enclosed bench mill loads from its own project");
     check(generated.controllers != null
       && generated.controllers.length == 1 && generated.controllers[0].id == "cncController",
@@ -721,7 +709,7 @@ class MachiningProjectTests {
     final session = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(RobotWorld());
     session.openGeneratedScene(generated.objects,
-      manifest,
+      null,
       generated.geometryBySnapshot,
       generated.assemblyDefinition,
       generated.assemblyState,
@@ -767,10 +755,10 @@ class MachiningProjectTests {
       println('enclosed mill bearing block: ${Present.of(simulation.activeSession()).simulationTime()} s, ${stock.removed * 1e9} mm³ removed');
     }
     println('enclosed mill project: ${generated.objects.length} objects, five mechanical slides');
-    checkSingleCabinetMotion(generated, manifest);
+    checkSingleCabinetMotion(generated, null);
   }
 
-  static function checkSingleCabinetMotion(generated:GeneratedAssemblyScene, manifest:String):Void {
+  static function checkSingleCabinetMotion(generated:GeneratedAssemblyScene, manifest:Null<String>):Void {
     final definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     final model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
     check(generated.controllers != null && generated.controllers.length == 1,
@@ -1081,11 +1069,8 @@ class MachiningProjectTests {
   }
 
   /** Full-sheet source project loads, holds on MuJoCo and homes XYZ in Z/X/Y order. */
-  public static function checkSheetRouter(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/sheet-router/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkSheetRouter(_root:String):Void {
+    final generated = SheetRouterSceneFixture.loadRouter();
     final definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     final model = AssemblySimulationBridge.toRobotModel(definition, generated.physical, generated.assemblyState).model;
     check(model.validate().length == 0, "Sheet router source produces a valid physical model");
@@ -1558,17 +1543,14 @@ class MachiningProjectTests {
       + 'and at line ${player.currentLine} with tool ${player.loadedTool}');
   }
 
-  public static function checkMillBrakeProject(root:String):Void {
-    final generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxon").unwrap().toString());
+  public static function checkMillBrakeProject(_root:String):Void {
+    final generated = BenchMillSceneFixture.loadBench();
     final definition = generated.assemblyDefinition;
     if (definition == null) throw "Mill brake check has no assembly definition";
     checkMillBrake(AssemblySimulationBridge.toRobotModel(definition, generated.physical).model);
   }
 
-  public static function checkEnclosedCabinetIdentity(root:String):Void {
-    final manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/bench-mill/materia.enclosed.project.hxon").unwrap().toString();
-    checkSingleCabinetMotion(MateriaProjectRunner.loadProject(manifest), manifest);
+  public static function checkEnclosedCabinetIdentity(_root:String):Void {
+    checkSingleCabinetMotion(BenchMillSceneFixture.loadEnclosed(), null);
   }
 }

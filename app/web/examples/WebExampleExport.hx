@@ -30,7 +30,7 @@ class WebExampleExport {
     };
   }
 
-  static final VALLDER_EXAMPLES = ["mill", "bench-mill", "enclosed-bench-mill", "flexspline-hobber"];
+  static final VALLDER_EXAMPLES = ["flexspline-hobber"];
 
   static function hasVallderAssets():Bool return SupplierLibraries.isInstalled("vallder");
 

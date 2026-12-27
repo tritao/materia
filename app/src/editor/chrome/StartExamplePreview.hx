@@ -196,13 +196,11 @@ class StartExamplePreview {
         trackWelder(o, d);
       case "flexspline-hobber":
         flexsplineHobber(o, d);
-      case "mill":
-        machiningCentre(o, d);
-      case "bench-mills", "machine-bench-mill":
+      case "machine-bench-mill":
         benchMill(o, d);
       case "machine-cnc-router":
         desktopRouter(o, d);
-      case "sheet-router", "machine-sheet-router":
+      case "machine-sheet-router":
         sheetRouter(o, d);
       case "machine-foam-cutter":
         foamCutter(o, d);
@@ -483,28 +481,6 @@ class StartExamplePreview {
     d.line([136, 2, 136, 86]);
     d.curve(168, 28, 182, 44, 168, 60);
     d.line([169, 53, 168, 60, 175, 59]);
-  }
-
-  /** An enclosed vertical machining centre: window, spindle, control panel and chip tray. */
-  static function machiningCentre(o:PreviewPen, d:PreviewPen):Void {
-    o.line([44, 76, 44, 18, 58, 6, 160, 6, 160, 76], true);
-    o.rect(56, 22, 72, 36);
-    d.line([92, 22, 92, 58]);
-    d.rect(68, 22, 14, 10);
-    d.line([75, 32, 75, 44]);
-    d.line([64, 52, 86, 52]);
-    d.rect(69, 45, 12, 7);
-    d.line([88, 34, 88, 46]);
-    d.line([96, 34, 96, 46]);
-    o.rect(160, 20, 24, 34);
-    d.rect(164, 25, 16, 11);
-    for (i in 0...3) {
-      d.circle(166 + i * 6, 42, 1.5);
-      d.circle(166 + i * 6, 48, 1.5);
-    }
-    d.line([56, 66, 128, 66]);
-    d.line([52, 76, 52, 82]);
-    d.line([152, 76, 152, 82]);
   }
 
   /** An open C-frame mill in side view: column, head, vise and sliding table. */

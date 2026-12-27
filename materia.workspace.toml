@@ -126,7 +126,7 @@ kinematicskit = { path = "core/kinematicskit" }
 kinematicskit-native = { path = "core/kinematicskit/native" }
 machinekit = { path = "manufacturing/machinekit" }
 machinekit-actuator = { path = "manufacturing/machinekit/actuator/core" }
-machinekit-bench-mill-example = { path = "manufacturing/machinekit/examples/bench-mill" }
+machinekit-bench-mill-testing = { path = "manufacturing/machinekit/tests/bench-mill" }
 machinekit-box-mold-example = { path = "manufacturing/machinekit/examples/box-mold" }
 machinekit-catalog = { path = "manufacturing/machinekit/catalog" }
 machinekit-component = { path = "manufacturing/machinekit/component" }
@@ -168,7 +168,7 @@ machinekit-robot = { path = "manufacturing/machinekit/robot" }
 machinekit-robotics = { path = "manufacturing/machinekit/robotics" }
 machinekit-routing = { path = "manufacturing/machinekit/routing" }
 machinekit-screwdriving = { path = "manufacturing/machinekit/screwdriving" }
-machinekit-sheet-router-example = { path = "manufacturing/machinekit/examples/sheet-router" }
+machinekit-sheet-router-testing = { path = "manufacturing/machinekit/tests/sheet-router" }
 machinekit-sizing = { path = "manufacturing/machinekit/sizing" }
 machinekit-standard = { path = "manufacturing/machinekit/standard" }
 machinekit-structural = { path = "manufacturing/machinekit/structural" }

@@ -49,36 +49,27 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(available == all.length,
       'every example is found when the editor runs from app/ ($available of ${all.length})');
     final browser = ExampleBrowser();
-    browser.selectCategory("Machining");
-    var machining = browser.filtered(all);
-    check(machining.length == 3,
-      "mill, bench mills and sheet router form separate machining families");
-    browser.search("  SLIDING door  ");
+    browser.selectCategory("Machines");
+    final machines = browser.filtered(all);
+    check(machines.length == 20, 'all 20 ADR-006 machines appear under Machines (found ${machines.length})');
+    browser.search("  MINERAL-CAST base  ");
     final matches = browser.filtered(all);
-    check(matches.length == 1 && matches[0].id == "bench-mills", "search finds variants regardless of case");
-    check(matches[0].examples.length == 1 && matches[0].examples[0].id == "enclosed-bench-mill",
-      "search exposes only the matching runnable variant");
+    check(matches.length == 1 && matches[0].id == "machine-bench-mill", "search finds machines regardless of case");
+    check(matches[0].examples.length == 1 && matches[0].examples[0].id == "machine-bench-mill",
+      "search exposes only the matching runnable machine");
     browser.selectCategory("Gear cutting");
     check(browser.filtered(all).length == 0, "search and category compose");
     browser.search("");
-    browser.selectCategory("Machining");
-    machining = browser.filtered(all);
-    check([for (family in machining) if (family.id == "sheet-router") family].length == 1,
-      "sheet router is directly accessible");
-    final mills = [for (family in machining) if (family.id == "bench-mills") family];
-    check(mills.length == 1 && mills[0].examples.length == 2
-      && mills[0].examples[0].id == "bench-mill" && mills[0].examples[1].id == "enclosed-bench-mill",
-      "both bench mill variants share exactly one card");
-    final modernMills = [for (family in machining) if (family.id == "mill") family];
-    check(modernMills.length == 1 && modernMills[0].examples.length == 1,
-      "Small and Compact VMC have their own project card, separate from bench mills");
-    final benchEntry = ExampleCatalog.find("bench-mill");
+    browser.selectCategory("Machines");
+    check([for (family in browser.filtered(all)) if (family.id == "machine-sheet-router") family].length == 1,
+      "sheet router is directly accessible under Machines");
+    final benchEntry = ExampleCatalog.find("machine-bench-mill");
     if (benchEntry == null) throw "Bench mill entry is missing";
     switch benchEntry.kind {
-      case Project(path):
-        check(path.endsWith("materia.bench.project.hxon"), "bench mill card opens its own project");
+      case DocumentProject(path):
+        check(path == "machines/bench-mill/materia.project.hxon", "bench mill card opens its ADR-006 project");
       default:
-        throw "Bench mill must open a source project";
+        throw "Bench mill must open a document project";
     }
     browser.selectCategory("Gear cutting");
     final gears = browser.filtered(all);
@@ -122,12 +113,12 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     }
     browser.selectCategory("All");
 
-    // A partial installation still groups only the variants that are actually available.
-    final variant = ExampleCatalog.find("enclosed-bench-mill");
-    check(variant != null, "enclosed bench mill exists");
+    // A partial installation still groups only the entries that are actually available.
+    final variant = ExampleCatalog.find("machine-bench-mill");
+    check(variant != null, "ADR-006 bench mill exists");
     final partial = browser.filtered([Present.of(variant)]);
-    check(partial.length == 1 && partial[0].title == "Bench mills" && partial[0].examples.length == 1,
-      "a family works even when its primary example is absent");
+    check(partial.length == 1 && partial[0].id == "machine-bench-mill" && partial[0].examples.length == 1,
+      "a partial catalogue exposes only the available example");
 
     final directory = TestPaths.of("build/start-page-test");
     std.fs.Files.createDirectory(directory).unwrap();
@@ -144,25 +135,25 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       "search is present");
     checkFirstScreen(editor.submit(LayoutFrame(1600, 1000)));
     root = editor.submit(frame);
-    click(editor, frame, "Machining");
-    check(editor.startExamples.category == "Machining", "category button updates navigation");
+    click(editor, frame, "Machines");
+    check(editor.startExamples.category == "Machines", "category button updates navigation");
     root = editor.submit(frame);
-    check(UiQuery.find(root, "Bench mills", AccessibilityRole.Text) != null, "family heading is present");
-    final benchCard = UiQuery.find(root, openLabel("bench-mill"), AccessibilityRole.Button);
+    final benchCard = UiQuery.find(root, openLabel("machine-bench-mill"), AccessibilityRole.Button);
     final preview = benchCard == null ? null : UiQuery.first(benchCard,
       node -> node.visualKind == LayoutVisualKind.Custom);
     final previewBox = preview?.resolved;
     check(previewBox != null && previewBox.width > 0 && previewBox.height > 0,
       "preview illustrations have paintable dimensions");
-    for (id in ["bench-mill", "enclosed-bench-mill"]) {
+    for (id in ["machine-bench-mill", "machine-sheet-router"]) {
       check(UiQuery.find(root, openLabel(id), AccessibilityRole.Button) != null,
-        "family exposes " + id + " directly");
+        "Machines exposes " + id + " directly");
     }
     check(UiQuery.find(root, "Back", AccessibilityRole.Button) == null, "examples have no drill-down navigation");
-    editor.startExamples.search("Open and enclosed servo");
+    click(editor, frame, "CAD & design");
+    editor.startExamples.search("Slot profiles");
     editor.invalidateView();
-    click(editor, frame, openLabel("bench-mill"));
-    check(editor.startLoading != null && editor.startLoading.id == "bench-mill",
+    click(editor, frame, openLabel("extrusion-frame"));
+    check(editor.startLoading != null && editor.startLoading.id == "extrusion-frame",
       "one card click starts the chosen example");
     ExampleLoadController.cancelExampleLoad(editor);
     editor.startExamples.search("nothing matches 12345");
@@ -173,7 +164,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(editor.startExamples.query == "" && editor.startExamples.category == "All", "clear restores all families");
     for (width in [1024, 800]) {
       final narrow = editor.submit(LayoutFrame(width, 768));
-      check(UiQuery.find(narrow, "Machining", AccessibilityRole.Button) != null
+      check(UiQuery.find(narrow, "Machines", AccessibilityRole.Button) != null
         && UiQuery.find(narrow, "People & simulation", AccessibilityRole.Button) != null,
         "all categories remain available in a narrower window");
       final content = Present.of(startContent(narrow));

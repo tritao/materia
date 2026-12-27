@@ -31,7 +31,7 @@ machinekit-pendant = { workspace = true }
 machinekit-pressbrake = { workspace = true }
 machinekit-printing = { workspace = true }
 machinekit-routing = { workspace = true }
-machinekit-bench-mill-example = { workspace = true }
+machinekit-bench-mill-testing = { workspace = true }
 machinekit-press-brake-testing = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }

@@ -77,7 +77,7 @@ Concepts: [Machine components](../concepts/modelling/machine-components.md),
 [Manufacturing outputs](../concepts/process/manufacturing-outputs.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/sheet-router/materia.project.hxon
+./app/run-built.sh --project=./machines/sheet-router/materia.project.hxon
 ```
 
 ### Mill
@@ -92,13 +92,8 @@ Concepts: [Toolpaths](../concepts/process/toolpaths.md),
 [Assemblies and mates](../concepts/modelling/assemblies-and-mates.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/bench-mill/materia.project.hxon
+./app/run-built.sh --project=./machines/bench-mill/materia.project.hxon
 ```
-
-Shortcut manifests open single configurations directly:
-`materia.y-servo.project.hxon` (Small), `materia.capacity.project.hxon`
-(Compact VMC) and `materia.motor-study.project.hxon` (spindle-drive study), all
-in the same folder.
 
 ### Bench mill
 
@@ -109,8 +104,7 @@ Concepts: [Toolpaths](../concepts/process/toolpaths.md),
 [Machine components](../concepts/modelling/machine-components.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxon
-./app/run-built.sh --project=./manufacturing/machinekit/examples/bench-mill/materia.enclosed.project.hxon
+./app/run-built.sh --project=./machines/bench-mill/materia.project.hxon
 ```
 
 ### CoreXY pen plotter

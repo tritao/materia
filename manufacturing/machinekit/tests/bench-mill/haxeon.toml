@@ -1,0 +1,34 @@
+version = 1
+entry = "MillProject"
+sources = ["BenchMill.hx", "BenchMillPreview.hx", "BearingBlock.hx", "BearingBlockJob.hx", "EnclosedBenchMill.hx", "MillProject.hx", "MillFramePreview.hx", "MillCapacityStudy.hx", "MillMotorStudy.hx", "MillMachiningSetup.hx", "BenchMillFrame.hx", "MillCastingDetails.hx", "MillLiftingPattern.hx", "DrillTapLayout.hx", "DrillTapGuides.hx", "DrillTapStudy.hx", "DrillTapTooling.hx", "ReferenceHousing.hx", "DrillTapScene.hx", "DrillTapHousingProgram.hx", "DrillTapProcessPlan.hx", "DrillTapAtc.hx", "MillAxisSizing.hx"]
+sourceRoots = ["."]
+outputDir = "build"
+
+[package]
+name = "machinekit-bench-mill-testing"
+
+[dependencies]
+materialkit = { workspace = true }
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+camkit = { workspace = true }
+casting-shop = { workspace = true }
+cnckit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-enclosure = { workspace = true }
+machinekit-guarding = { workspace = true }
+machinekit-milling = { workspace = true }
+machinekit-testing = { workspace = true }
+machinekit-tooling = { workspace = true }
+manufacturingkit = { workspace = true }
+projectkit = { workspace = true }
+robotkit-autonomy = { workspace = true }
+toolpathkit = { workspace = true }
+toolpathkit-motion = { workspace = true }
+machinekit-control = { workspace = true }
+machinekit-cover = { workspace = true }
+machinekit-document = { workspace = true }
+machinekit-pneumatic = { workspace = true }
+machinekit-design = { workspace = true }
+machinekit-drive = { workspace = true }
+machinekit-structural = { workspace = true }

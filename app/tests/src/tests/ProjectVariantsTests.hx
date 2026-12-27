@@ -84,10 +84,20 @@ import std.json.JsonValue;
     check(ProjectVariants.entrypoint(ProjectVariants.parse('project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" entrypoint "preview" { module = "Preview" function = "preview" } }'),
       null) == "preview",
       "projects without variants remain valid");
-    final mill = ProjectVariants.parse(std.fs.Files
-      .readText(projectkit.scene.RepositoryFiles
-      .resolve("manufacturing/machinekit/examples/bench-mill/materia.project.hxon"))
-      .unwrap());
+    final mill = ProjectVariants.parse('project "Mill" {\n'
+      + '  version = 1\n'
+      + '  manifest = "haxeon.toml"\n'
+      + '  defaultEntrypoint = "small"\n'
+      + '  defaultVariant = "small"\n'
+      + '  entrypoint "small" { module = "MillProject" function = "small" }\n'
+      + '  entrypoint "compact-vmc" { module = "MillProject" function = "large" }\n'
+      + '  entrypoint "drill-tap" { module = "DrillTapScene" function = "scene" }\n'
+      + '  entrypoint "spindle-drive" { module = "MillMotorStudy" function = "preview" }\n'
+      + '  variant "small" { label = "Small" entrypoint = "small" summary = "Small mill" }\n'
+      + '  variant "compact-vmc" { label = "Compact VMC" entrypoint = "compact-vmc" summary = "Compact VMC" }\n'
+      + '  variant "drill-tap" { label = "Drill-tap VMC" entrypoint = "drill-tap" summary = "Drill-tap VMC" }\n'
+      + '  variant "spindle-drive" { label = "Spindle drive study" entrypoint = "spindle-drive" kind = "study" summary = "Study" }\n'
+      + '}');
     final millConfigs = mill.variants.filter(v -> v.kind == "configuration");
     check(millConfigs.length == 3 && millConfigs[0].id == "small" && millConfigs[1].id == "compact-vmc"
       && millConfigs[2].id == "drill-tap",
@@ -95,8 +105,16 @@ import std.json.JsonValue;
     check(!mill.variants.any(v -> v.kind == "demo"), "mill has no demo scene category");
     check(!mill.variants.any(v -> v.id == "enclosed"),
       "enclosed bench mill is outside the Small/VMC chooser");
-    final bench = ProjectVariants.parse(std.fs.Files.readText(projectkit.scene.RepositoryFiles
-      .resolve("manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxon")).unwrap());
+    final bench = ProjectVariants.parse('project "Bench mill" {\n'
+      + '  version = 1\n'
+      + '  manifest = "haxeon.toml"\n'
+      + '  defaultEntrypoint = "bench"\n'
+      + '  defaultVariant = "bench"\n'
+      + '  entrypoint "bench" { module = "BenchMillPreview" function = "mill" }\n'
+      + '  entrypoint "enclosed" { module = "BenchMillPreview" function = "enclosed" }\n'
+      + '  variant "bench" { label = "Open bench mill" entrypoint = "bench" summary = "Open mill" }\n'
+      + '  variant "enclosed" { label = "Enclosed cell" entrypoint = "enclosed" summary = "Enclosed mill" }\n'
+      + '}');
     final benchVariants = bench.variants;
     check(benchVariants.length == 2 && benchVariants[0].id == "bench" && benchVariants[1].id == "enclosed",
       "bench project owns open and enclosed machines");

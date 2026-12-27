@@ -75,19 +75,9 @@ class ExampleBrowser implements Observable {
     return true;
   }
 
-  public static function familyId(id:String):String return switch id {
-    case "bench-mill", "enclosed-bench-mill":
-      "bench-mills";
-    default:
-      id;
-  };
+  public static function familyId(id:String):String return id;
 
-  static function familyTitle(id:String, fallback:String):String return switch id {
-    case "bench-mills":
-      "Bench mills";
-    default:
-      fallback;
-  };
+  static function familyTitle(_id:String, fallback:String):String return fallback;
 
   public static function variantTitle(entry:ExampleEntry):String return entry.title;
 }
