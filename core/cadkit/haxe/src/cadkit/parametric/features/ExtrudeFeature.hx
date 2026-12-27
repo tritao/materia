@@ -97,9 +97,7 @@ class ExtrudeFeature extends Feature {
       if (!symmetric) {
         srcShape.extrudeOperation(delta.native());
       } else {
-        final centered = srcShape.translate(delta.scale(-0.5).native());
-        defer centered.close();
-        centered.extrudeOperation(delta.native());
+        extrudeSymmetric(srcShape, delta);
       }
     };
     final draftRad = draft.value;
@@ -161,5 +159,11 @@ class ExtrudeFeature extends Feature {
     }
     currentShape.close();
     return EvaluationResult.fromOperation(currentOp);
+  }
+
+  static function extrudeSymmetric(srcShape:Shape, delta:Vector):Operation {
+    final centered = srcShape.translate(delta.scale(-0.5).native());
+    defer centered.close();
+    return centered.extrudeOperation(delta.native());
   }
 }
