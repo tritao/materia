@@ -2,11 +2,11 @@ package app.simulation;
 
 import app.Main.ReferenceEditorApp;
 import app.ui.EditorSessionManager;
-import app.workbench.CncWorkbench;
-import app.workbench.SimulationWorkbench;
 import machinekit.process.perception.LaserProfileSessionProvider;
+import machinekit.ui.CncWorkbench;
 import machinekit.ui.LiveControls;
 import machinekit.ui.MachineControlModel;
+import machinekit.ui.SimulationWorkbench;
 
 /** Simulation lifecycle, background build/stop jobs, kinematic preview, and runtime polling for `ReferenceEditorApp`. */
 class SimulationSessionController {
@@ -155,7 +155,7 @@ class SimulationSessionController {
       app.simulation.pump();
       app.hostContext?.requestFrame();
     }
-    CncWorkbench.existingPrinter(app)?.poll(app);
+    CncWorkbench.existingPrinter(app)?.poll();
     final missionStatus = app.missionController.status();
     final missionFailure = missionStatus?.progress?.failure;
     if (missionFailure != state.reportedMissionFailure) {

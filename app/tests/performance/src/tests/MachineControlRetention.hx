@@ -192,9 +192,10 @@ import tests.HeadlessEditorProfile.Target;
       final busy = editor.documents.busy;
       editor.documents.busy = () -> true;
       step("machine-locked", cycle);
-      if (app.workbench.SimulationWorkbench.existingMachineControlPanel(editor)?.dragging() == true
-        || positionSlider().enabled)
+      if (machinekit.ui.SimulationWorkbench.existingMachineControlPanel(editor)?.dragging() == true
+        || positionSlider().enabled) {
         throw "Locked machine kept its gesture or enabled controls";
+      }
       near(position("x"), 50, "Locking a machine did not cancel its preview");
       editor.documents.busy = busy;
       step("machine-unlocked", cycle);

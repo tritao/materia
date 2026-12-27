@@ -159,7 +159,7 @@ class PrinterPreviewAcceptanceTests {
     check(enabled("Connect") && enabled("Upload & print…"), "a project with a print can connect and send it");
     check(!enabled("Pause print") && !enabled("Resume print") && !enabled("Cancel print…"),
       "nothing prints, so there is nothing to pause, resume or cancel");
-    final printer = app.workbench.CncWorkbench.printerOf(editor);
+    final printer = app.workbench.BuiltinWorkbenches.printerOf(editor);
     check(!editor.commands.execute("printer.mirror") && !printer.mirrorPrinter, "there is no printer to mirror yet");
     editor.commands.execute("printer.connect");
     shown = editor.submit(frame);
@@ -198,9 +198,9 @@ class PrinterPreviewAcceptanceTests {
       5.0,
       3.0
     ];
-    final printer = app.workbench.CncWorkbench.printerOf(editor);
+    final printer = app.workbench.BuiltinWorkbenches.printerOf(editor);
     check(design != null, "the printer's X axis has a pose");
-    printer.startMirror(editor);
+    printer.startMirror();
     final follow = printer.link.onStatus;
     if (follow != null) {
       follow(processkit.moonraker.MoonrakerStatus({

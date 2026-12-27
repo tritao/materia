@@ -3,7 +3,7 @@ package app.editor.commands;
 import app.Main.ReferenceEditorApp;
 import app.core.ui.AppSettings;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.workbench.CncWorkbench;
+import app.workbench.BuiltinWorkbenches;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
@@ -32,7 +32,7 @@ class MachiningCommands {
   }
 
   static function registerPrinterCommands(commands:CommandRegistry, host:ReferenceEditorApp):Void {
-    final printer = CncWorkbench.printerOf(host);
+    final printer = BuiltinWorkbenches.printerOf(host);
     final link = printer.link;
     function available():Bool return !host.documents.blocked();
     function hasJob():Bool return PrintJobCapability.of(host.session) != null;
@@ -47,7 +47,7 @@ class MachiningCommands {
     }
     function address():String return link.active() ? link.endpoint : configured();
     function connect(endpoint:String):Void {
-      if (printer.mirrorPrinter) host.log(printer.stopMirror(host, "the printer is being connected again"));
+      if (printer.mirrorPrinter) host.log(printer.stopMirror("the printer is being connected again"));
       link.connect(endpoint);
       host.log(link.note);
     }
@@ -93,7 +93,7 @@ class MachiningCommands {
       () -> link.endpoint != "" && !link.connected() && !link.connecting()));
     commands.register(Command("printer.disconnect", "Printer: Disconnect", guarded(() -> {
       link.disconnect();
-      if (printer.mirrorPrinter) host.log(printer.stopMirror(host, "the printer is disconnected"));
+      if (printer.mirrorPrinter) host.log(printer.stopMirror("the printer is disconnected"));
       host.log("Disconnected from the printer");
     }), null, () -> link.active()));
     commands.register(Command("printer.upload",
@@ -153,10 +153,10 @@ class MachiningCommands {
       () -> link.dismissable()));
     commands.register(Command("printer.mirror", "Printer: Mirror the machine in the model", guarded(() -> {
       if (printer.mirrorPrinter) {
-        host.log(printer.stopMirror(host));
+        host.log(printer.stopMirror());
         return;
       }
-      printer.startMirror(host);
+      printer.startMirror();
       host.log("The printer model follows the machine");
     }), null, () -> printer.mirrorPrinter || (available() && hasJob() && link.connected()),
       () -> printer.mirrorPrinter));

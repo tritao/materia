@@ -51,10 +51,10 @@ import app.ui.EditorSceneTree;
 import app.ui.EditorSessionManager;
 import app.ui.EditorSessionManager.FileDockWorkspacePersistence;
 import app.ui.PresentationViewportController;
-import app.workbench.AssemblyWorkbench;
+import app.workbench.BuiltinWorkbenches;
 import app.workbench.DocumentDomain.DocumentDomainHandler;
 import app.workbench.DocumentDomain.WorkbenchDomains;
-import app.workbench.SimulationWorkbench;
+import machinekit.ui.SimulationWorkbench;
 import app.workbench.WorkbenchCapabilities.SimulationWorkbenchHost;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -401,7 +401,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public private(set) var missionController:MissionController;
   public private(set) var projectVariants:ProjectVariantController;
   public var designVariantModel:ProjectVariantModel {
-    get return AssemblyWorkbench.designVariantModel(this);
+    get return BuiltinWorkbenches.designVariantModel(this);
   }
   internal final inspectionCamera = app.editor.viewport.InspectionCameraPanel();
   internal final sceneCard = app.editor.viewport.SceneControlsCard();

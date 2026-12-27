@@ -4,7 +4,6 @@ import app.Main.ReferenceEditorApp;
 import app.core.ui.EditorStyles;
 import app.core.ui.EditorWorkspaceLayout;
 import app.editor.viewport.ViewportOrientationCube;
-import app.workbench.CncWorkbench;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -31,6 +30,7 @@ import haxeon.ui.widgets.overlays.Menu;
 import haxeon.ui.widgets.overlays.Menu.MenuItem;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import machinekit.ui.CncWorkbench;
 
 /** The editor's menus, popups and dialogs: everything that opens over the workspace. */
 class EditorMenus {

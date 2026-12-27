@@ -1,13 +1,12 @@
 package app.ui;
 
+import app.Main.ReferenceEditorApp;
 import app.core.ui.AppPreferences;
 import app.core.ui.AppSettings;
 import app.core.ui.EditorAppearance;
 import app.core.ui.EditorMode;
 import app.core.ui.EditorStyles;
 import app.core.ui.EditorWorkspaceLayout;
-
-import app.Main.ReferenceEditorApp;
 import app.editor.HierarchyPanel;
 import app.editor.InspectorPanel;
 import app.editor.chrome.ProjectBrowserPanel;
@@ -22,7 +21,6 @@ import app.project.ProjectSourceLoader;
 import app.project.TabSessionController;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.DocumentDomain.WorkbenchDomains;
-import app.workbench.SimulationWorkbench;
 import cadkit.ui.SketchCommands;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -57,6 +55,7 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import machinekit.ui.ExtrusionBrowser;
 import machinekit.ui.MachineControlModel;
+import machinekit.ui.SimulationWorkbench;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import std.json.Json;
