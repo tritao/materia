@@ -1,6 +1,7 @@
 package cadkit.sheetmetal;
 
 import drawingkit.dxf.Segment;
+import drawingkit.dxf.SegmentError;
 
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
@@ -68,10 +69,16 @@ class SheetDefinitionCodec {
     return value.isLine() ? Line(point(value.start), point(value.end))
       : Arc(point(value.arcCenter()), value.radius, value.startAngle, value.sweep);
 
-  static function restoreSegment(value:SheetSegmentDefinition):Segment return switch value {
+  static function restoreSegment(value:SheetSegmentDefinition):Segment return try switch value {
     case Line(start, end): Segment.line(restorePoint(start), restorePoint(end));
     case Arc(center, radius, startAngle, sweep): Segment.arc(restorePoint(center), radius, startAngle, sweep);
-  };
+  } catch (error:SegmentError) {
+    final code = switch error.kind {
+      case NotAnArc: "sheet.not-an-arc";
+      case NonFinitePoint | ZeroLengthLine | InvalidArc | FractionOutOfRange: "sheet.invalid-outline";
+    };
+    throw new SheetDiagnosis(code, error.message);
+  }
 
   static function outline(value:WallOutline):SheetOutlineDefinition return {
     loops: [for (loop in value.loops()) [for (edge in loop) segment(edge)]],

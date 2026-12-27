@@ -1,6 +1,5 @@
 package drawingkit.dxf;
 
-import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** An exact directed line or circular arc. Positive arc sweep is counterclockwise. */
@@ -22,22 +21,19 @@ class Segment {
   }
   public static function line(start:Vec2, end:Vec2):Segment {
     if (!start.isFinite() || !end.isFinite()) {
-      throw new SheetDiagnosis("sheet.invalid-outline",
-        "Outline coordinates must be finite");
+      throw new SegmentError(NonFinitePoint, "Segment coordinates must be finite");
     }
     if (start.distanceTo(end) <= 1e-9) {
-      throw new SheetDiagnosis("sheet.invalid-outline",
-        "A line must have positive length");
+      throw new SegmentError(ZeroLengthLine, "A line must have positive length");
     }
     return new Segment(start, end, null, 0, 0, 0);
   }
   public static function arc(center:Vec2, radius:Float, startAngle:Float, sweep:Float):Segment {
-    if (!center.isFinite()) throw new SheetDiagnosis("sheet.invalid-outline", "Outline coordinates must be finite");
+    if (!center.isFinite()) throw new SegmentError(NonFinitePoint, "Segment coordinates must be finite");
     if (!Math.isFinite(radius) || radius <= 0 || !Math.isFinite(startAngle)
       || !Math.isFinite(sweep) || Math.abs(sweep) <= 1e-12
       || Math.abs(sweep) > 2 * Math.PI) {
-      throw new SheetDiagnosis("sheet.invalid-outline",
-        "An arc needs a positive radius and a finite sweep up to one turn");
+      throw new SegmentError(InvalidArc, "An arc needs a positive radius and a finite sweep up to one turn");
     }
     return new Segment(new Vec2(center.x + radius * Math.cos(startAngle), center.y + radius * Math.sin(startAngle)),
       new Vec2(center.x + radius * Math.cos(startAngle + sweep), center.y + radius * Math.sin(startAngle + sweep)),
@@ -51,7 +47,7 @@ class Segment {
   }
   public function arcCenter():Vec2 {
     var value = center;
-    if (value == null) throw new SheetDiagnosis("sheet.not-an-arc", "A straight segment has no circle centre");
+    if (value == null) throw new SegmentError(NotAnArc, "A straight segment has no circle centre");
     return value;
   }
   public function length():Float {
@@ -65,8 +61,7 @@ class Segment {
   }
   public function point(fraction:Float):Vec2 {
     if (!Math.isFinite(fraction) || fraction < 0 || fraction > 1) {
-      throw new SheetDiagnosis("sheet.invalid-outline",
-        "Segment fraction must lie in [0, 1]");
+      throw new SegmentError(FractionOutOfRange, "Segment fraction must lie in [0, 1]");
     }
     if (center == null) {
       return new Vec2(start.x + (end.x - start.x) * fraction,

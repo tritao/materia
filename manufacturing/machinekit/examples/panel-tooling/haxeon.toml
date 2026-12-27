@@ -7,7 +7,7 @@ outputDir = "build/runner"
 name = "machinekit-panel-tooling-example"
 
 [dependencies]
-"drawingkit.dxf" = { workspace = true }
+drawingkit = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 machinekit = { workspace = true }
 machinekit-tooling = { workspace = true }

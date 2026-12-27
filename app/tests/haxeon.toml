@@ -8,7 +8,7 @@ name = "app-tests"
 
 [dependencies]
 "manufacturingkit.sheet" = { workspace = true }
-"drawingkit.dxf" = { workspace = true }
+drawingkit = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 app = { workspace = true }
 machinekit-tooling = { workspace = true }

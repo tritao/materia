@@ -8,7 +8,7 @@ outputDir = "build"
 name = "machinekit-tests"
 
 [dependencies]
-"drawingkit.dxf" = { workspace = true }
+drawingkit = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }

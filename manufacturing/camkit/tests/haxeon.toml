@@ -8,7 +8,7 @@ name = "camkit-tests"
 
 [dependencies]
 "manufacturingkit.sheet" = { workspace = true }
-"drawingkit.dxf" = { workspace = true }
+drawingkit = { workspace = true }
 camkit = { workspace = true }
 cnckit = { workspace = true }
 stockkit = { workspace = true }

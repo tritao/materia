@@ -7,7 +7,7 @@ outputDir = "../../../../robotics/robotkit/tests/mujoco/build"
 name = "sheet-physical-adapter-focus"
 
 [dependencies]
-"drawingkit.dxf" = { workspace = true }
+drawingkit = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 materialkit = { workspace = true }
 haxeon-platform = { workspace = true }
