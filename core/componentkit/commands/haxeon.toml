@@ -20,6 +20,4 @@ projectkit = { workspace = true }
 "projectkit.drawing" = { workspace = true }
 "projectkit.scene" = { workspace = true }
 scenekit = { workspace = true }
-simkit = { workspace = true }
-simkit-assembly = { workspace = true }
 spatialkit = { workspace = true }

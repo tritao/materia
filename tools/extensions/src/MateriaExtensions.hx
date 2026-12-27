@@ -18,6 +18,7 @@ import deliverykit.commands.AecCommandHandler;
 import deliverykit.commands.AecCommandService.aecCommands;
 import framingkit.authoring.FramingAuthoring;
 import machinekit.blueprints.MachineKitBlueprints;
+import simkit.blueprint.BlueprintMjcfExport.SimkitMjcfExportCapability;
 import std.document.ImportResolver;
 
 /** Capability wrapper carrying `archkit.BuildingExtension`s without coupling `core/componentkit/commands` to `archkit`. */
@@ -41,6 +42,7 @@ class MateriaExtensions {
     target.register(new FramingExtensionPlugin());
     target.register(new AecDeliveryExtension());
     target.register(new MechanicalBlueprintsExtension());
+    target.register(new SimkitBlueprintExtension());
     return target;
   }
 
@@ -131,4 +133,12 @@ private class MechanicalBlueprintsExtension implements MateriaExtension {
     _ = try MachineKitBlueprints.registerAll(registry);
     return Ok();
   }
+}
+
+private class SimkitBlueprintExtension implements MateriaExtension {
+  public function new() {}
+
+  public function id():String return "simkit.blueprint";
+
+  public function capabilities():Array<ExtensionCapability> return [new SimkitMjcfExportCapability()];
 }

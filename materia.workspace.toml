@@ -45,6 +45,7 @@ enable = [
 aec-web = { path = "aec/web" }
 animkit = { path = "sim/animkit" }
 app = { path = "app" }
+app-core = { path = "app/core" }
 archkit = { path = "aec/archkit" }
 "archkit.commands" = { path = "aec/archkit/commands" }
 archkit-ifc = { path = "aec/archkit/ifc" }
@@ -199,6 +200,7 @@ sensorkit = { path = "robotics/sensorkit" }
 "sensorkit.wire" = { path = "robotics/sensorkit/sensor_io" }
 simkit = { path = "sim/simkit" }
 simkit-assembly = { path = "sim/simkit/assembly" }
+simkit-blueprint = { path = "sim/simkit/blueprint" }
 "simkit.commands" = { path = "sim/simkit/commands" }
 spatialkit = { path = "core/spatialkit" }
 stockkit = { path = "manufacturing/stockkit" }
@@ -226,14 +228,14 @@ layers = [
   ["terrainkit", "cadkit.ir", "drawingkit", "projectkit", "projectkit.authoring", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit.gizmo", "sensorkit.laser"],
   # L2: OCCT-free engines, semantic cores & presentation/drawing adapters
   ["manufacturing/*", "manufacturingkit.sheet", "robotics/*", "sensorkit.wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit.render", "projectkit.drawing", "projectkit.presentation", "projectkit.scene", "processkit.moonraker"],
-  # L3: Solid CAD kernel, native collision, runtime cores, headless AEC peers & L2 command packages
-  ["aec/*", "collisionkit-native", "cadkit", "manufacturingkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
+  # L3: Solid CAD kernel, native collision, runtime cores, GUI core primitives, headless AEC peers & L2 command packages
+  ["aec/*", "app-core", "collisionkit-native", "cadkit", "manufacturingkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
   # L4: CAD-backed & runtime-backed domain extensions
   ["robotics/robotkit/*", "archkit.commands", "cadkit.commands", "cadkit.scene", "cadkit.sheetmetal", "codes-pt", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-actuator", "machinekit-catalog", "machinekit-core", "machinekit-guarding", "machinekit-operator", "machinekit-panels"],
   # L5: Domain delivery, autonomy, sourcing & MachineKit component/drive/subsystem base
   ["bimkit.geometry", "componentkit.commands", "deliverykit", "robotkit-autonomy", "robotkit-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-sizing", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
-  # L6: AEC export, Robotics runtime/sim & MachineKit assembly core
-  ["archkit-ifc", "deliverykit.commands", "robotkit-sim", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
+  # L6: AEC export, Robotics runtime/sim, SimKit blueprint bridge & MachineKit assembly core
+  ["archkit-ifc", "deliverykit.commands", "robotkit-sim", "simkit-blueprint", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
   # L7: Process skills, robot umbrella, extension bundle & MachineKit assembly-backed domain subsystems
   ["manufacturing/machinekit/*", "materia-extensions", "robotkit", "robotkit-inference", "processkit", "processkit.foam", "processkit.modbus", "processkit.pressbrake", "processkit.screwdriving", "humankit-facility"],
   # L8: Session & CAD bridges

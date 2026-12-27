@@ -2,6 +2,7 @@ package app.editor.commands;
 
 import app.ui.AppSettings;
 import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchCapabilities.PrinterWorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import machinekit.printing.KlipperConfig;
@@ -21,6 +22,11 @@ class MachiningCommands {
     commands.register(new Command("scene.create-stock-simulation", "Add stock simulation", () -> {
       host.runSceneEdit("Could not add stock simulation", () -> host.scene.createStockSimulation());
     }, null, () -> host.canEditObjects() && host.scene.canCreate()));
+    if (!(host is PrinterWorkbenchHost)) return;
+    registerPrinterCommands(commands, host);
+  }
+
+  static function registerPrinterCommands(commands:CommandRegistry, host:PrinterWorkbenchHost):Void {
     var link = host.printerLink;
     function available():Bool return !host.documents.blocked();
     function hasJob():Bool return host.session.printJob != null;

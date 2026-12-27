@@ -9,12 +9,12 @@ import cadkit.modeling.AssemblyState;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.scene.CadSceneGeometry;
 import componentkit.ComponentRegistry;
-import componentkit.commands.BlueprintSimulationBridge;
-import componentkit.commands.BlueprintSimulationBridge.BlueprintGeometryCache;
 import materia.assembly.AssemblyFrames;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentProjectDiscovery;
+import simkit.blueprint.BlueprintSimulationBridge;
+import simkit.blueprint.BlueprintSimulationBridge.BlueprintGeometryCache;
 
 /**
  * Blueprint assembly session lifecycle, registry/asset setup, and live 3D scene projection

@@ -8,6 +8,7 @@ import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.PlacementFrames;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
+import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.authoring.BlueprintBomDocument;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -16,21 +17,23 @@ import projectkit.drawing.AssemblyDrawingMerge;
 import projectkit.drawing.AssemblyDrawingMerge.AutoComposedDrawingSheet;
 import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
-import simkit.assembly.AssemblyArticulationCompiler;
-import simkit.assembly.AssemblyMjcf;
-import simkit.assembly.AssemblySimModel;
-import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
 import std.text.StringBuilder;
-import std.units.Length;
 
-/** OCCT-measured collision bounds and resolved port frames for Layer 3 articulation compilation. */
-typedef BlueprintSimInputs = {
-  final compiledBoundsByOccId:Map<String, AssemblyProxyBox>;
-  final resolvedPortPoses:Map<String, BlueprintPose>;
-  final portsByBodyId:Map<String, Map<String, BlueprintPose>>;
+/** Summary returned by an extension capability that exports an ADR-006 assembly as MuJoCo MJCF. */
+typedef BlueprintMjcfExportSummary = {
+  final byteSize:Int;
+  final bodyCount:Int;
+  final jointCount:Int;
+}
+
+/** Optional extension capability providing MuJoCo MJCF export without coupling core to `simkit`. */
+interface BlueprintMjcfExportCapability extends ExtensionCapability {
+  function exportMjcf(assembly:EvaluatedAssembly, registry:ComponentRegistry,
+      compiledOf:(String) -> Null<CompiledBlueprint>, slug:String,
+      outputPath:String):Result<BlueprintMjcfExportSummary, String>;
 }
 
 /** Shared evaluated 2D drawing geometry, analytical B-Rep circles, and parts-list snapshot for an ADR-006 assembly. */
@@ -357,97 +360,6 @@ class BlueprintAssemblyExport {
       portsByBodyId.set(occ.id, bodyPorts);
     }
     return portsByBodyId;
-  }
-
-  /** Measure OCCT collision proxy boxes (hash-deduplicated) and resolved port frames for articulation. */
-  public static function collectOcctSimInputs(assembly:EvaluatedAssembly,
-      compiledOf:(String) -> Null<CompiledBlueprint>):BlueprintSimInputs {
-    final proxyBoxByHash = new Map<String, AssemblyProxyBox>();
-    final compiledBoundsByOccId = new Map<String, AssemblyProxyBox>();
-    final resolvedPortPoses = new Map<String, BlueprintPose>();
-    final portsByBodyId = new Map<String, Map<String, BlueprintPose>>();
-
-    for (occ in assembly.resolved) {
-      final compiled = compiledOf(occ.id);
-      if (compiled == null) continue;
-      var proxyBox = proxyBoxByHash.get(compiled.blueprintHash);
-      if (proxyBox == null) {
-        final bounds = compiled.part.shape.bounds();
-        final low = bounds.get_min();
-        final high = bounds.get_max();
-        final cx = (low.get_x() + high.get_x()) * 0.5;
-        final cy = (low.get_y() + high.get_y()) * 0.5;
-        final cz = (low.get_z() + high.get_z()) * 0.5;
-        final dx = Math.max(MIN_PROXY_THICKNESS_MM, high.get_x() - low.get_x());
-        final dy = Math.max(MIN_PROXY_THICKNESS_MM, high.get_y() - low.get_y());
-        final dz = Math.max(MIN_PROXY_THICKNESS_MM, high.get_z() - low.get_z());
-        proxyBox = new AssemblyProxyBox(Length.mm(cx).toM(), Length.mm(cy).toM(), Length.mm(cz).toM(),
-          Length.mm(dx * 0.5).toM(), Length.mm(dy * 0.5).toM(), Length.mm(dz * 0.5).toM());
-        proxyBoxByHash.set(compiled.blueprintHash, proxyBox);
-      }
-      compiledBoundsByOccId.set(occ.id, proxyBox);
-
-      final bodyPorts = new Map<String, BlueprintPose>();
-      for (portName => resolvedPort in compiled.ports) {
-        resolvedPortPoses.set('${occ.id}.$portName', resolvedPort.pose);
-        bodyPorts.set(portName, resolvedPort.pose);
-      }
-      portsByBodyId.set(occ.id, bodyPorts);
-    }
-
-    return {
-      compiledBoundsByOccId: compiledBoundsByOccId,
-      resolvedPortPoses: resolvedPortPoses,
-      portsByBodyId: portsByBodyId
-    };
-  }
-
-  /** Compile rigid-body rest poses, masses, OCCT-measured proxy bounds, and kinematic joints via Layer 3 `simkit-assembly`. */
-  public static function compileArticulation(assembly:EvaluatedAssembly, registry:ComponentRegistry,
-      compiledBoundsByOccId:Map<String, AssemblyProxyBox>,
-      resolvedPortPoses:Map<String, BlueprintPose>):Result<AssemblySimModel, String> {
-    return AssemblyArticulationCompiler.compile(assembly, registry, {
-      expandSubAssemblies: false,
-      defaultDensityKgM3: DEFAULT_DENSITY_KG_M3,
-      minMassKg: 1e-3,
-      maxMassKg: 1e6,
-      resolvedPortPoses: resolvedPortPoses
-    }, compiledBoundsByOccId);
-  }
-
-  /** Export a MuJoCo MJCF `.xml` simulation model (reusing `precompiledSimModel` when supplied). */
-  public static function exportMjcf(assembly:EvaluatedAssembly, registry:ComponentRegistry,
-      compiledOf:(String) -> Null<CompiledBlueprint>, slug:String, outputPath:String,
-      ?precompiledSimModel:AssemblySimModel):Result<{
-        byteSize:Int,
-        bodyCount:Int,
-        jointCount:Int
-      }, String> {
-    _ = try ensureParentDirectory(outputPath);
-
-    final resolved = if (precompiledSimModel != null) {
-      {simModel: precompiledSimModel, portsByBodyId: collectBodyPorts(assembly, compiledOf)};
-    } else {
-      final prepared = collectOcctSimInputs(assembly, compiledOf);
-      final compiledSim = try compileArticulation(assembly, registry, prepared.compiledBoundsByOccId,
-        prepared.resolvedPortPoses);
-      {simModel: compiledSim, portsByBodyId: prepared.portsByBodyId};
-    };
-    final simModel = resolved.simModel;
-    final xml = try AssemblyMjcf.emit(simModel, {
-      modelName: slug,
-      portsByBodyId: resolved.portsByBodyId
-    });
-    _ = try AssemblyMjcf.validate(simModel, xml);
-
-    if (Files.writeAtomicText(outputPath, xml) is Err(error)) {
-      return Err('Could not write MuJoCo MJCF "$outputPath": ${error.describe()}');
-    }
-    return Ok({
-      byteSize: xml.byteLength(),
-      bodyCount: simModel.bodies.length,
-      jointCount: simModel.joints.length
-    });
   }
 
   /** Build canonical `DrawingBomRow` rows from `assembly.billOfMaterials()` (falling back to occurrences). */

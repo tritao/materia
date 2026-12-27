@@ -106,7 +106,7 @@ class SketchCommands {
       host.runSceneEdit("Could not apply sketch draft", () -> host.scene.applySelectedSketchEdit());
 
     }, null,
-      () -> (host.scene.part == null ? host.canEditObjects() : !host.documents.blocked() && !host.simulation.isActive())
+      () -> (host.scene.part == null ? host.canEditObjects() : !host.documents.blocked() && !host.isSimulationActive())
       && host.scene.canApplySelectedSketchEdit()));
     commands.register(new Command("scene.cancel-sketch", "Cancel sketch draft", () -> {
       host.scene.cancelSelectedSketchEdit();
@@ -122,7 +122,7 @@ class SketchCommands {
     }, null, () -> host.canEditObjects() && host.scene.canClearSketchDraft()));
     var active = () -> host.canEditObjects() && host.scene.hasActiveSketchEdit();
     var shared = () -> host.scene.hasActiveSketchEdit() && (host.scene.part == null ? host.canEditObjects()
-      : !host.documents.blocked() && !host.simulation.isActive());
+      : !host.documents.blocked() && !host.isSimulationActive());
     var defaults = defaultShortcuts();
     var add = (id:String, text:String, action:() -> Void, ?enabled:() -> Bool, ?checked:() -> Bool) -> {
       var list = defaults.get(id);

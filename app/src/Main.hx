@@ -55,6 +55,9 @@ import app.editor.machine.FidelityPanel.GeometryPreviewTransport;
 import app.editor.ProjectUiExtension;
 import app.editor.ReadScope;
 import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchCapabilities.ExtrusionWorkbenchHost;
+import app.workbench.WorkbenchCapabilities.PrinterWorkbenchHost;
+import app.workbench.WorkbenchCapabilities.SimulationWorkbenchHost;
 import app.workbench.WorkbenchRegistry;
 import cadkit.CadKitError;
 import cadkit.parametric.ParametricError;
@@ -252,7 +255,7 @@ class EditorSession {
 @:allow(tests.MachineControlRetention)
 @:allow(tests.CncRetention)
 @:allow(app.PrinterPreviewAcceptanceTests)
-class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements WorkbenchHost implements Observable implements std.Disposable {
+class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements WorkbenchHost implements ExtrusionWorkbenchHost implements PrinterWorkbenchHost implements SimulationWorkbenchHost implements Observable implements std.Disposable {
   @:processWide("always empty: the answer without collisions, which its readers only list")
   static final NoCollisionPairs:Array<SceneCollisionPair> = [];
   public static inline final WORKSPACE_KEY:String = "reference-editor";
@@ -306,6 +309,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   /** Whether the transport may act: nothing is being built or stopped, and the open document can be simulated. */
+  public function isSimulationActive():Bool return simulation.isActive();
+
   public function canSimulate():Bool return activeDomain()?.supportsSimulation() != false && !documents.blocked()
     && !simulationBusy();
 

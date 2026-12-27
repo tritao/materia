@@ -5,6 +5,7 @@ import app.blueprint.BlueprintAssemblyExporter.BlueprintExportKind;
 import app.blueprint.MatePickTool;
 import app.editor.cad.InterferenceResults;
 import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchCapabilities.ExtrusionWorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
@@ -16,35 +17,39 @@ import std.fs.Path;
  */
 class AssemblyCommands {
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
+    final extrusionHost:Null<ExtrusionWorkbenchHost> = host is ExtrusionWorkbenchHost ? host : null;
     commands.register(new Command("extrusion.mount-selected", "Mount selected extrusion accessory…", () -> {
+      if (extrusionHost == null) return;
       try {
-        host.extrusionBrowser.useExisting(host.scene, host.scene.selectedId);
-        host.extrusionBrowser.motedisEnabled = false;
-        host.extrusionBrowser.scheduleEnabled = false;
-        host.extrusionBrowser.frameEnabled = false;
+        extrusionHost.extrusionBrowser.useExisting(host.scene, host.scene.selectedId);
+        extrusionHost.extrusionBrowser.motedisEnabled = false;
+        extrusionHost.extrusionBrowser.scheduleEnabled = false;
+        extrusionHost.extrusionBrowser.frameEnabled = false;
         host.workspace.open("extrusions", "hierarchy");
         host.workspace.activate("extrusions");
         host.invalidateView();
       } catch (failure:Exception) host.reportFailure("Could not mount accessory: " + '$failure');
     }, null, () -> {
-      if (!host.canEditObjects()) return false;
+      if (extrusionHost == null || !host.canEditObjects()) return false;
       var model = host.scene.extrusionPlacement.model(host.scene.selectedId);
       return model != null && (model.component() is machinekit.extrusion.ExtrusionAccessory);
     }));
     commands.register(new Command("extrusion.frame-edit", "Edit current extrusion frame…", () -> {
+      if (extrusionHost == null) return;
       var frame = host.session.extrusionFrameSettings();
       if (frame == null) return;
-      host.extrusionBrowser.loadFrame(frame);
-      host.extrusionBrowser.frameEnabled = true;
-      host.extrusionBrowser.motedisEnabled = false;
-      host.extrusionBrowser.scheduleEnabled = false;
-      host.extrusionBrowser.mountEnabled = false;
+      extrusionHost.extrusionBrowser.loadFrame(frame);
+      extrusionHost.extrusionBrowser.frameEnabled = true;
+      extrusionHost.extrusionBrowser.motedisEnabled = false;
+      extrusionHost.extrusionBrowser.scheduleEnabled = false;
+      extrusionHost.extrusionBrowser.mountEnabled = false;
       host.workspace.open("extrusions", "hierarchy");
       host.workspace.activate("extrusions");
       host.invalidateView();
-    }, null, () -> host.canEditObjects() && host.session.extrusionFrameSettings() != null));
+    }, null, () -> extrusionHost != null && host.canEditObjects() && host.session.extrusionFrameSettings() != null));
     commands.register(new Command("motedis.browse", "Motedis product catalog…", () -> {
-      host.extrusionBrowser.motedisEnabled = true;
+      if (extrusionHost == null) return;
+      extrusionHost.extrusionBrowser.motedisEnabled = true;
       host.workspace.open("extrusions", "hierarchy");
       host.workspace.activate("extrusions");
       host.invalidateView();

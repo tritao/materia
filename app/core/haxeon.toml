@@ -1,0 +1,21 @@
+version = 1
+sourceRoots = ["src"]
+scopeSourceRoots = false
+
+[package]
+name = "app-core"
+
+[dependencies]
+haxeon-document = { workspace = true }
+haxeon-expression = { workspace = true }
+haxeon-platform = { workspace = true }
+haxeon-schema = { workspace = true }
+haxeon-ui = { workspace = true }
+projectkit = { workspace = true }
+"projectkit.drawing" = { workspace = true }
+scenekit = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

@@ -62,7 +62,7 @@ class CadWorkbench {
       final part = host.scene.part;
       if (part != null && (!part.editingSketch || part.historyStep != null) && part.timeline.length > 0) {
         return PartTimeline.build(part,
-          !part.editingFeature && !host.documents.blocked() && !host.simulation.isActive(), host.invalidateView);
+          !part.editingFeature && !host.documents.blocked() && !host.isSimulationActive(), host.invalidateView);
       }
       return null;
     }, (host, _width) -> {

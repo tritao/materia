@@ -80,7 +80,7 @@ class BlueprintDomain implements EditorDomain {
     final blueprint = host.session.blueprintAssembly;
     if (blueprint == null) return null;
     final groupKey = host.treeModel.selectionKey();
-    final enabled = !host.documents.blocked() && !host.simulation.isActive();
+    final enabled = !host.documents.blocked() && !host.isSimulationActive();
     final targetId = host.session.selectedBlueprintTarget() ?? BlueprintScene.targetId(blueprint, groupKey);
     final onRetry = () -> {
       _ = host.session.retryBlueprintRegistry();

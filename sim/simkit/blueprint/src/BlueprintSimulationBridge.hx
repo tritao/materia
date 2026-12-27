@@ -1,4 +1,4 @@
-package componentkit.commands;
+package simkit.blueprint;
 
 import cadkit.Shape;
 import cadkit.modeling.AssemblyState;
@@ -156,7 +156,7 @@ class BlueprintSimulationBridge {
   public static function compileArticulation(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       compiledBoundsByOccId:Map<String, AssemblyProxyBox>,
       resolvedPortPoses:Map<String, BlueprintPose>):Result<AssemblySimModel, String> {
-    return BlueprintAssemblyExport.compileArticulation(assembly, registry, compiledBoundsByOccId, resolvedPortPoses);
+    return BlueprintMjcfExport.compileArticulation(assembly, registry, compiledBoundsByOccId, resolvedPortPoses);
   }
 
   public static function prepare(session:BlueprintSceneSource, generation:Int,

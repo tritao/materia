@@ -2,7 +2,6 @@ package app.blueprint;
 
 import componentkit.commands.BlueprintAssemblyExport;
 import componentkit.commands.BlueprintAssemblyExport.BlueprintDrawingArtifact;
-import componentkit.commands.BlueprintSimulationBridge;
 import drawingkit.Sheet;
 import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
@@ -11,6 +10,8 @@ import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
 import simkit.assembly.AssemblySimModel;
+import simkit.blueprint.BlueprintMjcfExport;
+import simkit.blueprint.BlueprintSimulationBridge;
 import std.fs.Path;
 
 /** Supported production export targets for ADR-006 `.assembly.hxon` documents. */
@@ -243,7 +244,7 @@ class BlueprintAssemblyExporter {
     if (session.fastPreviewActive) session.cancelParameterPreview();
     final assembly = session.assembly;
     if (assembly == null) return Err("No open blueprint assembly");
-    final prepared = BlueprintAssemblyExport.collectOcctSimInputs(assembly, id -> session.compiled(id));
+    final prepared = BlueprintMjcfExport.collectOcctSimInputs(assembly, id -> session.compiled(id));
     return BlueprintSimulationBridge.compileArticulation(assembly, session.registry, prepared.compiledBoundsByOccId,
       prepared.resolvedPortPoses);
   }
@@ -257,7 +258,7 @@ class BlueprintAssemblyExporter {
   public static function exportMjcf(session:BlueprintAssemblySession, outputPath:String,
       ?precompiledSimModel:AssemblySimModel):Result<BlueprintExportSummary, String> {
     final assembly = try prepareForExactExport(session, outputPath);
-    final res = try BlueprintAssemblyExport.exportMjcf(assembly, session.registry, id -> session.compiled(id),
+    final res = try BlueprintMjcfExport.exportMjcf(assembly, session.registry, id -> session.compiled(id),
       slugFor(session), outputPath, precompiledSimModel);
     return Ok({
       format: "mjcf",

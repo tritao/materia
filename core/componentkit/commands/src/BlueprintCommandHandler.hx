@@ -660,12 +660,23 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     return Ok(new BlueprintExportFileInfo("bom-csv", outputPath, res.byteSize, 0, res.bomLineCount, 0, 0));
   }
 
-  static function exportMjcfFile(assembly:EvaluatedAssembly, registry:ComponentRegistry,
+  function mjcfExporter():Null<BlueprintAssemblyExport.BlueprintMjcfExportCapability> {
+    for (cap in catalog.capabilities()) {
+      if (cap is BlueprintAssemblyExport.BlueprintMjcfExportCapability) return cap;
+    }
+    return null;
+  }
+
+  function exportMjcfFile(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       compiledByOcc:Map<String, CompiledBlueprint>, slug:String, outputPath:String,
       overwrite:Bool):Result<BlueprintExportFileInfo, CommandError> {
     _ = try checkOverwrite(outputPath, overwrite);
-    final res = try BlueprintAssemblyExport.exportMjcf(assembly, registry, id -> compiledByOcc.get(id), slug,
-      outputPath).mapErr(msg -> CommandError("export_failed", msg));
+    final exporter = mjcfExporter();
+    if (exporter == null) {
+      return Err(CommandError("export_failed", "MJCF export requires a registered simkit extension"));
+    }
+    final res = try exporter.exportMjcf(assembly, registry, id -> compiledByOcc.get(id), slug, outputPath)
+      .mapErr(msg -> CommandError("export_failed", msg));
     return Ok(new BlueprintExportFileInfo("mjcf", outputPath, res.byteSize, 0, 0, res.bodyCount, res.jointCount));
   }
 

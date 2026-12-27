@@ -13,7 +13,7 @@ import std.bytes.Bytes;
  * path, and in the browser a picked file or save target is kept in the editor's own storage (BrowserFiles).
  */
 class SceneFileDialogs implements std.Disposable {
-  internal final host:DesktopUiHostContext;
+  public final host:DesktopUiHostContext;
   /** Cancels and stops observing the chooser in flight; the ticket tells a stale completion from the current one. */
   var stopPending:Null<() -> Void> = null;
   var ticket = 0;
@@ -58,8 +58,10 @@ class SceneFileDialogs implements std.Disposable {
 
   public function chooseProjectDestination(design:std.fs.Path, complete:(Null<String>, Null<String>) -> Void):Void {
     final folder = design.parent();
+    final name = design.name();
+    final base = name.endsWith(".part.hxon") ? name.removeSuffix(".part.hxon") : name.removeSuffix(".hxon");
     chooseResource(true, "Create project in the design folder or a parent folder",
-      DesignProject.designName(design) + ".project.hxon", folder?.toString(), complete);
+      base + ".project.hxon", folder?.toString(), complete);
   }
 
   public function chooseExport(title:String,

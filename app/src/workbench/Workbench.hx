@@ -3,14 +3,10 @@ package app.workbench;
 import app.bim.ArchitectureSession;
 import app.editor.ObjectKindProvider;
 import app.editor.chrome.RibbonBar.RibbonTab;
-import app.editor.extrusion.ExtrusionBrowser;
-import app.editor.machine.FidelityPanel.GeometryPreviewTransport;
 import app.editor.viewport.ViewportOverlayLayer;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
 import app.project.SceneFileDialogs;
-import app.simulation.ApplicationSimulation;
-import app.simulation.ProjectKinematicPreview;
 import app.ui.AppPreferences;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
@@ -27,8 +23,6 @@ import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Stack.StackChild;
-import nativekit.sim.SimulationFidelity;
-import processkit.moonraker.PrinterLink;
 import processkit.session.SessionProvider;
 import std.collections.ReadonlyArray;
 
@@ -64,39 +58,17 @@ interface WorkbenchHost {
   @:borrowed public final files:Null<SceneFileDialogs>;
   /** Null without a window. */
   public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport>;
-  public final extrusionBrowser:ExtrusionBrowser;
-  public final simulation:ApplicationSimulation;
-  public var previewFidelity:SimulationFidelity {
-    get;
-  }
-  public private(set) var kinematicPreview:Null<ProjectKinematicPreview>;
-  /** Play, pause and scrubbing of the open geometry preview; null exactly when `kinematicPreview` is. */
-  public private(set) var previewTransport:Null<GeometryPreviewTransport>;
   /** The open Editor Settings dialog. */
   public private(set) var settingsPanel:Null<SettingsPanelController>;
-  public final printerLink:PrinterLink;
-  /** Whether a printer model follows the machine `printerLink` is connected to. */
-  public var mirrorPrinter:Bool {
-    get;
-  }
-
-  /** Why the open document cannot show the machine now, or null when it can. */
-  public function printerMirrorBlocked():Null<String>;
-
-  /** Makes the open document's printer model follow the machine. Throws when `printerMirrorBlocked` says why not. */
-  public function startPrinterMirror():Void;
-
-  /**
-   * Ends the mirror and puts the model back in its design pose. `why` is left out when the user turned it off. Returns what
-   * to tell the user.
-   */
-  public function stopPrinterMirror(?why:String):String;
 
   /** The key of the row selected in the scene tree, or null when there is none. */
   public function selectedTreeKey():Null<String>;
 
   /** Whether objects of the scene may be edited now. */
   public function canEditObjects():Bool;
+
+  /** Whether a simulation is currently active (running or paused). */
+  public function isSimulationActive():Bool;
 
   /** Whether the simulation may be started, stopped or stepped now. */
   public function canSimulate():Bool;
@@ -106,19 +78,6 @@ interface WorkbenchHost {
 
   /** Brings the editor up to date after a change to the document itself. */
   public function documentChanged():Void;
-
-  /** Builds the simulation without blocking the editor, and runs `after` once it is ready. */
-  public function prepareSimulation(?after:() -> Void):Void;
-
-  public function enterSimulationMode():Void;
-
-  /** Ends the simulation or the preview and returns to where it was started from. */
-  public function stopSimulation():Void;
-
-  public function openGeometryPreview():Void;
-
-  /** Closes the geometry preview. `reason` tells the user why, when they did not ask for it themselves. */
-  public function closeGeometryPreview(?reason:String):Void;
 
   /** Opens the Editor Settings dialog. */
   public function openSettings():Void;

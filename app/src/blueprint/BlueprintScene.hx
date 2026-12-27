@@ -1,9 +1,9 @@
 package app.blueprint;
 
 import app.ui.EditorScene;
-import componentkit.commands.BlueprintSimulationBridge;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
+import simkit.blueprint.BlueprintSimulationBridge;
 
 /** Projects compiled ADR-006 `BlueprintAssemblySession` occurrences into live `EditorScene` meshes. */
 class BlueprintScene {

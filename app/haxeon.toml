@@ -14,6 +14,7 @@ id = "dev.materia.editor"
 platforms = ["linux"]
 
 [dependencies]
+app-core = { workspace = true }
 "processkit.moonraker" = { workspace = true }
 "processkit.foam" = { workspace = true }
 "processkit.screwdriving" = { workspace = true }
@@ -75,6 +76,7 @@ sensorkit = { workspace = true }
 "sensorkit.render" = { workspace = true }
 simkit = { workspace = true }
 simkit-assembly = { workspace = true }
+simkit-blueprint = { workspace = true }
 spatialkit = { workspace = true }
 stockkit = { workspace = true }
 stockkit-cad = { workspace = true }

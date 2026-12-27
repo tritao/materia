@@ -17,6 +17,7 @@ deliverykit = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-mcp = { workspace = true }
 machinekit-core = { workspace = true }
+simkit-blueprint = { workspace = true }
 
 [format]
 indent = "spaces"

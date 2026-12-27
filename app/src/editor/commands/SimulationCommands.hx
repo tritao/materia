@@ -2,6 +2,7 @@ package app.editor.commands;
 
 import app.editor.machine.HumanWorkerKind;
 import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchCapabilities.SimulationWorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.Shortcut;
@@ -39,6 +40,11 @@ class SimulationCommands {
           return host.canEditObjects() && selectedObject != null && selectedObject.kind == HumanWorkerKind.KIND;
         }));
     }
+    if (!(host is SimulationWorkbenchHost)) return;
+    registerSimulationTransport(commands, host);
+  }
+
+  static function registerSimulationTransport(commands:CommandRegistry, host:SimulationWorkbenchHost):Void {
     var simulation = host.simulation;
     function available():Bool return host.canSimulate();
     function previewPlaying():Bool return host.kinematicPreview?.cursor?.playing == true;
