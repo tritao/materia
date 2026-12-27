@@ -24,28 +24,27 @@ import std.json.JsonValue;
 import std.wire.MessagePack;
 
 /** Encoding, decoding, and content digesting for `SceneArtifact` v53 (`@:wire MessagePack` metadata + raw streams). */
-@:allow(materia.project)
 class SceneArtifactCodec {
   public static inline final MAX_VERTICES:Int = 2000000;
   public static inline final MAX_TRIANGLES:Int = 4000000;
   public static inline final MAX_FACE_RANGES:Int = 100000;
 
-  static inline final MAX_PRESENTATION_BYTES:Int = 2000000;
-  static inline final MAX_RECIPE_BYTES:Int = 2000000;
-  static inline final MAX_DIAGNOSTICS_BYTES:Int = 2000000;
-  static inline final MAX_MACHINING_BYTES:Int = 8000000;
-  static inline final MAX_MOBILE_BYTES:Int = 100000;
-  static inline final MAX_MISSION_BYTES:Int = 1000000;
-  static inline final MAX_TOOLS_BYTES:Int = 100000;
-  static inline final MAX_SENSORS_BYTES:Int = 100000;
-  static inline final MAX_MOTION_BYTES:Int = 1000000;
-  static inline final MAX_CELL_BYTES:Int = 100000;
-  static inline final MAX_PROJECT_BYTES:Int = 2000000;
-  static inline final MAX_SHEETS_BYTES:Int = 2000000;
-  static inline final MAX_PRINTING_HEADER_BYTES:Int = 1000000;
-  static inline final MAX_PRINTING_SOURCE_BYTES:Int = 40000000;
-  static inline final MAX_WIRE_CUTTING_BYTES:Int = 8000000;
-  static inline final MAX_OPAQUE_BYTES:Int = 16000000;
+  internal static inline final MAX_PRESENTATION_BYTES:Int = 2000000;
+  internal static inline final MAX_RECIPE_BYTES:Int = 2000000;
+  internal static inline final MAX_DIAGNOSTICS_BYTES:Int = 2000000;
+  internal static inline final MAX_MACHINING_BYTES:Int = 8000000;
+  internal static inline final MAX_MOBILE_BYTES:Int = 100000;
+  internal static inline final MAX_MISSION_BYTES:Int = 1000000;
+  internal static inline final MAX_TOOLS_BYTES:Int = 100000;
+  internal static inline final MAX_SENSORS_BYTES:Int = 100000;
+  internal static inline final MAX_MOTION_BYTES:Int = 1000000;
+  internal static inline final MAX_CELL_BYTES:Int = 100000;
+  internal static inline final MAX_PROJECT_BYTES:Int = 2000000;
+  internal static inline final MAX_SHEETS_BYTES:Int = 2000000;
+  internal static inline final MAX_PRINTING_HEADER_BYTES:Int = 1000000;
+  internal static inline final MAX_PRINTING_SOURCE_BYTES:Int = 40000000;
+  internal static inline final MAX_WIRE_CUTTING_BYTES:Int = 8000000;
+  internal static inline final MAX_OPAQUE_BYTES:Int = 16000000;
 
   public static function encode(data:SceneArtifactData):Bytes return write(data, false);
 
@@ -368,10 +367,10 @@ class SceneArtifactCodec {
     };
   }
 
-  static function encodeMission(mission:SceneArtifactMission):Bytes
+  internal static function encodeMission(mission:SceneArtifactMission):Bytes
     return MessagePack.encode(mission);
 
-  static function decodeMission(bytes:Bytes):SceneArtifactMission return switch MessagePack.decode<SceneArtifactMission>(bytes) {
+  internal static function decodeMission(bytes:Bytes):SceneArtifactMission return switch MessagePack.decode<SceneArtifactMission>(bytes) {
     case Ok(value): value;
     case Err(error): throw SceneArtifactErrors.format(CorruptWire("mission", error));
   };

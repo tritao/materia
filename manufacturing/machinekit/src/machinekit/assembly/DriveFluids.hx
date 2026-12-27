@@ -12,8 +12,6 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Pneumatic/hydraulic cylinder, fluid supply, and counterbalance resolution for `DriveSystem`. */
-@:allow(machinekit.assembly.DriveSystem)
-@:allow(machinekit.assembly.DriveMotors)
 class DriveFluids {
   /** Check a cylinder binding: typed cylinder and valve parts on a prismatic tree joint with no other drive. */
   public static function checkCylinder(flat:FlatAssembly,
@@ -68,7 +66,7 @@ class DriveFluids {
   }
 
   /** A fluid cylinder drive: pressure, direction and control law come from its installed parts. */
-  static function compileCylinder(flat:FlatAssembly, record:CylinderRecord):AssemblyActuator {
+  internal static function compileCylinder(flat:FlatAssembly, record:CylinderRecord):AssemblyActuator {
     final cylinder = flat.member(record.cylinder).cylinderSpec();
     final valve = flat.member(record.valve).valveSpec();
     if (cylinder == null || valve == null) throw "Cylinder binding lost its typed cylinder or valve part";

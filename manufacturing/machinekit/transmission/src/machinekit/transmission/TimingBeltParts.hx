@@ -11,7 +11,7 @@ class BeltPlacement {
 
   public function new() {}
 
-  @:allow(machinekit.transmission.TimingBeltParts) function assign(x:Float, y:Float, cos:Float, sin:Float):Void {
+  internal function assign(x:Float, y:Float, cos:Float, sin:Float):Void {
     this.x = x;
     this.y = y;
     this.cos = cos;
@@ -30,7 +30,7 @@ class BeltPartMesh {
   public final maximum:Array<Float> = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
 
   /** `corners` and `directions` hold three numbers for each corner of a run of quads. */
-  @:allow(machinekit.transmission.TimingBeltParts) function new(corners:Array<Float>,
+  internal function new(corners:Array<Float>,
       directions:Array<Float>, scale:Float) {
     vertexCount = (corners.length / 3).toInt();
     positions = Bytes.alloc(corners.length * 4);

@@ -15,13 +15,10 @@ private class HoleClearanceFailure extends Exception {
 }
 
 /** Source back-pattern authoring, screw selection, hole-ligament checks, and embedded anchor solids. */
-@:allow(machinekit.structural.InsertAnchorGeometry)
-@:allow(machinekit.structural.InsertAnchorCadReview)
-@:allow(machinekit.structural.InsertAnchorPatternSolver)
 class InsertAnchorHardware {
   static final holeClearance = machinekit.cache.Memo<Null<String>>("anchor-hole-clearance", 512);
 
-  static function backPattern(source:CastInsert,
+  internal static function backPattern(source:CastInsert,
       thread:cadkit.threads.ThreadSpec,
       rules:InsertAnchorRules,
       points:Array<InsertBackAnchorChoice>):CastInsert {
@@ -90,7 +87,7 @@ class InsertAnchorHardware {
     return CastInsert(values);
   }
 
-  static function demand(spec:InsertSpec,
+  internal static function demand(spec:InsertSpec,
       ruleId:String,
       factor:Float,
       liftingShareN:Float,
@@ -116,7 +113,7 @@ class InsertAnchorHardware {
     };
   }
 
-  static function choose(spec:InsertSpec,
+  internal static function choose(spec:InsertSpec,
       rules:InsertAnchorRules, choices:Array<InsertAnchorChoice>):InsertAnchorage {
     final anchors:Array<InsertBoltAnchor> = [];
     for (choice in choices) {
@@ -141,7 +138,7 @@ class InsertAnchorHardware {
     return result;
   }
 
-  static function components(spec:InsertSpec):Array<InsertAnchorComponent> {
+  internal static function components(spec:InsertSpec):Array<InsertAnchorComponent> {
     final record = InsertSpecCodec.record(spec);
     final source = InsertSpecCodec.snapshot(record);
     final result:Array<InsertAnchorComponent> = [];
@@ -185,7 +182,7 @@ class InsertAnchorHardware {
     return result;
   }
 
-  static function requiredHoleLigament(a:materia.casting.InsertHole,
+  internal static function requiredHoleLigament(a:materia.casting.InsertHole,
       b:materia.casting.InsertHole):Float return InsertAnchorSelection.requiredHoleLigament(a, b);
 
   static function checkedHoleClearance(key:String, spec:InsertSpec):Void {
@@ -263,7 +260,7 @@ class InsertAnchorHardware {
       && x.internal == y.internal && x.toleranceClass == y.toleranceClass && x.hand == y.hand && x.profile == y.profile;
   }
 
-  static function screwRecord(part:HexFlangeBolt):InsertAnchorScrew return {
+  internal static function screwRecord(part:HexFlangeBolt):InsertAnchorScrew return {
     partNumber: part.bom.partNumber,
     thread: InsertHoles.threadRecord(part.threadSpec()),
     lengthMm: part.shankLength(),
@@ -278,7 +275,7 @@ class InsertAnchorHardware {
     preloadReference: machinekit.design.ThreadedHolePolicy.ASSEMBLY_PRELOAD_REFERENCE
   };
 
-  static function minimumClearancePadSide(diameter:Float,
+  internal static function minimumClearancePadSide(diameter:Float,
       thickness:Float,
       material:materia.casting.InsertMaterial):Float {
     final central = machinekit.design.ThreadedHolePolicy.clearance(diameter);
@@ -293,7 +290,7 @@ class InsertAnchorHardware {
     throw "No standard blind anchor thread fits the clearance-pad thickness";
   }
 
-  static function minimumOuterLand(id:String,
+  internal static function minimumOuterLand(id:String,
       source:CastInsert,
       rule:InsertAnchorPatternRule,
       liftingShareN:Float):{
@@ -326,21 +323,21 @@ class InsertAnchorHardware {
     return {x: landX, y: landY};
   }
 
-  static function availableSizes():Array<String> {
+  internal static function availableSizes():Array<String> {
     final catalog = HexFlangeBolt.catalog();
     final sizes = catalog.designations().copy();
     sizes.sort((a, b) -> std.Comparison.compare(catalog.get(a).diameter, catalog.get(b).diameter));
     return sizes;
   }
 
-  static function holeForStock(size:String,
+  internal static function holeForStock(size:String,
       thickness:Float, material:materia.casting.InsertMaterial):materia.casting.InsertHole {
     final nominal = HexFlangeBolt.catalog().get(size);
     final thread = machinekit.standard.FastenerThreads.coarse(nominal.diameter).mating();
     return InsertHoles.records(InsertHoles.tappedBlind(InsertHoles.metricThread(thread), thickness, material))[0];
   }
 
-  static function embeddedSolids(rows:Array<EmbeddedInsertAnchors>,
+  internal static function embeddedSolids(rows:Array<EmbeddedInsertAnchors>,
       screws:PosedParts):Array<machinekit.structural.BoxMaterialVolume.KeyedSolid> {
     final result:Array<machinekit.structural.BoxMaterialVolume.KeyedSolid> = [];
     for (row in rows) {
@@ -362,7 +359,7 @@ class InsertAnchorHardware {
     return result;
   }
 
-  static function embeddedParts(rows:Array<EmbeddedInsertAnchors>):Array<Part> {
+  internal static function embeddedParts(rows:Array<EmbeddedInsertAnchors>):Array<Part> {
     final result:Array<Part> = [];
     final cache = PosedParts();
     try {

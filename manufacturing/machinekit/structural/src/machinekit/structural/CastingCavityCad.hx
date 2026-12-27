@@ -28,8 +28,7 @@ class CastingCavityCad {
     return PartRecordings.evaluate(b -> recordReceiver(b, hole));
   }
 
-  @:allow(machinekit.structural)
-  static function recordReceiver(b:DocumentBuilder, hole:materia.casting.InsertHole):Feature {
+  internal static function recordReceiver(b:DocumentBuilder, hole:materia.casting.InsertHole):Feature {
     return b.placeFrame(b.cylinder(hole.diameter / 2, hole.depth), hole.frame);
   }
 

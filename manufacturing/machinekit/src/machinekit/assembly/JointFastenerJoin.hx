@@ -32,10 +32,8 @@ typedef FaceJoinContext = {
 }
 
 /** Fastener selection, hole validation, machining emission, and volume generation for a bolted face pair. */
-@:allow(machinekit.assembly.JointFasteners)
-@:allow(machinekit.assembly.JointFastenerMatching)
 class JointFastenerJoin {
-  static function joinFaces(context:FaceJoinContext, a:Placed, b:Placed):Null<FastenedJoint> {
+  internal static function joinFaces(context:FaceJoinContext, a:Placed, b:Placed):Null<FastenedJoint> {
     final result = context.result;
     final tolerance = context.tolerance;
     final propertyClass = context.propertyClass;
@@ -481,7 +479,7 @@ class JointFastenerJoin {
     return spec;
   }
 
-  static function cutsOf(result:FastenerDerivation, member:String):Array<HoleSpec> {
+  internal static function cutsOf(result:FastenerDerivation, member:String):Array<HoleSpec> {
     var cuts = result.machining.get(member);
     if (cuts == null) {
       cuts = [];
@@ -498,5 +496,5 @@ class JointFastenerJoin {
     return false;
   }
 
-  static function round(value:Float):Float return value.roundTo(2);
+  internal static function round(value:Float):Float return value.roundTo(2);
 }

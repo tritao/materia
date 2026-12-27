@@ -9,7 +9,7 @@ class RotationDrag {
   final initial:Vec3;
   var previous:Float = 0;
   var accumulated:Float = 0;
-  @:allow(nativekit.scene.gizmo.RotationGizmo) private function new(final camera:GizmoCamera,
+  internal function new(final camera:GizmoCamera,
       final pivot:Vec3,
       public final axis:Vec3,
       public final handle:TranslationHandle,

@@ -98,8 +98,7 @@ class RibFeature extends Feature {
     return EvaluationResult.fromShape(BlueprintCompiler.executeSingleProgramShape(program));
   }
 
-  @:allow(cadkit.parametric.features.HelixFeature)
-  static function extractClosedProfile2D(feature:Feature, context:EvaluationContext):{
+  internal static function extractClosedProfile2D(feature:Feature, context:EvaluationContext):{
     plane:Plane,
     outer:Array<LoweredPoint2D>,
     holes:Array<Array<LoweredPoint2D>>
@@ -143,8 +142,7 @@ class RibFeature extends Feature {
     throw ParametricError("expected a sketch or profile feature");
   }
 
-  @:allow(cadkit.parametric.features.HelixFeature)
-  static function encodePoint2DList(pts:Array<LoweredPoint2D>):Value {
+  internal static function encodePoint2DList(pts:Array<LoweredPoint2D>):Value {
     return List([for (pt in pts) List([Number(pt.x, "length"), Number(pt.y, "length")])]);
   }
 

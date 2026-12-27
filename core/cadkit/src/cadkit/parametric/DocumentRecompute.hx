@@ -183,7 +183,7 @@ class DocumentRecompute {
       context.checkCancelled();
     } catch (error:Exception) {
       for (feature in doc.features) feature.discardEvaluation();
-      doc.lastRemapReport = TopologyRemapReport();
+      doc.setLastRemapReport(TopologyRemapReport());
       var recomputeError:Null<RecomputeError> = null;
       if (current != null) {
         recomputeError = RecomputeError(current.id, error);
@@ -214,7 +214,7 @@ class DocumentRecompute {
     for (feature in stagedFeatures) feature.commitEvaluation();
     for (update in stagedTopologyUpdates) update.reference.publishRemap(update);
     for (element in doc.elements) element.commitOutput();
-    doc.lastRemapReport = preparedRemapReport;
+    doc.setLastRemapReport(preparedRemapReport);
     for (shape in retiredFeatureShapes) {
       try shape.close() catch (_:Exception) {}
     }
@@ -235,12 +235,8 @@ class DocumentRecompute {
   }
 
   static function recordRecomputeMetrics(doc:Document, started:Float, evaluated:Int, context:EvaluationContext):Void {
-    doc.recomputeAttemptCount++;
-    doc.lastRecomputeSeconds = Math.max(0, std.time.Clock.unixTime() - started);
-    doc.lastRecomputeFeatureCount = evaluated;
-    doc.lastSketchSolveSeconds = context.sketchSolveSeconds;
-    doc.lastSketchSolveCount = context.sketchSolveCount;
-    doc.lastSketchProfileSeconds = context.sketchProfileSeconds;
+    doc.recordRecomputeStats(Math.max(0, std.time.Clock.unixTime() - started), evaluated,
+      context.sketchSolveSeconds, context.sketchSolveCount, context.sketchProfileSeconds);
   }
 
   public static function discardCancelledFeatures(doc:Document, start:Int):Void {

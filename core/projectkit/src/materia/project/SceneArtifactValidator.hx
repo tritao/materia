@@ -16,7 +16,6 @@ import spatialkit.LengthUnit;
 import std.bytes.Bytes;
 
 /** Validation routines for `SceneArtifact` headers, parts, machines, tools, and sensors. */
-@:allow(materia.project)
 class SceneArtifactValidator {
   static function validateProject(project:SceneArtifactProject, data:SceneArtifactData):Void {
     SceneArtifactCodec.decodeProject(project);
@@ -75,7 +74,7 @@ class SceneArtifactValidator {
     }
   }
 
-  static function validateHeader(data:SceneArtifactData):Void {
+  internal static function validateHeader(data:SceneArtifactData):Void {
     if (data == null || !finite(data.metresPerUnit) || data.metresPerUnit <= 0.0 || data.parts == null
       || data.parts.length == 0 || data.parts.length > 1000) {
       throw "Scene artifact has invalid units or part count";
@@ -438,12 +437,12 @@ class SceneArtifactValidator {
     }
   }
 
-  static function finiteFloorPose(pose:Null<SceneArtifactFloorPose>):Bool return pose != null
+  internal static function finiteFloorPose(pose:Null<SceneArtifactFloorPose>):Bool return pose != null
     && finite(pose.x) && finite(pose.y) && finite(pose.yaw);
 
   /** `project` with each part history's document read as the JSON value it holds, so its canonical form is taken too. */
 
-  static function frameExists(definition:Null<AssemblyDefinition>, place:Null<SceneArtifactPlace>):Bool {
+  internal static function frameExists(definition:Null<AssemblyDefinition>, place:Null<SceneArtifactPlace>):Bool {
     if (place == null || definition == null) return false;
     final occurrence = [for (item in definition.occurrences) if (item.id == place.occurrence) item];
     if (occurrence.length != 1) return false;
@@ -461,17 +460,17 @@ class SceneArtifactValidator {
     return false;
   }
 
-  static function validatePowerUpSideOffsets(offsets:Null<Array<SceneArtifactPowerUpSideOffset>>,
+  internal static function validatePowerUpSideOffsets(offsets:Null<Array<SceneArtifactPowerUpSideOffset>>,
       definition:Null<AssemblyDefinition>):Void {
     SceneArtifactProcessValidator.validatePowerUpSideOffsets(offsets, definition);
   }
 
-  static function validatePowerUpOffsets(offsets:Null<Array<SceneArtifactPowerUpOffset>>,
+  internal static function validatePowerUpOffsets(offsets:Null<Array<SceneArtifactPowerUpOffset>>,
       definition:Null<AssemblyDefinition>):Void {
     SceneArtifactProcessValidator.validatePowerUpOffsets(offsets, definition);
   }
 
-  static function validatePart(part:SceneArtifactPart, requireEdgeIds:Bool = false):Void {
+  internal static function validatePart(part:SceneArtifactPart, requireEdgeIds:Bool = false):Void {
     if (part.name == null || part.name.trim() == ""
       || part.vertexCount <= 0 || part.vertexCount > SceneArtifactCodec.MAX_VERTICES || part.indexCount <= 0
       || part.indexCount % 3 != 0
@@ -605,5 +604,5 @@ class SceneArtifactValidator {
     }
   }
 
-  static inline function finite(value:Float):Bool return Math.isFinite(value);
+  internal static inline function finite(value:Float):Bool return Math.isFinite(value);
 }

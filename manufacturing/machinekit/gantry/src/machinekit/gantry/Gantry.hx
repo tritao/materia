@@ -10,15 +10,15 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Three translational axes assembled from real guides, drives and a standard robot tool flange. */
-@:allow(machinekit.gantry) class Gantry extends AxisBuilder {
-  static inline final MOTOR_PLATE_THICKNESS:Float = 6;
-  static inline final DRIVE_CLEARANCE:Float = 3;
+class Gantry extends AxisBuilder {
+  internal static inline final MOTOR_PLATE_THICKNESS:Float = 6;
+  internal static inline final DRIVE_CLEARANCE:Float = 3;
   public final axes:Array<AxisSpec>;
   public private(set) var flangeZero:AssemblyFrame = AssemblyFrames.identity();
   public final railMargin:Float;
   public final head:Null<RotaryHead>;
-  var headMountZero:Null<AssemblyFrame> = null;
-  var driverIndex:Int = 0;
+  internal var headMountZero:Null<AssemblyFrame> = null;
+  internal var driverIndex:Int = 0;
 
   public final rackMounts:Map<String, machinekit.assembly.RackMount> = [];
 
@@ -62,7 +62,9 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
     GantryLayout.buildStructure(this, headDepth, headRadius);
   }
 
-  function drawing(role:String):String return drawingNamespace + "-" + role.toUpperCase();
+  internal function setFlangeZero(frame:AssemblyFrame):Void flangeZero = frame;
+
+  internal function drawing(role:String):String return drawingNamespace + "-" + role.toUpperCase();
 
   public function cableChainEnd(axis:String, position:Float):AssemblyFrame {
     for (binding in cableChainBindings) {

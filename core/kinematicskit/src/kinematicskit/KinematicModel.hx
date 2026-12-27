@@ -89,7 +89,7 @@ class KinematicModel {
   final frameIndexById = Map<String, Int>();
   final closureIndexById = Map<String, Int>();
 
-  @:allow(kinematicskit.KinematicModelBuilder) function new(parts:KinematicModelParts) {
+  internal function new(parts:KinematicModelParts) {
     this.bodyIds = parts.bodyIds;
     this.bodyParentJoint = parts.bodyParentJoint;
     this.bodyRootPoses = parts.bodyRootPoses;

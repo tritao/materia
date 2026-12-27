@@ -11,9 +11,8 @@ import materia.project.artifact.SceneArtifactTypes;
 import std.json.JsonValue;
 
 /** Validation routines for `SceneArtifact` robot missions, welds, tool changers, and cameras. */
-@:allow(materia.project)
 class SceneArtifactMissionValidator {
-  static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySearch>,
+  internal static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySearch>,
       hasScrews:Bool,
       maximumApproachMeters:Float,
       data:SceneArtifactData,
@@ -111,7 +110,7 @@ class SceneArtifactMissionValidator {
     }
   }
 
-  static function validateScrewEngagement(engagement:Null<SceneArtifactScrewEngagement>,
+  internal static function validateScrewEngagement(engagement:Null<SceneArtifactScrewEngagement>,
       hasScrews:Bool,
       fail:(String) -> Void):Void {
     if (engagement == null) return;
@@ -144,7 +143,7 @@ class SceneArtifactMissionValidator {
     }
   }
 
-  static function validateMission(mission:SceneArtifactMission, data:SceneArtifactData):Void {
+  internal static function validateMission(mission:SceneArtifactMission, data:SceneArtifactData):Void {
     if (mission.screwFeeders != null) {
       materia.project.SceneScrewFeeder.SceneScrewFeeders.validate(mission.screwFeeders,
         mission,

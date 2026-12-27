@@ -65,11 +65,9 @@ typedef CompileOutput = {
   final hasProjections:Bool;
 }
 
-@:allow(cadkit.parametric.DocumentHxon)
-@:allow(cadkit.parametric.DocumentHxonProjection)
 class DocumentHxonCompiler {
   /** The solid an operation modifies, or null for one that starts a new solid. */
-  static function baseSolid(feature:Feature, ?extensions:Array<PartHxonExtension>):Null<Feature> {
+  internal static function baseSolid(feature:Feature, ?extensions:Array<PartHxonExtension>):Null<Feature> {
     if (feature is BooleanFeature) return feature.first;
     if (feature is PocketFeature) return feature.target;
     if (feature is FilletFeature) return feature.source;
@@ -99,7 +97,7 @@ class DocumentHxonCompiler {
     return current;
   }
 
-  static function compile(binding:Binding<HxonPart>, ?onFailure:(String) -> Void,
+  internal static function compile(binding:Binding<HxonPart>, ?onFailure:(String) -> Void,
       ?producer:String, ?extensions:Array<PartHxonExtension>,
       ?assetStore:AssetStore):Result<CompileOutput, String> {
     final part = binding.value;
@@ -1303,7 +1301,7 @@ class DocumentHxonCompiler {
   }
 
   /** A successful kernel operation can still miss the body or create a detached solid. */
-  static function checkSolidOperations(entries:Map<String, FeatureEntry>, ?checking:(String) -> Void):Void {
+  internal static function checkSolidOperations(entries:Map<String, FeatureEntry>, ?checking:(String) -> Void):Void {
     for (entry in entries) {
       final feature = entry.outputFeature;
       if (feature.active && (entry.kind == "loft" || entry.kind == "sweep")) {
@@ -1459,8 +1457,7 @@ class DocumentHxonCompiler {
     };
   }
 
-  @:allow(cadkit.parametric.HxonReferenceRepair)
-  static function resolveVector(values:Array<Float>, owner:String):Vector
+  internal static function resolveVector(values:Array<Float>, owner:String):Vector
     return HxonPartGraph.requireVector(values, owner);
 
   static function resolveFeature(map:Map<String, Feature>, key:String, owner:String):Feature {
@@ -1475,5 +1472,5 @@ class DocumentHxonCompiler {
 
   static function headerPath(header:BlockHeader):String return HxonPartGraph.headerPath(header);
 
-  static function labelOf(header:BlockHeader):String return HxonPartGraph.labelOf(header);
+  internal static function labelOf(header:BlockHeader):String return HxonPartGraph.labelOf(header);
 }

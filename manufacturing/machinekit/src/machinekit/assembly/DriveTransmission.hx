@@ -15,7 +15,6 @@ import materia.assembly.AssemblyDefinition.QuantityAssumption;
 import materialkit.ValueBasis;
 
 /** Transmission resolution, belt elasticity, and coupling writeback for `DriveSystem`. */
-@:allow(machinekit.assembly.DriveSystem)
 class DriveTransmission {
   /**
    * Write every transmission's coupling from its parts into `flat.definition`, and the elastic

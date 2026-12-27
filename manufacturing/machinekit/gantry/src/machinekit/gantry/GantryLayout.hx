@@ -313,7 +313,7 @@ class GantryLayout {
     if (spec.frontGuides == null) gantry.attach("flange", flange, mountZero, "zCarriage");
     else if (head != null) throw "Front-guide output requires a plate-mounted tool";
     if (head == null) {
-      gantry.flangeZero = mountZero;
+      gantry.setFlangeZero(mountZero);
       if (spec.frontGuides == null) {
         gantry.exposeConnector("toolFlange", "flange", "face");
       }
@@ -327,7 +327,7 @@ class GantryLayout {
       gantry.exposeConnector("toolFlange", "head/outputFlange", "face");
       final state = AssemblyState(gantry.definition());
       gantry.headMountZero = state.worldPose("head/mount");
-      gantry.flangeZero = state.worldPose("head/outputFlange");
+      gantry.setFlangeZero(state.worldPose("head/outputFlange"));
     }
     final power = GantryDrives.axisPower(gantry);
     final headRegen = head?.regenerativePower ?? 0.0;

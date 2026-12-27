@@ -12,31 +12,31 @@ import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** Haxeon-owned parametric feature document. */
-@:allow(cadkit.parametric) class Document implements Observable implements std.Disposable {
+class Document implements Observable implements std.Disposable {
   /** Documents are made on several threads, and caches key their entries by this token. */
   static final nextToken = std.thread.AtomicInt(1);
 
-  private var nextId:Int;
+  internal var nextId:Int;
 
   public final id:DocumentId;
   public final metresPerUnit:Float;
 
   /** Copy-on-write membership preserves observable reads across edits and history restoration. */
-  private final elements:DocumentIndex<Element>;
-  private var issuedElementIds:Map<String, Bool>;
+  internal final elements:DocumentIndex<Element>;
+  internal var issuedElementIds:Map<String, Bool>;
   /** How many ids this document has issued (see `issue`). */
   private var issuedIdCount:Int = 0;
-  private final dimensions:Array<NamedParameter>;
-  private final definitions:DocumentIndex<Definition>;
-  private final definitionCache:Map<String, Shape>;
-  private final issuedDefinitionIds:Map<String, Bool>;
+  internal final dimensions:Array<NamedParameter>;
+  internal final definitions:DocumentIndex<Definition>;
+  internal final definitionCache:Map<String, Shape>;
+  internal final issuedDefinitionIds:Map<String, Bool>;
   /** Session-only evaluators scoped to this document; never saved (see `bindEvaluator`). */
-  private final localEvaluators:Map<String, {
+  internal final localEvaluators:Map<String, {
     evaluator:DefinitionEvaluator,
     connectors:Null<DefinitionConnectorEvaluator>
   }> = Map();
-  private final relationships:DocumentIndex<Relationship>;
-  private var issuedRelationshipIds:Map<String, Bool>;
+  internal final relationships:DocumentIndex<Relationship>;
+  internal var issuedRelationshipIds:Map<String, Bool>;
 
   public private(set) var definitionEvaluationCount:Int;
   public private(set) var recomputeAttemptCount:Int;
@@ -46,17 +46,17 @@ import std.json.JsonValue;
   public private(set) var lastSketchSolveCount:Int;
   public private(set) var lastSketchProfileSeconds:Float;
 
-  private var updatingNamedParameter:Bool;
-  private var selectedOutput:Null<Feature>;
-  private var closed:Bool;
-  private final token:Int;
-  private final features:Array<Feature>;
-  private var byId:Map<Int, Feature>;
-  private var activeTransaction:Null<Transaction>;
+  internal var updatingNamedParameter:Bool;
+  internal var selectedOutput:Null<Feature>;
+  internal var closed:Bool;
+  internal final token:Int;
+  internal final features:Array<Feature>;
+  internal var byId:Map<Int, Feature>;
+  internal var activeTransaction:Null<Transaction>;
   private final undoStack:Array<ChangeSet>;
   private final redoStack:Array<ChangeSet>;
-  private final beforeHooks:Array<{id:Int, callback:() -> Void}>;
-  private final afterHooks:Array<{id:Int, callback:() -> Void}>;
+  internal final beforeHooks:Array<{id:Int, callback:() -> Void}>;
+  internal final afterHooks:Array<{id:Int, callback:() -> Void}>;
   private final closeHooks:Array<() -> Void>;
   private var nextHookId:Int;
 
@@ -78,7 +78,7 @@ import std.json.JsonValue;
   public var currentGroup:String = "";
 
   /** The features that have names, by name (`nameFeature`). */
-  private var featuresByName:Map<String, Feature> = Map();
+  internal var featuresByName:Map<String, Feature> = Map();
 
   /**
    * Session view state, never saved or undone: while it is not -1, features after this index are left out of
@@ -296,7 +296,7 @@ import std.json.JsonValue;
       target:ElementReference):Relationship
     return DocumentRelationships.installRelationship(this, id, typeName, source, target);
 
-  private function newRelationshipId():RelationshipId return RelationshipId(issue("relationship",
+  internal function newRelationshipId():RelationshipId return RelationshipId(issue("relationship",
     issuedRelationshipIds));
 
   public function relationship(id:RelationshipId):Relationship {
@@ -360,14 +360,14 @@ import std.json.JsonValue;
   public function installReferencePlane(name:String, id:ElementId, plane:Plane):ReferencePlaneElement
     return DocumentElements.installReferencePlane(this, name, id, plane);
 
-  private function newElementId():ElementId return ElementId(issue("element", issuedElementIds));
+  internal function newElementId():ElementId return ElementId(issue("element", issuedElementIds));
 
   /**
    * A new `kind` id, numbered by how many ids this document has issued, skipping any in `issued`: the same steps recorded
    * give the same ids, so a recording saves to the same text every time. Ids are unique within their document; a reference
    * from another document names the document too (`PersistentReference`).
    */
-  private function issue(kind:String, issued:Map<String, Bool>):String {
+  internal function issue(kind:String, issued:Map<String, Bool>):String {
     var value = "";
     do value = kind + "-" + std.text.Format.hex(++issuedIdCount).toUpperCase() while (issued.exists(value));
     return value;
@@ -543,8 +543,22 @@ import std.json.JsonValue;
     closeHooks.push(callback);
   }
 
-  private function ensureOpen():Void {
+  internal function ensureOpen():Void {
     if (closed) throw ParametricError("document is closed");
+  }
+
+  internal function recordDefinitionEvaluation():Void definitionEvaluationCount++;
+
+  internal function setLastRemapReport(report:TopologyRemapReport):Void lastRemapReport = report;
+
+  internal function recordRecomputeStats(seconds:Float, featureCount:Int, sketchSolveSeconds:Float,
+      sketchSolveCount:Int, sketchProfileSeconds:Float):Void {
+    recomputeAttemptCount++;
+    lastRecomputeSeconds = seconds;
+    lastRecomputeFeatureCount = featureCount;
+    lastSketchSolveSeconds = sketchSolveSeconds;
+    lastSketchSolveCount = sketchSolveCount;
+    lastSketchProfileSeconds = sketchProfileSeconds;
   }
 
   public function defineParameter(name:String, value:Float):NamedParameter
@@ -858,7 +872,7 @@ import std.json.JsonValue;
   public function invalidate(feature:Feature):Void
     DocumentRecompute.invalidateFrom(this, DependencyNode.FeatureNode(feature.id.toInt()));
 
-  @:unobservable private var stagedInvalidations:Null<Array<DependencyNode>>;
+  @:unobservable internal var stagedInvalidations:Null<Array<DependencyNode>>;
 
   /**
    * Collect mutations in an active transaction and traverse their combined reverse

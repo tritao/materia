@@ -163,8 +163,7 @@ class PartComponent {
   }
 
   /** Apply parameter overrides onto a `.part.hxon` source string (used by `BlueprintCompiler`). */
-  @:allow(cadkit.parametric.BlueprintCompiler)
-  static function applyParams(source:String, params:Map<String, Value>):Result<String, String> {
+  internal static function applyParams(source:String, params:Map<String, Value>):Result<String, String> {
     var hasAny = false;
     for (_ in params.keys()) {
       hasAny = true;

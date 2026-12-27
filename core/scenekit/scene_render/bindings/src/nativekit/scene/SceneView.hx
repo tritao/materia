@@ -309,13 +309,13 @@ class SceneView {
 
   public function diagnosticTintValues():ReadonlyArray<nkscene_render_material_override> return diagnosticOverrides;
 
-  @:allow(nativekit.scene.SelectionSet) function setSelectionMaterial(node:NodeId, material:Material):SceneView {
+  internal function setSelectionMaterial(node:NodeId, material:Material):SceneView {
     setMaterialOverride(selectionOverrides, node, material);
     value.set_selection_overrides(selectionOverrides);
     return this;
   }
 
-  @:allow(nativekit.scene.SceneInteraction) function setHoverMaterial(node:NodeId, material:Material):SceneView {
+  internal function setHoverMaterial(node:NodeId, material:Material):SceneView {
     setMaterialOverride(hoverOverrides, node, material);
     value.set_hover_overrides(hoverOverrides);
     return this;

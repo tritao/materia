@@ -15,7 +15,7 @@ import materia.tooling.casting.MoldRegions.MoldVolumeRecords;
 class ToolingVolume extends MachineComponent {
   static final recipe = machinekit.cache.Once<ComponentType>();
 
-  @:allow(machinekit.tooling.CastingMoldExport) @:allow(machinekit.tooling.ToolingSectionReview) final volume:MoldVolume;
+  internal final volume:MoldVolume;
 
   static function parameters():Array<machinekit.component.ComponentParameter> return [
     P.text("stockMaterial", "coated particleboard"),

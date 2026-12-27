@@ -13,7 +13,7 @@ class SceneFrame implements std.Disposable {
   final changesValue:Null<ChangeSet>;
   var disposed:Bool = false;
 
-  @:allow(nativekit.scene.Scene, nativekit.scene.Transaction) private function new(snapshot:SceneSnapshot,
+  internal function new(snapshot:SceneSnapshot,
       changes:Null<ChangeSet>) {
     snapshotValue = snapshot;
     changesValue = changes;

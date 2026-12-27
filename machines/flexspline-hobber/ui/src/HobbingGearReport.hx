@@ -295,7 +295,7 @@ struct HobbingGearReport implements Stateful<HobbingReportState> {
     return PlotRange(minimumX, maximumX, minimumY, maximumY);
   }
 
-  @:allow(hobber.ui) static function flankColor(flank:Int,
+  internal static function flankColor(flank:Int,
       tokens:ThemeTokens):Color return if (flank == 0) tokens.accent else if (tokens.surface.red > 0.5) Color.rgba(0.05,
     0.42,
     0.27,

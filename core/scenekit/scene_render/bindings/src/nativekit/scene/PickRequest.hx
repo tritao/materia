@@ -7,7 +7,7 @@ import nativekit.ffi.NativeKitGpu;
 class PickRequest implements std.Disposable {
   var disposed:Bool = false;
 
-  @:allow(nativekit.scene.SceneRenderer) private function new(final renderer:SceneRenderer,
+  internal function new(final renderer:SceneRenderer,
       final owner:Ownednkscene_render_pick_request) {}
 
   /** Polls without blocking. The request is valid until disposed. */
@@ -24,7 +24,7 @@ class PickRequest implements std.Disposable {
 
   public function isDisposed():Bool return disposed;
 
-  @:allow(nativekit.scene.SceneRenderer) function nativeHandle():nkscene_render_pick_request return owner.borrow();
+  internal function nativeHandle():nkscene_render_pick_request return owner.borrow();
 
   function ensureLive():Void {
     if (disposed) throw "Pick request has been disposed";

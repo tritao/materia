@@ -459,8 +459,7 @@ class DocumentHxon implements std.Disposable {
   }
 
   /** Evaluate only the replacement pick's producer and its dependencies. The consumer may be broken. */
-  @:allow(cadkit.parametric.HxonReferenceRepair)
-  static function repairSupport(hxon:HxonDocument<HxonPart>, producer:String,
+  internal static function repairSupport(hxon:HxonDocument<HxonPart>, producer:String,
       ?extensions:Array<PartHxonExtension>, ?assetStore:AssetStore):Result<DocumentHxon, String>
     return buildFresh(hxon, null, producer, extensions, assetStore);
 

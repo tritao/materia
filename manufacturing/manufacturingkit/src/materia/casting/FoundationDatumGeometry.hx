@@ -10,11 +10,11 @@ import materia.casting.FoundationDatumScheme.FoundationDatumInsert;
  * tolerances are identity checks, not manufacturing tolerances or proof that a
  * physical contact patch is available after cutting, lining or finishing.
  */
-@:allow(materia.casting) class FoundationDatumGeometry {
+class FoundationDatumGeometry {
   static inline final POSITION_EPS_MM = 1e-7;
   static inline final DIRECTION_EPS = 1e-8;
 
-  static function validate(scheme:FoundationDatumScheme,
+  internal static function validate(scheme:FoundationDatumScheme,
       envelope:Array<CastingPrism>,
       features:Array<CastingFeature>,
       inserts:Array<FoundationDatumInsert>):Void {

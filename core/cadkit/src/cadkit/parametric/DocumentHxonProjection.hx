@@ -27,9 +27,8 @@ typedef ProjectionResult = {
  * Typed `HxonPart` struct decoding is delegated directly to `Binding.editProjected`'s schema decoder
  * so adding fields or blocks to `parametric.schema.hxon` requires zero manual struct-copy boilerplate.
  */
-@:allow(cadkit.parametric.DocumentHxon)
 class DocumentHxonProjection {
-  static function analyzeIncremental(entriesByPath:Map<String, FeatureEntry>,
+  internal static function analyzeIncremental(entriesByPath:Map<String, FeatureEntry>,
       hasProjections:Bool, evaluator:Evaluator, ?extensions:Array<PartHxonExtension>):ProjectionResult {
     final evaluated = evaluator.evaluatedKeys();
     final dirtyFieldsByPath = Map<String, Map<String, Bool>>();
@@ -116,7 +115,7 @@ class DocumentHxonProjection {
     };
   }
 
-  static function applyDirtyFeatureParameters(entry:FeatureEntry, evaluator:Evaluator, mmPerUnit:Float,
+  internal static function applyDirtyFeatureParameters(entry:FeatureEntry, evaluator:Evaluator, mmPerUnit:Float,
       ?extensions:Array<PartHxonExtension>):Void {
     final prefix = entry.path;
     final feature = entry.editableFeature;

@@ -21,15 +21,13 @@ private typedef PatternSelectionContext = {
 }
 
 /** Memoized anchor pattern derivation, window cropping, and native containment confirmation. */
-@:allow(machinekit.structural.InsertAnchorGeometry)
-@:allow(machinekit.structural.InsertAnchorHardware)
 class InsertAnchorPatternSolver {
-  static final derived:machinekit.cache.Memo<InsertAnchorDerivation> =
+  internal static final derived:machinekit.cache.Memo<InsertAnchorDerivation> =
     machinekit.cache.Memo<InsertAnchorDerivation>("anchor-derivations", 512);
   static final windows = machinekit.cache.Memos.parts("anchor-windows", 128);
   static final confirmations = machinekit.cache.Memo<Bool>("anchor-confirmations", 512);
 
-  static function derive(id:String,
+  internal static function derive(id:String,
       source:CastInsert,
       rule:InsertAnchorPatternRule,
       context:InsertAnchorContext,
@@ -59,7 +57,7 @@ class InsertAnchorPatternSolver {
       + "|" + where + "|" + '$liftingShareN';
   }
 
-  static function build(source:CastInsert,
+  internal static function build(source:CastInsert,
       rule:InsertAnchorPatternRule,
       context:InsertAnchorContext,
       liftingShareN:Float):CastInsert {

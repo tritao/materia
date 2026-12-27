@@ -8,8 +8,6 @@ import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 
 /** Motor, driver, electrical supply, gearbox, and encoder checks and compilation for `DriveSystem`. */
-@:allow(machinekit.assembly.DriveSystem)
-@:allow(machinekit.assembly.DriveTransmission)
 class DriveMotors {
   public static function motorDriver(flat:FlatAssembly, record:MotorRecord):machinekit.motion.MotorDriver {
     final member = flat.member(record.motor);

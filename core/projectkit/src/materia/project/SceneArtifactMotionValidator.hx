@@ -5,9 +5,8 @@ import materia.project.artifact.SceneArtifactMotionTypes;
 import materia.project.artifact.SceneArtifactTypes;
 
 /** Validation routines for `SceneArtifact` machine motion, guards, belts, presses, and programs. */
-@:allow(materia.project)
 class SceneArtifactMotionValidator {
-  static function validateMachineMotion(motion:SceneArtifactMachineMotion, data:SceneArtifactData):Void {
+  internal static function validateMachineMotion(motion:SceneArtifactMachineMotion, data:SceneArtifactData):Void {
     final source = data.assemblyDefinition;
     if (source == null) throw "Machine motion needs an assembly";
     if (motion.belts == null || motion.belts.length > 128) throw "Machine motion needs a bounded belt list";

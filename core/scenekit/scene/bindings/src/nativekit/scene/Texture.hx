@@ -6,7 +6,7 @@ import NativeKitScene;
 class Texture implements std.Disposable {
   var disposed:Bool = false;
 
-  @:allow(nativekit.scene.Scene) private function new(final scene:Scene, final value:nkscene_texture_id) {
+  internal function new(final scene:Scene, final value:nkscene_texture_id) {
     scene.registerResource(dispose);
   }
 
@@ -23,7 +23,7 @@ class Texture implements std.Disposable {
 
   public function isDisposed():Bool return disposed;
 
-  @:allow(nativekit.scene.Scene) function setData(data:TextureData):Void {
+  internal function setData(data:TextureData):Void {
     ensureLive();
     Scene.check(NativeKitScene.nkscene_texture_set_data(scene.nativeHandle(), value, data.nativeValue()),
       "scene.setTextureData");

@@ -9,7 +9,7 @@ class TranslationDrag {
   final normal:Vec3;
   final axes:Array<Vec3>;
   final initial:Vec3;
-  @:allow(nativekit.scene.gizmo.TranslationGizmo) private function new(final camera:GizmoCamera,
+  internal function new(final camera:GizmoCamera,
       final pivot:Vec3,
       public final handle:TranslationHandle,
       x:Float,

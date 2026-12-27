@@ -1067,10 +1067,7 @@ class BlueprintCompiler {
     };
   }
 
-  @:allow(cadkit.parametric.features.HelixFeature)
-  @:allow(cadkit.parametric.features.RibFeature)
-  @:allow(cadkit.parametric.features.ThreadFeature)
-  static function executeSingleProgramShape(program:FeatureGraphProgramData):Shape {
+  internal static function executeSingleProgramShape(program:FeatureGraphProgramData):Shape {
     final built = marshalFeatureGraphOps(program);
     final handle = if (built.profileLoops.length > 0 || built.pathXyz.length > 0) {
       CadKit.featureGraphExecuteWithProfilesChecked(built.ops, built.profileXy, built.profileLoops,

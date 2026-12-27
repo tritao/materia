@@ -7,9 +7,8 @@ import materia.project.artifact.SceneArtifactProcessTypes;
 import materia.project.artifact.SceneArtifactTypes;
 
 /** Validation routines for `SceneArtifact` printing, machining, and power-up offsets. */
-@:allow(materia.project)
 class SceneArtifactProcessValidator {
-  static function validatePrinting(job:SceneArtifactPrinting, data:SceneArtifactData):Void {
+  internal static function validatePrinting(job:SceneArtifactPrinting, data:SceneArtifactData):Void {
     function fail(detail:String):Void throw 'Scene artifact print job $detail';
     final assemblyDefinition = data.assemblyDefinition;
     if (assemblyDefinition == null) {
@@ -156,7 +155,7 @@ class SceneArtifactProcessValidator {
     }
   }
 
-  static function validatePowerUpSideOffsets(offsets:Null<Array<SceneArtifactPowerUpSideOffset>>,
+  internal static function validatePowerUpSideOffsets(offsets:Null<Array<SceneArtifactPowerUpSideOffset>>,
       definition:Null<AssemblyDefinition>):Void {
     if (offsets == null) return;
     if (definition == null || offsets.length > 512) throw "Power-up sides require a bounded machine layout";
@@ -186,7 +185,7 @@ class SceneArtifactProcessValidator {
     }
   }
 
-  static function validatePowerUpOffsets(offsets:Null<Array<SceneArtifactPowerUpOffset>>,
+  internal static function validatePowerUpOffsets(offsets:Null<Array<SceneArtifactPowerUpOffset>>,
       definition:Null<AssemblyDefinition>):Void {
     if (offsets == null) return;
     if (definition == null || offsets.length > 512) throw "Power-up offsets require a bounded machine layout";
@@ -215,7 +214,7 @@ class SceneArtifactProcessValidator {
     }
   }
 
-  static function validateMachining(machining:SceneArtifactMachining,
+  internal static function validateMachining(machining:SceneArtifactMachining,
       parts:Map<String, Bool>,
       definition:Null<AssemblyDefinition>):Void {
     function fail(detail:String):Void throw 'Scene artifact machining job $detail';

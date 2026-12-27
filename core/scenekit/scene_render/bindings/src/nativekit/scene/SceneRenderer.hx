@@ -306,7 +306,7 @@ class SceneRenderer implements std.Disposable {
     return PickRequest(this, started.out_request);
   }
 
-  @:allow(nativekit.scene.PickRequest) function pollPick(request:PickRequest, snapshot:SceneSnapshot):PickPollResult {
+  internal function pollPick(request:PickRequest, snapshot:SceneSnapshot):PickPollResult {
     ensureLive();
     final plan = planOwner;
     if (plan == null) throw "sceneRenderer.pollPick requires a compiled render plan";
@@ -327,12 +327,12 @@ class SceneRenderer implements std.Disposable {
     };
   }
 
-  @:allow(nativekit.scene.SceneInteraction) function nativeExecutor():nkscene_render_executor {
+  internal function nativeExecutor():nkscene_render_executor {
     ensureLive();
     return executor.borrow();
   }
 
-  @:allow(nativekit.scene.SceneInteraction) function nativePlan():nkscene_render_plan {
+  internal function nativePlan():nkscene_render_plan {
     ensureLive();
     final plan = planOwner;
     if (plan == null) throw "sceneInteraction requires a compiled render plan";

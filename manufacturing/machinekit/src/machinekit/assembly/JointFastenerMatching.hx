@@ -19,8 +19,6 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 typedef Placed = {member:String, face:BoltedFace, world:AssemblyFrame};
 
 /** Face-matching, dowel-pairing, spacing, and slip orchestration for `JointFasteners`. */
-@:allow(machinekit.assembly.JointFasteners)
-@:allow(machinekit.assembly.JointFastenerJoin)
 class JointFastenerMatching {
   public static function derive(assembly:MachineAssembly, ?options:FastenerOptions):FastenerDerivation {
     final result = FastenerDerivation();
@@ -436,7 +434,7 @@ class JointFastenerMatching {
   }
 
   /** Whether (x, y) in `face` is on one of its holes, or inside its footprint inset by `edge`. */
-  static function over(face:BoltedFace, x:Float, y:Float, tolerance:Float, edge:Float):Bool {
+  internal static function over(face:BoltedFace, x:Float, y:Float, tolerance:Float, edge:Float):Bool {
     if (face.holes != null) {
       for (hole in face.holes) {
         if (Math.abs(hole.x - x) <= tolerance && Math.abs(hole.y - y) <= tolerance) return true;

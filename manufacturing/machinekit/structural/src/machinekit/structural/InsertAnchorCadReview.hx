@@ -7,10 +7,8 @@ import materia.casting.InsertAnchorage.AnchorEdge;
 import materia.casting.InsertAnchorage.AnchorFace;
 
 /** Native CAD clearance, embedment, and boundary helpers for `InsertAnchorGeometry`. */
-@:allow(machinekit.structural.InsertAnchorGeometry)
-@:allow(machinekit.structural.InsertAnchorPatternSolver)
 class InsertAnchorCadReview {
-  static function checkSourceClearance(candidate:machinekit.structural.MineralFoundation.CastInsertPlacement,
+  internal static function checkSourceClearance(candidate:machinekit.structural.MineralFoundation.CastInsertPlacement,
       neighbours:SourceSteel,
       resin:Part,
       dimensions:Array<Float>,
@@ -147,7 +145,7 @@ class InsertAnchorCadReview {
     }
   }
 
-  static function axialEmbedment(point:{x:Float, y:Float, z:Float},
+  internal static function axialEmbedment(point:{x:Float, y:Float, z:Float},
       direction:{x:Float, y:Float, z:Float},
       bulk:Part):Float {
     final bounds = bulk.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
@@ -181,7 +179,7 @@ class InsertAnchorCadReview {
     return depth;
   }
 
-  static function planarBoundary(body:Part):Array<AnchorFace> {
+  internal static function planarBoundary(body:Part):Array<AnchorFace> {
     final result:Array<AnchorFace> = [];
     for (i in 0...body.shape.subshapeCount(CadKit.ShapeKind.Face)) {
       final face = body.shape.subshape(CadKit.ShapeKind.Face, i);

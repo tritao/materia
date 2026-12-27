@@ -8,7 +8,7 @@ class ScaleDrag {
   final startY:Float;
   final directionX:Float;
   final directionY:Float;
-  @:allow(nativekit.scene.gizmo.ScaleGizmo) private function new(public final handle:ScaleHandle,
+  internal function new(public final handle:ScaleHandle,
       x:Float,
       y:Float,
       dx:Float,

@@ -3,6 +3,7 @@ sourceRoots = ["src"]
 rootPackage = "machinekit.assembly"
 [package]
 name = "machinekit"
+friends = ["machinekit-tests", "machinekit-core-tests", "flexspline-hobber-tests"]
 
 [dependencies]
 cadkit = { workspace = true }

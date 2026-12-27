@@ -152,20 +152,16 @@ class Scene implements std.Disposable {
 
   public function isDisposed():Bool return disposed;
 
-  @:allow(nativekit.scene.Transaction, nativekit.scene.Geometry, nativekit.scene.Material, nativekit.scene.Image,
-    nativekit.scene.Texture, nativekit.scene.Sampler, nativekit.scene.Camera,
-    nativekit.scene.Light) function ensureLive():Void {
+  internal function ensureLive():Void {
     if (disposed) throw "Scene has been disposed";
   }
 
-  @:allow(nativekit.scene.Geometry,
-    nativekit.scene.Material, nativekit.scene.Image, nativekit.scene.Texture, nativekit.scene.Sampler,
-    nativekit.scene.Camera, nativekit.scene.Light) function registerResource(release:() -> Void):Void {
+  internal function registerResource(release:() -> Void):Void {
     ensureLive();
     resources.push(release);
   }
 
-  @:allow(nativekit.scene.Camera) @:allow(nativekit.scene.Image) @:allow(nativekit.scene.Light) @:allow(nativekit.scene.Sampler) @:allow(nativekit.scene.Texture) static function check(status:Int,
+  internal static function check(status:Int,
       operation:String):Void {
     if (status != NativeKitSceneConstants.NKS_OK) throw '$operation failed with NativeKit scene status $status';
   }

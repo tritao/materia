@@ -13,7 +13,7 @@ import robotkit.control.DoubleSolenoidDriver;
 import robotkit.execution.ProcessEventValue;
 import std.Int64;
 
-private typedef InterfaceSensorIds = {
+internal typedef InterfaceSensorIds = {
   doorOpen:String,
   doorClosed:String,
   viseOpen:String,
@@ -27,26 +27,25 @@ private typedef InterfaceSensorIds = {
  * Owns the robot-tended CNC machine's interlock PLC state, solenoid valve
  * drivers, and cell-signal I/O handshakes.
  */
-@:allow(toolpathkit.motion)
 class CncRobotInterfaceBridge {
   static final INTERFACE_ALARM_CODE_BITS = RobotInterfaceChannels.alarmCodeBits();
 
   var robotInterface:RobotInterface;
-  var lastOutputs:Null<RobotInterfaceOutputs> = null;
+  internal var lastOutputs:Null<RobotInterfaceOutputs> = null;
   var lastSafety:Int = RobotKitRuntimeConstants.RK_SAFETY_READY;
-  var alarm:RobotInterfaceAlarm = RobotInterfaceAlarm.None;
-  var robotInZone:Bool = false;
-  var startRequested = false;
-  var pendingToolChange = false;
+  internal var alarm:RobotInterfaceAlarm = RobotInterfaceAlarm.None;
+  internal var robotInZone:Bool = false;
+  internal var startRequested = false;
+  internal var pendingToolChange = false;
 
   function new(final alarmCodeChannel:String,
       final doorValve:DoubleSolenoidDriver,
       final viseValve:DoubleSolenoidDriver,
-      final sensorIds:InterfaceSensorIds) {
+      internal final sensorIds:InterfaceSensorIds) {
     this.robotInterface = RobotInterface();
   }
 
-  static function bind(robot:AssemblyRobot,
+  internal static function bind(robot:AssemblyRobot,
       job:CncJob,
       cellInput:Null<(String) -> Null<EventValue>>):CncRobotInterfaceBridge {
     if (job.controllerId == null
@@ -94,7 +93,7 @@ class CncRobotInterfaceBridge {
       });
   }
 
-  function update(robot:AssemblyRobot,
+  internal function update(robot:AssemblyRobot,
       cellInput:Null<(String) -> Null<EventValue>>,
       fixedTimestep:Float,
       simulationTime:Float,
@@ -208,7 +207,7 @@ class CncRobotInterfaceBridge {
   }
 
   /** A held cut may restart inside the enclosure, with the work still clamped. */
-  function restartInterlocksReady(robot:AssemblyRobot):Bool {
+  internal function restartInterlocksReady(robot:AssemblyRobot):Bool {
     final sensors = robot.robot.snapshot().sensors;
     function matches(id:String, expected:Bool):Bool {
       for (index in 0...sensors.length) {
@@ -225,7 +224,7 @@ class CncRobotInterfaceBridge {
       && matches(sensorIds.robotZone, false);
   }
 
-  function reset(runtime:robotkit.runtime.RobotRuntime):Void {
+  internal function reset(runtime:robotkit.runtime.RobotRuntime):Void {
     startRequested = false;
     pendingToolChange = false;
     lastOutputs = null;

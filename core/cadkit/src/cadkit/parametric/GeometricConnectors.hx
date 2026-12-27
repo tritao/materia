@@ -122,7 +122,7 @@ class GeometricCandidates {
   public static function ofDescriptors(descriptors:String):GeometricCandidates return GeometricCandidates(null,
     GeometricConnectors.parseDescriptors(descriptors));
 
-  @:allow(cadkit.parametric.GeometricConnectors) function among(kind:CadKit.ShapeKind):Array<GeometricCandidate> {
+  internal function among(kind:CadKit.ShapeKind):Array<GeometricCandidate> {
     final descriptorFaces = faces;
     if (descriptorFaces != null) return kind == CadKit.ShapeKind.Face ? descriptorFaces : [];
     final source = shape;
@@ -554,8 +554,7 @@ class GeometricConnectors {
   }
 
   /** Every face or edge of `shape` that offers a frame, with its feature and fingerprint. */
-  @:allow(cadkit.parametric.GeometricCandidates)
-  static function measure(shape:Shape, kind:CadKit.ShapeKind):Array<GeometricCandidate> {
+  internal static function measure(shape:Shape, kind:CadKit.ShapeKind):Array<GeometricCandidate> {
     final result:Array<GeometricCandidate> = [];
     for (index in 0...shape.subshapeCount(kind)) {
       final subshape = shape.subshape(kind, index);
@@ -570,8 +569,7 @@ class GeometricConnectors {
     return result;
   }
 
-  @:allow(cadkit.parametric.GeometricCandidates)
-  static function parseDescriptors(text:String):Array<GeometricCandidate> {
+  internal static function parseDescriptors(text:String):Array<GeometricCandidate> {
     final records = JsonText.parse(text, "face descriptors").asList();
     if (records == null) throw "Face descriptors must be a JSON array";
     return [for (recordValue in records) {

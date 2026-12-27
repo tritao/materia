@@ -7,7 +7,7 @@ import std.collections.ReadonlyArray;
 
 /** Owning, headless CAD shape façade for Haxeon applications. */
 class Shape implements std.Disposable {
-  @:allow(cadkit.modeling.Part) private var threadAttributes:Array<ThreadedFace>;
+  internal var threadAttributes:Array<ThreadedFace>;
   /** Hash of the exact bytes of `threadAttributes` ("" when there are none): the part of the key that names the attributes. */
   private var attributeDigest:String;
   /** How this shape was made, hashed (see `ShapeKey`); null when it was made by something unkeyed. */
@@ -23,7 +23,7 @@ class Shape implements std.Disposable {
   private var faceAliases:Null<Array<ReadonlyArray<String>>>;
   private var solidAliases:Null<Array<ReadonlyArray<String>>>;
 
-  @:allow(cadkit.modeling.Part) private function new(private var native:CadKit.OwnedShapeHandle) {
+  internal function new(private var native:CadKit.OwnedShapeHandle) {
     key = null;
     gap = "native-handle";
     threadAttributes = [];

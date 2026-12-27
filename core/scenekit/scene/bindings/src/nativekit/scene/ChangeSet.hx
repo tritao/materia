@@ -6,7 +6,7 @@ import NativeKitScene;
 class ChangeSet implements std.Disposable {
   var disposed:Bool = false;
 
-  @:allow(nativekit.scene.Transaction) private function new(final owner:Ownednkscene_change_set) {}
+  internal function new(final owner:Ownednkscene_change_set) {}
 
   public function nativeHandle():nkscene_change_set {
     ensureLive();

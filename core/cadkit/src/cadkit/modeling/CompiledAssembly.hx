@@ -13,9 +13,9 @@ class CompiledAssembly {
   /** Read-only after publication, including all nested records and arrays. */
   public final definition:AssemblyDefinition;
   public final kinematics:AssemblyKinematics;
-  @:allow(cadkit.modeling.AssemblyState) final occurrences:Map<String, AssemblyComponentOccurrence> = [];
-  @:allow(cadkit.modeling.AssemblyState) final components:Map<String, AssemblyComponentDefinition> = [];
-  @:allow(cadkit.modeling.AssemblyState) final joints:Map<String, KinematicJoint> = [];
+  internal final occurrences:Map<String, AssemblyComponentOccurrence> = [];
+  internal final components:Map<String, AssemblyComponentDefinition> = [];
+  internal final joints:Map<String, KinematicJoint> = [];
 
   function new(definition:AssemblyDefinition) {
     this.definition = definition;

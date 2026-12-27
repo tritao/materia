@@ -164,7 +164,7 @@ class RingStock implements gearkit.GearRings implements std.Disposable {
       sources.output);
     return result;
   }
-  @:allow(stockkit.hobbing.HobbingSweep) function borrowForSweep():sk_ring_stock_handle {
+  internal function borrowForSweep():sk_ring_stock_handle {
     alive();
     return owner.borrow();
   }

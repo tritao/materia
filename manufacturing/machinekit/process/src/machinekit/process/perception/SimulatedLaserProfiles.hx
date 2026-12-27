@@ -31,8 +31,7 @@ typedef LaserFrameCapture = (source:SceneLaserSource<Transform3>, now:Float, ren
 class LaserProfileSubscription implements MissionLaserSubscription implements std.Disposable {
   var active:Bool = true;
 
-  @:allow(machinekit.process.perception.SimulatedLaserProfiles)
-  function new(final source:SimulatedLaserProfiles, final id:String) {}
+  internal function new(final source:SimulatedLaserProfiles, final id:String) {}
 
   public function dispose():Void {
     if (!active) return;
@@ -69,8 +68,7 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
     return LaserProfileSubscription(this, id);
   }
 
-  @:allow(machinekit.process.perception.LaserProfileSubscription)
-  function release(id:String):Void {
+  internal function release(id:String):Void {
     final count = subscribers.get(id);
     if (count == null || count <= 0) return;
     if (count > 1) {

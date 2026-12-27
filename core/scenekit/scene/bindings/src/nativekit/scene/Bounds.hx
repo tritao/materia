@@ -22,5 +22,5 @@ class Bounds {
     maxZ = value.get_maximum(2);
   }
 
-  @:allow(nativekit.scene.SceneNode) static function fromNative(value:nkscene_bounds):Bounds return Bounds(value);
+  internal static function fromNative(value:nkscene_bounds):Bounds return Bounds(value);
 }

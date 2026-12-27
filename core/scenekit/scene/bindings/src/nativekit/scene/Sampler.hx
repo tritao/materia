@@ -6,7 +6,7 @@ import NativeKitScene;
 class Sampler implements std.Disposable {
   var disposed:Bool = false;
 
-  @:allow(nativekit.scene.Scene) private function new(final scene:Scene, final value:nkscene_sampler_id) {
+  internal function new(final scene:Scene, final value:nkscene_sampler_id) {
     scene.registerResource(dispose);
   }
 
@@ -23,7 +23,7 @@ class Sampler implements std.Disposable {
 
   public function isDisposed():Bool return disposed;
 
-  @:allow(nativekit.scene.Scene) function setData(data:SamplerData):Void {
+  internal function setData(data:SamplerData):Void {
     ensureLive();
     Scene.check(NativeKitScene.nkscene_sampler_set_data(scene.nativeHandle(), value, data.nativeValue()),
       "scene.setSamplerData");

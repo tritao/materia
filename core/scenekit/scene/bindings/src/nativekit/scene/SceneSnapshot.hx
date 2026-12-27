@@ -13,7 +13,7 @@ class SceneSnapshot implements std.Disposable {
   var geometryNodeIndex:Null<Map<String, Array<NodeId>>> = null;
   var materialNodeIndex:Null<Map<String, Array<NodeId>>> = null;
 
-  @:allow(nativekit.scene.Scene) private function new(final owner:Ownednkscene_snapshot) {}
+  internal function new(final owner:Ownednkscene_snapshot) {}
 
   public function nativeHandle():nkscene_snapshot {
     ensureLive();

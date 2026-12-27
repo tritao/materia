@@ -286,7 +286,7 @@ class DocumentDefinitions {
       definition:Definition,
       instance:InstanceElement,
       output:String):Shape {
-    doc.definitionEvaluationCount++;
+    doc.recordDefinitionEvaluation();
     return DefinitionEvaluatorRegistry.evaluate(definition, instance, output);
   }
 

@@ -45,7 +45,7 @@ class SelectionSet {
 
   public function count():Int return entries.length;
 
-  @:allow(nativekit.scene.SceneView) function apply(view:SceneView, material:Material):Void {
+  internal function apply(view:SceneView, material:Material):Void {
     for (entry in entries) view.setSelectionMaterial(entry.node, entry.material ?? material);
   }
 }

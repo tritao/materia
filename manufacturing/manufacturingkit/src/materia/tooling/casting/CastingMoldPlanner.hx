@@ -24,7 +24,7 @@ typedef CastingMoldAssessment = {
 /** Orthogonal review template for multiple explicit EPS/former strategies.
  * All casting dimensions come from the source document. It never adds design cuts.
  */
-@:allow(materia.tooling.casting) class CastingMoldPlanner {
+class CastingMoldPlanner {
   /** Construction identity includes the source and its declared or recipe-derived choices. */
   public static function fingerprint(plan:CastingMoldPlan):String {
     final recipe = plan.document.recipe;

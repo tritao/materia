@@ -3,6 +3,7 @@ sourceRoots = ["src"]
 rootPackage = "cadkit"
 [package]
 name = "cadkit"
+friends = ["app-tests"]
 
 [dependencies]
 "cadkit.ir" = { workspace = true }

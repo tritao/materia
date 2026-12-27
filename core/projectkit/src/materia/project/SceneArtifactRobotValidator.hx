@@ -8,7 +8,6 @@ import materia.project.artifact.SceneArtifactTypes;
 import spatialkit.LengthUnit;
 
 /** Validation routines for `SceneArtifact` robot tools, sensors, and mobile bases. */
-@:allow(materia.project)
 class SceneArtifactRobotValidator {
   static function pneumaticDoubleSolenoid(cylinder:Null<materia.assembly.AssemblyDefinition.AssemblyCylinderDrive>):Bool {
     if (cylinder == null || cylinder.channelB == null) return false;
@@ -18,7 +17,7 @@ class SceneArtifactRobotValidator {
     };
   }
 
-  static function validateRobotTools(tools:Array<SceneArtifactRobotTool>, data:SceneArtifactData):Void {
+  internal static function validateRobotTools(tools:Array<SceneArtifactRobotTool>, data:SceneArtifactData):Void {
     function fail(detail:String):Void throw 'Scene artifact robot tool $detail';
     final definition = data.assemblyDefinition;
     if (definition == null) {
@@ -310,7 +309,7 @@ class SceneArtifactRobotValidator {
     }
   }
 
-  static function validateRobotSensors(sensors:Array<SceneArtifactRobotSensor>, data:SceneArtifactData):Void {
+  internal static function validateRobotSensors(sensors:Array<SceneArtifactRobotSensor>, data:SceneArtifactData):Void {
     function fail(detail:String):Void throw 'Scene artifact robot sensor $detail';
     final definition = data.assemblyDefinition;
     if (definition == null) {
@@ -419,7 +418,7 @@ class SceneArtifactRobotValidator {
     }
   }
 
-  static function validateMobileBase(base:SceneArtifactMobileBase, definition:Null<AssemblyDefinition>):Void {
+  internal static function validateMobileBase(base:SceneArtifactMobileBase, definition:Null<AssemblyDefinition>):Void {
     function fail(detail:String):Void throw 'Scene artifact mobile base $detail';
     if (definition == null) {
       fail("needs the robot's assembly definition");

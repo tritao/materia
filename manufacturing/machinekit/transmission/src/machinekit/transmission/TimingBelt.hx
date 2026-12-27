@@ -67,7 +67,7 @@ class BeltPoint {
 
   public function new(public private(set) var x:Float, public private(set) var y:Float,
       public private(set) var dx:Float, public private(set) var dy:Float) {}
-  @:allow(machinekit.transmission.TimingBelt) inline function assign(x:Float, y:Float, dx:Float, dy:Float):BeltPoint {
+  internal inline function assign(x:Float, y:Float, dx:Float, dy:Float):BeltPoint {
     this.x = x;
     this.y = y;
     this.dx = dx;
@@ -104,9 +104,9 @@ class TimingBelt extends MachineComponent {
   final loop:Array<BeltWrap>;
   final strandList:Array<BeltStrand>;
   /** How far the belt wraps each wrap, in radians, going its way round. */
-  @:allow(machinekit.transmission.TimingBeltParts) final sweeps:Array<Float>;
+  internal final sweeps:Array<Float>;
   /** Where the belt meets each wrap, as an angle round its centre. */
-  @:allow(machinekit.transmission.TimingBeltParts) final arrivals:Array<Float>;
+  internal final arrivals:Array<Float>;
   final pair:Null<BeltPair>;
   /** Explicit assumed cord EA per mm of belt width, N; zero selects recorded family data. */
   public final statedCordRigidity:Float;

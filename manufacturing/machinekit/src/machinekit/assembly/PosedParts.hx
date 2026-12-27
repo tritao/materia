@@ -198,8 +198,7 @@ class PosedParts implements std.Disposable {
     secondBox) ? 0 : sharedVolume(first,
     second);
 
-  @:allow(FlexsplineHobberChecks) @:allow(HobberLoadingChecks) @:allow(HobberLoadingSizing)
-  @:allow(HobberPurchasedTableChecks) static function sharedVolume(first:Part,
+  internal static function sharedVolume(first:Part,
       second:Part):Float return first.intersectionVolume(second);
 
   /** The axis-aligned box holding `box` moved by the rigid `pose`: the box around its eight moved corners. */

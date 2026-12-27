@@ -119,29 +119,29 @@ typedef TripSwitchOptions = {
  * mated, coupled, driven, wired and itemised. Checks and exports work on one flattened view built on
  * demand from `MechanicalAssembly`, `ServiceNetwork`, `DriveSystem`, and `AssemblyInventory`.
  */
-@:allow(machinekit.assembly) class MachineAssembly {
+class MachineAssembly {
   /** Current MachineKit assembly format; older descriptions must be regenerated. */
   public static inline final SCHEMA_VERSION:Int = 29;
   /** Findings from rebuilding sources; invalid transmissions remain available for repair. */
   public final diagnostics:Diagnostics = Diagnostics();
-  final mechanical:MechanicalAssembly = MechanicalAssembly();
-  final services:ServiceNetwork = ServiceNetwork();
-  final drives:DriveSystem = DriveSystem();
-  final inventory:AssemblyInventory = AssemblyInventory();
+  internal final mechanical:MechanicalAssembly = MechanicalAssembly();
+  internal final services:ServiceNetwork = ServiceNetwork();
+  internal final drives:DriveSystem = DriveSystem();
+  internal final inventory:AssemblyInventory = AssemblyInventory();
   final massByDefinition:Map<String, MassProperties> = [];
   var flatCache:Null<FlatAssembly>;
-  final memberGroups:Map<String, String> = [];
+  internal final memberGroups:Map<String, String> = [];
   /** Includes that are their group: their members sit directly in it, without a folder named after the include. */
-  final groupIncludes:Map<String, Bool> = [];
-  var activeGroup:String = "Ungrouped";
-  final designRequirementList:Array<machinekit.design.DesignRequirement> = [];
-  var fastenersDerived:Null<FastenerDerivation>;
+  internal final groupIncludes:Map<String, Bool> = [];
+  internal var activeGroup:String = "Ungrouped";
+  internal final designRequirementList:Array<machinekit.design.DesignRequirement> = [];
+  internal var fastenersDerived:Null<FastenerDerivation>;
 
   public function new() {}
 
   // Functional groups & requirements --------------------------------------------------------
 
-  static function checkedGroup(path:String):String return MachineAssemblyMechanical.checkedGroup(path);
+  internal static function checkedGroup(path:String):String return MachineAssemblyMechanical.checkedGroup(path);
   public function group(path:String):Void activeGroup = checkedGroup(path);
 
   public function withGroup(path:String, build:() -> Void):Void {
@@ -209,7 +209,7 @@ typedef TripSwitchOptions = {
     }
     addMember(path, component, pose);
   }
-  function addMember(id:String, component:MachineComponent, ?pose:AssemblyFrame):Void
+  internal function addMember(id:String, component:MachineComponent, ?pose:AssemblyFrame):Void
     MachineAssemblyMechanical.addMember(this, id, component, pose);
   public function include(id:String, assembly:MachineAssembly, ?pose:AssemblyFrame):Void
     MachineAssemblyMechanical.include(this, id, assembly, pose);
@@ -340,12 +340,12 @@ typedef TripSwitchOptions = {
       servoBandwidthHz: options?.servoBandwidthHz,
       servoDampingRatio: options?.servoDampingRatio
     });
-  function addMotorRecord(record:MotorRecord):Void MachineAssemblyDrives.addMotorRecord(this, record);
+  internal function addMotorRecord(record:MotorRecord):Void MachineAssemblyDrives.addMotorRecord(this, record);
   public function actuatorFor(id:String):materia.assembly.AssemblyDefinition.AssemblyActuator
     return MachineAssemblyDrives.actuatorFor(this, id);
   public function addEncoder(id:String, joint:String, part:String, ?actuator:String):Void
     addEncoderRecord({encoder: id, joint: joint, part: part, actuator: actuator});
-  function addEncoderRecord(record:EncoderRecord):Void MachineAssemblyDrives.addEncoderRecord(this, record);
+  internal function addEncoderRecord(record:EncoderRecord):Void MachineAssemblyDrives.addEncoderRecord(this, record);
   public function bindMotorBrake(actuator:String, part:String, releaseChannel:String, releasedSensor:String,
       releaseTimeoutMs:Int, feedbackMaxAgeMs:Int):Void
     MachineAssemblyDrives.bindMotorBrake(this, actuator, part, releaseChannel, releasedSensor, releaseTimeoutMs,
@@ -355,7 +355,7 @@ typedef TripSwitchOptions = {
     MachineAssemblyDrives.addCylinder(this, id, joint, cylinderMember, valveMember, phases);
   public function addCounterbalance(id:String, joint:String, cylinderMember:String):Void
     MachineAssemblyDrives.addCounterbalance(this, id, joint, cylinderMember);
-  function addCylinderRecord(record:CylinderRecord):Void MachineAssemblyDrives.addCylinderRecord(this, record);
+  internal function addCylinderRecord(record:CylinderRecord):Void MachineAssemblyDrives.addCylinderRecord(this, record);
   public function airPressure(instanceId:String, portName:String):Float
     return DriveSystem.airPressure(flat(), instanceId, portName);
   public function fluidPressure(instanceId:String, portName:String):Float
@@ -381,7 +381,7 @@ typedef TripSwitchOptions = {
   public function addRobotZone(id:String, connector:String, boxes:Array<RobotZoneBox>):Void
     MachineAssemblySensors.addRobotZone(this, id, connector, boxes);
   public function setSensorRole(id:String, role:String):Void MachineAssemblySensors.setSensorRole(this, id, role);
-  function addSensorRecord(record:materia.assembly.AssemblyDefinition.AssemblySensor):Void
+  internal function addSensorRecord(record:materia.assembly.AssemblyDefinition.AssemblySensor):Void
     MachineAssemblySensors.addSensorRecord(this, record);
 
   // Inventory --------------------------------------------------------------------------------
@@ -447,8 +447,8 @@ typedef TripSwitchOptions = {
 
   // Flattened view & lookups -----------------------------------------------------------------
 
-  function changed():Void flatCache = null;
-  function flat():FlatAssembly {
+  internal function changed():Void flatCache = null;
+  internal function flat():FlatAssembly {
     final cached = flatCache;
     if (cached != null) return cached;
     final result = FlatAssembly();
@@ -474,24 +474,23 @@ typedef TripSwitchOptions = {
     flatCache = result;
     return result;
   }
-  @:allow(MachineAssemblyDescriptionTests) @:allow(PendantTests)
-  function derived():FlatAssembly {
+  internal function derived():FlatAssembly {
     changed();
     final result = flat();
     DriveSystem.derive(result);
     return result;
   }
-  function memberAt(path:String):Null<MachineComponent> return MachineAssemblyQueries.memberAt(this, path);
-  function connectorFrame(path:String, name:String):Null<AssemblyFrame>
+  internal function memberAt(path:String):Null<MachineComponent> return MachineAssemblyQueries.memberAt(this, path);
+  internal function connectorFrame(path:String, name:String):Null<AssemblyFrame>
     return MachineAssemblyQueries.connectorFrame(this, path, name);
-  function requireMember(path:String):MachineComponent return MachineAssemblyQueries.requireMember(this, path);
-  function requireConnector(path:String, name:String):Void
+  internal function requireMember(path:String):MachineComponent return MachineAssemblyQueries.requireMember(this, path);
+  internal function requireConnector(path:String, name:String):Void
     MachineAssemblyQueries.requireConnector(this, path, name);
-  function resolvePort(instanceId:String, portName:String):PortRef
+  internal function resolvePort(instanceId:String, portName:String):PortRef
     return MachineAssemblyQueries.resolvePort(this, instanceId, portName);
-  function requirePort(reference:PortRef):machinekit.component.ComponentPort
+  internal function requirePort(reference:PortRef):machinekit.component.ComponentPort
     return MachineAssemblyQueries.requirePort(this, reference);
-  function requireOperationId(id:String):Void MachineAssemblyQueries.requireOperationId(this, id);
+  internal function requireOperationId(id:String):Void MachineAssemblyQueries.requireOperationId(this, id);
 
   public static function join(prefix:String, id:String):String {
     final child = InstancePath.of(id);

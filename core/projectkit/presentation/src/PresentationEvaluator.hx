@@ -70,8 +70,7 @@ class PresentationEvaluator {
     return evaluateValidated(definition, solved, value, cursor, fingerprint, playing);
   }
 
-  @:allow(projectkit.presentation.CompiledPresentation)
-  static function evaluateValidated(definition:AssemblyDefinition, solved:Map<String, AssemblyFrame>,
+  internal static function evaluateValidated(definition:AssemblyDefinition, solved:Map<String, AssemblyFrame>,
       value:AssemblyPresentation, cursor:PresentationCursor, fingerprint:String, playing:Bool):PresentationFrame {
     final flat = AssemblyDefinitionFlattener.flattenView(definition);
     if (cursor == null

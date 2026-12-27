@@ -63,8 +63,7 @@ class WireStockSplit implements std.Disposable {
   public private(set) var committed:Bool = false;
   var disposed = false;
 
-  @:allow(machinekit.process.foam.WireCuttingStock)
-  private function new(public final source:WireStock, parts:Array<WireStock>) {
+  internal function new(public final source:WireStock, parts:Array<WireStock>) {
     ownedParts = parts.copy();
     partHistories = [for (part in parts) part.stock.history.length];
     partRevisions = [for (part in parts) part.stock.tileRevisions().join(",")];
@@ -79,8 +78,7 @@ class WireStockSplit implements std.Disposable {
     return pose.position.concat(pose.rotation).join(",");
   }
 
-  @:allow(machinekit.process.foam.WireCuttingStock)
-  private function validate():Void {
+  internal function validate():Void {
     if (disposed || committed || source.stock.history.length != history
       || source.stock.tileRevisions().join(",") != revisions || poseKey(source) != sourcePose) {
       throw "Wire stock split is stale or already consumed";
@@ -94,8 +92,7 @@ class WireStockSplit implements std.Disposable {
     }
   }
 
-  @:allow(machinekit.process.foam.WireCuttingStock)
-  private function accept():Void {
+  internal function accept():Void {
     validate();
     committed = true;
   }
@@ -391,7 +388,7 @@ class WireCuttingStock implements std.Disposable {
   public private(set) var contactLengths:Array<Float> = [];
   public private(set) var exposureMargin:Float = 0;
   final job:materia.project.SceneWireCutting;
-  @:allow(machinekit.process.foam.WireOffcutPhysics) var lastMaterialBounds:Null<Array<Float>> = null;
+  internal var lastMaterialBounds:Null<Array<Float>> = null;
   final tool = Tool(0, 0, 0.0001);
   final initial:Array<WireStockInitial> = [];
   var retiredRemoved = 0.0;
@@ -625,8 +622,7 @@ class WireCuttingStock implements std.Disposable {
    * the interval walk tries stepped paths to its neighbours, and a tapered cut
    * leaves thousands of them along a thin edge just before it releases.
    */
-  @:allow(machinekit.process.foam.WireOffcutPhysics)
-  static function materialWork(material:Stock, fragments:Int = 0):Int {
+  internal static function materialWork(material:Stock, fragments:Int = 0):Int {
     final l = material.lattice;
     final columns = l.countX * 1.0 * l.countY + l.countX * 1.0 * l.countZ + l.countY * 1.0 * l.countZ;
     final cuts = material.history.length * 1.0;

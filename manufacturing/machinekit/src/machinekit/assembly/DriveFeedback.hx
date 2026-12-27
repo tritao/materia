@@ -14,9 +14,6 @@ import materia.assembly.AssemblyDefinition.AssemblySensor;
 import materia.assembly.AssemblyFrames;
 
 /** Switch geometry, sensor compilation, and drive record copy helpers for `DriveSystem`. */
-@:allow(machinekit.assembly.DriveSystem)
-@:allow(machinekit.assembly.DriveTransmission)
-@:allow(machinekit.assembly.DriveMotors)
 class DriveFeedback {
   static function followsSwitchJoint(flat:FlatAssembly, member:String, child:String):Bool {
     for (_ in 0...flat.definition.joints.length + 1) {
@@ -150,7 +147,7 @@ class DriveFeedback {
   public static function copySwitchSource(record:SwitchSourceRecord, map:(String) -> String):SwitchSourceRecord
     return {sensor: map(record.sensor), instanceId: map(record.instanceId), portName: record.portName};
 
-  static function compileSensors(flat:FlatAssembly):Array<AssemblySensor> {
+  internal static function compileSensors(flat:FlatAssembly):Array<AssemblySensor> {
     final result:Array<AssemblySensor> = [];
     for (record in flat.sensors) {
       if (record.kind == "joint_switch" || record.kind == "at_speed") {

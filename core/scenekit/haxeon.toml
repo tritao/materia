@@ -3,6 +3,7 @@ sourceRoots = ["scene/bindings/src", "scene_render/bindings/src", "scene_interac
 rootPackage = "nativekit.scene"
 [package]
 name = "scenekit"
+friends = ["scene-binding-tests", "app-tests"]
 
 [dependencies]
 haxeon-gpu = { workspace = true }

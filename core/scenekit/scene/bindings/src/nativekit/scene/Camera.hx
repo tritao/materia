@@ -6,7 +6,7 @@ import NativeKitScene;
 class Camera implements std.Disposable {
   var disposed:Bool = false;
 
-  @:allow(nativekit.scene.Scene) private function new(final scene:Scene, final value:nkscene_camera_id) {
+  internal function new(final scene:Scene, final value:nkscene_camera_id) {
     scene.registerResource(dispose);
   }
 
@@ -23,7 +23,7 @@ class Camera implements std.Disposable {
 
   public function isDisposed():Bool return disposed;
 
-  @:allow(nativekit.scene.Scene) function setData(data:CameraData):Void {
+  internal function setData(data:CameraData):Void {
     ensureLive();
     Scene.check(NativeKitScene.nkscene_camera_set_data(scene.nativeHandle(), value, data.nativeValue()),
       "scene.setCameraData");

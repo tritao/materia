@@ -11,5 +11,5 @@ class TransformUpdate {
     value.set_transform(transform.nativeValue());
   }
 
-  @:allow(nativekit.scene.Transaction) function nativeValue():nkscene_transform_update return value;
+  internal function nativeValue():nkscene_transform_update return value;
 }

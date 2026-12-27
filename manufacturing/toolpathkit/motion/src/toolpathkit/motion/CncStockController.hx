@@ -29,32 +29,31 @@ typedef CncCompletedStock = {
  * Manages simulated CNC stock sources, active cutting volume tracking,
  * background preview meshing, and finished-mass persistence.
  */
-@:allow(toolpathkit.motion)
 class CncStockController {
   /** Stock geometry goes to the scene at most this often, in simulated seconds. */
   static inline final STOCK_REFRESH = 0.1;
   /** Ray spacing of the simulated stock, in metres. */
-  static inline final STOCK_SPACING = 0.0005;
+  internal static inline final STOCK_SPACING = 0.0005;
 
   final sources:Map<String, {part:SimulationAssemblyPart, source:CncJobStock}> = Map();
   final allStocks:Array<MachiningStock> = [];
-  final completed:Array<CncCompletedStock> = [];
-  var showStock:Bool = true;
+  internal final completed:Array<CncCompletedStock> = [];
+  internal var showStock:Bool = true;
   var stockObject:Null<String> = null;
   var activeOccurrence:Null<String> = null;
   var activeRawVolume:Float = 0.0;
-  var active:Null<MachiningStock> = null;
-  var shown:Null<MachiningStock> = null;
+  internal var active:Null<MachiningStock> = null;
+  internal var shown:Null<MachiningStock> = null;
   var shownAt = Math.NEGATIVE_INFINITY;
-  var cuttingSeconds:Float = 0.0;
-  var meshingSeconds:Float = 0.0;
+  internal var cuttingSeconds:Float = 0.0;
+  internal var meshingSeconds:Float = 0.0;
   var commandedKind:MoveKind = MoveKind.Rapid;
   var commandedOp = -1;
   var commandedProvenance = Provenance(0, 0, 0);
 
-  function new() {}
+  internal function new() {}
 
-  function registerSources(job:CncJob,
+  internal function registerSources(job:CncJob,
       assemblyParts:SimulationAssemblyParts,
       interfaceManaged:Bool):Void {
     if (job.stocks == null || job.stockSources == null || job.stockSources.length
@@ -74,7 +73,7 @@ class CncStockController {
   }
 
   /** Selects the unique free blank inside the same oriented volume sampled by the vise sensor. */
-  function stockAtPresenceInput(job:CncJob,
+  internal function stockAtPresenceInput(job:CncJob,
       robot:AssemblyRobot,
       simulation:Simulation,
       machineRobotIndex:Int,
@@ -136,7 +135,7 @@ class CncStockController {
     return indices.length == 0 ? null : {positions: positions, indices: indices};
   }
 
-  function activate(job:CncJob,
+  internal function activate(job:CncJob,
       occurrence:String,
       loadedTool:Int,
       toolsByNumber:Map<Int, Tool>,
@@ -167,7 +166,7 @@ class CncStockController {
     commandedProvenance = Provenance(0, 0, 0);
   }
 
-  function follow(at:{op:Int, distance:Float},
+  internal function follow(at:{op:Int, distance:Float},
       provenance:Null<Provenance>,
       hasContinuation:Bool,
       kindBySource:Map<Provenance, MoveKind>):Void {
@@ -196,7 +195,7 @@ class CncStockController {
   }
 
   /** Persists the finished contour and the matching inertial mass on the blank occurrence. */
-  function finish(project:SessionBuildContext):Void {
+  internal function finish(project:SessionBuildContext):Void {
     final cut = active;
     final occurrence = activeOccurrence;
     if (cut == null || occurrence == null) return;
@@ -228,7 +227,7 @@ class CncStockController {
     activeRawVolume = 0.0;
   }
 
-  function present(project:SessionBuildContext, simulationTime:Float):Void {
+  internal function present(project:SessionBuildContext, simulationTime:Float):Void {
     final cut = shown;
     final id = stockObject;
     if (cut == null || id == null || !showStock) return;
@@ -242,7 +241,7 @@ class CncStockController {
     meshingSeconds += std.time.Clock.unixTime() - clock;
   }
 
-  function reset(project:SessionBuildContext, stockOccurrences:Array<String>):Void {
+  internal function reset(project:SessionBuildContext, stockOccurrences:Array<String>):Void {
     for (cut in allStocks) cut.dispose();
     allStocks.splice(0, allStocks.length);
     for (occurrence in stockOccurrences) project.runtimeGeometry().clearRuntimeGeometry("project:" + occurrence);
@@ -255,7 +254,7 @@ class CncStockController {
     completed.splice(0, completed.length);
   }
 
-  function dispose(project:SessionBuildContext,
+  internal function dispose(project:SessionBuildContext,
       stockOccurrences:Array<String>,
       releases:Null<Array<() -> Void>>):Void {
     for (cut in allStocks) {

@@ -27,9 +27,8 @@ import toolpathkit.tool.Tool;
  * Axis-planning, G-code compilation, load-position parking, and cutter-shape
  * helpers for `CncProgramPlayer`.
  */
-@:allow(toolpathkit.motion)
 class CncProgramCompilerSupport {
-  static function buildAxes(job:CncJob,
+  internal static function buildAxes(job:CncJob,
       definition:materia.assembly.AssemblyDefinition,
       machineModel:RobotModel,
       placement:SessionAssemblyPlacement,
@@ -77,7 +76,7 @@ class CncProgramCompilerSupport {
     return {axes: axes, start: start, rapid: rapid};
   }
 
-  static function clearanceStocksFor(job:CncJob,
+  internal static function clearanceStocksFor(job:CncJob,
       placement:SessionAssemblyPlacement,
       start:Array<Float>,
       metresPerUnit:Float,
@@ -118,7 +117,7 @@ class CncProgramCompilerSupport {
     return clearanceStocks;
   }
 
-  static function compileProgram(job:CncJob,
+  internal static function compileProgram(job:CncJob,
       controller:CncController,
       machine:MachineBinding,
       startLoads:Array<Null<robotkit.model.DriveLoads.AxisLoad>>,
@@ -190,7 +189,7 @@ class CncProgramCompilerSupport {
     };
   }
 
-  static function compileParkingProgram(controller:CncController,
+  internal static function compileParkingProgram(controller:CncController,
       machine:MachineBinding,
       start:Array<Float>,
       loadPosition:Array<Float>):MotionProgram {
@@ -213,7 +212,7 @@ class CncProgramCompilerSupport {
    * Geometry of a tool in the spindle for part `toolPart`'s scene object: the tool's profile hung its
    * length below the gauge line, in the part's frame shifted to its preview centre, in metres.
    */
-  static function toolShapeIn(toolPart:String,
+  internal static function toolShapeIn(toolPart:String,
       spindle:String,
       placement:SessionAssemblyPlacement,
       project:SessionBuildContext,
@@ -240,7 +239,7 @@ class CncProgramCompilerSupport {
     });
   }
 
-  static function pneumaticDriveFor(robot:AssemblyRobot,
+  internal static function pneumaticDriveFor(robot:AssemblyRobot,
       jointId:String):robotkit.runtime.RobotRuntimeCylinderDriveBlueprint {
     for (drive in robot.blueprint.cylinderDrives) {
       if (drive.isPneumatic()
@@ -297,7 +296,7 @@ class CncProgramCompilerSupport {
    * Every joint the program moves must have something to move it in the simulation: an actuator on it, or one coupled to
    * it (an axis through its screw).
    */
-  static function requireDriven(model:RobotModel, joints:Array<String>):Void {
+  internal static function requireDriven(model:RobotModel, joints:Array<String>):Void {
     final driven = Map<String, Bool>();
     for (actuator in model.actuators) {
       switch actuator.transmission {
@@ -330,7 +329,7 @@ class CncProgramCompilerSupport {
    * A serial chain of just the machine's axis joints, with their types, axes and limits, for the
    * planner, and each joint's index in the full model, where plans are executed.
    */
-  static function planningModel(model:RobotModel, axes:Array<String>, steady:SteadyLoads):{
+  internal static function planningModel(model:RobotModel, axes:Array<String>, steady:SteadyLoads):{
     model:RobotModel,
     indices:Array<Int>
   } {

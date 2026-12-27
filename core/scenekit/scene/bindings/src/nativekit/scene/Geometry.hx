@@ -6,7 +6,7 @@ import NativeKitScene;
 class Geometry implements std.Disposable {
   var disposed:Bool = false;
 
-  @:allow(nativekit.scene.Scene) private function new(final scene:Scene, final value:nkscene_geometry_id) {
+  internal function new(final scene:Scene, final value:nkscene_geometry_id) {
     scene.registerResource(dispose);
   }
 
