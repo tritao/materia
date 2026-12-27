@@ -1,14 +1,13 @@
 # Kitchen cabinetry (`cabinetrykit`)
 
-`cabinetrykit` provides one unified cabinet geometry and CNC panel-blank model
-([CabinetModel](src/CabinetModel.hx)) that drives both wall-hosted base runs and
-ADR-006 modular kitchen cabinet blueprints:
+`cabinetrykit` is a pure-data (`host`, `wasm32`, `wasm-gc`) kitchen millwork,
+hardware BOM, 2D CNC panel nesting, and cabinetry-vs-MEP coordination kit:
 
 - **`CabinetModel`** (`CabinetSpec` → `CabinetPlan`): single source of truth for
   carcass gables, bottom/top decks, open-top front/back stretcher rails
   (`sink_base`, `hob_base`), back board, plinth rail / kickplate, adjustable
   shelves, single/double doors, sink/hob cutouts, gross board area (m²), edge
-  banding (m), and hardware counts (hinges and shelf pins).
+  banding (m), and hardware counts.
 - **`BaseCabinets`**: wall-hosted straight runs of 600 × 720 × 560 mm frameless
   base carcasses (`parts`, `standardParts`, `cutList`), verified against the
   captured FreeCAD Cabinetry body plan, plus blueprint-to-CNC projection
@@ -19,6 +18,25 @@ ADR-006 modular kitchen cabinet blueprints:
   modules with typed `std.units.Length` parameters, 3D `FeatureGraph` geometry,
   worktop/MEP ports, `cabinetrykit.cabinetry` + `cabinetrykit.supply` facets,
   and direct CNC extraction (`defaultParams`, `plan`, `panelParts`, `cutList`).
+- **`CabinetUnits` & `CabinetHardware`** ([CabinetUnits.hx](src/CabinetUnits.hx)):
+  full pure-data millwork builders (`baseCabinet`, `wallCabinet`, `tallCabinet`,
+  `countertop`, `fromCabinetPlan`) with 4-edge banding flags, grain direction,
+  35 mm hinge cup bores, wall mounting rails, tall appliance niches with rear
+  ventilation gaps, validated countertop sink/hob cutouts, and exact hardware
+  BOM + edge-banding takeoff grouped by tape thickness (`0.4 mm` vs `2.0 mm`).
+- **`PanelNesting`** ([PanelNesting.hx](src/PanelNesting.hx)): deterministic 2D
+  guillotine sheet-stock nesting (`SheetBoardSpec.euroStandard` 2800 × 2070 mm,
+  `plywoodStandard` 2440 × 1220 mm) grouped by `(material, thicknessMm)` with
+  saw kerf, trim margins, optional grain-lock rotation control, utilization and
+  waste metrics, plus AutoCAD R12 DXF (`toDxf`, round-trip verified through
+  `drawingkit.dxf.DxfReader.tryRead`) and SVG (`toSvg`) cutting sheets.
+- **`CabinetMepAudit`** ([CabinetMepAudit.hx](src/CabinetMepAudit.hx)): pure-data
+  coordination audit checking placed base/wall/tall runs and countertops against
+  `bimkit.core.ServiceBox`, `bimkit.core.ServiceFrame`, and MEP service points
+  (trapped sockets behind tall units or below worktops, plumbing/drain points
+  hitting vertical gables, service frame collisions, wall cabinets overlapping
+  extraction/electrical zones, and `< 450 mm` worktop / `< 650 mm` hob
+  overhead clearances).
 
 ## Straight base run in HXON
 
@@ -33,6 +51,8 @@ From the Materia root:
 haxeon/scripts/haxeon run --project aec/cabinetrykit/examples --quiet -- > kitchen-cut-list.csv
 haxeon/scripts/haxeon run --project app -- --project="$PWD/aec/cabinetrykit/examples/kitchen.hxon"
 haxeon/scripts/haxeon test --project aec/cabinetrykit/tests
+haxeon/scripts/haxeon test --project aec/cabinetrykit/tests --target wasm32
+haxeon/scripts/haxeon test --project aec/cabinetrykit/tests --target wasm-gc
 ```
 
 To check moving, resizing and turning the run in the editor, on a copy of the

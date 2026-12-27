@@ -5,8 +5,10 @@ name = "cabinetrykit-tests"
 
 [dependencies]
 "archkit" = { workspace = true }
+"bimkit.core" = { workspace = true }
 "cabinetrykit" = { workspace = true }
 "componentkit" = { workspace = true }
+"drawingkit" = { workspace = true }
 "haxeon-expression" = { workspace = true }
 
 [compatibility]

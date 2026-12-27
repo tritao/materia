@@ -6,7 +6,9 @@ name = "cabinetrykit"
 [dependencies]
 "bimkit.core" = { workspace = true }
 "componentkit" = { workspace = true }
+"drawingkit" = { workspace = true }
 "haxeon-expression" = { workspace = true }
+"spatialkit" = { workspace = true }
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]
