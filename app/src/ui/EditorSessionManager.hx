@@ -32,7 +32,6 @@ import app.simulation.MissionController;
 import app.simulation.PrinterMirror;
 import app.simulation.SimulationBuildJob;
 import app.simulation.SimulationStopJob;
-import cadkit.parametric.DocumentCodec;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -59,6 +58,7 @@ import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.project.CanonicalJson;
 import projectkit.scene.PresentationCopies;
 import std.json.Json;
 
@@ -631,7 +631,7 @@ class EditorSessionManager {
     var control = app.projectFrameControl;
     if (control == null) return;
     app.projectFrameControl = null;
-    println("project-open-profile " + Json.print(DocumentCodec.toJsonValue({
+    println("project-open-profile " + Json.print(CanonicalJson.toJsonValue({
       openToFirstFrameMilliseconds: (std.time.Clock.unixTime() - app.projectOpenStartedAt) * 1000.0,
       loading: control.profile()
     })));

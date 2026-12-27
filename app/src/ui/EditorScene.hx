@@ -34,7 +34,6 @@ import app.simulation.PrintedPatternTextures.PatternTexture;
 import app.simulation.StockSimulationSession;
 import cadkit.Shape;
 import cadkit.modeling.Plane;
-import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.Feature;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.sheetmetal.FlatBend;
@@ -49,6 +48,7 @@ import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyDescriptor;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
+import materia.project.CanonicalJson;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
 import nativekit.scene.GeometryData;
@@ -359,7 +359,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   function loadProfileSummary():JsonValue {
     var phases = loadProfilePhases;
     if (phases == null) return JsonValue.Object(JsonObject.of([]));
-    return DocumentCodec.toJsonValue({
+    return CanonicalJson.toJsonValue({
       geometryDataSeconds: phases.get("geometryData"),
       geometryBatchCreatePublishSeconds: phases.get("geometryBatchCreatePublish"),
       materialBatchCreatePublishSeconds: phases.get("materialBatchCreatePublish"),
@@ -1763,7 +1763,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function cadParameters(id:String):CadPlateParameters return cadPlateModel(id).parameters();
 
   public function diagnosticState():JsonValue {
-    return DocumentCodec.toJsonValue({
+    return CanonicalJson.toJsonValue({
       objects: [for (item in objects) {
         id: item.id, label: item.label, x: item.x, y: item.y, visible: item.visible
       }],

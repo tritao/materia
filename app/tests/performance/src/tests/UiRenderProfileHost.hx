@@ -1,6 +1,5 @@
 package tests;
 
-import cadkit.parametric.DocumentCodec;
 import haxeon.platform.app.Runtime;
 import haxeon.platform.window.Surface;
 import haxeon.platform.window.SurfaceOptions;
@@ -10,6 +9,7 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.Renderer;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.core.UiFrameMetrics;
+import materia.project.CanonicalJson;
 import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitTypes.GraphicsApi;
 import nativekit.ffi.NativeKitTypes.Result;
@@ -126,7 +126,7 @@ class UiRenderProfileHost implements std.Disposable {
   /** Serialize after the action's allocation and time counters have been sampled. */
   public function record(action:String, cycle:Null<Int>, frameStarted:Float, frameSeconds:Float,
       metrics:UiFrameMetrics):Void {
-    frames.push(Json.print(DocumentCodec.toJsonValue({
+    frames.push(Json.print(CanonicalJson.toJsonValue({
       action: action, cycle: cycle, frameStartedAtSeconds: frameStarted, frameSeconds: frameSeconds,
       rendered: rendered, renderStartedAtSeconds: rendered ? started : null,
       renderSeconds: rendered ? ended - started : 0.0,
@@ -140,7 +140,7 @@ class UiRenderProfileHost implements std.Disposable {
 
   public function save(path:String):Void {
     std.fs.Files.writeText(path, frames.join("\n") + "\n").unwrap();
-    std.fs.Files.writeText(path + ".config.json", Json.print(DocumentCodec.toJsonValue({
+    std.fs.Files.writeText(path + ".config.json", Json.print(CanonicalJson.toJsonValue({
       logicalWidth: frameInfo.logicalWidth, logicalHeight: frameInfo.logicalHeight,
       framebufferWidth: frameInfo.framebufferWidth, framebufferHeight: frameInfo.framebufferHeight,
       pixelScale: frameInfo.pixelScale,

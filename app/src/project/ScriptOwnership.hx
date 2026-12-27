@@ -3,7 +3,6 @@ package app.project;
 import app.simulation.ApplicationSimulation;
 import app.simulation.SensorConfiguration;
 import app.ui.EditorScene;
-import cadkit.parametric.DocumentCodec;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import materia.project.CanonicalJson;
@@ -356,7 +355,7 @@ class ScriptOwnership implements std.Disposable {
   function cloneObjects():Array<SceneObjectData> {
     var objects:Array<JsonValue> = [];
     for (object in baseline.objects) objects.push(SceneCodec.encodeObject(object));
-    return SceneCodec.decode(Json.print(DocumentCodec.toJsonValue({
+    return SceneCodec.decode(Json.print(CanonicalJson.toJsonValue({
       format: SceneCodec.FORMAT,
       version: SceneCodec.VERSION,
       objects: objects
@@ -591,12 +590,12 @@ class ScriptOwnership implements std.Disposable {
       targetId: targetId,
       property: property,
       kind: kind,
-      encodedValue: Json.print(DocumentCodec.toJsonValue(value))
+      encodedValue: Json.print(CanonicalJson.toJsonValue(value))
     };
   }
   static function overrideValue(item:ScriptOverrideRecord):Any {
     try {
-      return DocumentCodec.parseJson(item.encodedValue) ?? throw "the value is null";
+      return CanonicalJson.parseJson(item.encodedValue) ?? throw "the value is null";
     } catch (error:Exception) {
       throw 'Invalid ${item.property} override value: ' + '$error';
     }

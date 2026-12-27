@@ -4,7 +4,6 @@ import app.Main.ReferenceEditorApp;
 import app.Present;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorScene;
-import cadkit.parametric.DocumentCodec;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.TextStyle.TextWrap;
@@ -18,6 +17,7 @@ import haxeon.ui.docking.DockNode;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.host.FrameGcScheduler;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.project.CanonicalJson;
 import nativekit.scene.SceneView;
 import nativekit.scene.SpatialIndex;
 import nativekit.scene.Transform;
@@ -311,7 +311,7 @@ private typedef InputProbe = {
       renderHost?.save(output + "/render-timeline.jsonl");
       std.fs.Files.writeText(output + "/app-state.json", editor.diagnosticState().toString()).unwrap();
       std.fs.Files.writeText(output + "/frame-gc.json",
-        Json.print(DocumentCodec.toJsonValue({
+        Json.print(CanonicalJson.toJsonValue({
           enabled: frameGc.enabled,
           idleCollections: frameGc.idleCollections,
           forcedCollections: frameGc.forcedCollections,
@@ -917,7 +917,7 @@ private typedef InputProbe = {
         cycles: cycles
       });
     }
-    std.fs.Files.writeText(output + "/interaction.json", Json.print(DocumentCodec.toJsonValue(lines))).unwrap();
+    std.fs.Files.writeText(output + "/interaction.json", Json.print(CanonicalJson.toJsonValue(lines))).unwrap();
   }
 
   /** The tab group holding `panelId`, or null when it is not docked. */
@@ -1221,7 +1221,7 @@ private typedef InputProbe = {
     }
     action(actions, "project-history-budget", 0);
     std.fs.Files.writeText(output + "/architecture-summary.json",
-      Json.print(DocumentCodec.toJsonValue({
+      Json.print(CanonicalJson.toJsonValue({
         sceneObjects: records.length,
         movingObjects: 500,
         articulatedLinks: 500,
@@ -1256,7 +1256,7 @@ private typedef InputProbe = {
   }
 
   static function retainedCounts(editor:ReferenceEditorApp, cycle:Int):String {
-    return Json.print(DocumentCodec.toJsonValue({
+    return Json.print(CanonicalJson.toJsonValue({
       cycle: cycle,
       workspaceListeners: editor.workspace.listenerCount,
       state: editor.ui.stateStore.diagnosticCounts(),
@@ -1323,7 +1323,7 @@ private typedef InputProbe = {
       submitGcCollections = collectionsAfter - input.collectionsAfter;
       submitGcMarkMicros = markAfter - input.markAfter;
     }
-    output.push(Json.print(DocumentCodec.toJsonValue({
+    output.push(Json.print(CanonicalJson.toJsonValue({
       frame: metrics.frameNumber,
       action: actionName,
       cycle: cycle,
@@ -1443,7 +1443,7 @@ private typedef InputProbe = {
   }
 
   static function action(output:Array<String>, name:String, cycle:Int):Void {
-    output.push(Json.print(DocumentCodec.toJsonValue({
+    output.push(Json.print(CanonicalJson.toJsonValue({
       action: name,
       cycle: cycle,
       timeSeconds: std.time.Clock.unixTime()

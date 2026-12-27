@@ -5,7 +5,6 @@ import cadkit.Shape;
 import cadkit.commands.CadExportHelpers;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
-import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.PlacementFrames;
 import componentkit.Blueprint.BlueprintPose;
 import drawingkit.Sheet;
@@ -13,6 +12,7 @@ import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSvg;
 import machinekit.assembly.BlueprintBom;
+import materia.project.CanonicalJson;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.drawing.DrawingProjection;
@@ -352,7 +352,7 @@ class BlueprintAssemblyExporter {
     try {
       final doc = BlueprintBom.fromEvaluated(slugFor(session), assembly, sourceCommit, generatedAt);
       lineCount = doc.procurement.length;
-      jsonText = Json.print(DocumentCodec.toJsonValue(doc), "  ") + "\n";
+      jsonText = Json.print(CanonicalJson.toJsonValue(doc), "  ") + "\n";
     } catch (error:Exception) {
       return Err('BOM JSON export failed: ${error.message}');
     }

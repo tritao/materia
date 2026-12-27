@@ -16,6 +16,7 @@ import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import materia.project.CanonicalJson;
 
 /** Adapts persistent CadKit values into the shared typed property inspector. */
 class BimInspectorDescriptors {
@@ -387,7 +388,7 @@ class BimInspectorDescriptors {
       return '${property.value}';
     }
     try {
-      return std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(property.value));
+      return std.json.Json.print(CanonicalJson.toJsonValue(property.value));
     } catch (_:Exception) {
       return '${property.value}';
     }

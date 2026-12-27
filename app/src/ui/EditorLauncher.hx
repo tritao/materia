@@ -13,13 +13,13 @@ import app.project.ProjectSourceLoader;
 import app.project.SceneFileDialogs;
 import app.simulation.ApplicationSimulation;
 import app.simulation.WorkforceSessionProvider;
-import cadkit.parametric.DocumentCodec;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.host.UiHost;
 import haxeon.ui.host.UiHostOptions;
 import haxeon.ui.host.UiHostOptions.Capture;
 import haxeon.ui.host.UiHostOptions.CaptureTrigger;
 import haxeon.ui.theme.Theme;
+import materia.project.CanonicalJson;
 import materia.project.JsonText;
 import projectkit.scene.RepositoryFiles;
 import robotkit.remote.RemoteRobot;
@@ -155,7 +155,7 @@ class EditorLauncher {
             part: thing.length == 0 ? null : thing[0].position
           });
         }
-        println(Json.print(DocumentCodec.toJsonValue({workerDemo: "gallery", workers: workers})));
+        println(Json.print(CanonicalJson.toJsonValue({workerDemo: "gallery", workers: workers})));
         editor.dispose();
         return 0;
       }
@@ -188,7 +188,7 @@ class EditorLauncher {
         var signals = WorkforceSessionProvider.signals(editor.simulation, "worker-demo");
         var environment = editor.simulation.environmentVisualState();
         var part = [for (entry in environment) if (entry.id == "worker-demo-part") entry];
-        println(Json.print(DocumentCodec.toJsonValue({
+        println(Json.print(CanonicalJson.toJsonValue({
           workerDemo: "rack-to-table",
           timeline: timeline,
           jobDone: worker != null && worker.currentJobDone(),
@@ -541,7 +541,7 @@ class EditorLauncher {
     return editorState(app);
   }
 
-  static function editorState(app:ReferenceEditorApp):JsonValue return DocumentCodec.toJsonValue({
+  static function editorState(app:ReferenceEditorApp):JsonValue return CanonicalJson.toJsonValue({
     lastSemanticAction: app.lastSemanticAction,
     selectedNode: app.scene.selectedId,
     scene: app.scene.diagnosticState(),
@@ -576,7 +576,7 @@ class EditorLauncher {
       var instance = currentWorld.robot(id);
       var state = snapshot.robot(id);
       var fault = instance?.fault();
-      robots.push(DocumentCodec.toJsonValue({
+      robots.push(CanonicalJson.toJsonValue({
         id: id,
         status: instance == null ? "missing" : '${instance.status()}',
         state: state == null ? null : {
@@ -597,7 +597,7 @@ class EditorLauncher {
         }
       }));
     }
-    return DocumentCodec.toJsonValue({
+    return CanonicalJson.toJsonValue({
       status: '${currentWorld.status()}',
       sequence: snapshot.sequence,
       topologyRevision: snapshot.topologyRevision,

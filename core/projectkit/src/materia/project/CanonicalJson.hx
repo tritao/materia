@@ -79,6 +79,42 @@ class CanonicalJson {
       new JsonField(key, toJsonValue(runtime.DynamicAccess.field(value, key)))]));
   }
 
+  /** Converts a `JsonValue` back into plain dynamic record/array/primitive values. */
+  public static function fromJson(value:JsonValue):Null<Any> return switch value {
+    case Null:
+      null;
+    case Bool(b):
+      b;
+    case Integer(v):
+      v >= -2147483648 && v <= 2147483647 ? v.toInt() : v.toFloat();
+    case Number(v):
+      v;
+    case Text(s):
+      s;
+    case List(items):
+      [for (item in items) fromJson(item)];
+    case Object(obj):
+      final result:Any = {};
+      for (entry in obj) runtime.DynamicAccess.setField(result, entry.name, fromJson(entry.value));
+      result;
+  };
+
+  /** Parse JSON text into a `JsonValue`, throwing `Exception` on malformed input. */
+  public static function parseJsonValue(text:String):JsonValue return switch Json.parse(text) {
+    case Ok(value): value;
+    case Err(error): throw new Exception('Invalid JSON: $error');
+  };
+
+  /** Parse JSON text into a `JsonObject`, throwing `Exception` if not a JSON object. */
+  public static function parseJsonObject(text:String):JsonObject {
+    final obj = parseJsonValue(text).asObject();
+    if (obj == null) throw new Exception("JSON payload must be an object");
+    return obj;
+  }
+
+  /** Parse JSON text into plain dynamic values (`fromJson(parseJsonValue(text))`). */
+  public static function parseJson(text:String):Null<Any> return fromJson(parseJsonValue(text));
+
   static function parse(text:String):JsonValue return switch Json.parse(text) {
     case Ok(value): value;
     case Err(error): throw 'Invalid JSON: $error';

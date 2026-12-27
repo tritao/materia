@@ -26,7 +26,6 @@ import cadkit.modeling.AssemblyMateJoints.AssemblyMateJoint;
 import cadkit.modeling.AssemblyMateSolver.AssemblyMateSolveResult;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.CompiledBlueprintCache;
-import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import cadkit.parametric.InstanceElement;
 import haxeon.ui.editing.EditHistory;
@@ -42,6 +41,7 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
+import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
@@ -927,7 +927,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     final root = SceneCodec.parse(text);
     final motionsField = root.field("robotMotions");
     final loadedMotions = RobotMotionTrack.decode(motionsField == null || motionsField.match(std.json.JsonValue.Null)
-      ? null : DocumentCodec.fromJson(motionsField));
+      ? null : CanonicalJson.fromJson(motionsField));
     final loadedMaterials = SceneCodec.decodeCustomMaterialsRoot(root);
     final project = SceneCodec.decodeProjectRoot(root);
     if (project != null) {

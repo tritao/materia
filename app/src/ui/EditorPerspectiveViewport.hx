@@ -11,6 +11,7 @@ import app.ui.ViewportParameters.ViewportDraft;
 import haxeon.ui.core.Component;
 import haxeon.ui.core.Key;
 import haxeon.ui.style.StyleType;
+import materia.project.CanonicalJson;
 import std.Observable;
 import std.collections.ReadonlyMap;
 import std.json.JsonValue;
@@ -927,7 +928,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
   /** Whether the camera came to rest on an image drawn for a moving one: every part belongs in the next. */
   function restImageDue():Bool return renderedMoving && !cameraMoving();
 
-  public function diagnosticState():JsonValue return cadkit.parametric.DocumentCodec.toJsonValue({
+  public function diagnosticState():JsonValue return CanonicalJson.toJsonValue({
     width: renderedWidth,
     height: renderedHeight,
     viewportWidth: viewportWidth,

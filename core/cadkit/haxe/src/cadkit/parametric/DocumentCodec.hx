@@ -96,24 +96,8 @@ class DocumentCodec {
       value;
   };
 
-  public static function fromJson(value:JsonValue):Null<Any> return switch value {
-    case Null:
-      null;
-    case Bool(b):
-      b;
-    case Integer(v):
-      v >= -2147483648 && v <= 2147483647 ? v.toInt() : v.toFloat();
-    case Number(v):
-      v;
-    case Text(s):
-      s;
-    case List(items):
-      [for (item in items) fromJson(item)];
-    case Object(obj):
-      var result:Any = {};
-      for (entry in obj) runtime.DynamicAccess.setField(result, entry.name, fromJson(entry.value));
-      result;
-  };
+  public static function fromJson(value:JsonValue):Null<Any>
+    return materia.project.CanonicalJson.fromJson(value);
 
   /**
    * `document` as the JSON object `encode` writes. Its identity is `materia.project.CanonicalJson.digest` of this value,

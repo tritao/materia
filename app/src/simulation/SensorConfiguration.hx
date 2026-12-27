@@ -1,5 +1,6 @@
 package app.simulation;
 
+import materia.project.CanonicalJson;
 import std.Observable;
 
 import haxeon.ui.widgets.text.Text;
@@ -327,10 +328,10 @@ class SensorConfiguration implements Observable implements std.Disposable {
   }
   function singleRecord():JsonValue return singleRecordFor(robotId, active);
   function singleRecordFor(id:String, value:robotkit.model.RobotDefinition):JsonValue
-    return cadkit.parametric.DocumentCodec.toJsonValue({
+    return CanonicalJson.toJsonValue({
       schemaVersion: 1,
       robotId: id,
-      model: cadkit.parametric.DocumentCodec.parseJsonValue(RobotModelCodec.encode(value.model).toString()),
+      model: CanonicalJson.parseJsonValue(RobotModelCodec.encode(value.model).toString()),
       profile: robotkit.profile.RobotProfileCodec.toRecord(value.profile),
       pose: {position: robotPosition(id), rotation: robotRotation(id)}
     });
@@ -396,7 +397,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
     if (value == null) return null;
     if (value is JsonObject) return value;
     if (value is JsonValue) return value.asObject();
-    return cadkit.parametric.DocumentCodec.toJsonValue(value).asObject();
+    return CanonicalJson.toJsonValue(value).asObject();
   }
 
   function loadRobot(data:Null<JsonValue>):Void {

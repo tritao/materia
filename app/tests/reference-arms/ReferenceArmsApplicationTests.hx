@@ -2,6 +2,7 @@ import app.Main.ReferenceEditorApp;
 import app.Present;
 import app.editor.ExampleCatalog;
 import app.project.ProjectSourceLoader;
+import materia.project.CanonicalJson;
 import std.text.StringBuilder;
 
 /** Optional prepared-asset integration check, using the actual project loader and simulator. */
@@ -134,7 +135,7 @@ class ReferenceArmsApplicationTests {
     }
     check(drift < 1e-5, "Brakes must retain parked pose");
     std.fs.Files.writeText(root + "/build/arm-design/zeroerr-slow-review.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(CanonicalJson.toJsonValue({
         scope: "Simulation only, 1 kg comparison tool, nominal-100 ratings and simulator servo defaults; no hardware qualification",
         passes: program.passes,
         maxMotionRad: maximumMotion,
@@ -165,7 +166,7 @@ class ReferenceArmsApplicationTests {
     var reports:Array<{model:String, parts:Int, jointMotion:Float, maxTrackingError:Float}> = [];
     for (id in ["ur5e", "fairino5_v6"]) {
       var generated = ProjectSourceLoader.load(root + "/materia.project.hxon", null, null, id);
-      var manifest = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files
+      var manifest = CanonicalJson.parseJsonObject(std.fs.Files
         .readText(root + "/build/" + id + "/manifest.json").unwrap());
       var links = manifest.array("links") ?? throw 'Manifest of $id has no links',
         expectedVisuals = 0,
@@ -238,7 +239,7 @@ class ReferenceArmsApplicationTests {
       reports.push({model: id, parts: moving.objects.length, jointMotion: motion, maxTrackingError: error});
     }
     if (std.process.Environment.arguments().contains("--commercial-only")) {
-      println(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(reports)));
+      println(std.json.Json.print(CanonicalJson.toJsonValue(reports)));
       return;
     }
     var comparisonMountings:Array<String> = [];
@@ -321,7 +322,7 @@ class ReferenceArmsApplicationTests {
       for (j in cellMoving) check(j.passive == true, "Original registered arm must remain passive");
       originalChecked = true;
     }
-    var text = std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+    var text = std.json.Json.print(CanonicalJson.toJsonValue({
       scope: "source selection and 200 actual simulator steps for UR5e/FR5; static comparison and registered-cell imports; no hardware qualification",
       robots: reports,
       comparisonMountings: comparisonMountings,

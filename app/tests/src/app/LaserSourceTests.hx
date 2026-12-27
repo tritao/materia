@@ -5,11 +5,11 @@ import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.LaserProfileSessionProvider;
 import app.simulation.SimulatedLaserProfiles;
-import cadkit.parametric.DocumentCodec;
 import haxeon.gpu.Renderer;
 import haxeon.gpu.SurfaceOptions;
 import haxeon.platform.app.Runtime;
 import haxeon.platform.window.WindowOptions;
+import materia.project.CanonicalJson;
 import nativekit.ffi.NativeKitTypes.WindowKind;
 import nativekit.scene.SceneRenderer;
 import nativekit.scene.SceneSnapshot;
@@ -126,7 +126,7 @@ class LaserSourceTests {
           };
         }]};
       var path = root + "/app/build/p5-cad-laser-failure.json";
-      materia.project.FileAccess.writeText(path, Json.print(DocumentCodec.toJsonValue(data)));
+      materia.project.FileAccess.writeText(path, Json.print(CanonicalJson.toJsonValue(data)));
       println('Rejected CAD laser capture recorded: $path');
     } catch (error:Exception) println('Could not record rejected CAD laser capture: ${error}');
   }

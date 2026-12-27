@@ -64,7 +64,7 @@ class StockCutEvidence {
       moves.push({tool: move.tool.number, kind: '${move.kind}', op: move.opIndex, from: from, to: to});
     }
     var lattice = cut.stock.lattice;
-    std.fs.Files.writeText(path, std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+    std.fs.Files.writeText(path, std.json.Json.print(CanonicalJson.toJsonValue({
       occurrence: occurrence,
       phases: phases,
       moves: moves,

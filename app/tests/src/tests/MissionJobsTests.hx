@@ -7,7 +7,6 @@ import app.editor.ExampleCatalog;
 import app.editor.MissionPanel;
 import app.project.ProjectSourceLoader;
 import app.project.SceneCodec;
-import cadkit.parametric.DocumentCodec;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;
@@ -102,7 +101,7 @@ import projectkit.scene.ProjectVariants;
     check(controller.snapshot().variants.length == 5, "controller exposes project jobs");
     var saved = directory + "/selected.materia";
     editor.session.save(saved);
-    var record = SceneCodec.decodeProjectRoot(DocumentCodec.parseJson(std.fs.Files.readText(saved).unwrap()));
+    var record = SceneCodec.decodeProjectRoot(CanonicalJson.parseJson(std.fs.Files.readText(saved).unwrap()));
     check(record != null && record.variantId == "single-seam", "saved documents retain job selection");
     var frame = new LayoutFrame(800, 600);
     var panel = editor.ui.submit(new MissionPanel().build(editor.missionController, editor.appearance.theme.tokens),

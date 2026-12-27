@@ -4,6 +4,7 @@ import app.Present;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
+import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import robotkit.world.RobotWorld;
 
@@ -196,7 +197,7 @@ class UnifiedHobberTests {
     var views = presentation == null ? [] : [for (view in presentation.views) {id: view.id, label: view.label}];
     std.fs.Files.createDirectory(directory).unwrap();
     std.fs.Files.writeText(directory + "/hobber-ui-tree.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(CanonicalJson.toJsonValue({
         tree: rows,
         groups: groups,
         views: views

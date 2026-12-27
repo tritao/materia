@@ -3,10 +3,10 @@ package app.project;
 import app.blueprint.GeneratedAssemblyScene;
 import cadkit.cache.DiskStore;
 import cadkit.modeling.AssemblyState;
-import cadkit.parametric.DocumentCodec;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyFrames;
+import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.JsonText;
 import materia.project.LaunchPaths;
@@ -142,7 +142,7 @@ class MateriaProjectRunner {
         robotId: "assembly:" + definition.id,
         jointId: track?.string("joint"),
         loop: track?.bool("loop"),
-        keys: keysField == null ? null : DocumentCodec.fromJson(keysField)
+        keys: keysField == null ? null : CanonicalJson.fromJson(keysField)
       };
     }];
     return RobotMotionTrack.decode(raw);

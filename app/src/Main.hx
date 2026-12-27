@@ -57,7 +57,6 @@ import app.editor.TelemetryPanel;
 import app.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchRegistry;
 import cadkit.CadKitError;
-import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.RecomputeError;
 import haxeon.editor.TextDocument;
@@ -103,6 +102,7 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Stack;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
+import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.JsonText;
 import robotkit.world.RobotWorld;
@@ -1838,7 +1838,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (semanticRecordPath == null) return;
     lastSemanticAction = {action: action, data: data};
     try {
-      var line = Json.print(DocumentCodec.toJsonValue({
+      var line = Json.print(CanonicalJson.toJsonValue({
         kind: "action",
         at: std.time.Clock.unixTime(),
         action: action,

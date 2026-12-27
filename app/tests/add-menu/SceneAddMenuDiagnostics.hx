@@ -7,6 +7,7 @@ import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.project.CanonicalJson;
 
 /** Repeated real Add-button input with hit paths, visibility and frame timings. */
 @:access(app.Main.ReferenceEditorApp)
@@ -210,7 +211,7 @@ class SceneAddMenuDiagnostics {
               if (!reachesAdd) throw 'Dismissed menu still intercepts Add at ${size[0]} / $mode / $index';
             }
           }
-          var recorded = cadkit.parametric.DocumentCodec.toJsonValue(row);
+          var recorded = CanonicalJson.toJsonValue(row);
           rows.push(recorded);
           println(std.json.Json.print(recorded));
         }
@@ -218,7 +219,7 @@ class SceneAddMenuDiagnostics {
       editor.dispose();
     }
     std.fs.Files.writeText(output + "/measurements.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(rows))).unwrap();
+      std.json.Json.print(CanonicalJson.toJsonValue(rows))).unwrap();
     println('Scene Add: ${rows.length} clicks passed; measurements: $output/measurements.json');
     fonts.dispose();
     runtime.dispose();

@@ -13,6 +13,7 @@ import haxeon.ui.host.UiHost;
 import haxeon.ui.host.UiHostOptions;
 import haxeon.ui.host.UiHostOptions.UiFontAsset;
 import haxeon.ui.theme.Theme;
+import materia.project.CanonicalJson;
 import std.StackTrace;
 
 /**
@@ -184,7 +185,7 @@ class MainWeb {
       stored = storedFiles("/");
       #end
       var missionStatus = app.missionController.status();
-      println("materia-report " + std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({mode: app.mode.id,
+      println("materia-report " + std.json.Json.print(CanonicalJson.toJsonValue({mode: app.mode.id,
         examples: [for (entry in ExampleCatalog.available()) entry.id],
         exampleFailure: app.startFailure,
         projectVariant: app.session.projectVariant,

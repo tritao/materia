@@ -2,6 +2,7 @@ package tests;
 
 import app.editor.ViewportDepth;
 import app.editor.ViewportState;
+import materia.project.CanonicalJson;
 import nativekit.scene.DepthPrecision;
 import std.bytes.Bytes;
 
@@ -173,7 +174,7 @@ import std.bytes.Bytes;
           final density = strokeDensity(editor, viewport, depth), ink = lineInk(drawn, shaded, width, height);
           std.fs.Files.write(outDir + "/density.png", density.image).unwrap();
           std.fs.Files.writeText(outDir + "/density.json",
-            std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+            std.json.Json.print(CanonicalJson.toJsonValue({
               pixels: density.pixels,
               single: density.single,
               shared: density.shared,
@@ -185,7 +186,7 @@ import std.bytes.Bytes;
           println('stroke density: ${density.pixels} stroke pixels, ${density.shared} with two or more edges, ${density.crowded} with four or more');
           final result = depth.summary(limit);
           std.fs.Files.writeText(outDir + "/summary.json",
-            std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ")).unwrap();
+            std.json.Json.print(CanonicalJson.toJsonValue(result), "  ")).unwrap();
           final replayed = viewport.viewState();
           replayed.width = state.width;
           replayed.height = state.height;
@@ -193,7 +194,7 @@ import std.bytes.Bytes;
           if (state.variant != null) replayed.variant = state.variant;
           if (state.document != null) replayed.document = state.document;
           std.fs.Files.writeText(outDir + "/state.json", ViewportStates.encode(replayed)).unwrap();
-          println("depth-capture " + std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result)));
+          println("depth-capture " + std.json.Json.print(CanonicalJson.toJsonValue(result)));
           summary = result;
           break;
       }

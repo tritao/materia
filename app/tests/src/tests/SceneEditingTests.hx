@@ -29,6 +29,7 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.Appearance.Appearances;
+import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import nativekit.scene.GeometryData;
 import nativekit.scene.SceneView;
@@ -807,8 +808,7 @@ import tests.UiQuery.PaintMark;
     urdfJoint.mechanicalLimits = new JointLimits(-1.2, 1.2, 2.0, 8.0, 1.2);
     urdfJoint.mechanicalLimits.overtravel = 0.1;
     final urdfRestored =
-      new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
-      .toJsonValue(urdfSensors.records())));
+      new SensorConfiguration(CanonicalJson.fromJson(CanonicalJson.toJsonValue(urdfSensors.records())));
     final restoredLimits = urdfRestored.model.joints[0].limits;
     final restoredMechanical = urdfRestored.model.joints[0].mechanicalLimits;
     check(restoredLimits.velocity == null
@@ -854,8 +854,7 @@ import tests.UiQuery.PaintMark;
       "joint/tilt",
       "joint/spread");
     final reopenedAuthored =
-      new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
-      .toJsonValue(authored.records())));
+      new SensorConfiguration(CanonicalJson.fromJson(CanonicalJson.toJsonValue(authored.records())));
     final reopenedMobile:Null<RobotMobileConfiguration> = reopenedAuthored.profile.mobileBase;
     final reopenedForks:Null<RobotForkConfiguration> = reopenedAuthored.profile.forkMechanism;
     check(reopenedMobile != null && reopenedForks != null && reopenedAuthored.diagnostics().length == 0,
@@ -879,8 +878,7 @@ import tests.UiQuery.PaintMark;
       1.0,
       1.5);
     final reopenedAckermann =
-      new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
-      .toJsonValue(authored.records())));
+      new SensorConfiguration(CanonicalJson.fromJson(CanonicalJson.toJsonValue(authored.records())));
     final ackermannConfig:RobotMobileConfiguration = Present.of(reopenedAckermann.profile.mobileBase);
     check(switch ackermannConfig.drive {
       case Ackermann(steeringId, wheelId, wheelBase, radius, angle):
@@ -897,8 +895,7 @@ import tests.UiQuery.PaintMark;
       1.0,
       1.5);
     final reopenedHolonomic =
-      new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
-      .toJsonValue(authored.records())));
+      new SensorConfiguration(CanonicalJson.fromJson(CanonicalJson.toJsonValue(authored.records())));
     final holonomicConfig:RobotMobileConfiguration = Present.of(reopenedHolonomic.profile.mobileBase);
     check(switch holonomicConfig.drive {
       case Holonomic(ids, radius, baseRadius):

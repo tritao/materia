@@ -4,10 +4,10 @@ import app.cad.SketchDraftCodec;
 import app.simulation.SensorConfiguration;
 import app.simulation.StockSimulationSession;
 import app.ui.EditorScene;
-import cadkit.parametric.DocumentCodec;
 import humankit.job.HumanJobSpec;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
+import materia.project.CanonicalJson;
 import materia.project.JsonText;
 import materialkit.MaterialDef;
 import materialkit.MaterialLibrary;
@@ -40,7 +40,7 @@ class SceneCodec {
     MaterialLibrary.validateCustom(custom);
     final objects = script == null ? (authoredObjects ?? scene.recordsForSave()) : [];
     final encodedObjects:Array<JsonValue> = [for (object in objects) encodeObject(object, custom)];
-    return Json.print(DocumentCodec.toJsonValue({
+    return Json.print(CanonicalJson.toJsonValue({
       format: FORMAT,
       version: VERSION,
       objects: encodedObjects,
@@ -139,7 +139,7 @@ class SceneCodec {
     if (value == null) return null;
     if (value is JsonObject) return value;
     if (value is JsonValue) return value.asObject();
-    return DocumentCodec.toJsonValue(value).asObject();
+    return CanonicalJson.toJsonValue(value).asObject();
   }
 
   /** Parse once before decoding independently validated sections. */
@@ -241,7 +241,7 @@ class SceneCodec {
         targetId: id,
         property: stringField(item, "property"),
         kind: kind,
-        value: editVal == null ? null : DocumentCodec.fromJson(editVal)
+        value: editVal == null ? null : CanonicalJson.fromJson(editVal)
       });
     }
     final removedIds:Array<String> = [];
@@ -275,7 +275,7 @@ class SceneCodec {
           targetId: stringField(edit, "targetId"),
           property: stringField(edit, "property"),
           kind: editKind,
-          value: editVal == null ? null : DocumentCodec.fromJson(editVal)
+          value: editVal == null ? null : CanonicalJson.fromJson(editVal)
         });
       }
       instanceRecords.push({sourceId: sourceId, id: id, overrides: instanceEdits});
@@ -320,11 +320,11 @@ class SceneCodec {
       final kind = overrideVersion == 1 ? "number" : stringField(item, "kind");
       var overrideValue:Null<Any>;
       if (overrideVersion == 1) {
-        overrideValue = DocumentCodec.fromJson(field(item, "value"));
+        overrideValue = CanonicalJson.fromJson(field(item, "value"));
       }
       else {
         final encoded = stringField(item, "encodedValue");
-        try overrideValue = DocumentCodec.parseJson(encoded) catch (_:Exception)
+        try overrideValue = CanonicalJson.parseJson(encoded) catch (_:Exception)
           throw "Invalid encoded script override";
       }
       validateOverrideValue(kind, overrideValue);

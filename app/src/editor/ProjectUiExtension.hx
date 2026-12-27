@@ -4,12 +4,12 @@ import haxeon.ui.Path;
 
 #if !wasm
 import app.project.HaxeonLaunchPlan;
+import materia.project.CanonicalJson;
 import materia.project.JsonText;
 import std.process.Environment;
 #end
 import app.Main.ReferenceEditorApp;
 import app.project.ProjectSourceLoader;
-import cadkit.parametric.DocumentCodec;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
@@ -193,7 +193,7 @@ class ProjectUiExtension implements std.Disposable {
     #else
     var input = temporaryDirectory.join("request.json"), output = temporaryDirectory.join("response.json");
     if (Files.writeText(input,
-      Json.print(DocumentCodec.toJsonValue({protocol: "materia.project-ui.v1", actions: actions}))) is Err(error)) {
+      Json.print(CanonicalJson.toJsonValue({protocol: "materia.project-ui.v1", actions: actions}))) is Err(error)) {
       throw 'Could not write $input: $error';
     }
     if (Files.remove(output) is Err(error)) {
