@@ -1,6 +1,7 @@
 import CadKit;
 import cadkit.Geometry;
 import cadkit.Shape;
+import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.FeatureGraphLowerer;
@@ -2100,6 +2101,8 @@ part "Drafted Housing" #dh01 {
     testCounterboreCountersinkAndThreadParity();
     testWave6SplitThroughAllAndBoltCircleParity();
     testWave7SketchPrimitivesAndSheetMetalParity();
+    testConstrainedSketchOcctBatchConvergence();
+    testPostMachinedImportOcctBatchConvergence();
   }
 
   /** Wave 4: Parametric Helix Sweep + Structural Rib (OCCT vs Manifold strict parity + .part.hxon). */
@@ -2734,5 +2737,292 @@ part "Drafted Housing" #dh01 {
 
     checkNoHandleLeaks(before, "testWave7SketchPrimitivesAndSheetMetalParity");
     println("Wave 7 Sketch Primitives & Sheet-Metal 3-way parity + FlatPattern: PASS!");
+  }
+
+  /** Track S-C4: Solved constrained 2D sketch + extrude + hole compiles via OCCT batch with < 0.1% parity & 0 leaks. */
+  static function testConstrainedSketchOcctBatchConvergence():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    {
+      // L-bracket constrained sketch with rough initial coords solved via SketchSolver to exact
+      // 80mm x 60mm outer bounds with 25mm leg widths, extruded 14mm, then drilled with a
+      // counterbored through-hole and a plain through-hole on the extruded cap face.
+      final constrainedPartSource = 'part "Constrained L-Plate" #sc4_l {\n'
+        + '  length_unit = "mm"\n'
+        + '  param "width" #p_w { value = 80mm export = true min = 40 max = 160 }\n'
+        + '  param "height" #p_h { value = 60mm export = true min = 40 max = 160 }\n'
+        + '  param "leg" #p_l { value = 25mm export = true min = 12 max = 40 }\n'
+        + '  param "thick" #p_t { value = 14mm export = true min = 6 max = 30 }\n'
+        + '  constrained "LOutline" #sk1 {\n'
+        + '    point #1 { x = 0mm y = 0mm }\n'
+        + '    point #2 { x = 72mm y = 2mm }\n'
+        + '    point #3 { x = 74mm y = 22mm }\n'
+        + '    point #4 { x = 22mm y = 24mm }\n'
+        + '    point #5 { x = 24mm y = 55mm }\n'
+        + '    point #6 { x = 1mm y = 57mm }\n'
+        + '    line #11 { start = "1" end = "2" }\n'
+        + '    line #12 { start = "2" end = "3" }\n'
+        + '    line #13 { start = "3" end = "4" }\n'
+        + '    line #14 { start = "4" end = "5" }\n'
+        + '    line #15 { start = "5" end = "6" }\n'
+        + '    line #16 { start = "6" end = "1" }\n'
+        + '    fixed #21 { point = "1" }\n'
+        + '    horizontal #22 { line = "11" }\n'
+        + '    vertical #23 { line = "12" }\n'
+        + '    horizontal #24 { line = "13" }\n'
+        + '    vertical #25 { line = "14" }\n'
+        + '    horizontal #26 { line = "15" }\n'
+        + '    vertical #27 { line = "16" }\n'
+        + '    distance "Width" #31 { start = "1" end = "2" length = param.width.value }\n'
+        + '    distance "Height" #32 { start = "1" end = "6" length = param.height.value }\n'
+        + '    distance "BottomLeg" #33 { start = "2" end = "3" length = param.leg.value }\n'
+        + '    distance "LeftLeg" #34 { start = "5" end = "6" length = param.leg.value }\n'
+        + '  }\n'
+        + '  extrude "Body" #e1 { source = #sk1 amount = param.thick.value }\n'
+        + '  hole "MountHole" #h1 {\n'
+        + '    target = #e1\n'
+        + '    diameter = 8mm\n'
+        + '    counterbore_diameter = 14mm\n'
+        + '    counterbore_depth = 5mm\n'
+        + '    x = -12mm\n'
+        + '    y = -12mm\n'
+        + '    through_all = true\n'
+        + '    face_axis = [0, 0, 1]\n'
+        + '  }\n'
+        + '  port "top_face" #pt1 {\n'
+        + '    kind = "cadkit.frame"\n'
+        + '    anchor = "face"\n'
+        + '    feature = #h1\n'
+        + '    selector = "max:+z"\n'
+        + '  }\n'
+        + '  port "bore_axis" #pt2 {\n'
+        + '    kind = "cadkit.axis"\n'
+        + '    anchor = "axis"\n'
+        + '    feature = #h1\n'
+        + '    selector = "cylinder:min_radius"\n'
+        + '  }\n'
+        + '}\n';
+
+      final desc = expectOk(PartComponent.describe("test/sc4-constrained-l-plate", constrainedPartSource),
+        "S-C4 constrained L-plate describe");
+      final bp = expectOk(desc.build(Map()), "S-C4 constrained L-plate build");
+
+      final occt = expectOk(BlueprintCompiler.compile(bp), "S-C4 constrained L-plate OCCT batch compile");
+      defer occt.close();
+      check(occt.document == null,
+        "S-C4 solved constrained sketch + extrude + hole executes via OCCT cad_feature_graph batch (document == null)");
+
+      final docHxon = expectOk(DocumentHxon.parse(constrainedPartSource), "S-C4 constrained L-plate DocumentHxon");
+      defer docHxon.close();
+
+      final fastPrev = expectOk(BlueprintCompiler.compileFastPreviewMesh(bp, 64, true),
+        "S-C4 constrained L-plate Manifold strict");
+      check(fastPrev.watertight && fastPrev.skippedBrepOps == 0, "S-C4 constrained L-plate Manifold watertight");
+
+      final analyticVol = (80.0 * 60.0 - 55.0 * 35.0) * 14.0
+        - (Math.PI * 49.0 * 5.0 + Math.PI * 16.0 * 9.0);
+      final occtVol = occt.part.volume();
+      final docVol = docHxon.result().volume();
+      final relErrDoc = Math.abs(occtVol - docVol) / docVol;
+      final relErrManifold = Math.abs(fastPrev.volume - occtVol) / occtVol;
+      println('  S-C4 Constrained parity: occtVol=$occtVol, docVol=$docVol (relErr=$relErrDoc), manifoldVol=${fastPrev.volume} (relErr=$relErrManifold)');
+      near(occtVol, analyticVol, "S-C4 constrained L-plate analytic volume", analyticVol * 0.001);
+      check(relErrDoc < 0.001, 'S-C4 constrained L-plate OCCT batch vs DocumentHxon < 0.1%: relErr=$relErrDoc');
+      check(relErrManifold < 0.005, 'S-C4 constrained L-plate Manifold vs OCCT < 0.5%: relErr=$relErrManifold');
+
+      final ob = occt.part.shape.bounds();
+      final db = docHxon.result().bounds();
+      final mb = fastPrev.bounds;
+      near(ob.get_min().get_x(), db.get_min().get_x(), "S-C4 constrained minX", 0.05);
+      near(ob.get_max().get_x(), db.get_max().get_x(), "S-C4 constrained maxX", 0.05);
+      near(ob.get_min().get_y(), db.get_min().get_y(), "S-C4 constrained minY", 0.05);
+      near(ob.get_max().get_y(), db.get_max().get_y(), "S-C4 constrained maxY", 0.05);
+      near(ob.get_min().get_z(), db.get_min().get_z(), "S-C4 constrained minZ", 0.05);
+      near(ob.get_max().get_z(), db.get_max().get_z(), "S-C4 constrained maxZ", 0.05);
+      near(mb.get_max().get_x(), 80.0, "S-C4 constrained Manifold maxX = 80mm", 0.05);
+      near(mb.get_max().get_y(), 60.0, "S-C4 constrained Manifold maxY = 60mm", 0.05);
+      near(mb.get_max().get_z(), 14.0, "S-C4 constrained Manifold maxZ = 14mm", 0.05);
+
+      final topPort = occt.port("top_face");
+      final borePort = occt.port("bore_axis");
+      check(topPort != null && topPort.pose.isValid(), "S-C4 constrained top_face port resolved");
+      check(borePort != null && borePort.pose.isValid(), "S-C4 constrained bore_axis port resolved");
+      if (topPort != null) near(topPort.frame.z, 14.0, "S-C4 constrained top_face Z = 14mm", 0.05);
+    }
+
+    checkNoHandleLeaks(before, "testConstrainedSketchOcctBatchConvergence");
+    println("Track S-C4 solved constrained sketch OCCT batch convergence: PASS!");
+  }
+
+  /** Track S-C4: Post-machined STEP & BREP (import + hole + split + fillet) compiles via OCCT batch with 0 leaks. */
+  static function testPostMachinedImportOcctBatchConvergence():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    final dir = Path.of(std.process.Environment.variable("TMPDIR") ?? "/tmp")
+      .join("cadkit-sc4-import-" + std.random.Random.fromEntropy().int(1000000000))
+      .toString();
+    Files.createDirectory(dir).unwrap();
+    defer {
+      if (Files.list(dir) is Ok(entries)) {
+        for (entry in entries) _ = Files.delete(Path.of(dir).join(entry.name).toString());
+      }
+      _ = Files.delete(dir);
+    }
+
+    final stepFile = Path.of(dir).join("blank.step").toString();
+    final brepFile = Path.of(dir).join("blank.brep").toString();
+    {
+      final raw = Shape.box(40.0, 30.0, 20.0);
+      defer raw.close();
+      final centered = raw.translate(Geometry.vec3(-20.0, -15.0, 0.0));
+      defer centered.close();
+      centered.exportStep(stepFile);
+      centered.exportBrep(brepFile);
+    }
+
+    final stepSha = std.crypto.Sha256.digest(Files.read(stepFile).unwrap()).toHex().toLowerCase();
+    final brepSha = std.crypto.Sha256.digest(Files.read(brepFile).unwrap()).toHex().toLowerCase();
+
+    {
+      final store = AssetStore.fromDirectory(dir, false);
+      defer store.close();
+
+      // 1. Post-machined STEP: scaled 1.5x (60x45x30), rotated +90deg around Z, offset [10,-5,2],
+      //    then counterbored through-hole + split at Z=26 (keep negative -> height 24mm) + 1mm vertical fillet.
+      final stepSource = 'part "Post-Machined STEP Casting" #sc4_step {\n'
+        + '  length_unit = "mm"\n'
+        + '  import "Blank" #blank {\n'
+        + '    asset = "blank.step"\n'
+        + '    sha256 = "$stepSha"\n'
+        + '    format = "step"\n'
+        + '    origin = [10, -5, 2]\n'
+        + '    axis = [0, 0, 1]\n'
+        + '    x_axis = [0, 1, 0]\n'
+        + '    scale = 1.5\n'
+        + '  }\n'
+        + '  hole "CenterBore" #h1 {\n'
+        + '    target = #blank\n'
+        + '    diameter = 12mm\n'
+        + '    counterbore_diameter = 20mm\n'
+        + '    counterbore_depth = 6mm\n'
+        + '    through_all = true\n'
+        + '    face_axis = [0, 0, 1]\n'
+        + '  }\n'
+        + '  split "TrimTop" #s1 {\n'
+        + '    target = #h1\n'
+        + '    origin = [0, 0, 28]\n'
+        + '    normal = [0, 0, 1]\n'
+        + '    keep = "negative"\n'
+        + '  }\n'
+        + '  fillet "BlendEdges" #f1 {\n'
+        + '    source = #s1\n'
+        + '    radius = 0.8mm\n'
+        + '  }\n'
+        + '  port "top_face" #pt1 {\n'
+        + '    kind = "cadkit.mount"\n'
+        + '    anchor = "face"\n'
+        + '    feature = #f1\n'
+        + '    selector = "max:+z"\n'
+        + '  }\n'
+        + '  port "blank_bottom" #pt2 {\n'
+        + '    kind = "cadkit.datum"\n'
+        + '    anchor = "face"\n'
+        + '    feature = #blank\n'
+        + '    selector = "max:-z"\n'
+        + '  }\n'
+        + '}\n';
+
+      final stepDesc = expectOk(PartComponent.describe("test/sc4-step-post", stepSource), "STEP describe");
+      final stepBp = expectOk(stepDesc.build(Map()), "STEP build");
+      final stepOcct = expectOk(BlueprintCompiler.compile(stepBp, store), "STEP OCCT batch compile");
+      defer stepOcct.close();
+      check(stepOcct.document == null,
+        "S-C4 post-machined STEP (import + hole + split + fillet) compiles via OCCT batch (document == null)");
+
+      final stepDoc = expectOk(DocumentHxon.parse(stepSource, null, null, null, null, store), "STEP DocumentHxon");
+      defer stepDoc.close();
+      final stepFast = expectOk(BlueprintCompiler.compileFastPreviewMesh(stepBp, 64, false, store),
+        "STEP Manifold fast-preview");
+      check(stepFast.watertight && stepFast.skippedBrepOps == 1,
+        "STEP Manifold fast-preview watertight (1 skipped fillet)");
+
+      final stepOcctVol = stepOcct.part.volume();
+      final stepDocVol = stepDoc.result().volume();
+      final stepRelDoc = Math.abs(stepOcctVol - stepDocVol) / stepDocVol;
+      final stepRelFast = Math.abs(stepFast.volume - stepOcctVol) / stepOcctVol;
+      println('  S-C4 STEP parity: occtVol=$stepOcctVol, docVol=$stepDocVol (relErr=$stepRelDoc), manifoldVol=${stepFast.volume} (relErr=$stepRelFast)');
+      check(stepRelDoc < 0.001, 'S-C4 STEP OCCT batch vs DocumentHxon < 0.1%: relErr=$stepRelDoc');
+      check(stepRelFast < 0.005, 'S-C4 STEP Manifold vs OCCT batch < 0.5%: relErr=$stepRelFast');
+
+      final ob = stepOcct.part.shape.bounds();
+      final db = stepDoc.result().bounds();
+      final mb = stepFast.bounds;
+      near(ob.get_min().get_x(), db.get_min().get_x(), "S-C4 STEP minX", 0.05);
+      near(ob.get_max().get_x(), db.get_max().get_x(), "S-C4 STEP maxX", 0.05);
+      near(ob.get_min().get_y(), db.get_min().get_y(), "S-C4 STEP minY", 0.05);
+      near(ob.get_max().get_y(), db.get_max().get_y(), "S-C4 STEP maxY", 0.05);
+      near(ob.get_min().get_z(), db.get_min().get_z(), "S-C4 STEP minZ", 0.05);
+      near(ob.get_max().get_z(), db.get_max().get_z(), "S-C4 STEP maxZ", 0.05);
+      near(mb.get_min().get_x(), ob.get_min().get_x(), "S-C4 STEP Manifold minX", 0.05);
+      near(mb.get_max().get_x(), ob.get_max().get_x(), "S-C4 STEP Manifold maxX", 0.05);
+      near(mb.get_min().get_z(), 2.0, "S-C4 STEP minZ = 2mm", 0.05);
+      near(mb.get_max().get_z(), 28.0, "S-C4 STEP maxZ = 28mm", 0.05);
+
+      final topPort = stepOcct.port("top_face");
+      final blankBottomPort = stepOcct.port("blank_bottom");
+      check(topPort != null && topPort.pose.isValid(), "S-C4 STEP top_face port resolved");
+      check(blankBottomPort != null && blankBottomPort.pose.isValid(),
+        "S-C4 STEP intermediate imported blank_bottom port resolved");
+      if (topPort != null) near(topPort.frame.z, 28.0, "S-C4 STEP top_face Z = 28mm", 0.05);
+      if (blankBottomPort != null) near(blankBottomPort.frame.z, 2.0, "S-C4 STEP blank_bottom Z = 2mm", 0.05);
+
+      // 2. Post-machined BREP: import + plain hole + split + vertical fillet
+      final brepSource = 'part "Post-Machined BREP" #sc4_brep {\n'
+        + '  length_unit = "mm"\n'
+        + '  import "BrepBlank" #blank {\n'
+        + '    asset = "blank.brep"\n'
+        + '    sha256 = "$brepSha"\n'
+        + '    format = "brep"\n'
+        + '  }\n'
+        + '  hole "Bore" #h1 {\n'
+        + '    target = #blank\n'
+        + '    diameter = 10mm\n'
+        + '    through_all = true\n'
+        + '    face_axis = [0, 0, 1]\n'
+        + '  }\n'
+        + '  split "TrimTop" #s1 {\n'
+        + '    target = #h1\n'
+        + '    origin = [0, 0, 16]\n'
+        + '    normal = [0, 0, 1]\n'
+        + '    keep = "negative"\n'
+        + '  }\n'
+        + '  fillet "BlendEdges" #f1 {\n'
+        + '    source = #s1\n'
+        + '    radius = 0.6mm\n'
+        + '  }\n'
+        + '}\n';
+
+      final brepDesc = expectOk(PartComponent.describe("test/sc4-brep-post", brepSource), "BREP describe");
+      final brepBp = expectOk(brepDesc.build(Map()), "BREP build");
+      final brepOcct = expectOk(BlueprintCompiler.compile(brepBp, store), "BREP OCCT batch compile");
+      defer brepOcct.close();
+      check(brepOcct.document == null,
+        "S-C4 post-machined BREP (import + hole + split + fillet) compiles via OCCT batch (document == null)");
+
+      final brepDoc = expectOk(DocumentHxon.parse(brepSource, null, null, null, null, store), "BREP DocumentHxon");
+      defer brepDoc.close();
+      final brepFast = expectOk(BlueprintCompiler.compileFastPreviewMesh(brepBp, 64, false, store),
+        "BREP Manifold fast-preview");
+      check(brepFast.watertight && brepFast.skippedBrepOps == 1, "BREP Manifold fast-preview watertight");
+
+      final brepOcctVol = brepOcct.part.volume();
+      final brepDocVol = brepDoc.result().volume();
+      final brepRelDoc = Math.abs(brepOcctVol - brepDocVol) / brepDocVol;
+      final brepRelFast = Math.abs(brepFast.volume - brepOcctVol) / brepOcctVol;
+      println('  S-C4 BREP parity: occtVol=$brepOcctVol, docVol=$brepDocVol (relErr=$brepRelDoc), manifoldVol=${brepFast.volume} (relErr=$brepRelFast)');
+      check(brepRelDoc < 0.001, 'S-C4 BREP OCCT batch vs DocumentHxon < 0.1%: relErr=$brepRelDoc');
+      check(brepRelFast < 0.005, 'S-C4 BREP Manifold vs OCCT batch < 0.5%: relErr=$brepRelFast');
+    }
+
+    checkNoHandleLeaks(before, "testPostMachinedImportOcctBatchConvergence");
+    println("Track S-C4 post-machined STEP/BREP OCCT batch convergence: PASS!");
   }
 }

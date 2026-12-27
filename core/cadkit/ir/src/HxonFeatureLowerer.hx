@@ -9,6 +9,7 @@ import cadkit.ir.HxonLowererValues.HxonBlockEntry;
 import cadkit.ir.HxonLowererValues.HxonBoxTrackMeta;
 import cadkit.ir.HxonLowererValues.HxonCylTrackMeta;
 import cadkit.ir.HxonLowererValues.HxonDatumAxis;
+import cadkit.ir.HxonLowererValues.HxonExtrudeCapMeta;
 import cadkit.ir.HxonLowererValues.HxonLoweredPath3D;
 import cadkit.ir.HxonSheetLowerer.LoweredSheetModel;
 import componentkit.Blueprint.BlueprintFeature;
@@ -39,6 +40,7 @@ class HxonLowererState {
   public final importedMeshes:Array<FeatureGraphImportedMesh> = [];
   public final importedMeshIndexByKey:Map<String, Int> = Map();
   public final sheetMetaById:Map<String, LoweredSheetModel> = Map();
+  public final extrudeCapMetaById:Map<String, HxonExtrudeCapMeta> = Map();
   public final eval:Evaluator;
   public final profileLookup:Map<String, LoweredProfile2D>;
   public final pathLookup:Map<String, HxonLoweredPath3D>;
@@ -346,8 +348,9 @@ class HxonFeatureLowerer {
     if (targetId == null) return false;
     final targetBox = state.boxMetaById.get(targetId);
     final targetCyl = targetBox == null ? state.cylMetaById.get(targetId) : null;
+    final targetCap = (targetBox == null && targetCyl == null) ? state.extrudeCapMetaById.get(targetId) : null;
     final rawAxis = HxonLowererValues.resolveUnitVec3(eval, '$prefix.face_axis', {x: 0.0, y: 0.0, z: 1.0});
-    if (rawAxis == null || (targetBox == null && targetCyl == null)) return false;
+    if (rawAxis == null || (targetBox == null && targetCyl == null && targetCap == null)) return false;
 
     final diameter = HxonLowererValues.resolveOptNum(eval, '$prefix.diameter');
     final hxOff = HxonLowererValues.resolveNum(eval, '$prefix.x', 0.0);
@@ -471,6 +474,24 @@ class HxonFeatureLowerer {
       cylRadius = targetCyl.radius;
       faceArea = Math.PI * cylRadius * cylRadius;
       existingHoles = targetCyl.faceHoles.get(faceKey) ?? [];
+    } else if (targetCap != null) {
+      final dotAx = FeatureGraphCurveOps.dot3(rawAxis, targetCap.normal);
+      if (Math.abs(dotAx) < 1.0 - 1e-6) return false;
+      final alignedAxis = dotAx >= 0.0 ? targetCap.normal : FeatureGraphCurveOps.scale3(targetCap.normal, -1.0);
+      normal = facePos == "max" ? alignedAxis : FeatureGraphCurveOps.scale3(alignedAxis, -1.0);
+      final isTopEnd = FeatureGraphCurveOps.dot3(normal, targetCap.normal) > 0.0;
+      faceKey = isTopEnd ? "top" : "bottom";
+      oppFaceKey = isTopEnd ? "bottom" : "top";
+      final station = isTopEnd ? targetCap.to : targetCap.from;
+      faceCenter = HxonLowererValues.add3(HxonLowererValues.add3(targetCap.origin,
+        FeatureGraphCurveOps.scale3(targetCap.normal, station)),
+        HxonLowererValues.add3(FeatureGraphCurveOps.scale3(targetCap.xDir, targetCap.centroidU),
+        FeatureGraphCurveOps.scale3(targetCap.yDir, targetCap.centroidV)));
+      xDir = HxonLowererValues.holeXDirection(normal);
+      yDir = FeatureGraphCurveOps.cross3(normal, xDir);
+      span = targetCap.to - targetCap.from;
+      faceArea = targetCap.area;
+      existingHoles = targetCap.faceHoles.get(faceKey) ?? [];
     } else {
       return false;
     }
@@ -527,8 +548,21 @@ class HxonFeatureLowerer {
       final hv = centroidV + centers[idx].y;
       if (isBoxTarget) {
         if (Math.abs(hu) + entryRadius >= halfU - 1e-3 || Math.abs(hv) + entryRadius >= halfV - 1e-3) return false;
-      } else {
+      } else if (targetCyl != null) {
         if (Math.sqrt(hu * hu + hv * hv) + entryRadius >= cylRadius - 1e-3) return false;
+      } else if (targetCap != null) {
+        final station = faceKey == "top" ? targetCap.to : targetCap.from;
+        final capBase = HxonLowererValues.add3(targetCap.origin,
+          FeatureGraphCurveOps.scale3(targetCap.normal, station));
+        final worldPt = HxonLowererValues.add3(faceCenter,
+          HxonLowererValues.add3(FeatureGraphCurveOps.scale3(xDir, hu), FeatureGraphCurveOps.scale3(yDir, hv)));
+        final rel = FeatureGraphCurveOps.sub3(worldPt, capBase);
+        final pu = FeatureGraphCurveOps.dot3(rel, targetCap.xDir);
+        final pv = FeatureGraphCurveOps.dot3(rel, targetCap.yDir);
+        if (!HxonLowererValues.circleStrictlyInsidePolygon(pu, pv, entryRadius, targetCap.outer,
+          targetCap.holes)) {
+          return false;
+        }
       }
       for (h in existingHoles) {
         final du = hu - h.u;
@@ -636,6 +670,34 @@ class HxonFeatureLowerer {
       nextCyl.faceHoles.set(faceKey, nextFaceList);
       if (isThrough) nextCyl.faceHoles.set(oppFaceKey, oppList);
       state.cylMetaById.set(featId, nextCyl);
+    } else if (targetCap != null) {
+      final nextCap = HxonLowererValues.cloneExtrudeCapMeta(targetCap);
+      final nextFaceList = nextCap.faceHoles.get(faceKey) ?? [];
+      final isTopEnd = faceKey == "top";
+      final oppStation = isTopEnd ? targetCap.from : targetCap.to;
+      final oppCenter = HxonLowererValues.add3(HxonLowererValues.add3(targetCap.origin,
+        FeatureGraphCurveOps.scale3(targetCap.normal, oppStation)),
+        HxonLowererValues.add3(FeatureGraphCurveOps.scale3(targetCap.xDir, targetCap.centroidU),
+        FeatureGraphCurveOps.scale3(targetCap.yDir, targetCap.centroidV)));
+      final oppXDir = HxonLowererValues.holeXDirection(oppNormal);
+      final oppYDir = FeatureGraphCurveOps.cross3(oppNormal, oppXDir);
+      final oppList = nextCap.faceHoles.get(oppFaceKey) ?? [];
+      for (uv in placedUV) {
+        nextFaceList.push({u: uv.u, v: uv.v, r: entryRadius});
+        if (isThrough) {
+          final rel = FeatureGraphCurveOps.sub3(HxonLowererValues.add3(faceCenter,
+            HxonLowererValues.add3(FeatureGraphCurveOps.scale3(xDir, uv.u), FeatureGraphCurveOps.scale3(yDir, uv.v))),
+            oppCenter);
+          oppList.push({
+            u: FeatureGraphCurveOps.dot3(rel, oppXDir),
+            v: FeatureGraphCurveOps.dot3(rel, oppYDir),
+            r: hr
+          });
+        }
+      }
+      nextCap.faceHoles.set(faceKey, nextFaceList);
+      if (isThrough) nextCap.faceHoles.set(oppFaceKey, oppList);
+      state.extrudeCapMetaById.set(featId, nextCap);
     }
     return true;
   }

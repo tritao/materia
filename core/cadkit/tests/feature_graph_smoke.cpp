@@ -2778,6 +2778,190 @@ void test_split_and_bolt_circle_holes() {
     assert_zero_handles();
 }
 
+void test_imported_shape_handles_and_post_machining() {
+    // Base 20x15x10 OCCT solid scaled 2x -> 40x30x20, placed with +90 deg Z rotation
+    // (dx=(0,1,0), dy=(-1,0,0), dz=(0,0,1)) at origin (5,-3,1) -> [-25,5] x [-3,37] x [1,21],
+    // then counterbored through-hole at center (-10,17), split at Z=19 (keep negative),
+    // and vertical-edge 1mm fillet — verifying exact analytic volume & zero handle leaks.
+    cad_shape blank = 0;
+    assert(cad_box(20.0, 15.0, 10.0, &blank) == CAD_OK);
+    assert(blank != 0);
+
+    std::vector<cad_feature_op> ops;
+
+    auto imp = make_op(CAD_FEATURE_OP_IMPORT_MESH);
+    imp.a = {5.0, -3.0, 1.0};
+    imp.b = {0.0, 1.0, 0.0};
+    imp.c = {0.0, 0.0, 1.0};
+    imp.p0 = 0.0;
+    imp.p1 = 2.0;
+    ops.push_back(imp);
+
+    auto hole = make_op(CAD_FEATURE_OP_HOLE);
+    hole.target = 0;
+    hole.flags = CAD_FEATURE_HOLE_FLAG_COUNTERBORE;
+    hole.a = {-10.0, 17.0, 21.5};
+    hole.b = {0.0, 0.0, -1.0};
+    hole.p0 = 0.0;
+    hole.p1 = 21.0;
+    hole.p2 = 3.0;
+    hole.p3 = 6.0;
+    hole.c = {5.0, 0.5, 0.0};
+    ops.push_back(hole);
+
+    auto sp = make_op(CAD_FEATURE_OP_SPLIT);
+    sp.target = 1;
+    sp.a = {0.0, 0.0, 19.0};
+    sp.b = {0.0, 0.0, 1.0};
+    sp.flags = CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE;
+    ops.push_back(sp);
+
+    auto fil = make_op(CAD_FEATURE_OP_FILLET);
+    fil.target = 2;
+    fil.flags = CAD_FEATURE_EDGE_SELECT_VERTICAL;
+    fil.a = {0.0, 0.0, 1.0};
+    fil.p0 = 1.0;
+    ops.push_back(fil);
+
+    const cad_shape_ref import_refs[1] = {{blank}};
+    const double expected_blank_vol = 40.0 * 30.0 * 20.0;
+    const double expected_split_vol = 40.0 * 30.0 * 18.0 - (kPi * 36.0 * 3.0 + kPi * 9.0 * 15.0);
+    const double expected_fillet_vol = expected_split_vol - (4.0 - kPi) * 1.0 * 1.0 * 18.0;
+
+    // 1. Direct execute_with_inputs
+    {
+        cad_shape out = 0;
+        assert(cad_feature_graph_execute_with_inputs(
+            ops.data(),
+            static_cast<std::uint32_t>(ops.size()),
+            nullptr,
+            0u,
+            nullptr,
+            0u,
+            nullptr,
+            0u,
+            import_refs,
+            1u,
+            "hxon-blank\nhxon-hole\nhxon-split\nhxon-fillet",
+            -1,
+            CAD_FEATURE_GRAPH_FLAG_NONE,
+            &out) == CAD_OK);
+        assert(out != 0);
+
+        // Exactly 2 live shapes: borrowed `blank` + owned `out` (zero intermediate leaks!).
+        cad_resource_counts counts{};
+        assert(cad_resource_counts_get(&counts) == CAD_OK);
+        assert(counts.shape_count == 2u);
+        assert(counts.operation_count == 0u);
+
+        double vol = 0.0;
+        cad_bounds b{};
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        assert(cad_shape_bounds(out, &b) == CAD_OK);
+        assert(near(vol, expected_fillet_vol, 0.05));
+        assert(near(b.min.x, -25.0, 1e-3));
+        assert(near(b.max.x, 5.0, 1e-3));
+        assert(near(b.min.y, -3.0, 1e-3));
+        assert(near(b.max.y, 37.0, 1e-3));
+        assert(near(b.min.z, 1.0, 1e-3));
+        assert(near(b.max.z, 19.0, 1e-3));
+
+        // Borrowed input handle remains untouched and valid.
+        double orig_vol = 0.0;
+        assert(cad_shape_volume(blank, &orig_vol) == CAD_OK);
+        assert(near(orig_vol, 3000.0, 1e-4));
+
+        cad_shape_destroy(out);
+    }
+
+    // 2. Batch execute_batch_with_inputs exporting intermediate op 0 (transformed blank) & op 2 (pre-fillet split)
+    {
+        const std::uint32_t exports[2] = {0u, 2u};
+        cad_feature_batch batch = 0;
+        assert(cad_feature_graph_execute_batch_with_inputs(
+            ops.data(),
+            static_cast<std::uint32_t>(ops.size()),
+            nullptr,
+            0u,
+            nullptr,
+            0u,
+            nullptr,
+            0u,
+            import_refs,
+            1u,
+            "hxon-blank\nhxon-hole\nhxon-split\nhxon-fillet",
+            -1,
+            CAD_FEATURE_GRAPH_FLAG_NONE,
+            exports,
+            2u,
+            &batch) == CAD_OK);
+        assert(batch != 0);
+
+        cad_shape res = 0;
+        cad_shape exp0 = 0;
+        cad_shape exp2 = 0;
+        assert(cad_feature_batch_result_shape(batch, &res) == CAD_OK);
+        assert(cad_feature_batch_export_shape_at(batch, 0u, &exp0) == CAD_OK);
+        assert(cad_feature_batch_export_shape_at(batch, 1u, &exp2) == CAD_OK);
+
+        double v_res = 0.0;
+        double v_exp0 = 0.0;
+        double v_exp2 = 0.0;
+        assert(cad_shape_volume(res, &v_res) == CAD_OK);
+        assert(cad_shape_volume(exp0, &v_exp0) == CAD_OK);
+        assert(cad_shape_volume(exp2, &v_exp2) == CAD_OK);
+        assert(near(v_exp0, expected_blank_vol, 0.05));
+        assert(near(v_exp2, expected_split_vol, 0.05));
+        assert(near(v_res, expected_fillet_vol, 0.05));
+
+        cad_shape_destroy(res);
+        cad_shape_destroy(exp0);
+        cad_shape_destroy(exp2);
+        cad_feature_batch_destroy(batch);
+    }
+
+    // 3. Error paths (null import_shapes, out-of-range index, zero handle, stale handle) leak 0 handles
+    {
+        cad_shape out = 0;
+        // Missing import_shapes -> error
+        assert(cad_feature_graph_execute_with_inputs(
+            ops.data(), 1u, nullptr, 0u, nullptr, 0u, nullptr, 0u, nullptr, 0u, "", -1, 0u, &out)
+            == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        // Count > 0 with null pointer -> error
+        assert(cad_feature_graph_execute_with_inputs(
+            ops.data(), 1u, nullptr, 0u, nullptr, 0u, nullptr, 0u, nullptr, 1u, "", -1, 0u, &out)
+            == CAD_ERROR_INVALID_ARGUMENT);
+
+        // Out-of-range shape index -> error
+        auto bad_idx = imp;
+        bad_idx.p0 = 1.0;
+        assert(cad_feature_graph_execute_with_inputs(
+            &bad_idx, 1u, nullptr, 0u, nullptr, 0u, nullptr, 0u, import_refs, 1u, "", -1, 0u, &out)
+            == CAD_ERROR_INVALID_ARGUMENT);
+
+        // Zero handle -> CAD_ERROR_INVALID_HANDLE
+        const cad_shape_ref zero_ref[1] = {{0u}};
+        assert(cad_feature_graph_execute_with_inputs(
+            &imp, 1u, nullptr, 0u, nullptr, 0u, nullptr, 0u, zero_ref, 1u, "", -1, 0u, &out)
+            == CAD_ERROR_INVALID_HANDLE);
+
+        // Stale destroyed handle -> CAD_ERROR_INVALID_HANDLE
+        cad_shape temp = 0;
+        assert(cad_box(5.0, 5.0, 5.0, &temp) == CAD_OK);
+        cad_shape_destroy(temp);
+        const cad_shape_ref stale_ref[1] = {{temp}};
+        assert(cad_feature_graph_execute_with_inputs(
+            &imp, 1u, nullptr, 0u, nullptr, 0u, nullptr, 0u, stale_ref, 1u, "", -1, 0u, &out)
+            == CAD_ERROR_INVALID_HANDLE);
+        assert(out == 0);
+    }
+
+    cad_shape_destroy(blank);
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -2793,6 +2977,7 @@ int main() {
     test_helix_and_rib();
     test_counterbore_countersink_and_threads();
     test_split_and_bolt_circle_holes();
+    test_imported_shape_handles_and_post_machining();
     test_error_paths_zero_leaks();
     test_concurrent_batch_execution();
     std::cout << "cadkit-feature-graph-smoke passed\n";

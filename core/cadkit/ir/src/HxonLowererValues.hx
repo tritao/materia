@@ -53,6 +53,22 @@ typedef HxonCylTrackMeta = {
   final faceHoles:Map<String, Array<HxonFaceHoleRecord>>;
 }
 
+/** Tracked planar extruded-polygon cap metadata for `.part.hxon` hole placement on extruded sketches. */
+typedef HxonExtrudeCapMeta = {
+  final origin:Vec3;
+  final xDir:Vec3;
+  final yDir:Vec3;
+  final normal:Vec3;
+  final from:Float;
+  final to:Float;
+  final outer:Array<LoweredPoint2D>;
+  final holes:Array<Array<LoweredPoint2D>>;
+  final centroidU:Float;
+  final centroidV:Float;
+  final area:Float;
+  final faceHoles:Map<String, Array<HxonFaceHoleRecord>>;
+}
+
 /** Indexed `.part.hxon` feature block entry. */
 typedef HxonBlockEntry = {
   final node:Block;
@@ -337,6 +353,109 @@ class HxonLowererValues {
       radius: meta.radius,
       faceHoles: copied
     };
+  }
+
+  public static function cloneExtrudeCapMeta(meta:HxonExtrudeCapMeta):HxonExtrudeCapMeta {
+    final copied = Map<String, Array<HxonFaceHoleRecord>>();
+    for (k => list in meta.faceHoles) copied.set(k, list.copy());
+    return {
+      origin: meta.origin,
+      xDir: meta.xDir,
+      yDir: meta.yDir,
+      normal: meta.normal,
+      from: meta.from,
+      to: meta.to,
+      outer: meta.outer,
+      holes: meta.holes,
+      centroidU: meta.centroidU,
+      centroidV: meta.centroidV,
+      area: meta.area,
+      faceHoles: copied
+    };
+  }
+
+  /** Compute exact area and 2D centroid of a CCW outer polygon minus CW inner hole loops. */
+  public static function polygonRegionAreaCentroid(outer:Array<LoweredPoint2D>,
+      holes:Array<Array<LoweredPoint2D>>):Null<{
+        area:Float,
+        cx:Float,
+        cy:Float
+      }> {
+    var totalTwiceArea = 0.0;
+    var totalSixAx = 0.0;
+    var totalSixAy = 0.0;
+    function accumulate(loop:Array<LoweredPoint2D>):Void {
+      final n = loop.length;
+      for (i in 0...n) {
+        final a = loop[i];
+        final b = loop[(i + 1) % n];
+        final cross = a.x * b.y - b.x * a.y;
+        totalTwiceArea += cross;
+        totalSixAx += (a.x + b.x) * cross;
+        totalSixAy += (a.y + b.y) * cross;
+      }
+    }
+    accumulate(outer);
+    for (holeLoop in holes) accumulate(holeLoop);
+    final area = totalTwiceArea * 0.5;
+    if (!Math.isFinite(area) || area <= 1e-9) return null;
+    final cx = totalSixAx / (6.0 * area);
+    final cy = totalSixAy / (6.0 * area);
+    if (!Math.isFinite(cx) || !Math.isFinite(cy)) return null;
+    return {area: area, cx: cx, cy: cy};
+  }
+
+  /** Return true when a circle of radius `r` centered at `(px, py)` lies strictly inside `outer` and outside all `holes`. */
+  public static function circleStrictlyInsidePolygon(px:Float, py:Float, r:Float,
+      outer:Array<LoweredPoint2D>, holes:Array<Array<LoweredPoint2D>>, clearance:Float = 1e-3):Bool {
+    if (!pointInLoop2D(px, py, outer)) return false;
+    final minClear = r + clearance;
+    if (minDistToLoopEdges2D(px, py, outer) <= minClear) return false;
+    for (holeLoop in holes) {
+      if (pointInLoop2D(px, py, holeLoop)) return false;
+      if (minDistToLoopEdges2D(px, py, holeLoop) <= minClear) return false;
+    }
+    return true;
+  }
+
+  static function pointInLoop2D(px:Float, py:Float, loop:Array<LoweredPoint2D>):Bool {
+    var inside = false;
+    final n = loop.length;
+    var j = n - 1;
+    for (i in 0...n) {
+      final xi = loop[i].x;
+      final yi = loop[i].y;
+      final xj = loop[j].x;
+      final yj = loop[j].y;
+      if (((yi > py) != (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) {
+        inside = !inside;
+      }
+      j = i;
+    }
+    return inside;
+  }
+
+  static function minDistToLoopEdges2D(px:Float, py:Float, loop:Array<LoweredPoint2D>):Float {
+    var bestSq = Math.POSITIVE_INFINITY;
+    final n = loop.length;
+    for (i in 0...n) {
+      final a = loop[i];
+      final b = loop[(i + 1) % n];
+      final dx = b.x - a.x;
+      final dy = b.y - a.y;
+      final lenSq = dx * dx + dy * dy;
+      final t = if (lenSq <= 1e-24) {
+        0.0;
+      } else {
+        final raw = ((px - a.x) * dx + (py - a.y) * dy) / lenSq;
+        if (raw < 0.0) 0.0 else if (raw > 1.0) 1.0 else raw;
+      };
+      final qx = a.x + dx * t - px;
+      final qy = a.y + dy * t - py;
+      final dSq = qx * qx + qy * qy;
+      if (dSq < bestSq) bestSq = dSq;
+    }
+    return Math.sqrt(bestSq);
   }
 
   public static function add3(a:Vec3, b:Vec3):Vec3 return {x: a.x + b.x, y: a.y + b.y, z: a.z + b.z};

@@ -1236,11 +1236,15 @@ typedef enum cad_feature_opcode {
      * `(P - a) · b <= 0`. Fails cleanly with CAD_ERROR_OPERATION_FAILED if the plane removes the
      * entire solid. */
     CAD_FEATURE_OP_SPLIT = 23,
-    /* Injects a pre-tessellated watertight triangle mesh slice from `input_mesh_xyz` /
-     * `input_mesh_indices`: `p0` = xyz_offset (integer, divisible by 3), `profile_loop_offset` =
-     * vertex_count (>= 4), `p2` = index_offset (integer), `profile_loop_count` = index_count
-     * (>= 12, divisible by 3); scales uniformly by `p1 > 0` (default 1.0), and places it in the
-     * rigid frame `(origin = a, optional x_axis = b, optional z_axis = c)`. */
+    /* Injects an imported solid into the FeatureGraph, scales uniformly by `p1 > 0` (default 1.0),
+     * and places it in the rigid frame `(origin = a, optional x_axis = b, optional z_axis = c)`:
+     *   - On OCCT executors (`cad_feature_graph_execute*_with_inputs`), `p0` is a 0-based index
+     *     into `import_shapes` (borrowed `cad_shape_ref` handles; `p2 = p3 = 0`,
+     *     `profile_loop_offset = profile_loop_count = 0`).
+     *   - On Manifold mesh executors (`cad_feature_graph_execute_manifold_mesh_with_inputs`),
+     *     `p0` = xyz_offset (integer, divisible by 3), `profile_loop_offset` = vertex_count (>= 4),
+     *     `p2` = index_offset (integer), `profile_loop_count` = index_count (>= 12, divisible by 3)
+     *     referencing `input_mesh_xyz` / `input_mesh_indices`. */
     CAD_FEATURE_OP_IMPORT_MESH = 24
 } cad_feature_opcode;
 
@@ -1350,6 +1354,25 @@ CADKIT_API cad_result cad_feature_graph_execute_with_profiles(
     uint32_t flags,
     cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
 
+/* Same as cad_feature_graph_execute_with_profiles, plus an array of borrowed OCCT shape handles
+ * (`import_shapes`) consumed by CAD_FEATURE_OP_IMPORT_MESH (`p0` = 0-based shape index,
+ * `p1` = positive uniform scale, `a` = origin, `b` = optional x_axis, `c` = optional z_axis). */
+CADKIT_API cad_result cad_feature_graph_execute_with_inputs(
+    const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
+    uint32_t op_count,
+    const double* profile_xy CADKIT_HXI_IN_ARRAY(profile_xy_count),
+    uint32_t profile_xy_count,
+    const cad_feature_profile_loop* profile_loops CADKIT_HXI_IN_ARRAY(profile_loop_count),
+    uint32_t profile_loop_count,
+    const double* path_xyz CADKIT_HXI_IN_ARRAY(path_xyz_count),
+    uint32_t path_xyz_count,
+    const cad_shape_ref* import_shapes CADKIT_HXI_IN_ARRAY(import_shape_count),
+    uint32_t import_shape_count,
+    const char* feature_tags CADKIT_HXI_UTF8,
+    int32_t output_op_index,
+    uint32_t flags,
+    cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+
 /* Evaluates a FeatureGraph op array in one native call and retains ONLY the
  * final result, its bounding box, and the explicitly requested `export_indices`
  * feature shapes (for TopologyAnchor port resolution) inside a `cad_feature_batch`. */
@@ -1373,6 +1396,26 @@ CADKIT_API cad_result cad_feature_graph_execute_batch_with_profiles(
     uint32_t profile_loop_count,
     const double* path_xyz CADKIT_HXI_IN_ARRAY(path_xyz_count),
     uint32_t path_xyz_count,
+    const char* feature_tags CADKIT_HXI_UTF8,
+    int32_t output_op_index,
+    uint32_t flags,
+    const uint32_t* export_indices CADKIT_HXI_IN_ARRAY(export_count),
+    uint32_t export_count,
+    cad_feature_batch* out_batch CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+
+/* Same as cad_feature_graph_execute_batch_with_profiles, plus an array of borrowed OCCT shape
+ * handles (`import_shapes`) consumed by CAD_FEATURE_OP_IMPORT_MESH. */
+CADKIT_API cad_result cad_feature_graph_execute_batch_with_inputs(
+    const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
+    uint32_t op_count,
+    const double* profile_xy CADKIT_HXI_IN_ARRAY(profile_xy_count),
+    uint32_t profile_xy_count,
+    const cad_feature_profile_loop* profile_loops CADKIT_HXI_IN_ARRAY(profile_loop_count),
+    uint32_t profile_loop_count,
+    const double* path_xyz CADKIT_HXI_IN_ARRAY(path_xyz_count),
+    uint32_t path_xyz_count,
+    const cad_shape_ref* import_shapes CADKIT_HXI_IN_ARRAY(import_shape_count),
+    uint32_t import_shape_count,
     const char* feature_tags CADKIT_HXI_UTF8,
     int32_t output_op_index,
     uint32_t flags,

@@ -32,6 +32,7 @@ import cadkit.parametric.features.ThreadFeature;
 import cadkit.parametric.features.SketchFeature;
 import cadkit.ir.PartFeatureSemantics;
 import spatialkit.LengthUnit;
+import spatialkit.Millimetres;
 import std.document.Block;
 import std.schema.Binding;
 import std.schema.BlockHeader;
@@ -282,10 +283,8 @@ class DocumentHxonCompiler {
           final data = datumAxisDefs.get(path);
           if (data == null) throw ParametricError('Missing bound datumAxis at $path');
           if (data.active) {
-            final origin = Vector(data.origin_x.value / mmPerUnit, data.origin_y.value / mmPerUnit,
-              data.origin_z.value / mmPerUnit);
-            final dir = resolveVector(data.direction, 'datumAxis "${labelOf(data.header)}" direction');
-            final axisData:DatumAxisData = {origin: origin, direction: dir};
+            final axisData = HxonPartGraph.resolveDatumAxis(data, mmPerUnit)
+              ?? throw ParametricError('datumAxis "${labelOf(data.header)}" direction requires 3 finite non-zero vector components');
             final id = data.header.id;
             if (id != null) datumAxes.set(id, axisData);
             datumAxes.set(path, axisData);
@@ -309,64 +308,57 @@ class DocumentHxonCompiler {
               ? offsetPlane(datumPlaneByRef(data.datum_plane, 'sketch "$path" datum_plane'),
               data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
               : resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit);
-            final outerPrim = switch PartFeatureSemantics.resolveSketchPrimitive({
+            final outerPrim = resolveSketchPrim({
               profile: data.profile,
               cx: 0.0,
               cy: 0.0,
-              width: data.width == null ? null : data.width.value / mmPerUnit,
-              height: data.height == null ? null : data.height.value / mmPerUnit,
-              length: data.length == null ? null : data.length.value / mmPerUnit,
-              radius: data.radius == null ? null : data.radius.value / mmPerUnit,
-              diameter: data.diameter == null ? null : data.diameter.value / mmPerUnit,
-              x1: data.x1 == null ? null : data.x1.value / mmPerUnit,
-              y1: data.y1 == null ? null : data.y1.value / mmPerUnit,
-              x2: data.x2 == null ? null : data.x2.value / mmPerUnit,
-              y2: data.y2 == null ? null : data.y2.value / mmPerUnit,
+              width: toMmOpt(data.width, mmPerUnit),
+              height: toMmOpt(data.height, mmPerUnit),
+              length: toMmOpt(data.length, mmPerUnit),
+              radius: toMmOpt(data.radius, mmPerUnit),
+              diameter: toMmOpt(data.diameter, mmPerUnit),
+              x1: toMmOpt(data.x1, mmPerUnit),
+              y1: toMmOpt(data.y1, mmPerUnit),
+              x2: toMmOpt(data.x2, mmPerUnit),
+              y2: toMmOpt(data.y2, mmPerUnit),
               centerToCenter: data.center_to_center,
               sides: data.sides == null ? null : data.sides * 1.0,
-              acrossFlats: data.across_flats == null ? null : data.across_flats.value / mmPerUnit,
+              acrossFlats: toMmOpt(data.across_flats, mmPerUnit),
               inscribed: data.inscribed,
               circumscribed: data.circumscribed,
-              rx: data.rx == null ? null : data.rx.value / mmPerUnit,
-              ry: data.ry == null ? null : data.ry.value / mmPerUnit,
-              majorRadius: data.major_radius == null ? null : data.major_radius.value / mmPerUnit,
-              minorRadius: data.minor_radius == null ? null : data.minor_radius.value / mmPerUnit,
+              rx: toMmOpt(data.rx, mmPerUnit),
+              ry: toMmOpt(data.ry, mmPerUnit),
+              majorRadius: toMmOpt(data.major_radius, mmPerUnit),
+              minorRadius: toMmOpt(data.minor_radius, mmPerUnit),
               angleDeg: data.angle.value * (180.0 / Math.PI)
-            }) {
-              case Ok(p): p;
-              case Err(reason): throw ParametricError('sketch "${labelOf(data.header)}": $reason');
-            };
+            }, 'sketch "${labelOf(data.header)}"');
             final cutouts:Array<PartFeatureSemantics.ResolvedSketchPrimitive2D> = [];
             for (cut in data.cutout) {
               if (!cut.active) continue;
-              final cPrim = switch PartFeatureSemantics.resolveSketchPrimitive({
+              cutouts.push(resolveSketchPrim({
                 profile: cut.profile,
                 cx: cut.x.value / mmPerUnit,
                 cy: cut.y.value / mmPerUnit,
-                width: cut.width == null ? null : cut.width.value / mmPerUnit,
-                height: cut.height == null ? null : cut.height.value / mmPerUnit,
-                length: cut.length == null ? null : cut.length.value / mmPerUnit,
-                radius: cut.radius == null ? null : cut.radius.value / mmPerUnit,
-                diameter: cut.diameter == null ? null : cut.diameter.value / mmPerUnit,
-                x1: cut.x1 == null ? null : cut.x1.value / mmPerUnit,
-                y1: cut.y1 == null ? null : cut.y1.value / mmPerUnit,
-                x2: cut.x2 == null ? null : cut.x2.value / mmPerUnit,
-                y2: cut.y2 == null ? null : cut.y2.value / mmPerUnit,
+                width: toMmOpt(cut.width, mmPerUnit),
+                height: toMmOpt(cut.height, mmPerUnit),
+                length: toMmOpt(cut.length, mmPerUnit),
+                radius: toMmOpt(cut.radius, mmPerUnit),
+                diameter: toMmOpt(cut.diameter, mmPerUnit),
+                x1: toMmOpt(cut.x1, mmPerUnit),
+                y1: toMmOpt(cut.y1, mmPerUnit),
+                x2: toMmOpt(cut.x2, mmPerUnit),
+                y2: toMmOpt(cut.y2, mmPerUnit),
                 centerToCenter: cut.center_to_center,
                 sides: cut.sides == null ? null : cut.sides * 1.0,
-                acrossFlats: cut.across_flats == null ? null : cut.across_flats.value / mmPerUnit,
+                acrossFlats: toMmOpt(cut.across_flats, mmPerUnit),
                 inscribed: cut.inscribed,
                 circumscribed: cut.circumscribed,
-                rx: cut.rx == null ? null : cut.rx.value / mmPerUnit,
-                ry: cut.ry == null ? null : cut.ry.value / mmPerUnit,
-                majorRadius: cut.major_radius == null ? null : cut.major_radius.value / mmPerUnit,
-                minorRadius: cut.minor_radius == null ? null : cut.minor_radius.value / mmPerUnit,
+                rx: toMmOpt(cut.rx, mmPerUnit),
+                ry: toMmOpt(cut.ry, mmPerUnit),
+                majorRadius: toMmOpt(cut.major_radius, mmPerUnit),
+                minorRadius: toMmOpt(cut.minor_radius, mmPerUnit),
                 angleDeg: cut.angle.value * (180.0 / Math.PI)
-              }) {
-                case Ok(p): p;
-                case Err(reason): throw ParametricError('cutout "${labelOf(cut.header)}": $reason');
-              };
-              cutouts.push(cPrim);
+              }, 'cutout "${labelOf(cut.header)}"'));
             }
             final hasSimpleLegacyParams = cutouts.length == 0
               && Math.abs(data.angle.value) <= 1e-12
@@ -732,13 +724,13 @@ class DocumentHxonCompiler {
             }
             final centerX = data.x.value / mmPerUnit;
             final centerY = data.y.value / mmPerUnit;
-            if (boltCircle == null) {
-              final holeTool = cadDoc.add(HoleFeature(target,
+            function addHoleTool(cx:Float, cy:Float, toolLabel:String):HoleFeature {
+              final tool = cadDoc.add(HoleFeature(target,
                 {
                   selection: faceSel,
                   xDirection: xDir,
-                  x: centerX,
-                  y: centerY,
+                  x: cx,
+                  y: cy,
                   offset: 0.0,
                   flipped: false
                 },
@@ -751,8 +743,12 @@ class DocumentHxonCompiler {
                   recessDepth: holeRecessDep,
                   includedAngle: holeIncAngleRad
                 }));
-              holeTool.label = label + (data.cut ? ".tool" : "");
-              if (bodyName != null) holeTool.group = bodyName;
+              tool.label = toolLabel;
+              if (bodyName != null) tool.group = bodyName;
+              return tool;
+            }
+            if (boltCircle == null) {
+              final holeTool = addHoleTool(centerX, centerY, label + (data.cut ? ".tool" : ""));
               final outFeat:Feature = data.cut
                 ? cadDoc.add(BooleanFeature(target, holeTool, BooleanOperation.Cut))
                 : holeTool;
@@ -765,26 +761,7 @@ class DocumentHxonCompiler {
               var combinedTool:Null<Feature> = null;
               for (idx in 0...centers.length) {
                 final c = centers[idx];
-                final tool = cadDoc.add(HoleFeature(target,
-                  {
-                    selection: faceSel,
-                    xDirection: xDir,
-                    x: c.x,
-                    y: c.y,
-                    offset: 0.0,
-                    flipped: false
-                  },
-                  holeStyle,
-                  effMode,
-                  boreDia,
-                  {
-                    depth: boreDepth,
-                    recessDiameter: holeRecessDia,
-                    recessDepth: holeRecessDep,
-                    includedAngle: holeIncAngleRad
-                  }));
-                tool.label = '$label.bc$idx';
-                if (bodyName != null) tool.group = bodyName;
+                final tool = addHoleTool(c.x, c.y, '$label.bc$idx');
                 combinedTool = combinedTool == null
                   ? tool
                   : cadDoc.add(BooleanFeature(combinedTool, tool, BooleanOperation.Fuse));
@@ -1416,6 +1393,17 @@ class DocumentHxonCompiler {
       position ?? "all",
       ax,
       expectedCount ?? 1);
+  }
+
+  static function toMmOpt(q:Null<Millimetres>, mmPerUnit:Float):Null<Float>
+    return q == null ? null : q.value / mmPerUnit;
+
+  static function resolveSketchPrim(input:PartFeatureSemantics.SketchPrimitiveInput,
+      owner:String):PartFeatureSemantics.ResolvedSketchPrimitive2D {
+    return switch PartFeatureSemantics.resolveSketchPrimitive(input) {
+      case Ok(p): p;
+      case Err(reason): throw ParametricError('$owner: $reason');
+    };
   }
 
   static function toBooleanOperation(op:cadkit.ir.PartFeatureSemantics.PartBooleanOp):BooleanOperation return switch op {

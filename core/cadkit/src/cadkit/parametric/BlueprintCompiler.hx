@@ -153,6 +153,22 @@ private typedef FastPreviewContext = {
   inPassCache:Map<String, FastPreviewMesh>
 }
 
+private typedef PreloadedImportShapes = {
+  boundsByKey:Map<String, FeatureGraphImportedMesh>,
+  shapesByKey:Map<String, Shape>,
+  ownedShapes:Array<Shape>
+}
+
+private typedef BatchCompileRequest = {
+  componentId:String,
+  features:ReadonlyArray<BlueprintFeature>,
+  ports:ReadonlyArray<BlueprintPort>,
+  tagPrefix:String,
+  explicitOutputId:Null<String>,
+  ?importedMeshes:ReadonlyArray<FeatureGraphImportedMesh>,
+  ?importedShapesByKey:Map<String, Shape>
+}
+
 /**
  * Compiles pure-data ADR-006 `Blueprint`s (`HxonPart`, `FeatureGraph`, or recursive `SubAssembly`)
  * into CadKit B-rep solids (`Part`) and resolves all `BlueprintPort`s (`DatumFrame` and
@@ -386,6 +402,103 @@ class BlueprintCompiler {
       if (imp.solid < 0) byKey.set(sha, mesh);
     }
     return Ok(byKey);
+  }
+
+  static function isGeometricOrIndexSelector(selector:String):Bool {
+    final s = selector.trim();
+    if (s == "") return false;
+    if (stripPrefix(s, "index:") != null) return true;
+    final lower = s.toLowerCase();
+    if (lower == "cylinder" || lower.startsWith("cylinder:")) return true;
+    if (lower == "circle" || lower.startsWith("circle:")) return true;
+    if (lower == "line" || lower.startsWith("line:")) return true;
+    final normalized = normalizeFaceAlias(s);
+    return parseDirectionSelector(stripPrefix(normalized, "plane:") ?? normalized) != null;
+  }
+
+  static function hasElementNamePort(ports:ReadonlyArray<BlueprintPort>):Bool {
+    for (p in ports) {
+      if (p.anchor is TopologyAnchor(target)) {
+        final s = target.selector.trim();
+        if (s != "" && !isGeometricOrIndexSelector(s)) return true;
+      }
+    }
+    return false;
+  }
+
+  static function preloadImportedShapes(source:String,
+      assetStore:Null<AssetStore>):Result<Null<PreloadedImportShapes>, String> {
+    final hxon = switch DocumentHxonSchema.open(source, Units.metricMm()) {
+      case Ok(doc): doc;
+      case Err(_): return Ok(null);
+    };
+    final part = hxon.value;
+    if (part.length_unit != "mm") return Ok(null);
+    final activeImports:Array<DocumentHxonSchema.HxonPartImport> = [];
+    for (imp in part.imports) {
+      if (imp.active) activeImports.push(imp);
+    }
+    for (body in part.body) {
+      if (!body.active) continue;
+      for (imp in body.imports) {
+        if (imp.active) activeImports.push(imp);
+      }
+    }
+    if (activeImports.length == 0) return Ok(null);
+
+    final tempStore = assetStore == null ? AssetStore.empty(true) : null;
+    defer {
+      tempStore?.close();
+    }
+    final store = assetStore ?? tempStore ?? AssetStore.empty(true);
+    final boundsByKey = Map<String, FeatureGraphImportedMesh>();
+    final shapesByKey = Map<String, Shape>();
+    final ownedShapes:Array<Shape> = [];
+    var committed = false;
+    defer {
+      if (!committed) {
+        for (s in ownedShapes) s.close();
+      }
+    }
+    for (imp in activeImports) {
+      final sha = imp.sha256.trim().toLowerCase();
+      final key = imp.solid >= 0 ? '$sha#${imp.solid}' : sha;
+      if (shapesByKey.exists(key)) continue;
+      final whole = try store.loadShape(imp.asset, sha, imp.format);
+      final target:Shape = if (imp.solid >= 0) {
+        defer whole.close();
+        final count = whole.subshapeCount(CadKit.ShapeKind.Solid);
+        if (imp.solid >= count) {
+          return Err('Asset "${imp.asset}" ($sha) has $count solid(s); requested solid index ${imp.solid} is out of range');
+        }
+        whole.subshape(CadKit.ShapeKind.Solid, imp.solid);
+      } else {
+        whole;
+      };
+      ownedShapes.push(target);
+      final bb = target.bounds();
+      final lo = bb.get_min();
+      final hi = bb.get_max();
+      final x0 = lo.get_x();
+      final y0 = lo.get_y();
+      final z0 = lo.get_z();
+      final x1 = hi.get_x();
+      final y1 = hi.get_y();
+      final z1 = hi.get_z();
+      final corners:Array<Float> = [
+        x0, y0, z0, x1, y0, z0, x0, y1, z0, x1, y1, z0,
+        x0, y0, z1, x1, y0, z1, x0, y1, z1, x1, y1, z1
+      ];
+      final stubMesh = FeatureGraphImportedMesh(key, corners, []);
+      boundsByKey.set(key, stubMesh);
+      shapesByKey.set(key, target);
+      if (imp.solid < 0) {
+        boundsByKey.set(sha, stubMesh);
+        shapesByKey.set(sha, target);
+      }
+    }
+    committed = true;
+    return Ok({boundsByKey: boundsByKey, shapesByKey: shapesByKey, ownedShapes: ownedShapes});
   }
 
   /**
@@ -632,6 +745,7 @@ class BlueprintCompiler {
     final resolvedPorts = Map<String, ResolvedPort>();
     final transformedShapes:Array<Shape> = [];
     final transformedByChild = Map<String, Shape>();
+    final importedOwnedShapes:Array<Shape> = [];
 
     function closeOwned():Void {
       final p = compiledPart;
@@ -644,6 +758,7 @@ class BlueprintCompiler {
     defer {
       for (shape in transformedShapes) shape.close();
       for (shape in exportedFeatureShapes) shape.close();
+      for (shape in importedOwnedShapes) shape.close();
     }
 
     try {
@@ -653,13 +768,41 @@ class BlueprintCompiler {
             case Ok(s): s;
             case Err(e): return Err('Blueprint "${blueprint.componentId}" failed applying params: $e');
           };
-          final lowered = switch FeatureGraphLowerer.tryLowerSource(effectiveSource) {
-            case Ok(l): l;
-            case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+          final hasNamePort = hasElementNamePort(blueprint.ports);
+          final preloadedImports = if (!hasNamePort
+            && (blueprint.assets.length > 0 || effectiveSource.contains("import"))) {
+              switch preloadImportedShapes(effectiveSource, assetStore) {
+                case Ok(p): p;
+                case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+              }
+            } else {
+            null;
+          };
+          if (preloadedImports != null) {
+            for (s in preloadedImports.ownedShapes) importedOwnedShapes.push(s);
+          }
+          final lowered = if (hasNamePort) {
+            switch FeatureGraphLowerer.tryLowerSource(effectiveSource) {
+              case Ok(l): l;
+              case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+            }
+          } else {
+            switch FeatureGraphLowerer.tryLowerSourceWithSolvedSketchesExact(effectiveSource, null,
+              preloadedImports?.boundsByKey) {
+              case Ok(l): l;
+              case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+            }
           };
           if (lowered != null) {
-            final batchOut = compileFeatureGraphBatch(blueprint.componentId, lowered.features, blueprint.ports,
-              lowered.tagPrefix, lowered.outputFeatureId)?;
+            final batchOut = compileFeatureGraphBatch({
+              componentId: blueprint.componentId,
+              features: lowered.features,
+              ports: blueprint.ports,
+              tagPrefix: lowered.tagPrefix,
+              explicitOutputId: lowered.outputFeatureId,
+              importedMeshes: lowered.importedMeshes,
+              importedShapesByKey: preloadedImports?.shapesByKey
+            })?;
             compiledPart = batchOut.part;
             for (id => shape in batchOut.exportedById) exportedFeatureShapes.set(id, shape);
             for (id in batchOut.finalFeatureIds.keys()) finalFeatureIds.set(id, true);
@@ -678,7 +821,13 @@ class BlueprintCompiler {
           }
 
         case FeatureGraph(features):
-          final batchOut = compileFeatureGraphBatch(blueprint.componentId, features, blueprint.ports, "bp-", null)?;
+          final batchOut = compileFeatureGraphBatch({
+            componentId: blueprint.componentId,
+            features: features,
+            ports: blueprint.ports,
+            tagPrefix: "bp-",
+            explicitOutputId: null
+          })?;
           compiledPart = batchOut.part;
           for (id => shape in batchOut.exportedById) exportedFeatureShapes.set(id, shape);
           for (id in batchOut.finalFeatureIds.keys()) finalFeatureIds.set(id, true);
@@ -814,7 +963,7 @@ class BlueprintCompiler {
     return BlueprintPose(frame.x, frame.y, frame.z, m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]);
   }
 
-  static function marshalFeatureGraphOps(program:FeatureGraphProgramData):{
+  static function marshalFeatureGraphOps(program:FeatureGraphProgramData, useImportedShapes:Bool = false):{
     ops:Array<CadKit.FeatureOp>,
     profileXy:Array<Float>,
     profileLoops:Array<CadKit.FeatureProfileLoop>,
@@ -829,18 +978,20 @@ class BlueprintCompiler {
     final inputMeshXyz:Array<Float> = [];
     final inputMeshIndices:Array<Int> = [];
     final meshSlices:Array<{xyzOffset:Int, vertexCount:Int, indexOffset:Int, indexCount:Int}> = [];
-    for (m in program.importedMeshes) {
-      final xyzOffset = inputMeshXyz.length;
-      final indexOffset = inputMeshIndices.length;
-      final vertCount = Math.floor(m.xyz.length / 3);
-      for (v in m.xyz) inputMeshXyz.push(v);
-      for (idx in m.indices) inputMeshIndices.push(idx);
-      meshSlices.push({
-        xyzOffset: xyzOffset,
-        vertexCount: vertCount,
-        indexOffset: indexOffset,
-        indexCount: m.indices.length
-      });
+    if (!useImportedShapes) {
+      for (m in program.importedMeshes) {
+        final xyzOffset = inputMeshXyz.length;
+        final indexOffset = inputMeshIndices.length;
+        final vertCount = Math.floor(m.xyz.length / 3);
+        for (v in m.xyz) inputMeshXyz.push(v);
+        for (idx in m.indices) inputMeshIndices.push(idx);
+        meshSlices.push({
+          xyzOffset: xyzOffset,
+          vertexCount: vertCount,
+          indexOffset: indexOffset,
+          indexCount: m.indices.length
+        });
+      }
     }
 
     final ops:Array<CadKit.FeatureOp> = [];
@@ -855,22 +1006,31 @@ class BlueprintCompiler {
       op.set_b(Geometry.vec3(opData.bx, opData.by, opData.bz));
       op.set_c(Geometry.vec3(opData.cx, opData.cy, opData.cz));
       if (opData.opcode == cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode.IMPORT_MESH) {
-        final meshIdx = Math.round(opData.p0);
-        if (meshIdx >= 0 && meshIdx < meshSlices.length) {
-          final slice = meshSlices[meshIdx];
-          op.set_p0(slice.xyzOffset);
-          op.set_p1(opData.p1);
-          op.set_p2(slice.indexOffset);
-          op.set_p3(0.0);
-          op.set_profileLoopOffset(slice.vertexCount);
-          op.set_profileLoopCount(slice.indexCount);
-        } else {
+        if (useImportedShapes) {
           op.set_p0(opData.p0);
           op.set_p1(opData.p1);
-          op.set_p2(opData.p2);
-          op.set_p3(opData.p3);
-          op.set_profileLoopOffset(opData.profileLoopOffset);
-          op.set_profileLoopCount(opData.profileLoopCount);
+          op.set_p2(0.0);
+          op.set_p3(0.0);
+          op.set_profileLoopOffset(0);
+          op.set_profileLoopCount(0);
+        } else {
+          final meshIdx = Math.round(opData.p0);
+          if (meshIdx >= 0 && meshIdx < meshSlices.length) {
+            final slice = meshSlices[meshIdx];
+            op.set_p0(slice.xyzOffset);
+            op.set_p1(opData.p1);
+            op.set_p2(slice.indexOffset);
+            op.set_p3(0.0);
+            op.set_profileLoopOffset(slice.vertexCount);
+            op.set_profileLoopCount(slice.indexCount);
+          } else {
+            op.set_p0(opData.p0);
+            op.set_p1(opData.p1);
+            op.set_p2(opData.p2);
+            op.set_p3(opData.p3);
+            op.set_profileLoopOffset(opData.profileLoopOffset);
+            op.set_profileLoopCount(opData.profileLoopCount);
+          }
         }
       } else {
         op.set_p0(opData.p0);
@@ -926,7 +1086,8 @@ class BlueprintCompiler {
       tagPrefix:String,
       explicitOutputId:Null<String>,
       circularSegments:Int = 0,
-      ?importedMeshes:ReadonlyArray<FeatureGraphImportedMesh>):Result<{
+      ?importedMeshes:ReadonlyArray<FeatureGraphImportedMesh>,
+      useImportedShapes:Bool = false):Result<{
         ops:Array<CadKit.FeatureOp>,
         profileXy:Array<Float>,
         profileLoops:Array<CadKit.FeatureProfileLoop>,
@@ -940,24 +1101,38 @@ class BlueprintCompiler {
       }, String> {
     final program = try FeatureGraphProgram.fromFeatures(features, circularSegments, tagPrefix, explicitOutputId,
       componentId, importedMeshes);
-    return Ok(marshalFeatureGraphOps(program));
+    return Ok(marshalFeatureGraphOps(program, useImportedShapes));
   }
 
-  static function compileFeatureGraphBatch(componentId:String,
-      features:ReadonlyArray<BlueprintFeature>,
-      ports:ReadonlyArray<BlueprintPort>,
-      tagPrefix:String,
-      explicitOutputId:Null<String>):Result<{
-        part:Part,
-        exportedById:Map<String, Shape>,
-        finalFeatureIds:Map<String, Bool>
-      }, String> {
-    final built = try buildFeatureGraphOps(componentId, features, tagPrefix, explicitOutputId);
+  static function compileFeatureGraphBatch(req:BatchCompileRequest):Result<{
+    part:Part,
+    exportedById:Map<String, Shape>,
+    finalFeatureIds:Map<String, Bool>
+  }, String> {
+    final componentId = req.componentId;
+    final importedMeshes = req.importedMeshes;
+    final importedShapesByKey = req.importedShapesByKey;
+    final useImportedShapes = importedShapesByKey != null && importedMeshes != null && importedMeshes.length > 0;
+    final built = try buildFeatureGraphOps(componentId, req.features, req.tagPrefix, req.explicitOutputId, 0,
+      importedMeshes, useImportedShapes);
     final ops = built.ops;
     final tags = built.tags;
     final idToOpIndex = built.idToOpIndex;
     final consumed = built.consumed;
     final outputOpIndex = built.outputOpIndex;
+
+    final importShapeRefs:Array<CadKit.ShapeRef> = [];
+    if (useImportedShapes && importedShapesByKey != null && importedMeshes != null) {
+      for (m in importedMeshes) {
+        final importedShape = importedShapesByKey.get(m.sha256);
+        if (importedShape == null) {
+          return Err('FeatureGraph "$componentId" missing imported OCCT shape for "${m.sha256}"');
+        }
+        final ref = CadKit.ShapeRef();
+        ref.set_shape(importedShape.borrowHandle());
+        importShapeRefs.push(ref);
+      }
+    }
 
     var soleFinalOpIndex = outputOpIndex;
     if (soleFinalOpIndex < 0) {
@@ -977,7 +1152,7 @@ class BlueprintCompiler {
     final exportIndices:Array<Int> = [];
     final seenExports = Map<String, Bool>();
     final finalFeatureIds = Map<String, Bool>();
-    for (bpPort in ports) {
+    for (bpPort in req.ports) {
       if (bpPort.anchor is TopologyAnchor(target)) {
         if (target.feature != "") {
           final idx = idToOpIndex.get(target.feature);
@@ -998,7 +1173,10 @@ class BlueprintCompiler {
     final hasTables = built.profileLoops.length > 0 || built.pathXyz.length > 0;
     try {
       if (exportIndices.length == 0) {
-        final handle = if (hasTables) {
+        final handle = if (importShapeRefs.length > 0) {
+          CadKit.featureGraphExecuteWithInputsChecked(ops, built.profileXy, built.profileLoops,
+            built.pathXyz, importShapeRefs, featureTags, outputOpIndex, 0);
+        } else if (hasTables) {
           CadKit.featureGraphExecuteWithProfilesChecked(ops, built.profileXy, built.profileLoops,
             built.pathXyz, featureTags, outputOpIndex, 0);
         } else {
@@ -1011,7 +1189,10 @@ class BlueprintCompiler {
         });
       }
 
-      final batch = if (hasTables) {
+      final batch = if (importShapeRefs.length > 0) {
+        CadKit.featureGraphExecuteBatchWithInputsChecked(ops, built.profileXy, built.profileLoops,
+          built.pathXyz, importShapeRefs, featureTags, outputOpIndex, 0, exportIndices);
+      } else if (hasTables) {
         CadKit.featureGraphExecuteBatchWithProfilesChecked(ops, built.profileXy, built.profileLoops,
           built.pathXyz, featureTags, outputOpIndex, 0, exportIndices);
       } else {

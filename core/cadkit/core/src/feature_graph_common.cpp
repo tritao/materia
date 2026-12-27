@@ -1224,12 +1224,31 @@ static FeatureGraphStatus validate_import_mesh_op(
     if (!std::isfinite(op.p0) || op.p0 < 0.0 || std::floor(op.p0) != op.p0) {
         return FeatureGraphStatus::error(
             CAD_ERROR_INVALID_ARGUMENT,
-            op_prefix(i, op.opcode) + "import_mesh xyz_offset p0 must be a non-negative integer");
+            op_prefix(i, op.opcode) + "import_mesh index/offset p0 must be a non-negative integer");
     }
     if (!std::isfinite(op.p1) || op.p1 <= 1e-12) {
         return FeatureGraphStatus::error(
             CAD_ERROR_INVALID_ARGUMENT,
             op_prefix(i, op.opcode) + "import_mesh scale p1 must be finite and positive");
+    }
+    if (request.import_shapes != nullptr && request.import_shape_count > 0u) {
+        const auto shape_idx = static_cast<std::uint64_t>(op.p0);
+        if (shape_idx >= static_cast<std::uint64_t>(request.import_shape_count)) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(i, op.opcode) + "import_mesh shape index p0 out of range");
+        }
+        if (op.p2 != 0.0 || op.p3 != 0.0 || op.profile_loop_offset != 0u || op.profile_loop_count != 0u) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(i, op.opcode) + "import_mesh shape mode requires p2, p3, and profile loop fields to be zero");
+        }
+        if (request.import_shapes[shape_idx].shape == 0u) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_HANDLE,
+                op_prefix(i, op.opcode) + "import_mesh shape handle must not be zero");
+        }
+        return FeatureGraphStatus::success();
     }
     if (!std::isfinite(op.p2) || op.p2 < 0.0 || std::floor(op.p2) != op.p2) {
         return FeatureGraphStatus::error(
@@ -1331,6 +1350,11 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
         return FeatureGraphStatus::error(
             CAD_ERROR_INVALID_ARGUMENT,
             "path_xyz must not be null when path_xyz_count > 0");
+    }
+    if (request.import_shape_count > 0 && request.import_shapes == nullptr) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            "import_shapes must not be null when import_shape_count > 0");
     }
     if ((request.path_xyz_count % 3u) != 0u) {
         return FeatureGraphStatus::error(

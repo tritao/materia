@@ -237,6 +237,29 @@ class HxonProfileFeatureLowerer {
         featFields.set("holes", List([for (holeLoop in prof.holes) HxonLowererValues.encodePoint2DList(holeLoop)]));
       }
       state.loweredFeatures.push(BlueprintFeature(toolId, "extrude", featFields));
+      if (!combinesTarget && !hasDraft) {
+        final ac = HxonLowererValues.polygonRegionAreaCentroid(outerPts, prof.holes);
+        if (ac != null) {
+          final loZ = Math.min(0.0, heightVal);
+          final hiZ = Math.max(0.0, heightVal);
+          if (hiZ > loZ + 1e-6) {
+            state.extrudeCapMetaById.set(toolId, {
+              origin: baseOrigin,
+              xDir: planeXDir,
+              yDir: planeYDir,
+              normal: planeNormal,
+              from: loZ,
+              to: hiZ,
+              outer: outerPts,
+              holes: prof.holes,
+              centroidU: ac.cx,
+              centroidV: ac.cy,
+              area: ac.area,
+              faceHoles: Map()
+            });
+          }
+        }
+      }
     }
 
     if (combinesTarget && supportSolidId != null) {

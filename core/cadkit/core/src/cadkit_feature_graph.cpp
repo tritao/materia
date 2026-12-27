@@ -237,7 +237,7 @@ FeatureGraphStatus OcctFeatureGraphExecutor::execute(
 
 } // namespace cadkit
 
-extern "C" CADKIT_API cad_result cad_feature_graph_execute_with_profiles(
+extern "C" CADKIT_API cad_result cad_feature_graph_execute_with_inputs(
     const cad_feature_op* ops,
     uint32_t op_count,
     const double* profile_xy,
@@ -246,6 +246,8 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_with_profiles(
     uint32_t profile_loop_count,
     const double* path_xyz,
     uint32_t path_xyz_count,
+    const cad_shape_ref* import_shapes,
+    uint32_t import_shape_count,
     const char* feature_tags,
     int32_t output_op_index,
     uint32_t flags,
@@ -275,6 +277,8 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_with_profiles(
         request.profile_loop_z_count = profile_loop_count;
         request.path_xyz = path_xyz;
         request.path_xyz_count = path_xyz_count;
+        request.import_shapes = import_shapes;
+        request.import_shape_count = import_shape_count;
         request.feature_tags = split_tags(feature_tags);
         request.output_op_index = output_op_index;
         request.flags = flags;
@@ -300,6 +304,36 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_with_profiles(
         output.has_bounds ? &output.bounds : nullptr);
 }
 
+extern "C" CADKIT_API cad_result cad_feature_graph_execute_with_profiles(
+    const cad_feature_op* ops,
+    uint32_t op_count,
+    const double* profile_xy,
+    uint32_t profile_xy_count,
+    const cad_feature_profile_loop* profile_loops,
+    uint32_t profile_loop_count,
+    const double* path_xyz,
+    uint32_t path_xyz_count,
+    const char* feature_tags,
+    int32_t output_op_index,
+    uint32_t flags,
+    cad_shape* out_shape) {
+    return cad_feature_graph_execute_with_inputs(
+        ops,
+        op_count,
+        profile_xy,
+        profile_xy_count,
+        profile_loops,
+        profile_loop_count,
+        path_xyz,
+        path_xyz_count,
+        nullptr,
+        0,
+        feature_tags,
+        output_op_index,
+        flags,
+        out_shape);
+}
+
 extern "C" CADKIT_API cad_result cad_feature_graph_execute(
     const cad_feature_op* ops,
     uint32_t op_count,
@@ -311,7 +345,7 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute(
         ops, op_count, nullptr, 0, nullptr, 0, nullptr, 0, feature_tags, output_op_index, flags, out_shape);
 }
 
-extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch_with_profiles(
+extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch_with_inputs(
     const cad_feature_op* ops,
     uint32_t op_count,
     const double* profile_xy,
@@ -320,6 +354,8 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch_with_profiles(
     uint32_t profile_loop_count,
     const double* path_xyz,
     uint32_t path_xyz_count,
+    const cad_shape_ref* import_shapes,
+    uint32_t import_shape_count,
     const char* feature_tags,
     int32_t output_op_index,
     uint32_t flags,
@@ -354,6 +390,8 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch_with_profiles(
         request.profile_loop_z_count = profile_loop_count;
         request.path_xyz = path_xyz;
         request.path_xyz_count = path_xyz_count;
+        request.import_shapes = import_shapes;
+        request.import_shape_count = import_shape_count;
         request.feature_tags = split_tags(feature_tags);
         request.output_op_index = output_op_index;
         request.flags = flags;
@@ -375,6 +413,40 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch_with_profiles(
     }
 
     return insert_feature_batch(std::move(output), out_batch);
+}
+
+extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch_with_profiles(
+    const cad_feature_op* ops,
+    uint32_t op_count,
+    const double* profile_xy,
+    uint32_t profile_xy_count,
+    const cad_feature_profile_loop* profile_loops,
+    uint32_t profile_loop_count,
+    const double* path_xyz,
+    uint32_t path_xyz_count,
+    const char* feature_tags,
+    int32_t output_op_index,
+    uint32_t flags,
+    const uint32_t* export_indices,
+    uint32_t export_count,
+    cad_feature_batch* out_batch) {
+    return cad_feature_graph_execute_batch_with_inputs(
+        ops,
+        op_count,
+        profile_xy,
+        profile_xy_count,
+        profile_loops,
+        profile_loop_count,
+        path_xyz,
+        path_xyz_count,
+        nullptr,
+        0,
+        feature_tags,
+        output_op_index,
+        flags,
+        export_indices,
+        export_count,
+        out_batch);
 }
 
 extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch(

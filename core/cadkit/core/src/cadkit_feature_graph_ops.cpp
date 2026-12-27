@@ -2050,11 +2050,77 @@ cadkit::FeatureGraphStatus execute_occt_op(
         return cadkit::FeatureGraphStatus::success();
     }
 
-    case CAD_FEATURE_OP_IMPORT_MESH:
-        return cadkit::FeatureGraphStatus::error(
-            CAD_ERROR_UNSUPPORTED,
-            op_prefix(op_index, op.opcode) +
-                "import_mesh is supported on mesh/Manifold executors; OCCT compiles import blocks via DocumentHxon");
+    case CAD_FEATURE_OP_IMPORT_MESH: {
+        if (request.import_shapes == nullptr || request.import_shape_count == 0u) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_UNSUPPORTED,
+                op_prefix(op_index, op.opcode) +
+                    "import_mesh on OCCT requires an import_shapes input table");
+        }
+        const auto shape_idx = static_cast<std::size_t>(op.p0);
+        if (shape_idx >= static_cast<std::size_t>(request.import_shape_count)) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) + "imported shape index out of range");
+        }
+        const cad_shape handle = request.import_shapes[shape_idx].shape;
+        naming::NamedShape current;
+        const cad_result lookup = copy_named_shape(handle, current, !unnamed);
+        if (lookup != CAD_OK) {
+            return cadkit::FeatureGraphStatus::error(
+                lookup,
+                op_prefix(op_index, op.opcode) + "imported shape handle is invalid or stale");
+        }
+        if (unnamed) {
+            current.unnamed = true;
+            current.names = naming::unnamed_marker();
+        }
+        if (current.shape.IsNull() || !has_any_solid(current.shape)) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                op_prefix(op_index, op.opcode) + "imported shape contains no solid");
+        }
+        if (!shape_known_valid(handle)) {
+            if (!BRepCheck_Analyzer(current.shape).IsValid()) {
+                return cadkit::FeatureGraphStatus::error(
+                    CAD_ERROR_OPERATION_FAILED,
+                    op_prefix(op_index, op.opcode) + "imported shape has invalid topology");
+            }
+            mark_shape_valid(handle);
+        }
+
+        const double scale = op.p1;
+        if (std::abs(scale - 1.0) > 1e-12) {
+            gp_Trsf scale_trsf;
+            scale_trsf.SetScale(gp_Pnt(0.0, 0.0, 0.0), scale);
+            current = apply_copy_trsf(current, scale_trsf, unnamed);
+            if (current.shape.IsNull() || !BRepCheck_Analyzer(current.shape).IsValid()) {
+                return cadkit::FeatureGraphStatus::error(
+                    CAD_ERROR_OPERATION_FAILED,
+                    op_prefix(op_index, op.opcode) + "scaled imported shape produced invalid topology");
+            }
+        }
+
+        const bool has_x = vec3_len_sq(op.b) > 1e-24;
+        const bool has_z = vec3_len_sq(op.c) > 1e-24;
+        const bool has_origin =
+            std::abs(op.a.x) > 1e-12 || std::abs(op.a.y) > 1e-12 || std::abs(op.a.z) > 1e-12;
+        if (has_x || has_z || has_origin) {
+            const cad_vec3 z_vec = has_z ? op.c : cad_vec3{0.0, 0.0, 1.0};
+            const cad_vec3* x_ptr = has_x ? &op.b : nullptr;
+            const auto frame = cadkit::build_feature_graph_frame(z_vec, x_ptr);
+            gp_Trsf place_trsf;
+            place_trsf.SetValues(
+                frame.dx.x, frame.dy.x, frame.dz.x, op.a.x,
+                frame.dx.y, frame.dy.y, frame.dz.y, op.a.y,
+                frame.dx.z, frame.dy.z, frame.dz.z, op.a.z);
+            current = apply_rigid_trsf(current, place_trsf, unnamed);
+        }
+
+        out_produced = std::move(current);
+        maybe_stamp(out_produced, tag, {}, unnamed);
+        return cadkit::FeatureGraphStatus::success();
+    }
 
     default:
         return cadkit::FeatureGraphStatus::error(
