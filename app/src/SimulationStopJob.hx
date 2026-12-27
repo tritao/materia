@@ -2,10 +2,17 @@ package app;
 
 import haxeon.platform.event.EventPump;
 import std.Observable;
-import std.thread.Mutex;
+import std.thread.Guarded;
 #if !wasm
 import std.thread.Thread;
 #end
+
+private class SimulationStopState {
+  public var ready = false;
+  public var failure:Null<String> = null;
+
+  public function new() {}
+}
 
 /**
  * Joins playback, detaches on the UI owner, then releases native resources on a worker. The scene is free to edit once
@@ -15,10 +22,8 @@ class SimulationStopJob implements Observable {
   final simulation:ApplicationSimulation;
   /** Woken when a worker phase ends, so an idle host polls at once; null without a host. */
   final events:Null<EventPump>;
-  final mutex = new Mutex();
-  // Shared with the worker under `mutex`, so views track only `detached`.
-  @:unobservable var ready = false;
-  @:unobservable var failure:Null<String>;
+  // Shared with the worker under `state`, so views track only `detached`.
+  @:unobservable final state = new Guarded(new SimulationStopState());
   // Only the scene/RobotWorld owner uses these two.
   @:unobservable var releasing = false;
   var detached = false;
@@ -31,11 +36,7 @@ class SimulationStopJob implements Observable {
   }
 
   function launch(action:() -> Void):Void {
-    {
-      mutex.acquire();
-      defer mutex.release();
-      ready = false;
-    }
+    state.withVoid(s -> s.ready = false);
     function work():Void {
       var problem:Null<String> = null;
       try action() catch (error:Exception) problem = '$error';
@@ -50,13 +51,13 @@ class SimulationStopJob implements Observable {
 
   /** Wakes the host before the lock is released: once the owner sees `ready` it may shut the host's event queue down. */
   function finish(problem:Null<String>):Void {
-    mutex.acquire();
-    defer mutex.release();
-    if (problem != null) failure = problem;
-    ready = true;
-    #if !wasm
-    if (events != null) events.post(() -> {});
-    #end
+    state.withVoid(s -> {
+      if (problem != null) s.failure = problem;
+      s.ready = true;
+      #if !wasm
+      if (events != null) events.post(() -> {});
+      #end
+    });
   }
 
   /** Whether the scene and RobotWorld no longer hold the simulation, though its native resources may still be in release. */
@@ -67,15 +68,9 @@ class SimulationStopJob implements Observable {
    * throws what failed.
    */
   public function poll():Bool {
-    var complete = false;
-    var problem:Null<String> = null;
-    {
-      mutex.acquire();
-      defer mutex.release();
-      complete = ready;
-      problem = failure;
-    }
-    if (!complete) return false;
+    final snapshot = state.with(s -> {complete: s.ready, problem: s.failure});
+    if (!snapshot.complete) return false;
+    final problem = snapshot.problem;
     if (problem != null) throw problem;
     if (releasing) return true;
     var releases:Array<() -> Void> = [];

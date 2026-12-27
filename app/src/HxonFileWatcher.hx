@@ -5,7 +5,7 @@ import std.fs.Path;
 #if !wasm
 import std.fs.WatchEvent;
 import std.fs.Watcher;
-import std.thread.Mutex;
+import std.thread.Guarded;
 import std.thread.Thread;
 #end
 
@@ -13,6 +13,18 @@ typedef PendingHxonChanges = {
   final paths:Array<String>;
   final rescan:Bool;
 }
+
+#if !wasm
+private class HxonWatcherState {
+  public var watcher:Null<Watcher> = null;
+  public var worker:Null<Thread<Void>> = null;
+  public var stopping:Bool = false;
+  public var pendingPaths:Array<String> = [];
+  public var pendingRescan:Bool = false;
+
+  public function new() {}
+}
+#end
 
 /**
  * Zero-polling native OS file watcher for open HXON document trees, backed by `std.fs.Watcher`
@@ -30,12 +42,7 @@ class HxonFileWatcher implements std.Disposable {
   var closed:Bool = false;
 
   #if !wasm
-  final mutex = new Mutex();
-  var watcher:Null<Watcher> = null;
-  var worker:Null<Thread<Void>> = null;
-  var stopping:Bool = false;
-  var pendingPaths:Array<String> = [];
-  var pendingRescan:Bool = false;
+  final state = new Guarded(new HxonWatcherState());
   #end
 
   public function new(?onWake:() -> Void) {
@@ -47,7 +54,7 @@ class HxonFileWatcher implements std.Disposable {
     #if wasm
     return false;
     #else
-    return watcher != null && !closed;
+    return !closed && state.with(s -> s.watcher != null);
     #end
   }
 
@@ -85,16 +92,14 @@ class HxonFileWatcher implements std.Disposable {
       opened.close();
       return false;
     }
-    {
-      mutex.acquire();
-      defer mutex.release();
-      stopping = false;
-      pendingPaths = [];
-      pendingRescan = false;
-      watcher = opened;
-      watchedDirs = next;
-    }
-    worker = Thread.spawn("hxon-watcher", () -> runLoop(opened));
+    watchedDirs = next;
+    state.withVoid(s -> {
+      s.stopping = false;
+      s.pendingPaths = [];
+      s.pendingRescan = false;
+      s.watcher = opened;
+      s.worker = Thread.spawn("hxon-watcher", () -> runLoop(opened));
+    });
     return true;
     #end
   }
@@ -104,13 +109,12 @@ class HxonFileWatcher implements std.Disposable {
     #if wasm
     return {paths: [], rescan: false};
     #else
-    mutex.acquire();
-    defer mutex.release();
-    final paths = pendingPaths;
-    final rescan = pendingRescan;
-    pendingPaths = [];
-    pendingRescan = false;
-    return {paths: paths, rescan: rescan};
+    return state.with(s -> {
+      final out:PendingHxonChanges = {paths: s.pendingPaths, rescan: s.pendingRescan};
+      s.pendingPaths = [];
+      s.pendingRescan = false;
+      out;
+    });
     #end
   }
 
@@ -118,22 +122,19 @@ class HxonFileWatcher implements std.Disposable {
   public function stop():Void {
     watchedDirs = [];
     #if !wasm
-    var active:Null<Watcher> = null;
-    var thread:Null<Thread<Void>> = null;
-    {
-      mutex.acquire();
-      defer mutex.release();
-      active = watcher;
-      thread = worker;
-      stopping = true;
-      watcher = null;
-      worker = null;
-      pendingPaths = [];
-      pendingRescan = false;
-    }
+    final detached = state.with(s -> {
+      final out = {active: s.watcher, thread: s.worker};
+      s.stopping = true;
+      s.watcher = null;
+      s.worker = null;
+      s.pendingPaths = [];
+      s.pendingRescan = false;
+      out;
+    });
+    final active = detached.active;
     if (active != null) {
       active.wake();
-      thread?.join();
+      detached.thread?.join();
       active.close();
     }
     #end
@@ -149,34 +150,26 @@ class HxonFileWatcher implements std.Disposable {
     try {
       while (true) {
         final events = active.wait(-1.0);
-        var shouldStop = false;
-        {
-          mutex.acquire();
-          defer mutex.release();
-          shouldStop = stopping;
-        }
-        if (shouldStop) break;
+        if (state.with(s -> s.stopping)) break;
         if (events.length == 0) continue;
-        var relevant = false;
-        {
-          mutex.acquire();
-          defer mutex.release();
-          if (!stopping) {
-            for (event in events) {
-              switch event {
-                case Changed(path, _):
-                  final text = path.toString();
-                  if (text.endsWith(".hxon")) {
-                    if (!pendingPaths.contains(text)) pendingPaths.push(text);
-                    relevant = true;
-                  }
-                case Rescan:
-                  pendingRescan = true;
-                  relevant = true;
-              }
+        final relevant = state.with(s -> {
+          if (s.stopping) return false;
+          var changed = false;
+          for (event in events) {
+            switch event {
+              case Changed(path, _):
+                final text = path.toString();
+                if (text.endsWith(".hxon")) {
+                  if (!s.pendingPaths.contains(text)) s.pendingPaths.push(text);
+                  changed = true;
+                }
+              case Rescan:
+                s.pendingRescan = true;
+                changed = true;
             }
           }
-        }
+          changed;
+        });
         if (relevant && onWake != null) onWake();
       }
     } catch (_:Exception) {

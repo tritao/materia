@@ -2,19 +2,26 @@ package app;
 
 import haxeon.platform.event.EventPump;
 import materia.project.FileAccess;
-import std.thread.Mutex;
+import std.thread.Guarded;
 #if !wasm
 import std.thread.Thread;
 #end
 
+private class ProjectLoadJobState {
+  public var finished:Bool = false;
+  public var result:Null<GeneratedAssemblyScene> = null;
+  public var failure:Null<String> = null;
+
+  public function new() {}
+}
+
 /** A load control that wakes an idle host when its worker reports a new phase or finishes; silent without a host. */
 class WakingLoadControl extends ProjectLoadControl {
-  final wakeMutex = new Mutex();
-  var events:Null<EventPump>;
+  final wakeEvents:Guarded<Null<EventPump>>;
 
   public function new(?events:EventPump) {
     super();
-    this.events = events;
+    wakeEvents = new Guarded(events);
   }
 
   /**
@@ -22,20 +29,14 @@ class WakingLoadControl extends ProjectLoadControl {
    * worker no longer uses the previous event queue, so its host may shut down.
    */
   public function wakeOn(next:Null<EventPump>):Void {
-    {
-      wakeMutex.acquire();
-      defer wakeMutex.release();
-      events = next;
-    }
+    _ = wakeEvents.replace(next);
     wake();
   }
 
   /** Wakes the host, if there is one. The page runs the browser's host every animation frame, so it needs none. */
   public function wake():Void {
     #if !wasm
-    wakeMutex.acquire();
-    defer wakeMutex.release();
-    if (events != null) events.post(() -> {});
+    wakeEvents.withVoid(events -> if (events != null) events.post(() -> {}));
     #end
   }
 
@@ -49,10 +50,7 @@ class WakingLoadControl extends ProjectLoadControl {
 class ProjectLoadJob {
   public final control:WakingLoadControl;
   public final startedAt:Float;
-  final mutex:Mutex = new Mutex();
-  var finished:Bool = false;
-  var result:Null<GeneratedAssemblyScene> = null;
-  var failure:Null<String> = null;
+  final state = new Guarded(new ProjectLoadJobState());
 
   #if wasm
   var programReader:Null<(String) -> std.bytes.Bytes>;
@@ -84,9 +82,11 @@ class ProjectLoadJob {
       var cachedScene = new ProjectArtifactLoader(PreparedSceneCaches.current(), programReader).tryLoadCached(bytes,
         control);
       if (cachedScene != null) {
-        result = cachedScene;
+        state.withVoid(s -> {
+          s.result = cachedScene;
+          s.finished = true;
+        });
         artifactBytes = null;
-        finished = true;
         return;
       }
       control.phase("Starting preparation worker");
@@ -95,13 +95,17 @@ class ProjectLoadJob {
       control.attachCancellation(function() {
         MateriaWebFiles.materia_worker_cancel(self.workerId);
         self.artifactBytes = null;
-        self.failure = ProjectLoadControl.CANCELLED;
         self.control.detach();
-        self.finished = true;
+        self.state.withVoid(s -> {
+          s.failure = ProjectLoadControl.CANCELLED;
+          s.finished = true;
+        });
       });
     } catch (error:Exception) {
-      failure = '$error';
-      finished = true;
+      state.withVoid(s -> {
+        s.failure = '$error';
+        s.finished = true;
+      });
     }
     #else
     Thread.spawn("ProjectLoadJob", () -> {
@@ -110,13 +114,13 @@ class ProjectLoadJob {
       try loaded = ProjectSourceLoader.load(projectPath,
         null, self.control, variantId) catch (error:Exception) problem = '$error';
       self.control.phase("Waiting for the editor");
-      self.mutex.acquire();
-      defer self.mutex.release();
-      self.result = loaded;
-      self.failure = problem;
-      self.finished = true;
-      // Woken before the lock is released: once the owner sees `finished` it may shut the host's event queue down.
-      self.control.wake();
+      self.state.withVoid(s -> {
+        s.result = loaded;
+        s.failure = problem;
+        s.finished = true;
+        // Woken before the lock is released: once the owner sees `finished` it may shut the host's event queue down.
+        self.control.wake();
+      });
     });
     #end
   }
@@ -125,19 +129,19 @@ class ProjectLoadJob {
     #if wasm
     pollWorker();
     #end
-    mutex.acquire();
-    defer mutex.release();
-    return finished;
+    return state.with(s -> s.finished);
   }
 
   #if wasm
   function pollWorker():Void {
-    if (finished || workerId <= 0) return;
+    if (state.with(s -> s.finished) || workerId <= 0) return;
     if (control.isCancelled()) {
       MateriaWebFiles.materia_worker_cancel(workerId);
       artifactBytes = null;
-      failure = ProjectLoadControl.CANCELLED;
-      finished = true;
+      state.withVoid(s -> {
+        s.failure = ProjectLoadControl.CANCELLED;
+        s.finished = true;
+      });
       return;
     }
     var phase = MateriaWebFiles.materia_worker_phase(workerId);
@@ -150,39 +154,41 @@ class ProjectLoadJob {
     }
     var status = MateriaWebFiles.materia_worker_status(workerId);
     if (status == 0) return;
+    var loaded:Null<GeneratedAssemblyScene> = null;
+    var problem:Null<String> = null;
     try {
       var response = MateriaWebFiles.materia_worker_result(workerId);
       if (status != 1 || response.status != 0) throw response.data.toString();
       control.throwIfCancelled();
       var bytes = artifactBytes;
       if (bytes == null) throw "Missing artifact input";
-      result = new ProjectArtifactLoader(PreparedSceneCaches.current(), programReader).load(bytes,
+      loaded = new ProjectArtifactLoader(PreparedSceneCaches.current(), programReader).load(bytes,
         control,
         response.data,
         true);
-    } catch (error:Exception) failure = '$error';
+    } catch (error:Exception) problem = '$error';
     MateriaWebFiles.materia_worker_cancel(workerId);
     artifactBytes = null;
     control.detach();
-    finished = true;
+    state.withVoid(s -> {
+      s.result = loaded;
+      s.failure = problem;
+      s.finished = true;
+    });
   }
   #end
 
-  public function wasCancelled():Bool return control.isCancelled() || failure == ProjectLoadControl.CANCELLED;
+  public function wasCancelled():Bool
+    return control.isCancelled() || state.with(s -> s.failure == ProjectLoadControl.CANCELLED);
 
   public function elapsedSeconds():Float return std.time.Clock.unixTime() - startedAt;
 
   /** The loaded scene, or throws the worker's failure. Call only after isFinished(). */
   public function take():GeneratedAssemblyScene {
-    var loaded:Null<GeneratedAssemblyScene> = null;
-    var problem:Null<String> = null;
-    {
-      mutex.acquire();
-      defer mutex.release();
-      loaded = result;
-      problem = failure;
-    }
+    final outcome = state.with(s -> {loaded: s.result, problem: s.failure});
+    final problem = outcome.problem;
     if (problem != null) throw problem;
+    final loaded = outcome.loaded;
     if (loaded == null) throw "Project load finished without a result";
     return loaded;
   }

@@ -55,11 +55,20 @@ import spatialkit.Transform3;
 import std.Int64;
 import std.Observable;
 import std.collections.ReadonlyArray;
-import std.thread.Mutex;
+import std.thread.Guarded;
 #if !wasm
 import std.thread.Semaphore;
 import std.thread.Thread;
 #end
+
+private class SimulationPlaybackState {
+  public var stop = false;
+  public var commands:Array<() -> Void> = [];
+  public var failure:Null<String> = null;
+  public var frame:Null<ApplicationPresentationSnapshot> = null;
+
+  public function new() {}
+}
 
 typedef SimulationRobotVisual = {
   var id:String;
@@ -148,13 +157,9 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   var running:Bool = false;
   /** Desktop playback owns its ticks on a worker; headless callers keep explicit stepping. */
   public var backgroundPacing:Bool = false;
-  final playbackMutex = new Mutex();
+  final playbackState = new Guarded(new SimulationPlaybackState());
   var playbackActive = false;
   var retirementFrame:Null<ApplicationPresentationSnapshot>;
-  var playbackStop = false;
-  var playbackCommands:Array<() -> Void> = [];
-  var playbackFailure:Null<String>;
-  var playbackFrame:Null<ApplicationPresentationSnapshot>;
   var presentedPlaybackRevision = -1;
   #if !wasm
   var playbackDone:Null<Semaphore>;
@@ -1224,9 +1229,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       action();
       return;
     }
-    playbackMutex.acquire();
-    defer playbackMutex.release();
-    playbackCommands.push(action);
+    playbackState.withVoid(s -> s.commands.push(action));
   }
 
   /** Latch an emergency stop on every robot in this shared simulated cell. */
@@ -1333,14 +1336,9 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   public function pump():Void {
     if (retirementFrame != null) return;
     if (playbackActive) {
-      var failure:Null<String> = null;
-      var frame:Null<ApplicationPresentationSnapshot> = null;
-      {
-        playbackMutex.acquire();
-        defer playbackMutex.release();
-        failure = playbackFailure;
-        frame = playbackFrame;
-      }
+      final snapshot = playbackState.with(s -> {failure: s.failure, frame: s.frame});
+      final failure = snapshot.failure;
+      final frame = snapshot.frame;
       if (failure != null) {
         stop();
         error = failure;
@@ -1397,9 +1395,12 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   function startPlayback():Void {
     var active = space;
     if (active == null) throw "Apply the pending simulation configuration first";
-    playbackFrame = captureOwnerSnapshot();
-    playbackStop = false;
-    playbackFailure = null;
+    final initialFrame = captureOwnerSnapshot();
+    playbackState.withVoid(s -> {
+      s.frame = initialFrame;
+      s.stop = false;
+      s.failure = null;
+    });
     playbackDone = new Semaphore();
     playbackActive = true;
     var done = playbackDone;
@@ -1409,34 +1410,24 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
         active.session.stop(); // Transfer the prepared world to the playback owner.
         var previous = -1;
         while (true) {
-          var stop = false;
-          var commands:Array<() -> Void> = [];
-          {
-            playbackMutex.acquire();
-            defer playbackMutex.release();
-            stop = playbackStop;
-            commands = playbackCommands;
-            playbackCommands = [];
-          }
-          for (command in commands) command();
-          if (stop) break;
+          final batch = playbackState.with(s -> {
+            final out = {stop: s.stop, commands: s.commands};
+            s.commands = [];
+            out;
+          });
+          for (command in batch.commands) command();
+          if (batch.stop) break;
           pumpOwner(false);
           var revision = Int64.toInt(active.session.stepIndex());
           if (revision != previous) {
             var frame = captureOwnerSnapshot();
-            {
-              playbackMutex.acquire();
-              defer playbackMutex.release();
-              playbackFrame = frame;
-            }
+            playbackState.withVoid(s -> s.frame = frame);
             previous = revision;
           }
           std.time.Clock.sleep(0.001);
         }
       } catch (failure:Exception) {
-        playbackMutex.acquire();
-        defer playbackMutex.release();
-        playbackFailure = '$failure';
+        playbackState.withVoid(s -> s.failure = '$failure');
       }
     });
   }
@@ -1445,16 +1436,12 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   function stopPlayback():Void {
     #if !wasm
     if (!playbackActive) return;
-    {
-      playbackMutex.acquire();
-      defer playbackMutex.release();
-      playbackStop = true;
-    }
+    playbackState.withVoid(s -> s.stop = true);
     var done = playbackDone;
     done?.acquire();
     playbackDone = null;
     playbackActive = false;
-    playbackFrame = null;
+    playbackState.withVoid(s -> s.frame = null);
     presentedPlaybackRevision = -1;
     #end
   }
@@ -1523,12 +1510,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   public function capturePresentationSnapshot():ApplicationPresentationSnapshot {
     if (retirementFrame != null) return retirementFrame;
     if (playbackActive) {
-      var frame:Null<ApplicationPresentationSnapshot> = null;
-      {
-        playbackMutex.acquire();
-        defer playbackMutex.release();
-        frame = playbackFrame;
-      }
+      final frame = playbackState.with(s -> s.frame);
       if (frame != null) return frame;
     }
     return captureOwnerSnapshot();

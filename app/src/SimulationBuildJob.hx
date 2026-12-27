@@ -2,20 +2,25 @@ package app;
 
 import app.ProjectLoadJob.WakingLoadControl;
 import haxeon.platform.event.EventPump;
-import std.thread.Mutex;
+import std.thread.Guarded;
 #if !wasm
 import std.thread.Thread;
 #end
+
+private class SimulationBuildState {
+  public var finished = false;
+  public var result:Null<ApplicationSimulation> = null;
+  public var failure:Null<String> = null;
+
+  public function new() {}
+}
 
 /** Prepares an isolated simulation while the editor continues rendering and handling input. */
 class SimulationBuildJob {
   /** Wakes the host when preparation reports a phase or finishes, so an idle host polls at once. */
   public final control:WakingLoadControl;
   public final startedAt:Float = std.time.Clock.unixTime();
-  final mutex:Mutex = new Mutex();
-  var finished = false;
-  var result:Null<ApplicationSimulation>;
-  var failure:Null<String>;
+  final state = new Guarded(new SimulationBuildState());
 
   public function new(source:ApplicationSimulation,
       configuration:SensorConfiguration,
@@ -51,13 +56,13 @@ class SimulationBuildJob {
         problem = '$error';
         target.dispose();
       }
-      self.mutex.acquire();
-      defer self.mutex.release();
-      self.result = problem == null ? target : null;
-      self.failure = problem;
-      self.finished = true;
-      // Woken before the lock is released: once the owner sees `finished` it may shut the host's event queue down.
-      self.control.wake();
+      self.state.withVoid(s -> {
+        s.result = problem == null ? target : null;
+        s.failure = problem;
+        s.finished = true;
+        // Woken before the lock is released: once the owner sees `finished` it may shut the host's event queue down.
+        self.control.wake();
+      });
     }
     #if wasm
     prepare();
@@ -66,23 +71,17 @@ class SimulationBuildJob {
     #end
   }
 
-  public function isFinished():Bool {
-    mutex.acquire();
-    defer mutex.release();
-    return finished;
-  }
+  public function isFinished():Bool return state.with(s -> s.finished);
 
   public function take():ApplicationSimulation {
-    var target:Null<ApplicationSimulation> = null;
-    var problem:Null<String> = null;
-    {
-      mutex.acquire();
-      defer mutex.release();
-      target = result;
-      problem = failure;
-      result = null;
-    }
+    final outcome = state.with(s -> {
+      final out = {target: s.result, problem: s.failure};
+      s.result = null;
+      out;
+    });
+    final problem = outcome.problem;
     if (problem != null) throw problem;
+    final target = outcome.target;
     if (target == null) throw "Simulation preparation produced no result";
     if (control.isCancelled()) {
       target.dispose();
