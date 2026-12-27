@@ -1,7 +1,5 @@
-package app.editor.cad;
+package cadkit.ui;
 
-import app.cad.HxonPartProject;
-import cadkit.ui.SketchViewportInput;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

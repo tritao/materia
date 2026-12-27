@@ -1,11 +1,11 @@
 package app.project;
 
-import app.cad.HxonPartProject;
 import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.project.HxonDocumentOpener.HxonOpenContext;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.recipe.GeneratedAssemblyScene;
 import app.ui.EditorScene;
+import cadkit.ui.HxonPartProject;
 import machinekit.ui.SensorConfiguration;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
@@ -69,10 +69,11 @@ class ProjectDocumentLoader {
 
   public static function openPart(session:ProjectDocumentSession, absolute:Null<String>, source:String):Void {
     final owner = ProjectDocumentSession.createDocument();
-    final part = HxonPartProject.open(source, owner);
-    try session.replace(part.scene, SensorConfiguration(null, owner, true), absolute, null, owner)
+    final opened = HxonPartProject.openWith(source, owner,
+      (item, doc, meshes) -> EditorScene([item], doc, null, meshes));
+    try session.replace(opened.scene, SensorConfiguration(null, owner, true), absolute, null, owner)
     catch (failure:Exception) {
-      part.close();
+      opened.part.close();
       throw failure;
     }
   }

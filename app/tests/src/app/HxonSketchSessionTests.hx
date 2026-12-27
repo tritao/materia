@@ -6,7 +6,7 @@ import app.HxonDocumentSessionTests.near;
 import app.HxonDocumentSessionTests.pickTool;
 import app.HxonDocumentSessionTests.publishSketch;
 import app.HxonDocumentSessionTests.sketchClick;
-import app.cad.HxonPartProject;
+import cadkit.ui.HxonPartProject;
 import app.project.ProjectDocumentSession;
 import cadkit.scene.PartSketch;
 import std.fs.Files;
@@ -589,7 +589,7 @@ class HxonSketchSessionTests {
     near(volume(loaded), initial - (Math.PI / 3 - Math.sin(Math.PI / 3)) * 25 * 6, "edited sweep");
     check(loaded.editDimension("a1", sweep.id, "" + sign * 90, loaded.revision).unwrap(), "restore sweep in degrees");
     near(volume(loaded), initial - (Math.PI / 4 - 0.5) * 25 * 12, "restored sweep");
-    final row = app.editor.cad.PartInspector.rows(loaded).find(r -> r.id == "part." + sweep.id + ".angle")
+    final row = cadkit.ui.PartInspector.rows(loaded).find(r -> r.id == "part." + sweep.id + ".angle")
       ?? throw Exception("Missing sweep inspector");
     final commit = row.commit ?? throw Exception("Missing edit");
     final context = haxeon.ui.core.Command.CommandContext(session.document);
@@ -838,8 +838,9 @@ class HxonSketchSessionTests {
     final loaded = session.scene.part ?? throw Exception("Missing formula part");
     check(loaded.current.inspectorRow("d1", "x")?.isFormula == true, "fixture has a formula coordinate");
     pickTool(loaded, "move");
-    loaded.scene.sketchPointer(0, -35, 0, 0.1, true);
-    loaded.scene.sketchPointer(2, -32, 4, 0.1);
+    final scene = loaded.scene as? app.ui.EditorScene ?? throw Exception("Expected EditorScene");
+    scene.sketchPointer(0, -35, 0, 0.1, true);
+    scene.sketchPointer(2, -32, 4, 0.1);
     check(loaded.applySketch().isErr() && loaded.sketchMessage.contains("expression")
       && loaded.current.source == protectedSource && !session.document.canUndo, "formula move stays atomic");
     loaded.cancelSketch();

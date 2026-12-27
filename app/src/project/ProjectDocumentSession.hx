@@ -4,9 +4,9 @@ import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 
 import app.cad.FamilyDraft;
-import app.cad.HxonPartProject;
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.ObjectKindRegistry;
+import app.core.project.ProjectEditCoordinator;
 import app.core.ui.SceneSurface;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
@@ -32,6 +32,7 @@ import cadkit.modeling.AssemblyState;
 import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import cadkit.parametric.InstanceElement;
+import cadkit.ui.HxonPartProject;
 import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
 import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import haxeon.ui.editing.EditHistory;

@@ -147,7 +147,7 @@ class HierarchyPanel {
     return tree;
   }
 
-  static function appendEdgeSelection(app:ReferenceEditorApp, part:app.cad.HxonPartProject, enabled:Bool,
+  static function appendEdgeSelection(app:ReferenceEditorApp, part:cadkit.ui.HxonPartProject, enabled:Bool,
       rows:Array<Keyed>):Void {
     if (part.editingFeature || part.rolledBack || app.scene.selectedId != part.objectId
       || app.scene.selectedCadEdgeIndex < 0 || !part.hasSolid) {
@@ -164,7 +164,7 @@ class HierarchyPanel {
     ])));
   }
 
-  static function appendReferenceRepairs(app:ReferenceEditorApp, part:app.cad.HxonPartProject, enabled:Bool,
+  static function appendReferenceRepairs(app:ReferenceEditorApp, part:cadkit.ui.HxonPartProject, enabled:Bool,
       rows:Array<Keyed>):Void {
     if (part.recovering) rows.push(Keyed("recovery", app.sectionHeading("RECOVERY • ORIGINAL PRESERVED")));
     if (part.brokenPicks.length > 0)
@@ -275,7 +275,7 @@ class HierarchyPanel {
     }
   }
 
-  static function appendFeatureDraft(app:ReferenceEditorApp, part:app.cad.HxonPartProject,
+  static function appendFeatureDraft(app:ReferenceEditorApp, part:cadkit.ui.HxonPartProject,
       state:cadkit.ui.PartFeatureDraft,
       focus:Null<cadkit.parametric.DocumentHxon.HxonTimelineStep>, enabled:Bool, rows:Array<Keyed>):Void {
     final trialDoc = part.current.partDocument;
@@ -359,7 +359,7 @@ class HierarchyPanel {
     ], ReferenceEditorApp.actionRowStyle())));
   }
 
-  static function appendFocusStep(app:ReferenceEditorApp, part:app.cad.HxonPartProject,
+  static function appendFocusStep(app:ReferenceEditorApp, part:cadkit.ui.HxonPartProject,
       step:cadkit.parametric.DocumentHxon.HxonTimelineStep, enabled:Bool, rows:Array<Keyed>):Void {
     final revision = part.revision;
     final index = part.timeline.indexOf(step);
@@ -415,7 +415,7 @@ class HierarchyPanel {
     ], ReferenceEditorApp.actionRowStyle())));
   }
 
-  static function appendSketchSection(app:ReferenceEditorApp, part:app.cad.HxonPartProject, enabled:Bool,
+  static function appendSketchSection(app:ReferenceEditorApp, part:cadkit.ui.HxonPartProject, enabled:Bool,
       rows:Array<Keyed>):Void {
     final selectedSketch = part.activeSketch;
     if (part.rolledBack) {
@@ -449,7 +449,7 @@ class HierarchyPanel {
     }
   }
 
-  static function appendPartActions(app:ReferenceEditorApp, part:app.cad.HxonPartProject, enabled:Bool,
+  static function appendPartActions(app:ReferenceEditorApp, part:cadkit.ui.HxonPartProject, enabled:Bool,
       rows:Array<Keyed>):Void {
     function extrusion(operation:String, label:String):Keyed {
       final blocked = part.extrusionBlock(operation);
@@ -569,7 +569,7 @@ class HierarchyPanel {
     }
   }
 
-  static function buildPartPanel(app:ReferenceEditorApp, context:BuildContext, part:app.cad.HxonPartProject,
+  static function buildPartPanel(app:ReferenceEditorApp, context:BuildContext, part:cadkit.ui.HxonPartProject,
       tree:TreeView, treeStyle:LayoutStyle):View {
     final rows = [Keyed("tools-heading", app.sectionHeading("PART TOOLS"))];
     final enabled = !app.documents.blocked() && !app.simulation.isActive();

@@ -7,7 +7,9 @@ import app.core.editor.ObjectKindRegistry;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchFactories;
 import app.core.workbench.WorkbenchRegistry;
+import app.ui.EditorScene;
 import bimkit.ui.ArchitectureSession;
+import cadkit.ui.HxonPartProject;
 
 /**
  * Composes the workbenches each document ships with (same on desktop and browser), plus any
@@ -30,6 +32,7 @@ class BuiltinWorkbenches {
     WorkbenchFactories.setRegistrationListener(bench -> {
       if (bench is ObjectKindContributor) ObjectKindRegistry.contribute(bench.objectKindProviders());
     });
+    HxonPartProject.setSceneFactory((item, owner, meshes) -> EditorScene([item], owner, null, meshes));
   }
 
   /** Register an additional `Workbench` factory included in every `standard()` registry. */

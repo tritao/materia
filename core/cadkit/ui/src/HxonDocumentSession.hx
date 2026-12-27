@@ -286,7 +286,7 @@ class HxonDocumentSession implements std.Disposable {
     return true;
   }
 
-  static function activePartExtensions():Array<PartHxonExtension> {
+  internal static function activePartExtensions():Array<PartHxonExtension> {
     final registered = ExtensionCatalog.builtin().partExtensions();
     return registered.length > 0 ? registered : SheetHxon.extensions();
   }

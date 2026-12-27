@@ -1,6 +1,5 @@
 package app.ui;
 
-import app.cad.HxonPartProject;
 import app.core.editor.ObjectKindRegistry;
 import app.core.ui.SceneCollisionPair;
 import app.core.ui.SceneSurface;
@@ -34,6 +33,8 @@ import cadkit.sketch.SolvedSketch;
 import cadkit.ui.CadDocumentSession;
 import cadkit.ui.CadObjectKindProvider;
 import cadkit.ui.CadSketchEditSession;
+import cadkit.ui.HxonPartProject;
+import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import cadkit.ui.MechanicalDrawingSession.DrawingPartInput;
 import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
 import cadkit.ui.SketchEditController;
@@ -92,7 +93,17 @@ typedef CadReferenceIssue = {
   var pickable:Bool;
 }
 
-class EditorScene implements SceneSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements DrawingSceneSource implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
+class EditorScene implements CadPartSceneSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
+  public function attachPart(value:HxonPartProject):Void part = value;
+
+  public function pickedFaceInfo():Null<{index:Int, pointMm:Null<Array<Float>>}> {
+    final face = selection.pickedFace;
+    return face == null ? null : {index: face.index, pointMm: face.pointMm};
+  }
+
+  public function partEdgeSelection():Array<Int> return partEdgeIndices;
+
+  public function sketchControllerRef():SketchEditController return sketchController;
   public function partCollisionBounds(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}> {
     if (!isCadPart(id)) return null;
     final bounds = cadSession(id)?.collisionBounds;
@@ -222,7 +233,7 @@ class EditorScene implements SceneSurface implements StockSimulationSceneSurface
   internal final runtimeOriginalGeometry:Map<String, Geometry> = Map();
   /** Child nodes showing parts of objects' runtime geometry, by object then part. */
   internal final runtimeParts:Map<String, RuntimeGeometryParts> = Map();
-  @:allow(app.cad.HxonPartProject) public private(set) var part:Null<HxonPartProject>;
+  public private(set) var part:Null<HxonPartProject>;
   /** Independently transformed runtime visuals, indexed on the UI for picking/highlights. */
   final runtimeSources:Map<String, {node:NodeId, source:String}> = Map();
   internal final generatedGeometry:Map<String, GeometryData>;
@@ -973,7 +984,7 @@ class EditorScene implements SceneSurface implements StockSimulationSceneSurface
   public function advanceCadMeshRefinement():Bool return ScenePickingAndSketch.advanceCadMeshRefinement(this);
 
   /** Timeline focus is not a face pick. Discard any previous sketch attachment target. */
-  @:allow(app.cad.HxonPartProject) function partFocusChanged():Void {
+  public function partFocusChanged():Void {
     final project = part;
     if (project == null) return;
     if (select(project.focusedStep == null ? "scene" : project.objectId)) return;
@@ -999,8 +1010,7 @@ class EditorScene implements SceneSurface implements StockSimulationSceneSurface
   public function replaceGeneratedGeometry(data:Array<SceneObjectData>, geometry:Map<String, GeometryData>):Void
     SceneObjectMutations.replaceGeneratedGeometry(this, data, geometry);
 
-  @:allow(app.cad.HxonPartProject)
-  function replacePartGeometry(item:SceneObjectData, meshes:Map<String, GeometryData>):Void
+  public function replacePartGeometry(item:SceneObjectData, meshes:Map<String, GeometryData>):Void
     SceneObjectMutations.replacePartGeometry(this, item, meshes);
 
   public function refreshGenerated(data:Array<SceneObjectData>,
@@ -1380,8 +1390,8 @@ class EditorScene implements SceneSurface implements StockSimulationSceneSurface
     directionY,
     directionZ);
 
-  @:allow(app.cad.HxonPartProject)
-  function showPartEdges(id:String, indices:Array<Int>):Void ScenePickingAndSketch.showPartEdges(this, id, indices);
+  public function showPartEdges(id:String, indices:Array<Int>):Void ScenePickingAndSketch.showPartEdges(this, id,
+    indices);
 
   function selectHit(hit:PickResult, toggle:Bool = false):String
     return ScenePickingAndSketch.selectHit(this, hit, toggle);

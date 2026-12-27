@@ -2,8 +2,8 @@ package tests;
 
 import simkit.blueprint.ui.BlueprintAssemblySession;
 import simkit.blueprint.ui.BlueprintViewportHandles;
-import app.cad.HxonPartProject;
-import app.cad.PartHandles;
+import cadkit.ui.HxonPartProject;
+import cadkit.ui.PartHandles;
 import cadkit.ui.FastPreviewController;
 import cadkit.ui.FastPreviewController.LatestWinsAsyncWorker;
 import app.editor.SelectionReference.PickedFace;
@@ -52,8 +52,10 @@ import std.time.Clock;
  *   3. Datum planes & axes in `.part.hxon` (`addDatumPlane`, `addFaceDatumPlane`, `beginDatumPlaneSketch`)
  *   4. Interactive 3D ViewCube (`ViewportOrientationCube`) hit-testing, hover state, and orientation targets
  */
-@:access(app.cad.PartHandles) @:access(app.ui.EditorScene)
+@:access(cadkit.ui.PartHandles) @:access(app.ui.EditorScene)
 class PartCadParityTests {
+  static function editorScene(part:HxonPartProject):app.ui.EditorScene
+    return part.scene as? app.ui.EditorScene ?? throw Exception("Expected EditorScene");
   static function check(condition:Bool, message:String):Void {
     if (!condition) throw "PartCadParityTests failed: " + message;
   }
@@ -256,7 +258,7 @@ class PartCadParityTests {
     }
     check(sideFaceIdx >= 0, "Found +X wall-side face on sheetBase");
     part.scene.select(part.objectId);
-    part.scene.selection.pickedFace = PickedFace(sideFaceIdx, [0.0, 0.0, 0.0]);
+    editorScene(part).selection.pickedFace = PickedFace(sideFaceIdx, [0.0, 0.0, 0.0]);
     check(part.canAddSheetFlange(), "Picked wall-side face enables addSheetFlange");
     switch part.addSheetFlange(25.0, 90.0, 2.0) {
       case Ok(true):
@@ -305,26 +307,27 @@ class PartCadParityTests {
     defer part.close();
 
     check(part.beginSketch(), "Opens .part.hxon constrained sketch");
+    final scene = editorScene(part);
     // 1. All unlocked CadKit tools and G1/G2 continuity constraints are available in .part.hxon sketches.
     for (tool in ["slot", "polygon", "point", "ellipse", "spline", "conic", "blend", "project-edge", "project-face"])
-      check(part.scene.sketchSupportsTool(tool), '.part.hxon sketch enables tool "$tool"');
+      check(scene.sketchSupportsTool(tool), '.part.hxon sketch enables tool "$tool"');
     for (kind in cadkit.sketch.edit.SketchConstrainer.kinds())
-      check(part.scene.sketchSupportsCommand("constrain", kind), '.part.hxon sketch enables constraint "$kind"');
-    check(!part.scene.sketchSupportsCommand("constrain", "unknown"), ".part.hxon sketch rejects unknown constraint");
+      check(scene.sketchSupportsCommand("constrain", kind), '.part.hxon sketch enables constraint "$kind"');
+    check(!scene.sketchSupportsCommand("constrain", "unknown"), ".part.hxon sketch rejects unknown constraint");
 
     // 2. Multi-body projection exposes edges from BOTH upstream bodies (b1 box = 12 edges, b2 cylinder = 3 edges).
-    check(part.scene.sketchSetTool("tool:project-edge"), "Switches to project-edge tool");
-    final projTool = part.scene.sketchController.projectionTool() ?? throw "Missing ProjectGeometryTool";
+    check(scene.sketchSetTool("tool:project-edge"), "Switches to project-edge tool");
+    final projTool = scene.sketchController.projectionTool() ?? throw "Missing ProjectGeometryTool";
     check(projTool.edges.length >= 15,
       'Multi-body projection collects edges from both bodies, got ${projTool.edges.length}');
 
     // 3. Direct point drag in Select mode moves unconstrained corner p3 from (20, 10) -> (35, 18) and commits cleanly!
-    check(part.scene.sketchSetTool("tool:select"), "Switches back to select tool");
-    final editor = part.scene.sketchEditor() ?? throw "Missing SketchEditor";
+    check(scene.sketchSetTool("tool:select"), "Switches back to select tool");
+    final editor = scene.sketchEditor() ?? throw "Missing SketchEditor";
     check(editor.dragOnSelect, "dragOnSelect is enabled for .part.hxon sketches");
-    part.scene.sketchController.pointer(0, 20.0, 10.0, 0.5);
-    part.scene.sketchController.pointer(1, 35.0, 18.0, 0.5);
-    part.scene.sketchController.pointer(2, 35.0, 18.0, 0.5);
+    scene.sketchController.pointer(0, 20.0, 10.0, 0.5);
+    scene.sketchController.pointer(1, 35.0, 18.0, 0.5);
+    scene.sketchController.pointer(2, 35.0, 18.0, 0.5);
     switch part.applySketch() {
       case Ok(true):
       case other: throw 'Expected dragged sketch commit, got $other';
@@ -450,14 +453,15 @@ class PartCadParityTests {
     // 4. Unified SceneCadFeatures sheet-metal routing on `.part.hxon` (retiring legacy cad-part path).
     final part = HxonPartProject.open(rectSketchSource(), EditorDocument("test-unified-sheet"));
     defer part.close();
-    check(SceneCadFeatures.canCreateSheetBase(part.scene), "SceneCadFeatures.canCreateSheetBase works on .part.hxon");
+    final sheetScene = editorScene(part);
+    check(SceneCadFeatures.canCreateSheetBase(sheetScene), "SceneCadFeatures.canCreateSheetBase works on .part.hxon");
     final stock = SheetMaterial("steel.mild", 2.0);
-    check(SceneCadFeatures.createSheetBase(part.scene, stock),
+    check(SceneCadFeatures.createSheetBase(sheetScene, stock),
       "SceneCadFeatures.createSheetBase creates .part.hxon sheetBase");
     check(part.isSheetPart, "Part becomes sheet-metal via unified SceneCadFeatures");
-    SceneCadFeatures.setSelectedSheetFlatView(part.scene, true);
+    SceneCadFeatures.setSelectedSheetFlatView(sheetScene, true);
     check(part.sheetFlatView, "SceneCadFeatures.setSelectedSheetFlatView toggles .part.hxon flat view");
-    SceneCadFeatures.setSelectedSheetFlatView(part.scene, false);
+    SceneCadFeatures.setSelectedSheetFlatView(sheetScene, false);
     check(!part.sheetFlatView, "SceneCadFeatures.setSelectedSheetFlatView restores folded view");
 
     final doc = part.current.partDocument ?? throw "Missing sheet doc";
@@ -471,11 +475,11 @@ class PartCadParityTests {
         break;
       }
     }
-    part.scene.select(part.objectId);
-    part.scene.selection.pickedFace = PickedFace(sideFaceIdx, [0.0, 0.0, 0.0]);
-    check(SceneCadFeatures.canCreateSheetFlange(part.scene),
+    sheetScene.select(part.objectId);
+    sheetScene.selection.pickedFace = PickedFace(sideFaceIdx, [0.0, 0.0, 0.0]);
+    check(SceneCadFeatures.canCreateSheetFlange(sheetScene),
       "SceneCadFeatures.canCreateSheetFlange works on .part.hxon");
-    check(SceneCadFeatures.createSheetFlange(part.scene, Millimetres.of(20.0), Radians.of(Math.PI * 0.5),
+    check(SceneCadFeatures.createSheetFlange(sheetScene, Millimetres.of(20.0), Radians.of(Math.PI * 0.5),
       Millimetres.of(2.0)), "SceneCadFeatures.createSheetFlange creates .part.hxon sheetFlange");
     check(part.sheetBends().length == 1, "Unified SceneCadFeatures flange creates 1 bend");
   }
@@ -485,7 +489,7 @@ class PartCadParityTests {
     final padPart = HxonPartProject.open(rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n'),
       EditorDocument("test-template"));
     defer padPart.close();
-    final initialObj = padPart.scene.object(padPart.objectId) ?? throw "Missing initial part object";
+    final initialObj = padPart.scene.sceneObject(padPart.objectId) ?? throw "Missing initial part object";
     final origR = initialObj.red;
     final origG = initialObj.green;
     final origB = initialObj.blue;
@@ -497,7 +501,7 @@ class PartCadParityTests {
     check(padPart.previewLength("22 mm", false, true), "Third fast tick hits zero-reparse template");
     check(padPart.fastTemplateHits >= 2, 'Expected >= 2 zero-reparse template hits, got ${padPart.fastTemplateHits}');
     check(padPart.exactFallbackCount == 0, "Zero OCCT fallbacks during templated fast drag");
-    final previewObj = padPart.scene.object(padPart.objectId) ?? throw "Missing fast preview object";
+    final previewObj = padPart.scene.sceneObject(padPart.objectId) ?? throw "Missing fast preview object";
     near(previewObj.red, origR, "Fast preview preserves part red tint", 1e-4);
     near(previewObj.green, origG, "Fast preview preserves part green tint", 1e-4);
     near(previewObj.blue, origB, "Fast preview preserves part blue tint", 1e-4);
@@ -799,7 +803,7 @@ class PartCadParityTests {
     final part = HxonPartProject.open(rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 12mm }\n'),
       EditorDocument("test-direct-ux"));
     defer part.close();
-    final scene = part.scene;
+    final scene = editorScene(part);
 
     // Pick a planar top face -> contextual popover offers Sketch on face, Hole, + Offset plane, Shell, Draft.
     final shape = part.current.partDocument?.result() ?? throw "Expected evaluated part shape";
@@ -882,6 +886,7 @@ class PartCadParityTests {
   }
 
   public static function run():Void {
+    app.workbench.BuiltinWorkbenches.ensureFactoriesInstalled();
     viewCubeTrack();
     partHandlesTrack();
     datumGeometryTrack();

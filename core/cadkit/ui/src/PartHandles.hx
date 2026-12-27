@@ -1,12 +1,9 @@
-package app.cad;
-
-import cadkit.ui.PartLengthDraft;
+package cadkit.ui;
 
 import app.core.drawing.DrawingSurface;
 import app.core.editor.viewport.ViewportHandleGizmo;
-import app.ui.EditorScene;
-import app.ui.EditorScene.EditorSceneObject;
 import app.core.ui.PerspectiveCamera;
+import app.core.ui.SceneSurface.SceneItemView;
 import app.core.ui.ViewportParameters;
 import app.core.ui.ViewportParameters.InlineNumericEdit;
 import app.core.ui.ViewportParameters.PrecisionDrag;
@@ -14,6 +11,7 @@ import cadkit.modeling.Vector;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.sketch.edit.DimensionInput;
+import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
@@ -21,7 +19,7 @@ import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 import haxeon.ui.core.UiKey;
 
-private typedef PartHandleSpec = {
+typedef PartHandleSpec = {
   final id:String;
   final label:String;
   final origin:Array<Float>; // World metres [x, y, z]
@@ -75,7 +73,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
   var inlineError:String = "";
   var revision:Int = 0;
 
-  public function new(final part:HxonPartProject, final scene:EditorScene) {}
+  public function new(final part:HxonPartProject, final scene:CadPartSceneSurface) {}
 
   public function key():String {
     final draft = part.featureDraft;
@@ -370,10 +368,10 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
   }
 
   /** Build the 3D handle specs for whichever `PartFeatureDraft` is currently open on `part`. */
-  internal function activeHandles():Array<PartHandleSpec> {
+  public function activeHandles():Array<PartHandleSpec> {
     final draft = part.featureDraft;
     if (draft == null || part.editingSketch || part.pickingReference || part.pickingEdges) return [];
-    final item = scene.object(part.objectId);
+    final item = scene.sceneObject(part.objectId);
     final doc = part.current.partDocument;
     if (item == null || doc == null) return [];
     final cx = item.x;
@@ -508,7 +506,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     return Vector.Z();
   }
 
-  function edgeAnchor(item:EditorSceneObject):Null<Array<Float>> {
+  function edgeAnchor(item:SceneItemView):Null<Array<Float>> {
     final segments = scene.partEdgeSegments;
     if (segments == null || segments.length == 0) return null;
     final seg = segments[0];

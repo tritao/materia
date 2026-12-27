@@ -4,22 +4,23 @@ import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchDescriptor;
 
 import app.Main.ReferenceEditorApp;
-import app.cad.PartHandles;
 import app.core.hxon.HxonSchemaInspector;
 import app.editor.InspectorPanel;
 import app.editor.blueprint.FamilyPublishPanel;
 import app.editor.cad.CadInspectorSections;
 import app.editor.cad.CadObjectKinds;
 import app.editor.cad.PartContextPopover;
-import app.editor.cad.PartInspector;
-import app.editor.cad.PartTimeline;
 import app.editor.cad.SheetBendOverlayLayer;
 import app.editor.commands.CadCommands;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
+import cadkit.ui.HxonPartProject;
 import cadkit.ui.MechanicalDrawingPanel;
+import cadkit.ui.PartHandles;
+import cadkit.ui.PartInspector;
 import cadkit.ui.PartSolidDraft;
+import cadkit.ui.PartTimeline;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
@@ -105,7 +106,7 @@ class CadWorkbench {
     });
   }
 
-  static function buildPartSection(app:ReferenceEditorApp, part:app.cad.HxonPartProject,
+  static function buildPartSection(app:ReferenceEditorApp, part:HxonPartProject,
       context:BuildContext):View {
     final style = InspectorPanel.contentStyle(app);
     final draft = part.featureDraft;

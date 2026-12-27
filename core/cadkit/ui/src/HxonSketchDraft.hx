@@ -1,4 +1,4 @@
-package app.cad;
+package cadkit.ui;
 
 import cadkit.Shape;
 import cadkit.modeling.Vector;
@@ -9,9 +9,6 @@ import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.ExternalProjection;
 import cadkit.scene.PartSketch;
 import cadkit.sketch.edit.SketchActionResult;
-import cadkit.ui.ProjectGeometryTool;
-import cadkit.ui.ProjectionFaces;
-import cadkit.ui.SketchDraft;
 
 private typedef ProjectionSource = {
   final id:String;
@@ -180,7 +177,7 @@ class HxonSketchDraft {
     final doc = part.current.partDocument;
     if (doc == null || part.activeSketch != view || part.revision != view.revision || part.current.source != base)
       return Err("The part changed while editing");
-    if (part.scene.sketchRemoval() != null) return Err("Confirm or cancel the removal first");
+    if (part.scene.sketchControllerRef().removal() != null) return Err("Confirm or cancel the removal first");
     if (draft.editor.editingDimension != null) return Err("Press Enter or Escape to finish typing");
     final solved = draft.sketch.solution;
     if (!draft.active || !draft.sketch.isSolved || solved == null) return Err("Resolve the sketch before applying");

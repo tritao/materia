@@ -1,6 +1,6 @@
 package app.recipe;
 
-import app.project.ProjectEditCoordinator;
+import app.core.project.ProjectEditCoordinator;
 import cadkit.parametric.Document;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.Placement;

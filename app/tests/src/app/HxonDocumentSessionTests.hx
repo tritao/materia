@@ -1,6 +1,6 @@
 package app;
 
-import app.cad.HxonPartProject;
+import cadkit.ui.HxonPartProject;
 import app.project.DesignProject;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
@@ -536,7 +536,7 @@ part "Mini Block" #c001 {
       "failure leaves source and mesh intact");
     check(session.document.undo() && !session.isDirty() && part.current.source == source, "undo to opening");
     check(session.document.redo() && part.current.source == edited, "redo to edited");
-    final rows = app.editor.cad.PartInspector.rows(part);
+    final rows = cadkit.ui.PartInspector.rows(part);
     check(rows.length == 3, "driving dimensions and extrusion");
     final amount = rows.find(row -> row.id == "part.b1.amount") ?? throw Exception("Missing extrusion");
     final commit = amount.commit ?? throw Exception("Missing inspector commit");
@@ -566,12 +566,16 @@ part "Mini Block" #c001 {
     check(session.scene.part == null, "normal scene restored");
   }
 
+  static function editorScene(part:HxonPartProject):app.ui.EditorScene
+    return part.scene as? app.ui.EditorScene ?? throw Exception("Expected EditorScene");
+
   public static function pickTool(part:HxonPartProject, name:String):Void {
-    check(part.beginSketch() && part.scene.sketchSetTool("tool:" + name), "pick " + name);
+    check(part.beginSketch() && editorScene(part).sketchSetTool("tool:" + name), "pick " + name);
   }
 
   public static function sketchClick(part:HxonPartProject, x:Float, y:Float, pixel:Float, ctrl:Bool = false):Void {
-    check(part.scene.sketchPointer(0, x, y, pixel, false, ctrl) && part.scene.sketchPointer(2, x, y, pixel), "click");
+    check(editorScene(part).sketchPointer(0, x, y, pixel, false, ctrl)
+      && editorScene(part).sketchPointer(2, x, y, pixel), "click");
   }
 
   public static function drawProfile(part:HxonPartProject, tool:String, x:Float, y:Float, u:Float, v:Float,
@@ -582,7 +586,7 @@ part "Mini Block" #c001 {
   }
 
   public static function publishSketch(part:HxonPartProject):Void {
-    check(part.scene.applySelectedSketchEdit(), "publish sketch: " + part.sketchMessage);
+    check(editorScene(part).applySelectedSketchEdit(), "publish sketch: " + part.sketchMessage);
   }
 
   /** A two-storey building with a roof option, a wall option, and the option that combines both. */

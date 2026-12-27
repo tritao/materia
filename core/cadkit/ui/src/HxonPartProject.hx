@@ -1,19 +1,10 @@
-package app.cad;
+package cadkit.ui;
 
-import cadkit.ui.HxonDocumentSession;
-import cadkit.ui.PartFeatureDraft;
-import cadkit.ui.PartHoleDraft;
-import cadkit.ui.PartLengthDraft;
-import cadkit.ui.PartReferenceDraft;
-import cadkit.ui.PartSolidDraft;
-
-import cadkit.ui.FastPreviewController;
-import cadkit.ui.FastPreviewController.LatestWinsAsyncWorker;
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks;
 import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
-import app.project.ProjectEditCoordinator;
-import app.ui.EditorScene;
+import app.core.project.ProjectEditCoordinator;
+import app.core.ui.SceneSurface;
 import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
@@ -35,12 +26,33 @@ import cadkit.scene.PartSketch;
 import cadkit.sheetmetal.SheetHxon;
 import cadkit.sketch.FaceWorkplane;
 import cadkit.sketch.edit.DimensionInput;
+import cadkit.ui.FastPreviewController.LatestWinsAsyncWorker;
+import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
 import haxeon.ui.editing.EditorDocument;
-import materia.extensions.MateriaExtensions;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
 import std.async.Scheduler;
+import std.collections.ReadonlyArray;
 import std.expression.Value;
+
+/** Minimal CAD part scene capability implemented directly by `app.ui.EditorScene`. */
+interface CadPartSceneSurface extends SceneSurface, DrawingSceneSource {
+  public private(set) var partEdgeSegments:Null<Array<Array<Float>>>;
+  public var selectedCadEdgeIndex:Int {
+    get;
+  }
+  public var onSketchRefused:Null<(String) -> Void>;
+
+  public function attachPart(part:HxonPartProject):Void;
+  public function pickedFaceInfo():Null<{index:Int, pointMm:Null<Array<Float>>}>;
+  public function partEdgeSelection():Array<Int>;
+  public function showPartEdges(id:String, indices:Array<Int>):Void;
+  public function partFocusChanged():Void;
+  public function replacePartGeometry(item:SceneObjectData, meshes:Map<String, GeometryData>):Void;
+  public function sketchControllerRef():SketchEditController;
+  public function sketchRevision():Int;
+  public function sketchKey(name:String):Bool;
+}
 
 /** Cached reusable Manifold op template for zero-reparse live drag ticks. */
 private class CachedFastTemplate {
@@ -71,7 +83,7 @@ class HxonPartProject implements std.Observable {
 
   public var highlightedFaces:Array<Int> {
     get {
-      final pick = scene.pickedFace;
+      final pick = scene.pickedFaceInfo();
       if (pickingReference && pick != null) return [pick.index];
       final step = focusedStep;
       if (editingFeature || step == null || !step.active) return [];
@@ -82,7 +94,7 @@ class HxonPartProject implements std.Observable {
   public function faceName(index:Int):Null<String> return editingFeature ? null : faces.names.get(index);
 
   /** A real face pick retains its exact index and hit point for sketch-on-face. */
-  internal function focusPickedFace(index:Int):Bool {
+  public function focusPickedFace(index:Int):Bool {
     if (editingFeature) return false;
     final id = faces.owners.get(index);
     final step = id == null ? null : timeline.find(item -> id == item.id);
@@ -191,14 +203,23 @@ class HxonPartProject implements std.Observable {
     feedback = message;
   }
 
+  @:processWide("composition-root factory creating the host scene for HxonPartProject.open")
+  static var sceneFactory:Null<(SceneObjectData, EditorDocument, Map<String, GeometryData>) -> CadPartSceneSurface> =
+    null;
+
+  /** Wire the host scene factory used by `HxonPartProject.open`. */
+  public static function setSceneFactory(escaping factory:(SceneObjectData, EditorDocument,
+    Map<String, GeometryData>) -> CadPartSceneSurface):Void
+    sceneFactory = factory;
+
   function new(owner:EditorDocument, public private(set) var current:HxonDocumentSession,
-      public final scene:EditorScene, activeSketch:Null<PartSketch>,
+      public final scene:CadPartSceneSurface, activeSketch:Null<PartSketch>,
       public final objectId:String, var faces:HxonFaceIndex) {
     this.edits = ProjectEditCoordinator(owner);
     timeline = (current.partDocument ?? throw Exception("Missing part")).timeline();
     shownIndex = timeline.length - 1;
     this.selectedSketch = activeSketch;
-    scene.part = this;
+    scene.attachPart(this);
   }
 
   /** A part with no features. Its first sketch and pad are drawn in the editor. */
@@ -215,23 +236,33 @@ class HxonPartProject implements std.Observable {
   }
 
   public static function open(source:String, owner:EditorDocument):HxonPartProject {
+    final factory = sceneFactory;
+    if (factory == null) throw Exception("HxonPartProject scene factory is not installed");
+    return openWith(source, owner, factory).part;
+  }
+
+  public static function openWith<S:CadPartSceneSurface>(source:String, owner:EditorDocument,
+      createScene:(SceneObjectData, EditorDocument, Map<String, GeometryData>) -> S):{
+        part:HxonPartProject,
+        scene:S
+      } {
     var failed:Null<String> = null;
     var recovery:Array<HxonPickTarget> = [];
     final session = switch HxonDocumentSession.openPart(source, onFailure: id -> failed = id) {
       case Ok(value): value;
       case Err(reason):
         if (failed == null) throw Exception(reason);
-        recovery = HxonReferenceRepair.broken(source, MateriaExtensions.builtin().partExtensions());
+        recovery = HxonReferenceRepair.broken(source, HxonDocumentSession.activePartExtensions());
         if (recovery.find(target -> target.owner == failed) == null) throw Exception(reason);
         openSupport(source, recovery);
     };
     try {
       final preview = project(session, 0, null, recovery.length == 0);
       final faces = (session.partDocument ?? throw Exception("Missing part")).faceIndex();
-      final scene = EditorScene([preview.item], owner, null, preview.meshes);
+      final scene = createScene(preview.item, owner, preview.meshes);
       final part = HxonPartProject(owner, session, scene, preview.activeSketch, preview.item.id, faces);
       if (recovery.length > 0) part.enterRecovery(recovery);
-      return part;
+      return {part: part, scene: scene};
     } catch (failure:Exception) {
       session.dispose();
       throw failure;
@@ -240,7 +271,7 @@ class HxonPartProject implements std.Observable {
 
   static function openSupport(source:String, issues:Array<HxonPickTarget>):HxonDocumentSession {
     final support = switch HxonReferenceRepair.preview(source, issues[0].producer,
-      MateriaExtensions.builtin().partExtensions()) {
+      HxonDocumentSession.activePartExtensions()) {
         case Ok(part): part;
         case Err(reason): throw Exception('Could not open the part before ${issues[0].producer}: $reason');
       };
@@ -441,7 +472,7 @@ class HxonPartProject implements std.Observable {
     final target = referenceTargets().find(t -> t.id == id);
     if (target == null) return false;
     final repair = switch HxonReferenceRepair.open(failedSource ?? current.source, target.owner, id,
-      MateriaExtensions.builtin().partExtensions()) {
+      HxonDocumentSession.activePartExtensions()) {
         case Ok(value): value;
         case Err(reason): report(reason);
           return false;
@@ -465,7 +496,7 @@ class HxonPartProject implements std.Observable {
   public function previewReplacement():Bool {
     final input = featureDraft?.replacement;
     if (input == null || !input.picking || scene.selectedId != objectId) return false;
-    input.index = input.repair.edge ? scene.selectedCadEdgeIndex : (scene.pickedFace?.index ?? -1);
+    input.index = input.repair.edge ? scene.selectedCadEdgeIndex : (scene.pickedFaceInfo()?.index ?? -1);
     return previewFeature();
   }
 
@@ -494,7 +525,7 @@ class HxonPartProject implements std.Observable {
 
   function rememberFailure(source:String):Void {
     failedSource = source;
-    brokenPicks = HxonReferenceRepair.broken(source, MateriaExtensions.builtin().partExtensions());
+    brokenPicks = HxonReferenceRepair.broken(source, HxonDocumentSession.activePartExtensions());
   }
 
   function clearFailure():Void {
@@ -725,7 +756,8 @@ class HxonPartProject implements std.Observable {
       case Ok(fp):
         final root = current.sceneTree()[0];
         final key = objectId + ":fast:" + revision + ":" + (++previewSerial);
-        final built = FastPreviewController.buildScenePreview(objectId, root.label, key, fp, scene.object(objectId),
+        final built = FastPreviewController.buildScenePreview(objectId, root.label, key, fp,
+          scene.sceneObject(objectId),
           spatialkit.LengthUnit.METRES_PER_MM);
         scene.replacePartGeometry(built.item, [key => built.geometry]);
         if (candidateSource != null) draft.validSource = candidateSource;
@@ -920,7 +952,7 @@ class HxonPartProject implements std.Observable {
       final replacement = draft.replacement;
       if (failedStep != null && replacement == null) rememberFailure(source);
       if (replacement != null) {
-        final remaining = HxonReferenceRepair.broken(source, MateriaExtensions.builtin().partExtensions());
+        final remaining = HxonReferenceRepair.broken(source, HxonDocumentSession.activePartExtensions());
         if (remaining.find(t -> t.owner == failedStep) != null
           && remaining.find(t -> t.id == replacement.repair.target.id) == null) {
           // Other picks on this same feature can still prevent even a partial preview.
@@ -939,7 +971,7 @@ class HxonPartProject implements std.Observable {
   }
 
   function showRepairedFeature(source:String, id:String):Bool {
-    final part = switch HxonReferenceRepair.preview(source, id, MateriaExtensions.builtin().partExtensions()) {
+    final part = switch HxonReferenceRepair.preview(source, id, HxonDocumentSession.activePartExtensions()) {
       case Ok(value): value;
       case Err(_): return false;
     };
@@ -988,8 +1020,9 @@ class HxonPartProject implements std.Observable {
       if (!editingSketch) return false;
       // The sketch editor changes in place. Subscribe views to its revision.
       final _ = scene.sketchRevision();
-      return scene.sketchEditor()?.canUndo() == true
-        || (scene.sketchEditingDimension() != null && scene.sketchDimensionText() != typedFrom);
+      final controller = scene.sketchControllerRef();
+      return controller.editor()?.canUndo() == true
+        || (controller.editingDimension() != null && controller.dimensionText() != typedFrom);
     }
   }
 
@@ -1006,7 +1039,7 @@ class HxonPartProject implements std.Observable {
   /** Publishes the open draft, including a dimension that is still being typed. */
   public function applyDraft():Result<Bool, String> {
     if (editingSketch) {
-      if (!commitDimension()) return Err(scene.sketchDimensionError());
+      if (!commitDimension()) return Err(scene.sketchControllerRef().dimensionError());
       return applySketch();
     }
     return switch applyFeature() {
@@ -1123,7 +1156,7 @@ class HxonPartProject implements std.Observable {
   }
 
   /** Developed bend lines for the bend table and viewport flat overlay. */
-  public function sheetBends():std.collections.ReadonlyArray<cadkit.sheetmetal.FlatBend> {
+  public function sheetBends():ReadonlyArray<cadkit.sheetmetal.FlatBend> {
     final pattern = sheetFlatPattern();
     return pattern == null ? [] : pattern.bends();
   }
@@ -1181,11 +1214,11 @@ class HxonPartProject implements std.Observable {
 
   public function canAddSheetFlange():Bool
     return !editingFeature && !rolledBack && isSheetPart && !sheetFlatView && scene.selectedId == objectId
-      && scene.pickedFace != null;
+      && scene.pickedFaceInfo() != null;
 
   function pickedSheetEdge():Result<{sourceId:String, ref:cadkit.sheetmetal.SheetEdgeReference}, String> {
     final doc = current.partDocument;
-    final pick = scene.pickedFace;
+    final pick = scene.pickedFaceInfo();
     if (doc == null || pick == null || !isSheetPart || sheetFlatView)
       return Err("Pick a straight wall-side face on the folded sheet");
     final sheet = SheetHxon.sheetFeature(doc);
@@ -1275,7 +1308,7 @@ class HxonPartProject implements std.Observable {
     holdFailure();
     if (scene.partEdgeSegments != null) scene.partFocusChanged();
     final space = next.view.space;
-    scene.sketchController.open(next.draft, () -> space);
+    scene.sketchControllerRef().open(next.draft, () -> space);
     binding = next;
     report("");
     return true;
@@ -1286,7 +1319,7 @@ class HxonPartProject implements std.Observable {
   /** The draft was opened only to type over one dimension, so finishing the number finishes the draft. */
   var dimensionOnly:Bool = false;
   public var editingOnlyDimension:Bool {
-    get return editingSketch && dimensionOnly && scene.sketchEditingDimension() != null;
+    get return editingSketch && dimensionOnly && scene.sketchControllerRef().editingDimension() != null;
   }
 
   public function beginDimension(id:String):Bool {
@@ -1308,21 +1341,22 @@ class HxonPartProject implements std.Observable {
     report("");
     final idle = binding == null;
     if (!beginSketch()) return false;
-    if (!scene.sketchController.beginDimensionEdit(id)) {
+    if (!scene.sketchControllerRef().beginDimensionEdit(id)) {
       if (idle) cancelSketch();
       return false;
     }
     dimensionOnly = idle;
-    typedFrom = scene.sketchDimensionText();
+    typedFrom = scene.sketchControllerRef().dimensionText();
     return true;
   }
 
   /** Enters the number being typed, if any. False leaves it open with the reason in `sketchDimensionError`. */
   function commitDimension():Bool {
-    if (scene.sketchEditingDimension() == null) return true;
-    if (scene.sketchDimensionText() == typedFrom) scene.sketchKey("Escape");
+    final controller = scene.sketchControllerRef();
+    if (controller.editingDimension() == null) return true;
+    if (controller.dimensionText() == typedFrom) scene.sketchKey("Escape");
     else scene.sketchKey("Enter");
-    return scene.sketchEditingDimension() == null;
+    return controller.editingDimension() == null;
   }
 
   /** Ends a draft opened to type over one dimension. A refused number or rebuild keeps it open. */
@@ -1334,7 +1368,7 @@ class HxonPartProject implements std.Observable {
 
   public function cancelSketch():Void {
     if (binding == null) return;
-    scene.sketchController.close();
+    scene.sketchControllerRef().close();
     binding = null;
     dimensionOnly = false;
     clearFailure();
@@ -1400,7 +1434,7 @@ class HxonPartProject implements std.Observable {
   /** Whether the picked face of the finished solid can carry a sketch, hole, shell or draft: only a flat one can. */
   public var flatFacePicked:Bool {
     get {
-      final index = scene.pickedFace?.index ?? -1;
+      final index = scene.pickedFaceInfo()?.index ?? -1;
       final doc = current.partDocument;
       if (index < 0 || doc == null || editingFeature || rolledBack || !hasSolid) return false;
       if (checkedFace != index || checkedRevision != revision) {
@@ -1523,7 +1557,7 @@ class HxonPartProject implements std.Observable {
   /** Convert the hit from the centred viewport mesh into CadKit's hole workplane. */
   public function beginHole():Bool {
     final doc = current.partDocument;
-    final pick = scene.pickedFace;
+    final pick = scene.pickedFaceInfo();
     final point = pick?.pointMm;
     if (doc == null || editingFeature || rolledBack || pick == null || point == null
       || scene.selectedId != objectId) {
@@ -1562,7 +1596,7 @@ class HxonPartProject implements std.Observable {
     }
   }
 
-  public function hasSweepEdge():Bool return scene.selectedId == objectId && scene.partEdgeIndices.length == 1;
+  public function hasSweepEdge():Bool return scene.selectedId == objectId && scene.partEdgeSelection().length == 1;
 
   public function canAddSolid(kind:String):Bool {
     final doc = current.partDocument;
@@ -1591,14 +1625,14 @@ class HxonPartProject implements std.Observable {
           ?? throw Exception("Assign a persistent ID to the path solid first");
         edgeSource = source;
         final shape = doc.result();
-        final edge = shape.subshape(CadKit.ShapeKind.Edge, scene.partEdgeIndices[0]);
+        final edge = shape.subshape(CadKit.ShapeKind.Edge, scene.partEdgeSelection()[0]);
         defer edge.close();
         attachment = 'path = "${source.id}" ${cadkit.parametric.HxonEdgeSelector.fields(shape, edge)} ';
       } else if (PartSolidDraft.needsFace(kind)) {
         final output = doc.document.outputFeature();
         final source = timeline.find(step -> doc.featureByBlockId(step.id) == output)
           ?? throw Exception("Assign a persistent ID to the supporting solid first");
-        support = HxonFaceSupport(doc, scene.pickedFace?.index ?? -1, FaceWorkplane.xForNormal);
+        support = HxonFaceSupport(doc, scene.pickedFaceInfo()?.index ?? -1, FaceWorkplane.xForNormal);
         attachment = 'source = "${source.id}" ${support.fields()} ';
       }
       final input = PartSolidDraft(current, timeline, id, kind, fields -> appendOutput(doc, id,
@@ -1633,7 +1667,7 @@ class HxonPartProject implements std.Observable {
   public function previewEdges():Bool {
     final picks = featureDraft?.length?.picks;
     if (!pickingEdges || picks == null) return false;
-    try picks.select(scene.partEdgeIndices) catch (problem:Exception) {
+    try picks.select(scene.partEdgeSelection()) catch (problem:Exception) {
       report(problem.message);
       return false;
     }

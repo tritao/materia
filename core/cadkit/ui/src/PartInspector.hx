@@ -1,6 +1,5 @@
-package app.editor.cad;
+package cadkit.ui;
 
-import app.cad.HxonPartProject;
 import app.core.hxon.HxonSchemaInspector;
 import app.core.hxon.HxonSchemaInspector.HxonSchemaFieldPolicy;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
