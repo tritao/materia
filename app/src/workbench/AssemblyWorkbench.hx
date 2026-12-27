@@ -1,6 +1,7 @@
 package app.workbench;
 
 import app.Main.ReferenceEditorApp;
+import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchHost;
@@ -8,6 +9,8 @@ import app.core.workbench.WorkbenchDescriptor;
 import app.editor.commands.AssemblyCommands;
 import app.recipe.RecipeDocumentDomain;
 import app.simulation.SimulationSessionController;
+import app.workbench.DocumentDomain.DocumentDomainCapability;
+import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
@@ -85,7 +88,7 @@ class AssemblyWorkbench {
         "project.switchVariant",
         "view.toggleProjectVariants"
       ]), AssemblyCommands.register, {kinds: [extrusionKind],
-      documentDomains: [blueprintDomain, recipeDomain],
+      capabilities: [DocumentDomainCapability([blueprintDomain, recipeDomain])],
       panels: [
         DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube),
         DockPanelDescriptor("project-variants", "Variants & Jobs", true, true, IconName.Sliders)
@@ -116,7 +119,7 @@ class AssemblyWorkbench {
       return [];
     },
       onWorkspaceChanged: (workspace, host) -> {
-      if (!workspace.isOpen("extrusions") && host is app.workbench.WorkbenchCapabilities.EditorWorkbenchHost) {
+      if (!workspace.isOpen("extrusions") && host is EditorWorkbenchHost) {
         host.perspectiveViewport?.cancelPointPick();
       }
     },

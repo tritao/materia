@@ -2,6 +2,7 @@ package app.workbench;
 
 import app.core.editor.SceneHierarchyProvider;
 import app.core.ui.SceneCollisionPair;
+import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchRegistry;
 import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserSection;
@@ -65,6 +66,13 @@ interface DocumentDomainContributor {
   public function documentDomains():ReadonlyArray<DocumentDomainHandler>;
 }
 
+/** `WorkbenchCapability` wrapper contributing `DocumentDomainHandler`s from a `DeclaredWorkbench`. */
+class DocumentDomainCapability implements WorkbenchCapability implements DocumentDomainContributor {
+  public function new(final domains:Array<DocumentDomainHandler>) {}
+
+  public function documentDomains():ReadonlyArray<DocumentDomainHandler> return domains;
+}
+
 /** Queries `DocumentDomainHandler` capabilities from a `WorkbenchRegistry`. */
 class WorkbenchDomains {
   public static function all(registry:WorkbenchRegistry):Array<DocumentDomainHandler> {
@@ -72,6 +80,11 @@ class WorkbenchDomains {
     for (w in registry.all()) {
       if (w is DocumentDomainContributor) {
         for (domain in w.documentDomains()) result.push(domain);
+      }
+      for (capability in w.capabilities()) {
+        if (capability is DocumentDomainContributor) {
+          for (domain in capability.documentDomains()) result.push(domain);
+        }
       }
     }
     return result;

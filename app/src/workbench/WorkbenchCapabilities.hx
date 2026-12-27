@@ -2,9 +2,9 @@ package app.workbench;
 
 import app.core.ui.CatalogBrowser;
 import app.core.workbench.Workbench;
-import app.core.workbench.WorkbenchRegistry;
-
+import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.WorkbenchRegistry;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
 import app.simulation.ApplicationSimulation;
@@ -37,13 +37,26 @@ interface SessionProviderContributor {
   public function sessionProviders():ReadonlyArray<SessionProvider>;
 }
 
+/** `WorkbenchCapability` wrapper contributing simulation `SessionProvider`s from a `DeclaredWorkbench`. */
+class SessionProviderCapability implements WorkbenchCapability implements SessionProviderContributor {
+  public function new(final providers:Array<SessionProvider>) {}
+
+  public function sessionProviders():ReadonlyArray<SessionProvider> return providers;
+}
+
 /** Collects simulation `SessionProvider`s from active workbenches without coupling `Workbench` to `processkit-session`. */
 class WorkbenchSessionProviders {
   public static function collect(registry:WorkbenchRegistry):Array<SessionProvider> {
     final result:Array<SessionProvider> = [];
     for (w in registry.all()) {
-      if (w.active() && w is SessionProviderContributor) {
+      if (!w.active()) continue;
+      if (w is SessionProviderContributor) {
         for (provider in w.sessionProviders()) result.push(provider);
+      }
+      for (capability in w.capabilities()) {
+        if (capability is SessionProviderContributor) {
+          for (provider in capability.sessionProviders()) result.push(provider);
+        }
       }
     }
     return result;

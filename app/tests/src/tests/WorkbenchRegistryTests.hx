@@ -11,6 +11,7 @@ import app.core.project.SceneFileDialogs;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneSurface;
 import app.core.ui.ViewportParameters;
+import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.Workbench;
@@ -538,7 +539,7 @@ class WorkbenchRegistryTests {
       "WorkbenchHost.extensions did not expose host extension");
     var documentChanges = 0;
     final docRegistry = WorkbenchRegistry();
-    docRegistry.register(app.workbench.DeclaredWorkbench(WorkbenchDescriptor("doc-hook", "Doc Hook", Cad, "", true, []),
+    docRegistry.register(DeclaredWorkbench(WorkbenchDescriptor("doc-hook", "Doc Hook", Cad, "", true, []),
       (_, _) -> {}, {onDocumentChanged: notified -> {
         if (notified == hostSurface) documentChanges++;
       }

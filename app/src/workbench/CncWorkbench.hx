@@ -1,23 +1,21 @@
 package app.workbench;
 
+import app.Main.ReferenceEditorApp;
+import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
-
-import app.Main.ReferenceEditorApp;
 import app.editor.commands.MachiningCommands;
+import app.workbench.WorkbenchCapabilities.SessionProviderCapability;
 import haxeon.platform.event.EventPump;
-import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
-import hobber.session.HobbingProgramPlayer;
 import hobber.session.HobbingSessionProvider;
 import hobber.ui.HobberCupControls;
 import hobber.ui.HobberScenePanel;
-import hobber.ui.HobbingGearReport;
-import hobber.ui.HobbingReportData;
+import hobber.ui.HobbingProcessReport;
 import machinekit.process.foam.WireCutSessionProvider;
 import machinekit.process.guard.EnclosureGuardSessionProvider;
 import machinekit.process.pressbrake.PressBrakeSessionProvider;
@@ -33,7 +31,6 @@ import processkit.moonraker.MoonrakerStatus;
 import processkit.moonraker.PrinterLink;
 import processkit.moonraker.PrinterLink.PrinterConfirmation;
 import processkit.moonraker.PrinterLink.PrinterPhase;
-import processkit.session.SessionMembers;
 import std.Disposable;
 import std.Observable;
 import toolpathkit.motion.CncSessionProvider;
@@ -190,16 +187,18 @@ class CncWorkbench {
         Cad,
         Assembly
       ]), MachiningCommands.register, {kinds: [stockKind],
-      providers: [
-        SheetStockSessionProvider(),
-        CncSessionProvider(),
-        PressBrakeSessionProvider(),
-        PrintSessionProvider(),
-        WireCutSessionProvider(),
-        MachineProgramSessionProvider(),
-        MachineDigitalProgramSessionProvider(),
-        HobbingSessionProvider(),
-        EnclosureGuardSessionProvider()
+      capabilities: [
+        SessionProviderCapability([
+          SheetStockSessionProvider(),
+          CncSessionProvider(),
+          PressBrakeSessionProvider(),
+          PrintSessionProvider(),
+          WireCutSessionProvider(),
+          MachineProgramSessionProvider(),
+          MachineDigitalProgramSessionProvider(),
+          HobbingSessionProvider(),
+          EnclosureGuardSessionProvider()
+        ])
       ],
       panels: [DockPanelDescriptor("cnc", "CNC", true, true, IconName.Terminal)],
       registerPanels: (_workspace, contents, host) -> {
@@ -228,49 +227,5 @@ class CncWorkbench {
       }
     }
     });
-  }
-}
-
-private class HobbingProcessReport implements MachineProcessReport {
-  final report = HobbingReportData();
-  final nextReport = HobbingReportData();
-
-  public function new() {}
-
-  public function update(members:SessionMembers):Bool {
-    final player = HobbingSessionProvider.player(members);
-    if (player == null) return false;
-    populate(player, nextReport);
-    final mask = std.Diff.mask(report.telemetry, nextReport.telemetry);
-    if (report.measurement != nextReport.measurement) report.measurement = nextReport.measurement;
-    if (mask != 0) report.telemetry = nextReport.telemetry;
-    return true;
-  }
-
-  public function build():View return HobbingGearReport(report);
-
-  static function populate(player:HobbingProgramPlayer, data:HobbingReportData):Void {
-    final stock = player.stock;
-    final telemetry = data.telemetry;
-    telemetry.complete = player.completed;
-    telemetry.failure = player.failure;
-    telemetry.status = if (player.failure != null) "Stopped" else if (player.handling != null) player.handling.phase
-      else if (player.completed) "Cycle complete" else "Cutting";
-    telemetry.seconds = player.elapsed;
-    telemetry.syncArcsec = player.syncError * 648000 / Math.PI;
-    telemetry.contacts = stock.collisions;
-    telemetry.windows = stock.stream.passes;
-    telemetry.poses = stock.stream.poses;
-    telemetry.buffered = stock.stream.peakFrames;
-    telemetry.stockKiB = Math.round(stock.maxBytes / 1024);
-    telemetry.cutting = stock.forces.maxTangential;
-    telemetry.radial = stock.forces.maxRadial;
-    telemetry.power = stock.forces.maxPower;
-    telemetry.hobTorque = stock.forces.maxHobTorque;
-    telemetry.tableTorque = stock.forces.maxTableTorqueBound;
-    telemetry.materialBasis = stock.forces.material.basis;
-    data.measurement = stock.measurement;
-    telemetry.inspectionFailure = stock.measurementFailure;
-    data.telemetry = telemetry;
   }
 }

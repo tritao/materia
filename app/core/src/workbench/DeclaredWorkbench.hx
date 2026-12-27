@@ -1,17 +1,13 @@
-package app.workbench;
+package app.core.workbench;
 
 import app.core.editor.ObjectKindProvider;
 import app.core.editor.ObjectKindProvider.ObjectKindContributor;
 import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.core.ui.ViewportParameters;
-import app.core.workbench.Workbench;
+import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.core.workbench.WorkbenchDescriptor;
-import app.workbench.DocumentDomain.DocumentDomainContributor;
-import app.workbench.DocumentDomain.DocumentDomainHandler;
-import app.workbench.WorkbenchCapabilities.SessionProviderContributor;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
@@ -20,15 +16,13 @@ import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Stack.StackChild;
-import processkit.session.SessionProvider;
 import std.Observable;
 import std.collections.ReadonlyArray;
 
-/** Optional object kinds, simulation providers, dock panels, viewport chrome, inspector hooks, and lifecycle callbacks. */
+/** Optional object kinds, domain capabilities, dock panels, viewport chrome, inspector hooks, and lifecycle callbacks. */
 typedef DeclaredWorkbenchContributions = {
   ?kinds:Array<ObjectKindProvider>,
-  ?providers:Array<SessionProvider>,
-  ?documentDomains:Array<DocumentDomainHandler>,
+  ?capabilities:Array<WorkbenchCapability>,
   ?panels:Array<DockPanelDescriptor>,
   ?registerPanels:(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void,
   ?viewportOverlays:(WorkbenchContext) -> Array<ViewportOverlayLayer>,
@@ -49,13 +43,12 @@ typedef DeclaredWorkbenchContributions = {
 /**
  * Reusable `Workbench` implementation for descriptor-driven workbenches: pairs a
  * `WorkbenchDescriptor`, command registration, dock panels, viewport chrome/overlays/handles,
- * inspector sections, frame/dispose lifecycle hooks, object kinds, and simulation `SessionProvider`s.
+ * inspector sections, frame/dispose lifecycle hooks, object kinds, and pluggable capabilities.
  */
-class DeclaredWorkbench implements Workbench implements ObjectKindContributor implements SessionProviderContributor implements DocumentDomainContributor implements Observable {
+class DeclaredWorkbench implements Workbench implements ObjectKindContributor implements Observable {
   final register:(CommandRegistry, WorkbenchHost) -> Void;
   final kinds:Array<ObjectKindProvider>;
-  final providers:Array<SessionProvider>;
-  final domains:Array<DocumentDomainHandler>;
+  final capabilityList:Array<WorkbenchCapability>;
   final panels:Array<DockPanelDescriptor>;
   final registerPanelsFn:Null<(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void>;
   final viewportOverlaysFn:Null<(WorkbenchContext) -> Array<ViewportOverlayLayer>>;
@@ -77,8 +70,7 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
       ?contributions:DeclaredWorkbenchContributions) {
     this.register = register;
     this.kinds = contributions?.kinds ?? [];
-    this.providers = contributions?.providers ?? [];
-    this.domains = contributions?.documentDomains ?? [];
+    this.capabilityList = contributions?.capabilities ?? [];
     this.panels = contributions?.panels ?? [];
     this.registerPanelsFn = contributions?.registerPanels;
     this.viewportOverlaysFn = contributions?.viewportOverlays;
@@ -102,6 +94,8 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
   public function active():Bool return enabled;
 
   public function setActive(enabled:Bool):Void this.enabled = enabled;
+
+  public function capabilities():ReadonlyArray<WorkbenchCapability> return capabilityList;
 
   public function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void register(commands, host);
 
@@ -181,9 +175,5 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
     return fn == null ? null : fn(context);
   }
 
-  public function sessionProviders():ReadonlyArray<SessionProvider> return providers;
-
   public function objectKindProviders():Array<ObjectKindProvider> return kinds.copy();
-
-  public function documentDomains():ReadonlyArray<DocumentDomainHandler> return domains;
 }

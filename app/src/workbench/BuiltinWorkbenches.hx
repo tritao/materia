@@ -1,5 +1,6 @@
 package app.workbench;
 
+import app.Main.ReferenceEditorApp;
 import app.core.editor.ObjectKindProvider;
 import app.core.editor.ObjectKindProvider.ObjectKindContributor;
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
@@ -7,11 +8,24 @@ import app.core.editor.ObjectKindRegistry;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchFactories;
 import app.core.workbench.WorkbenchRegistry;
+import app.editor.chrome.ProjectBrowserPanel;
+import app.editor.commands.CadCommands;
 import app.ui.EditorScene;
+import app.workbench.DocumentDomain.DocumentDomainCapability;
+import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import bimkit.ui.ArchitectureSession;
+import bimkit.ui.BimWorkbench;
 import cadkit.ui.CadObjectKinds;
+import cadkit.ui.CadWorkbench;
 import cadkit.ui.HxonPartProject;
+import cadkit.ui.SketchWorkbench;
+import haxeon.ui.docking.DockNode.DockPanelDescriptor;
+import haxeon.ui.docking.DockWorkspace.DockPanelContent;
+import haxeon.ui.icons.IconName;
+import haxeon.ui.widgets.Keyed;
 import machinekit.ui.CadExtrusionModel;
+import machinekit.ui.SheetWorkflowPanel;
+import simkit.blueprint.ui.FamilyPublishPanel;
 
 /**
  * Composes the workbenches each document ships with (same on desktop and browser), plus any
@@ -54,18 +68,65 @@ class BuiltinWorkbenches {
     architecturePluginFactories.truncate(0);
   }
 
+  static final bimDomain = BimDocumentDomain();
+
   /**
    * Registers the default workbenches in deterministic session-provider order (sheets before tools,
    * machines before missions), followed by any registered plugin workbenches.
    */
   public static function registerDefaults(registry:WorkbenchRegistry):Void {
-    registry.register(CadWorkbench.create());
+    registry.register(createCadWorkbench());
     registry.register(SketchWorkbench.create());
     registry.register(AssemblyWorkbench.create());
     registry.register(CncWorkbench.create());
     registry.register(SimulationWorkbench.create());
-    registry.register(BimWorkbench.create());
+    registry.register(createBimWorkbench());
     for (factory in pluginFactories) registry.register(factory());
+  }
+
+  static function createCadWorkbench():Workbench {
+    return CadWorkbench.create({registerCommands: CadCommands.register,
+      extraPanels: [DockPanelDescriptor("cutting-plan", "Cutting Plan", true, true, IconName.Grid)],
+      registerExtraPanels: (_workspace, contents, host) -> {
+        contents.push(DockPanelContent.observing("cutting-plan", _ -> SheetWorkflowPanel.panel(host)));
+      },
+        drawingAssembly: host -> host is ReferenceEditorApp ? host.session.blueprintAssembly : null,
+        inspectorFooterSections: host -> {
+      final sheetWorkflow = SheetWorkflowPanel.inspectorSection(host);
+      return sheetWorkflow == null ? [] : [{key: "sheet-workflow", view: sheetWorkflow}];
+    },
+      customMaterials: host -> host is EditorWorkbenchHost ? host.session.customMaterials : null,
+      partInspectorController: (host, key) -> {
+      if (host is ReferenceEditorApp) return host.inspectorState(key);
+      return haxeon.ui.properties.PropertyInspector.PropertyInspectorController();
+    },
+      onPartInspectorBuilt: (host, inspector) -> {
+      if (host is ReferenceEditorApp) host.sceneInspector = inspector;
+    },
+      partInspectorExtras: (host, _part, enabled, context) -> {
+      if (!(host is ReferenceEditorApp)) return [];
+      final family = host.session.familyDraft();
+      return family == null ? [] : [Keyed("family", FamilyPublishPanel.build(family, enabled, context))];
+    }
+    });
+  }
+
+  static function createBimWorkbench():Workbench {
+    return BimWorkbench.create({capabilities: [DocumentDomainCapability([bimDomain])],
+      openPanel: (host, id) -> {
+        if (host is ReferenceEditorApp) host.showDrawingPanel(id);
+      },
+        buildProjectBrowser: (host, context) -> {
+      if (!(host is ReferenceEditorApp)) return null;
+      final sections = host.activeDomain()?.projectSections(host.session, host.showDrawingPanel);
+      return sections == null ? null : ProjectBrowserPanel.build(host.session.label(), sections,
+        context.theme.tokens);
+    },
+      canLeavePlanTool: host -> host is ReferenceEditorApp && host.canLeavePlanTool(),
+      leavePlanTool: host -> {
+      if (host is ReferenceEditorApp) host.leavePlanTool();
+    }
+    });
   }
 
   public static function standard():WorkbenchRegistry {

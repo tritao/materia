@@ -2,8 +2,8 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.workbench.SketchWorkbench.SketchPanelState;
 import cadkit.sketch.edit.SketchEditor;
+import cadkit.ui.SketchWorkbench.SketchPanelState;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.Command;

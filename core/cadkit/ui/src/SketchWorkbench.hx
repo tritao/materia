@@ -1,14 +1,12 @@
-package app.workbench;
+package cadkit.ui;
 
+import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
-
-import app.Main.ReferenceEditorApp;
 import cadkit.sketch.edit.SketchConstrainer;
-import cadkit.ui.SketchCommands;
-import cadkit.ui.SketchPanel;
+import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
@@ -17,6 +15,7 @@ import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Stack.StackChild;
+import haxeon.ui.widgets.text.Text;
 import std.Observable;
 
 /** Per-host folded-section state for the Sketch dock panel, stored in `WorkbenchHost.extensions`. */
@@ -40,25 +39,26 @@ class SketchPanelState implements Observable {
     return host.extensions.getOrCreate(KEY, () -> SketchPanelState());
 }
 
-/** Built-in Sketch workbench: 2D profile drawing, geometric constraints, HUD, and solver diagnostics. */
+/** Sketch workbench: 2D profile drawing, geometric constraints, viewport HUD, and solver diagnostics. */
 class SketchWorkbench {
   public static function create():Workbench {
     return DeclaredWorkbench(WorkbenchDescriptor("sketch", "Sketch", Sketch,
       "Draw and constrain the profiles of part features", true, commandIds()), SketchCommands.register,
       {panels: [DockPanelDescriptor("sketch", "Sketch", true, true, IconName.Grid)],
       registerPanels: (_workspace, contents, host) -> {
-        if (host is ReferenceEditorApp) {
-          contents.push(DockPanelContent.observing("sketch", context -> {
-            final state = SketchPanelState.of(host);
-            return SketchPanel.build(host, host.scene, SketchCommands.tools(), state.folded, state.revision,
-              state.toggle, context);
-          }));
-        }
+        contents.push(DockPanelContent.observing("sketch", context -> {
+          final scene = host.sceneSurface;
+          if (!(scene is CadPartSceneSurface)) return Text("Sketch editing is unavailable for this scene.");
+          final state = SketchPanelState.of(host);
+          return SketchPanel.build(host, scene, SketchCommands.tools(), state.folded, state.revision,
+            state.toggle, context);
+        }));
       },
         viewportHudLayers: (host, availableWidth) -> {
-      if (host is ReferenceEditorApp) {
-        final sketchCorner = SketchPanel.corner(host, host.scene);
-        final sketchStrip = SketchPanel.strip(host, host.scene, SketchCommands.tools());
+      final scene = host.sceneSurface;
+      if (scene is CadPartSceneSurface) {
+        final sketchCorner = SketchPanel.corner(host, scene);
+        final sketchStrip = SketchPanel.strip(host, scene, SketchCommands.tools());
         if (sketchCorner != null || sketchStrip != null) {
           final hudItems:Array<Keyed> = [];
           if (sketchCorner != null) hudItems.push(Keyed("sketch-corner", sketchCorner));

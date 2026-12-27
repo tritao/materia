@@ -22,6 +22,7 @@ import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Stack.StackChild;
+import std.collections.ReadonlyArray;
 
 /** The document a workbench contributes to, and the services the editor offers it there. */
 class WorkbenchContext {
@@ -145,6 +146,9 @@ interface WorkbenchHost {
   public function invalidateView():Void;
 }
 
+/** Marker interface for domain- or host-specific capabilities contributed by a `Workbench`. */
+interface WorkbenchCapability {}
+
 /**
  * A task-focused extension of the editor. Only the descriptor and the active state are required; every hook
  * contributes nothing by default.
@@ -160,6 +164,9 @@ interface Workbench {
   public function setActive(enabled:Bool):Void;
 
   public function matchesDocument(kind:WorkbenchDomain):Bool return descriptor().matches(kind);
+
+  /** Optional domain-specific capabilities contributed by this workbench without coupling `app-core` to upper layers. */
+  public function capabilities():ReadonlyArray<WorkbenchCapability> return [];
 
   /**
    * Registers the commands this workbench owns, which are those its descriptor names. They stay registered while it is

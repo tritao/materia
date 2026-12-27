@@ -1,14 +1,15 @@
 package app.workbench;
 
-import app.core.workbench.Workbench;
-import app.core.workbench.Workbench.WorkbenchHost;
-import app.core.workbench.WorkbenchDescriptor;
-
 import app.Main.ReferenceEditorApp;
 import app.core.ui.EditorMode;
 import app.core.ui.EditorStyles;
+import app.core.workbench.DeclaredWorkbench;
+import app.core.workbench.Workbench;
+import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.WorkbenchDescriptor;
 import app.editor.HierarchyPanel;
 import app.editor.commands.SimulationCommands;
+import app.workbench.WorkbenchCapabilities.SessionProviderCapability;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -75,12 +76,14 @@ class SimulationWorkbench {
         Cad,
         Assembly
       ]), SimulationCommands.register, {kinds: [workerKind],
-      providers: [
-        RobotMotionSessionProvider(),
-        SimulatedToolsSessionProvider(),
-        MissionSessionProvider(),
-        LaserProfileSessionProvider(),
-        WorkforceSessionProvider()
+      capabilities: [
+        SessionProviderCapability([
+          RobotMotionSessionProvider(),
+          SimulatedToolsSessionProvider(),
+          MissionSessionProvider(),
+          LaserProfileSessionProvider(),
+          WorkforceSessionProvider()
+        ])
       ],
       panels: [
         DockPanelDescriptor("machine-control", "Machine", true, true, IconName.Settings),
