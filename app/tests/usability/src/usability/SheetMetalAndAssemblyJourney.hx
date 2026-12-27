@@ -89,8 +89,7 @@ class SheetMetalAndAssemblyJourney {
   // Sheet metal
 
   function startProfile():Void {
-    editor.click("Add", AccessibilityRole.Button);
-    editor.click("Empty part", AccessibilityRole.MenuItem);
+    UsabilitySuite.addEmptyCadPart(editor);
     press("Create sketch");
     editor.click("Inspector", AccessibilityRole.Tab);
     press("Add rectangle");

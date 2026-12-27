@@ -296,8 +296,7 @@ class HobberAndSketchJourney {
 
   /** Drawing the outline looks straight down at it; the new sheet is seen from an angle. */
   function createSheet():Void {
-    editor.click("Add", AccessibilityRole.Button);
-    editor.click("Empty part", AccessibilityRole.MenuItem);
+    UsabilitySuite.addEmptyCadPart(editor);
     press("Create sketch");
     editor.click("Inspector", AccessibilityRole.Tab);
     press("Add rectangle");

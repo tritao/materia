@@ -1069,8 +1069,11 @@ class ArchitectureInspector {
     final named = nameField(state, selected);
     if (named != null) result.push(named);
     final sourceLoc = sourceLinkTarget(state, selected);
-    if (sourceLoc != null)
-      reading(result, "source." + sourceLoc.blockId, "HXON source", sourceLoc.describe(), "Identity");
+    if (sourceLoc != null) {
+      final compact = sourceLoc.imported ? '#${sourceLoc.blockId} · ${sourceLoc.fileName()}:${sourceLoc.line}'
+        : '#${sourceLoc.blockId} · line ${sourceLoc.line}';
+      reading(result, "source." + sourceLoc.blockId, "Source location", compact, "Identity", sourceLoc.describe());
+    }
     function inspect(id:String):Void inspectBlock(state, plan, schema, revision, result, id);
     state.workbenches.collectInspectorProperties(state.workbenchContext(), selected, result);
     final id = ArchitectureGeometry.sourceId(selected);

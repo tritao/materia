@@ -215,7 +215,7 @@ Building "Link House" #1 {
     // 1g. ArchitectureInspector "Show in HXON" action & descriptor
     _ = session.scene.select("hxon:win_front");
     final props = ArchitectureInspector.properties(editor, "hxon:win_front");
-    check(props.exists(p -> p.label == "HXON source"), "ArchitectureInspector includes HXON source row");
+    check(props.exists(p -> p.label == "Source location"), "ArchitectureInspector includes Source location row");
     final ui = new UiContext(null, TestPaths.hostFonts());
     final frame = new LayoutFrame(380, 900);
     var inspectorOpenedCode = false;

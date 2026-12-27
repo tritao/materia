@@ -87,7 +87,21 @@ class UsabilitySuite {
   /** The accessible name of the Delete button in PART TOOLS, which tells it from the scene's Delete. */
   static inline final DELETE_FEATURE = "Delete feature";
   /** The sketch tools over the 3D view, in order. */
-  static final SKETCH_TOOLS = ["Select", "Line", "Rectangle", "Circle", "Arc", "Trim", "Dimension"];
+  static final SKETCH_TOOLS = [
+    "Select",
+    "Line",
+    "Rectangle",
+    "Circle",
+    "Arc",
+    "Slot",
+    "Polygon",
+    "Fillet",
+    "Trim",
+    "Offset",
+    "Dimension",
+    "Construction",
+    "Slice"
+  ];
   /**
    * The buttons that are on screen twice by design while the Sketch panel is in front: it repeats the tools over the
    * 3D view, and has an Undo and Redo named like the toolbar's.
@@ -466,11 +480,17 @@ class UsabilitySuite {
     step("failure in console");
   }
 
+  /** Runs `scene.create-part` via the command palette, since Add > New part now opens a `.part.hxon` tab. */
+  public static function addEmptyCadPart(editor:UiDriver):Void {
+    editor.pressKey(UiKey.K, UiModifier.Control);
+    editor.typeText("Add empty CAD part");
+    editor.pressKey(UiKey.Enter);
+  }
+
   /** Draws in a sketch, leaves for another tab and comes back to it, and steps through the sketch's own history. */
   function sketchPreservation():Void {
     var editor = launch();
-    editor.click("Add", AccessibilityRole.Button);
-    editor.click("Empty part", AccessibilityRole.MenuItem);
+    addEmptyCadPart(editor);
     editor.requireRow("Part");
     editor.clickNode(editor.reveal("Create sketch", AccessibilityRole.Button));
     check(editor.visible("Sketch", AccessibilityRole.Tab), "starting a sketch opens its panel");

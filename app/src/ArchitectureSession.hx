@@ -1160,7 +1160,8 @@ class ArchitectureSession implements Observable implements std.Disposable {
     final normalized = sourcePath == null || sourcePath.trim() == "" ? null : sourcePath.replace("\\", "/");
     final resolver = fileImportResolver(normalized);
     if (normalized == null || resolver == null) return Plan.load(source, framing);
-    return Plan.loadWithImports(source, resolver, normalized, framing);
+    return Plan.loadWithImports(source, resolver, normalized, framing)
+      .mapErr(error -> error.removePrefix(normalized + ": "));
   }
 
   public function new(session:ProjectDocumentSession, source:String, ?sourcePath:String,
