@@ -182,6 +182,37 @@ import std.rpc.ServiceDispatch;
   public final files:Array<String>;
 }
 
+/** Parameters for `aec.export_package`. Provide `path` or `source`, plus `output_dir`. */
+@:wire struct AecExportPackageRequest {
+  /** Path to a building `.hxon` file (or variant). */
+  @:minLength(1) public final path:Null<String> = null;
+  /** Inline building `.hxon` source text. */
+  @:minLength(1) public final source:Null<String> = null;
+  /** Optional virtual file path used to resolve `import` directives when `source` is provided. */
+  @:minLength(1) public final source_path:Null<String> = null;
+  /** Destination directory for the full building delivery package. */
+  @:minLength(1) public final output_dir:String;
+  /** Optional path to a `SupplyCatalog` `.hxon` file for catalog-backed pricing. */
+  @:minLength(1) public final catalog_path:Null<String> = null;
+  /** Optional subset of drawing sheet formats to include (`"pdf"`, `"svg"`, `"dxf"`). Defaults to all three. */
+  public final formats:Null<Array<String>> = null;
+}
+
+/** Structured result returned by `aec.export_package`. */
+@:wire struct AecExportPackageResult {
+  public final revision:String;
+  public final output_dir:String;
+  public final sheet_count:Int;
+  public final files:Array<String>;
+  public final total_cost_ex_vat:Null<Float>;
+  public final total_cost_inc_vat:Null<Float>;
+  public final team_total_inc_vat:Null<Float>;
+  public final hired_total_inc_vat:Null<Float>;
+  public final ok:Bool;
+  public final problems:Array<String>;
+  public final summary:String;
+}
+
 /** Parameters for `aec.site_check`. Provide either `path` or `source`. */
 @:wire struct AecSiteCheckRequest {
   /** Path to a multi-building `Site` `.hxon` file. */
@@ -264,6 +295,13 @@ interface AecCommandService {
    */
   @:name("aec.export_sheets")
   public function exportSheets(request:AecExportSheetsRequest):Result<AecExportSheetsResult, CommandError>;
+
+  /**
+   * Build and save a complete building delivery package (PDF/SVG/DXF sheets, BOQ and budgets,
+   * steel cut lists, House Assembly Manual, schedules, and Portuguese code compliance summary).
+   */
+  @:name("aec.export_package")
+  public function exportPackage(request:AecExportPackageRequest):Result<AecExportPackageResult, CommandError>;
 
   /**
    * Load and verify a multi-building `Site` `.hxon` document: placed buildings, setbacks, conflicts,

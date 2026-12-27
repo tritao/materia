@@ -9,6 +9,7 @@ import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
 import deliverykit.BuildingBudget;
 import deliverykit.HouseCheck;
+import deliverykit.HousingPackage;
 import deliverykit.SiteBudget;
 import deliverykit.SiteCheck;
 import deliverykit.SiteDocument;
@@ -59,7 +60,9 @@ class AecCommandHandler implements AecCommandService {
       spaces += level.spaces.length + level.polygons.length;
       walls += level.walls.length;
       for (wall in level.walls) openings += wall.openings.length;
-      for (poly in level.polygons) for (part in poly.parts) openings += part.openings.length;
+      for (poly in level.polygons) {
+        for (part in poly.parts) openings += part.openings.length;
+      }
     }
 
     final buildingSummary = new AecBuildingSummary(building.id, building.label, building.storeys.length, spaces,
@@ -110,13 +113,7 @@ class AecCommandHandler implements AecCommandService {
 
   public function budget(request:AecBudgetRequest):Result<AecBudgetResult, CommandError> {
     final plan = try loadPlan(request.path, request.source, request.source_path);
-    final catalog:Null<SupplyCatalog> = if (request.catalog_path != null) {
-      final resolvedCatalog = HxonInput.absolutePath(request.catalog_path);
-      final text = try readFile(resolvedCatalog).mapErr(msg -> CommandError("catalog_load_failed", msg));
-      try SupplyCatalog.load(text, readFile, resolvedCatalog).mapErr(msg -> CommandError("catalog_load_failed", msg));
-    } else {
-      null;
-    };
+    final catalog = try loadCatalog(request.catalog_path);
 
     final computed = try BuildingBudget.compute(plan, null, catalog)
       .mapErr(msg -> CommandError("budget_failed", msg));
@@ -245,6 +242,48 @@ class AecCommandHandler implements AecCommandService {
     return Ok(new AecExportSheetsResult(fmt, pages.length, sheetIds, sheetNumbers, files));
   }
 
+  public function exportPackage(request:AecExportPackageRequest):Result<AecExportPackageResult, CommandError> {
+    final plan = try loadPlan(request.path, request.source, request.source_path);
+    final catalog = try loadCatalog(request.catalog_path);
+
+    var includePdf = true;
+    var includeSvg = true;
+    var includeDxf = true;
+    final requestedFormats = request.formats;
+    if (requestedFormats != null && requestedFormats.length > 0) {
+      includePdf = false;
+      includeSvg = false;
+      includeDxf = false;
+      for (raw in requestedFormats) {
+        switch raw.trim().toLowerCase() {
+          case "pdf": includePdf = true;
+          case "svg": includeSvg = true;
+          case "dxf": includeDxf = true;
+          default: return Err(CommandError("invalid_format", 'Unsupported package sheet format "$raw"'));
+        }
+      }
+    }
+
+    final pkg = try HousingPackage.build(plan, "", catalog, includeSvg, includeDxf)
+      .mapErr(msg -> CommandError("package_failed", msg));
+    final outDir = HxonInput.absolutePath(request.output_dir);
+    final written = try HousingPackage.savePackage(pkg, outDir, includePdf)
+      .mapErr(msg -> CommandError("export_failed", msg));
+    final check = try HouseCheck.read(plan).mapErr(msg -> CommandError("check_failed", msg));
+
+    final budget = pkg.budget;
+    final totalExVat:Null<Float> = round2(budget.grandTotalExVat);
+    final totalIncVat:Null<Float> = round2(budget.grandTotalIncVat);
+    final teamIncVat:Null<Float> = budget.rateSheet != null ? round2(budget.teamTotalIncVat()) : null;
+    final hiredIncVat:Null<Float> = budget.rateSheet != null ? round2(budget.hiredTotalIncVat()) : null;
+    final ok = check.problems.length == 0;
+    final status = ok ? "ok" : '${check.problems.length} issue(s)';
+    final summary = '${pkg.revision}: ${pkg.sheets.length} sheets and ${written.length} files in $outDir ($status)';
+
+    return Ok(new AecExportPackageResult(pkg.revision, outDir, pkg.sheets.length, written, totalExVat, totalIncVat,
+      teamIncVat, hiredIncVat, ok, check.problems, summary));
+  }
+
   public function siteCheck(request:AecSiteCheckRequest):Result<AecSiteCheckResult, CommandError> {
     final choice = try HxonInput.choose(request.path, request.source).mapErr(mapInputError);
     final doc = switch choice {
@@ -272,6 +311,15 @@ class AecCommandHandler implements AecCommandService {
       check.buildableAreaM2 == null ? null : round3(check.buildableAreaM2), round3(check.totalFootprintM2),
       round3(check.totalFloorAreaM2), doc.site.siteCoverageRatio(), check.coveragePercent, check.floorAreaRatio,
       budget.totalSelfEur, budget.totalHiredEur, earthworks));
+  }
+
+  static function loadCatalog(catalogPath:Null<String>):Result<Null<SupplyCatalog>, CommandError> {
+    if (catalogPath == null) return Ok(null);
+    final resolvedCatalog = HxonInput.absolutePath(catalogPath);
+    final text = try readFile(resolvedCatalog).mapErr(msg -> CommandError("catalog_load_failed", msg));
+    final catalog = try SupplyCatalog.load(text, readFile, resolvedCatalog)
+      .mapErr(msg -> CommandError("catalog_load_failed", msg));
+    return Ok(catalog);
   }
 
   static function mapInputError(error:HxonInputError):CommandError return switch error {

@@ -71,6 +71,7 @@ private class TextOutput implements Writer {
     "aec.check_house",
     "aec.budget",
     "aec.export_sheets",
+    "aec.export_package",
     "aec.site_check",
     "blueprint.check",
     "blueprint.inspect",
@@ -842,6 +843,102 @@ function jsonText(text:String):String return Json.print(Text(text));
     '{"source":${jsonText(siteSource)},"source_path":${jsonText(sitePath)}}');
   Expect.that(inlineRes.field("ok")?.asBool() == true);
   Expect.equal(inlineRes.field("buildings")?.asList()?.length ?? 0, 3);
+}
+
+@:test function aecExportPackageAndCliSitePackageParityWorkEndToEnd():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final session = new McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+
+  final t2Path = repoFile("aec/framingkit/examples/housing-t2.hxon");
+  final catalogPath = repoFile("core/supplykit/examples/supplies.hxon");
+  final sitePath = repoFile("aec/deliverykit/examples/plot-two-houses-warehouse.hxon");
+
+  // 1. `aec.export_package` over MCP JSON-RPC writes full package (PDF, SVG, DXF, BOQ, cut lists, manual, compliance).
+  final mcpPkgDir = '${directory.path}/mcp-pkg';
+  final pkgRes = call(server, "aec.export_package",
+    '{"path":${jsonText(t2Path)},"output_dir":${jsonText(mcpPkgDir)},"catalog_path":${jsonText(catalogPath)}}');
+  Expect.that(pkgRes.field("ok")?.asBool() == true);
+  Expect.equal(pkgRes.field("problems")?.asList()?.length ?? -1, 0);
+  final sheetCount = pkgRes.field("sheet_count")?.asInteger()?.toInt() ?? 0;
+  Expect.that(sheetCount >= 7);
+  Expect.that((pkgRes.field("total_cost_inc_vat")?.asNumber() ?? 0.0) > 0.0);
+  Expect.that((pkgRes.field("team_total_inc_vat")?.asNumber() ?? 0.0) > 0.0);
+  Expect.that((pkgRes.field("summary")?.asText() ?? "").contains("sheets"));
+  final written = [for (f in pkgRes.field("files")?.asList() ?? []) f.asText() ?? ""];
+  Expect.that(written.length > sheetCount * 2 + 10);
+  Expect.that(Files.read('$mcpPkgDir/drawings.pdf').unwrap().getString(0, 7) == "%PDF-1.");
+  Expect.that(Files.readText('$mcpPkgDir/assembly-manual.html').unwrap().contains("<html"));
+  Expect.that(Files.readText('$mcpPkgDir/budget.md').unwrap().contains("0 unresolved"));
+  Expect.that(Files.readText('$mcpPkgDir/costs.csv').unwrap() != "");
+  Expect.that(Files.readText('$mcpPkgDir/cut-list.csv').unwrap() != "");
+  Expect.that(Files.readText('$mcpPkgDir/rules-pt.csv').unwrap() != "");
+  Expect.that(Files.readText('$mcpPkgDir/index.md').unwrap().contains("drawings.pdf"));
+  final svgWritten = written.filter(p -> p.endsWith(".svg"));
+  final dxfWritten = written.filter(p -> p.endsWith(".dxf"));
+  Expect.equal(svgWritten.length, sheetCount);
+  Expect.equal(dxfWritten.length, sheetCount);
+  Expect.that(Files.readText(svgWritten[0]).unwrap().startsWith("<svg"));
+  Expect.that(Files.readText(dxfWritten[0]).unwrap().contains("AC1009"));
+
+  // Selective `formats` subset (`["svg"]`) omits PDF and DXF cleanly while keeping registers.
+  final svgOnlyDir = '${directory.path}/svg-only-pkg';
+  final svgOnlyRes = call(server, "aec.export_package",
+    '{"path":${jsonText(t2Path)},"output_dir":${jsonText(svgOnlyDir)},"formats":["svg"]}');
+  final svgOnlyWritten = [for (f in svgOnlyRes.field("files")?.asList() ?? []) f.asText() ?? ""];
+  Expect.that(!svgOnlyWritten.exists(p -> p.endsWith(".pdf")));
+  Expect.that(!svgOnlyWritten.exists(p -> p.endsWith(".dxf")));
+  Expect.equal(svgOnlyWritten.count(p -> p.endsWith(".svg")), sheetCount);
+
+  // Invalid format refuses cleanly.
+  Expect.equal(refusal(server, "aec.export_package",
+    '{"path":${jsonText(t2Path)},"output_dir":${jsonText('${directory.path}/bad-pkg')},"formats":["bmp"]}'),
+    "invalid_format");
+
+  // 2. `MateriaCli` detects multi-building Site files (both `Site` root block in `.hxon` and `.site.hxon`).
+  final checkSite = Json.parse(MateriaCli.execute(["check", sitePath]).unwrap()).unwrap();
+  Expect.equal(checkSite.field("kind")?.asText() ?? "", "site");
+  Expect.that(checkSite.field("valid")?.asBool() == true);
+  Expect.equal(checkSite.field("building_count")?.asInteger()?.toInt() ?? 0, 3);
+  Expect.that((checkSite.field("plot_area_m2")?.asNumber() ?? 0.0) > 1000.0);
+  Expect.that((checkSite.field("budget_inc_vat")?.asNumber() ?? 0.0) > 0.0);
+
+  final checkSiteHuman = MateriaCli.execute(["check", sitePath, "--human"]).unwrap();
+  Expect.that(checkSiteHuman.contains("PASS") && checkSiteHuman.contains("3 building(s)"));
+
+  final inspSite = Json.parse(MateriaCli.execute(["inspect", sitePath]).unwrap()).unwrap();
+  Expect.equal(inspSite.field("kind")?.asText() ?? "", "site");
+  Expect.equal(inspSite.field("buildings")?.asList()?.length ?? 0, 3);
+  Expect.that((inspSite.field("coverage_ratio")?.asNumber() ?? 0.0) > 0.0);
+  Expect.that((inspSite.field("budget_inc_vat")?.asNumber() ?? 0.0) > 0.0);
+  Expect.that(inspSite.field("earthworks")?.field("present")?.asBool() == true);
+
+  // `.site.hxon` extension is also dispatched to siteCheck cleanly.
+  final dotSitePath = '${directory.path}/estate.site.hxon';
+  final t1Abs = materia.project.HxonInput.absolutePath(repoFile("aec/framingkit/examples/housing-t1.hxon"));
+  final t2Abs = materia.project.HxonInput.absolutePath(repoFile("aec/framingkit/examples/housing-t2.hxon"));
+  final whAbs = materia.project.HxonInput.absolutePath(repoFile("aec/deliverykit/examples/warehouse-500.hxon"));
+  final rawSite = Files.readText(sitePath).unwrap()
+    .replace("../../framingkit/examples/housing-t1.hxon", t1Abs)
+    .replace("../../framingkit/examples/housing-t2.hxon", t2Abs)
+    .replace("warehouse-500.hxon", whAbs);
+  Files.writeText(dotSitePath, rawSite).unwrap();
+  final dotSiteCheck = Json.parse(MateriaCli.execute(["check", dotSitePath]).unwrap()).unwrap();
+  Expect.equal(dotSiteCheck.field("kind")?.asText() ?? "", "site");
+  Expect.that(dotSiteCheck.field("valid")?.asBool() == true);
+  Expect.equal(dotSiteCheck.field("building_count")?.asInteger()?.toInt() ?? 0, 3);
+
+  // 3. `MateriaCli` `export <house.hxon> --package <output-dir>` dispatches to `aec.export_package`.
+  final cliPkgDir = '${directory.path}/cli-pkg';
+  final cliPkgRes = Json.parse(MateriaCli.execute(["export", t2Path, "--package", cliPkgDir]).unwrap()).unwrap();
+  Expect.that(cliPkgRes.field("ok")?.asBool() == true);
+  Expect.equal(cliPkgRes.field("sheet_count")?.asInteger()?.toInt() ?? 0, sheetCount);
+  Expect.that(Files.read('$cliPkgDir/drawings.pdf').unwrap().getString(0, 7) == "%PDF-1.");
+  Expect.that(Files.readText('$cliPkgDir/assembly-manual.html').unwrap().contains("<html"));
+  Expect.that(Files.readText('$cliPkgDir/rules-pt.csv').unwrap() != "");
+  Expect.that(Files.readText('$cliPkgDir/budget.md').unwrap().contains("0 unresolved"));
 }
 
 @:test function pathConsistencyAndDirectCliWorkEndToEnd():Void {

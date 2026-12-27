@@ -5,6 +5,7 @@ import CliDocumentHandler.DrawingCliHandler;
 import CliDocumentHandler.LegacyAssemblyCliHandler;
 import CliDocumentHandler.PartCliHandler;
 import CliDocumentHandler.SceneCliHandler;
+import CliDocumentHandler.SiteCliHandler;
 
 /**
  * Direct headless CLI (`check`, `inspect`, `render`, `export`) dispatching across registered
@@ -17,6 +18,7 @@ class MateriaCli {
     new LegacyAssemblyCliHandler(),
     new DrawingCliHandler(),
     new SceneCliHandler(),
+    new SiteCliHandler(),
     new BuildingCliHandler()
   ];
   static final customHandlers:Array<CliDocumentHandler> = [];
@@ -40,15 +42,15 @@ class MateriaCli {
       "",
       "Direct CLI commands (file-first, JSON output, no MCP daemon):",
       "  check   <file> [--param k=v ...] [--sweep-samples 5] [--floor-z <mm>] [--json|--human]",
-      "                                       Validate .part.hxon, ADR-006 or legacy .assembly.hxon, .drawing.hxon, or building .hxon",
+      "                                       Validate .part.hxon, ADR-006 or legacy .assembly.hxon, .drawing.hxon, .site.hxon, or building .hxon",
       "  inspect <file> [--param k=v ...] [--topology] [--mass] [--density 7850] [--fast-preview] [--json|--human]",
-      "                                       Inspect timeline, params, occurrences, joints, bounds, BOM, mass, topology, drawing, or rooms",
+      "                                       Inspect timeline, params, occurrences, joints, bounds, BOM, mass, topology, drawing, site, or rooms",
       "  render  <file.part.hxon> --out <preview.svg> [--width 800] [--height 600]",
       "                                       Render headless 4-view orthographic SVG preview",
-      "  export  <file> [--format <fmt>] [--out <dest>] [--param k=v ...] [--source <part|scene>] [--section]",
-      "          [--section-axis 1] [--explode 0.0] [--sheet-flat] [--sheet <id>] [--overwrite]",
+      "  export  <file> [--format <fmt>] [--out <dest>] [--package <dir>] [--catalog <file>] [--formats pdf,svg,dxf]",
+      "          [--param k=v ...] [--source <part|scene>] [--section] [--section-axis 1] [--explode 0.0] [--sheet-flat] [--sheet <id>] [--overwrite]",
       "                                       Export ADR-006 machines (step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, bundle),",
-      "                                       parts (STEP, STL, flat DXF/SVG), 2D drawings (PDF/SVG/DXF), or AEC sheets",
+      "                                       parts (STEP, STL, flat DXF/SVG), 2D drawings (PDF/SVG/DXF), AEC sheets, or full AEC delivery packages",
       "  serve   [--part ...] [--project ...] [--building ...] [--domains cad,project,blueprint]",
       "                                       Start the MCP stdio JSON-RPC server (default when no command given)"
     ].join("\n");
@@ -63,7 +65,7 @@ class MateriaCli {
     final rest = args.slice(1);
     return switch cmd {
       case "check": dispatch("check",
-        "check requires a file path (.part.hxon, .assembly.hxon, .drawing.hxon, or .hxon)",
+        "check requires a file path (.part.hxon, .assembly.hxon, .drawing.hxon, .site.hxon, or .hxon)",
         rest, (h, a, s) -> h.check(a, s));
       case "inspect": dispatch("inspect", "inspect requires a file path", rest, (h, a, s) -> h.inspect(a, s));
       case "render": dispatch("render", "render requires a .part.hxon path", rest, (h, a, s) -> h.render(a, s));
@@ -90,7 +92,7 @@ class MateriaCli {
     final path = parsed.positional[0];
     final handler = findHandler(path);
     if (handler == null) {
-      return Err('Unsupported file type for $verb: "$path" (expected .part.hxon, .assembly.hxon, .drawing.hxon, or .hxon)');
+      return Err('Unsupported file type for $verb: "$path" (expected .part.hxon, .assembly.hxon, .drawing.hxon, .site.hxon, or .hxon)');
     }
     final session = new McpSession();
     defer session.dispose();

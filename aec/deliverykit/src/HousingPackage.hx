@@ -11,6 +11,7 @@ import codes.pt.Rule.RuleResult;
 import drawingkit.Sheet;
 import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
+import drawingkit.SheetSvg;
 import framingkit.ShopPanels.ShopPanel;
 import framingkit.authoring.FramingAuthoring;
 import std.bytes.Bytes;
@@ -19,6 +20,7 @@ import std.crypto.Sha256;
 import std.fs.Files;
 import std.fs.Path;
 import std.text.StringBuilder;
+import supplykit.SupplyCatalog;
 
 struct PackageFile {
   public final name:String;
@@ -33,13 +35,16 @@ class HousingPackageResult {
   public final sheets:ReadonlyArray<Sheet>;
   public final files:ReadonlyArray<PackageFile>;
   public final index:String;
+  public final budget:BuildingBudget;
 
-  public function new(revision:String, plan:Plan, sheets:Array<Sheet>, files:Array<PackageFile>, index:String) {
+  public function new(revision:String, plan:Plan, sheets:Array<Sheet>, files:Array<PackageFile>, index:String,
+      budget:BuildingBudget) {
     this.revision = revision;
     this.plan = plan;
     this.sheets = sheets;
     this.files = files;
     this.index = index;
+    this.budget = budget;
   }
 
   public function file(name:String):Null<PackageFile> return files.find(f -> f.name == name);
@@ -47,12 +52,15 @@ class HousingPackageResult {
 
 /** One review issue of a building. Every file is resolved from the same source, whose hash is the revision. */
 class HousingPackage {
-  /** Resolves all sheets, DXF drawings, schedules, steel registers, budgets, and BOM in memory from `plan`. */
-  public static function build(plan:Plan, revision:String = ""):Result<HousingPackageResult, String> {
+  /**
+   * Resolves all sheets, DXF/SVG drawings, schedules, steel registers, budgets, and BOM in memory from `plan`.
+   */
+  public static function build(plan:Plan, revision:String = "", ?catalog:SupplyCatalog, includeSvg:Bool = true,
+      includeDxf:Bool = true):Result<HousingPackageResult, String> {
     final rev = revision.trim() != "" ? revision.trim() : computeRevision(plan.binding.document.source);
     final sheeted = plan.binding.value.sheet.length > 0 ? plan : try DrawingSet.createDeliverySet(plan);
     final pages:Array<Sheet> = [];
-    final dxfFiles:Array<PackageFile> = [];
+    final sheetFiles:Array<PackageFile> = [];
     final usedNames:Map<String, Bool> = [];
     final framing = plan.framing ?? FramingAuthoring.extension();
     for (s in sheeted.binding.value.sheet) {
@@ -60,13 +68,42 @@ class HousingPackage {
       final issue = page.problem();
       if (issue != "") return Err('Sheet ${s.number}: $issue');
       pages.push(page);
-      final dxf = try SheetDxf.render(page).mapErr(reason -> 'Sheet ${s.number} DXF: $reason');
-      final fileName = uniqueSheetFileName(s.number, s.header.labels[0], page.id, usedNames);
-      dxfFiles.push(new PackageFile('sheets/$fileName', 'CAD R12 DXF for ${s.number} · ${s.header.labels[0]}', dxf));
+      final dxfName = uniqueSheetFileName(s.number, s.header.labels[0], page.id, usedNames);
+      if (includeDxf) {
+        final dxf = try SheetDxf.render(page).mapErr(reason -> 'Sheet ${s.number} DXF: $reason');
+        sheetFiles.push(new PackageFile('sheets/$dxfName', 'CAD R12 DXF for ${s.number} · ${s.header.labels[0]}', dxf));
+      }
+      if (includeSvg) {
+        final svg = try SheetSvg.render(page).mapErr(reason -> 'Sheet ${s.number} SVG: $reason');
+        final svgName = dxfName.removeSuffix(".dxf") + ".svg";
+        sheetFiles.push(new PackageFile('sheets/$svgName', 'Vector SVG for ${s.number} · ${s.header.labels[0]}', svg));
+      }
     }
-    final files = dxfFiles.concat(try registers(sheeted, rev));
+    final reg = try registers(sheeted, rev, catalog);
+    final files = sheetFiles.concat(reg.files);
     final idx = index(sheeted, rev, files);
-    return Ok(new HousingPackageResult(rev, sheeted, pages, files, idx));
+    return Ok(new HousingPackageResult(rev, sheeted, pages, files, idx, reg.budget));
+  }
+
+  /** Write a built `HousingPackageResult` to `directory` and return the list of written file paths. */
+  public static function savePackage(pkg:HousingPackageResult, directory:String,
+      includePdf:Bool = true):Result<Array<String>, String> {
+    final out = Path.of(directory);
+    if (!Files.metadata(out).isOk())
+      try Files.createDirectory(out).mapErr(e -> 'Cannot create $directory: ${e.describe()}');
+    final written:Array<String> = [];
+    if (includePdf) {
+      final pdfPath = out.join("drawings.pdf").toString();
+      try SheetPdf.write([for (p in pkg.sheets) p], pdfPath);
+      written.push(pdfPath);
+    }
+    for (f in pkg.files) {
+      try save(out, f.name, f.text);
+      written.push(out.join(f.name).toString());
+    }
+    try save(out, "index.md", pkg.index);
+    written.push(out.join("index.md").toString());
+    return Ok(written);
   }
 
   /** Returns a safe `<number>-<slug>.dxf` filename for a drawing sheet. */
@@ -133,13 +170,8 @@ class HousingPackage {
     final plan = try DeliveryCli.loadHouse(house);
     final revision = computeRevision(plan.binding.document.source);
     final pkg = try build(plan, revision);
-    final out = Path.of(directory);
-    if (!Files.metadata(out).isOk())
-      try Files.createDirectory(out).mapErr(e -> 'Cannot create $directory: ${e.describe()}');
-    try SheetPdf.write([for (p in pkg.sheets) p], out.join("drawings.pdf").toString());
-    for (f in pkg.files) try save(out, f.name, f.text);
-    try save(out, "index.md", pkg.index);
-    return Ok('$revision: ${pkg.sheets.length} sheets and ${pkg.files.length + 2} files in $directory');
+    final written = try savePackage(pkg, directory);
+    return Ok('$revision: ${pkg.sheets.length} sheets and ${written.length} files in $directory');
   }
 
   static function computeRevision(source:String):String {
@@ -147,7 +179,11 @@ class HousingPackage {
     return "R-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(10));
   }
 
-  static function registers(plan:Plan, revision:String):Result<Array<PackageFile>, String> {
+  static function registers(plan:Plan, revision:String,
+      ?catalog:SupplyCatalog):Result<{
+        files:Array<PackageFile>,
+        budget:BuildingBudget
+      }, String> {
     final building = plan.building;
     final framing = new framingkit.ResolvedFraming(building);
     final wallPanels = try ShopPanel.all(framing);
@@ -198,7 +234,7 @@ class HousingPackage {
     if (archkit.RoofMoistureReview.csv(plan) is Ok(moistureCsv))
       result.push(new PackageFile("roof-moisture.csv", "Condensation check under the roof panel", moistureCsv));
 
-    final budget = try BuildingBudget.compute(plan, revision:);
+    final budget = try BuildingBudget.compute(plan, null, catalog, null, revision);
     result.push(new PackageFile("budget.md", "Building budget summary", budget.summary()));
     final rateSheet = budget.rateSheet;
     if (rateSheet != null) {
@@ -241,7 +277,7 @@ class HousingPackage {
           board.csv()));
       default:
     }
-    return Ok(result);
+    return Ok({files: result, budget: budget});
   }
 
   static function index(plan:Plan, revision:String, files:Array<PackageFile>):String {
