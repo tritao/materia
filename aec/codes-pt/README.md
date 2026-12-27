@@ -2,7 +2,7 @@
 
 This package compares an ArchKit house with Portuguese building rules and writes the working folder of a permit application. ArchKit does not depend on it, so another country can have a package of its own.
 
-**It helps the people who sign. It does not replace them.** It covers part of each law, for a new single-family house up to T6.
+**It helps the people who sign. It does not replace them.** It covers part of each law, for a new single-family house up to T6. The least areas for a home are left out for a building with industrial, office or public rooms and no bedroom, living room or kitchen.
 
 ## Checks
 

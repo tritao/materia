@@ -74,6 +74,7 @@ private class TextOutput implements Writer {
     "aec.export_ifc",
     "aec.export_package",
     "aec.site_check",
+    "aec.verify",
     "blueprint.check",
     "blueprint.inspect",
     "blueprint.export",
@@ -846,6 +847,133 @@ function jsonText(text:String):String return Json.print(Text(text));
     '{"source":${jsonText(siteSource)},"source_path":${jsonText(sitePath)}}');
   Expect.that(inlineRes.field("ok")?.asBool() == true);
   Expect.equal(inlineRes.field("buildings")?.asList()?.length ?? 0, 3);
+}
+
+/** A kitchen with an electrical board trapped behind its pantry tower. */
+function kitchenConflictSource():String
+  return 'Building "Kitchen MEP Conflict" #km1 {\n'
+    + '  exterior = #ext\n'
+    + '  partition = #part\n'
+    + '  assembly "Exterior" #ext {\n'
+    + '    layer "Core" #ext_core { thickness = 140mm }\n'
+    + '  }\n'
+    + '  assembly "Partition" #part {\n'
+    + '    layer "Core" #part_core { thickness = 100mm }\n'
+    + '  }\n'
+    + '  level "Ground" #l0 {\n'
+    + '    elevation = 0mm\n'
+    + '    height = 2800mm\n'
+    + '    space "Kitchen" #kit {\n'
+    + '      use = "kitchen"\n'
+    + '      width = 3600mm\n'
+    + '      depth = 3000mm\n'
+    + '      defaults furniture { width = 600mm depth = 600mm }\n'
+    + '      furniture "Pantry Tower" #k_pantry { face = "north" along = 0mm role = "pantry" }\n'
+    + '      furniture "Drawer Base" #k_drawers { after = #k_pantry role = "storage" }\n'
+    + '      furniture "Sink Base" #k_sink { after = #k_drawers role = "sink" }\n'
+    + '      serviceBox "Trapped Board" #sb_clash {\n'
+    + '        face = "north"\n'
+    + '        along = 100mm\n'
+    + '        z = 1200mm\n'
+    + '        width = 360mm\n'
+    + '        depth = 100mm\n'
+    + '        height = 500mm\n'
+    + '        spaces = 24\n'
+    + '      }\n'
+    + '      servicePoint "DB" #db {\n'
+    + '        device = "board"\n'
+    + '        face = "north"\n'
+    + '        along = 280mm\n'
+    + '        offset = -50mm\n'
+    + '        height = 1450mm\n'
+    + '      }\n'
+    + '      servicePoint "Kitchen Socket" #s1 {\n'
+    + '        device = "socket"\n'
+    + '        circuit = "01"\n'
+    + '        face = "east"\n'
+    + '        along = 1000mm\n'
+    + '        height = 450mm\n'
+    + '      }\n'
+    + '    }\n'
+    + '  }\n'
+    + '  circuit "Kitchen sockets" #cir1 { code = "01" type = "sockets" group = "A" }\n'
+    + '  serviceRun "Kitchen power" #sr1 {\n'
+    + '    system = "electrical"\n'
+    + '    diameter = 20mm\n'
+    + '    path = [#db, #s1]\n'
+    + '  }\n'
+    + '}\n';
+
+function verifyCheckStatus(result:JsonValue, name:String):String {
+  for (check in (result.field("checks")?.asList() ?? [])) {
+    if (check.field("name")?.asText() == name) return check.field("status")?.asText() ?? "";
+  }
+  return "";
+}
+
+@:test function aecVerifyGatesBuildingsAndSitesEndToEnd():Void {
+  final session = McpSession();
+  defer session.dispose();
+  final server = session.protocol(["aec"]);
+  Expect.equal(refusal(server, "aec.verify", "{}"), "missing_input");
+
+  // 1. A building by path, with the same measures as `aec.check_house`.
+  final t2Path = repoFile("aec/framingkit/examples/housing-t2.hxon");
+  final t2 = call(server, "aec.verify", '{"path":${jsonText(t2Path)}}');
+  Expect.that(t2.field("passed")?.asBool() == true);
+  Expect.equal(t2.field("kind")?.asText() ?? "", "building");
+  final names = [for (check in (t2.field("checks")?.asList() ?? [])) check.field("name")?.asText() ?? ""];
+  Expect.equal(names.join(" "), "architecture codes_pt framing millwork_mep budget");
+  final house = call(server, "aec.check_house", '{"path":${jsonText(t2Path)}}');
+  final metrics = t2.field("metrics");
+  Expect.near(metrics?.field("steel_kg")?.asNumber() ?? 0.0,
+    house.field("framing")?.field("total_steel_kg")?.asNumber() ?? -1.0, 1e-3);
+  Expect.equal(metrics?.field("rules_passed")?.asInteger()?.toInt() ?? -1,
+    house.field("codes_pt")?.field("passed")?.asInteger()?.toInt() ?? -2);
+
+  // 2. A site by inline source, priced as `aec.site_check` does.
+  final sitePath = repoFile("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
+  final siteSource = Files.readText(sitePath).unwrap();
+  final siteArgs = '{"source":${jsonText(siteSource)},"source_path":${jsonText(sitePath)}}';
+  final site = call(server, "aec.verify", siteArgs);
+  Expect.that(site.field("passed")?.asBool() == true);
+  Expect.equal(site.field("kind")?.asText() ?? "", "site");
+  Expect.equal(site.field("target_id")?.asText() ?? "", "estate-1");
+  Expect.equal(site.field("metrics")?.field("building_count")?.asInteger()?.toInt() ?? -1, 3);
+  final siteCheck = call(server, "aec.site_check", siteArgs);
+  Expect.near(site.field("metrics")?.field("estimated_cost_eur")?.asNumber() ?? 0.0,
+    siteCheck.field("budget_inc_vat")?.asNumber() ?? -1.0, 0.01);
+
+  // 3. Two houses in one place fail the site's own check only.
+  Expect.that(siteSource.contains("x = 22m"));
+  final crowded = call(server, "aec.verify",
+    '{"source":${jsonText(siteSource.replace("x = 22m", "x = 8m"))},"source_path":${jsonText(sitePath)}}');
+  Expect.that(crowded.field("passed")?.asBool() == false);
+  Expect.equal(verifyCheckStatus(crowded, "site_urbanism"), "fail");
+  Expect.that(verifyCheckStatus(crowded, "buildings") != "fail");
+
+  // 4. A failed check is an answer, and agrees with `aec.check_house` on what is wrong.
+  final kitchenArgs = '{"source":${jsonText(kitchenConflictSource())}}';
+  final kitchen = call(server, "aec.verify", kitchenArgs);
+  Expect.that(kitchen.field("passed")?.asBool() == false);
+  Expect.equal(verifyCheckStatus(kitchen, "millwork_mep"), "fail");
+  Expect.that((kitchen.field("metrics")?.field("millwork_mep_issues")?.asInteger()?.toInt() ?? 0) > 0);
+  var errors = 0;
+  var trapped = false;
+  for (check in (kitchen.field("checks")?.asList() ?? [])) {
+    for (issue in (check.field("issues")?.asList() ?? [])) {
+      final text = issue.asText() ?? "";
+      if (text.startsWith("error: ")) errors++;
+      if (check.field("name")?.asText() == "millwork_mep" && text.contains("sb_clash")) trapped = true;
+    }
+  }
+  Expect.that(trapped);
+  Expect.equal(errors, call(server, "aec.check_house", kitchenArgs).field("problems")?.asList()?.length ?? -1);
+
+  // 5. A document that does not load, and a limit that is not one, are refused.
+  Expect.equal(refusal(server, "aec.verify",
+    '{"source":${jsonText('Building "Broken" #b1 { nonsense = 3 }')}}'), "load_failed");
+  Expect.equal(refusal(server, "aec.verify", '{"path":${jsonText(t2Path)},"max_cost":-1}'), "invalid_budget");
 }
 
 @:test function aecExportPackageAndCliSitePackageParityWorkEndToEnd():Void {

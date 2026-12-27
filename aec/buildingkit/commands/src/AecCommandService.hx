@@ -1,5 +1,7 @@
 package buildingkit.commands;
 
+import buildingkit.commands.AecVerificationGate.AecVerifyRequest;
+import buildingkit.commands.AecVerificationGate.AecVerifyResult;
 import haxeon.mcp.CommandError;
 import std.rpc.ServiceDispatch;
 
@@ -343,6 +345,16 @@ interface AecCommandService {
   @:readOnly
   @:name("aec.site_check")
   public function siteCheck(request:AecSiteCheckRequest):Result<AecSiteCheckResult, CommandError>;
+
+  /**
+   * Run the unified engineering verification gate on a building or multi-building `Site` `.hxon`.
+   * A building gets 5 checks (architecture, Portuguese codes, steel framing, millwork against services,
+   * budget) and a site 3 (urbanism, every placed building, budget). A failed check is a result with
+   * `passed` false, not an error.
+   */
+  @:readOnly
+  @:name("aec.verify")
+  public function verify(request:AecVerifyRequest):Result<AecVerifyResult, CommandError>;
 }
 
 /** Returns the service dispatch table for `AecCommandService`. */

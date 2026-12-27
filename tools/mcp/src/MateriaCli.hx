@@ -97,6 +97,11 @@ class MateriaCli {
       "  verify  <project|assembly> [--variant <id>] [--param k=v ...] [--skip-geometry] [--sweep-samples 5]",
       "          [--floor-z <mm>] [--max-cycle-time <s>] [--max-mass <kg>] [--max-cost <usd>] [--json|--human]",
       "                                       Run unified 5-check engineering gate (lockfile, geometry, jobs, cycle time, BOM/budgets)",
+      "          on a .project.hxon or .assembly.hxon",
+      "  verify  <building|site> [--catalog <supplies.hxon>] [--max-mass <steel kg>] [--max-cost <eur>] [--strict-warnings]",
+      "          [--json|--human]",
+      "                                       Run the same gate on a building .hxon (architecture, Portuguese codes, framing,",
+      "                                       millwork/MEP, budget) or a .site.hxon / Site .hxon (urbanism, buildings, budget)",
       "  serve   [--part ...] [--project ...] [--building ...] [--domains cad,project,blueprint]",
       "                                       Start the MCP stdio JSON-RPC server (default when no command given)"
     ].join("\n");

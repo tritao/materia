@@ -1,24 +1,90 @@
+import buildingkit.commands.AecVerificationGate;
+import buildingkit.commands.AecVerificationGate.AecVerifyRequest;
 import componentkit.commands.BlueprintCommandHandler;
 import componentkit.commands.ExtensionCatalog;
 import componentkit.commands.ProjectVerificationGate;
 import componentkit.commands.ProjectVerificationGate.ProjectVerifyRequest;
+import materia.project.HxonInput;
+import std.document.Document;
+import std.fs.Files;
 import std.json.Json;
 
+private typedef VerifyArgs = {
+  final positional:Array<String>;
+  final flags:Map<String, String>;
+  final params:Array<String>;
+}
+
 /**
- * Direct headless CLI handler for `materia verify <project|assembly> [--variant <id>]
- * [--param k=v ...] [--skip-geometry] [--sweep-samples <n>] [--floor-z <mm>]
- * [--max-cycle-time <s>] [--max-mass <kg>] [--max-cost <usd>] [--human]`.
+ * Direct headless CLI handler for `materia verify`. The document selects the gate:
  *
- * Returns `Ok(output)` (exit 0) when all 5 engineering checks pass, and `Err(output)` (exit 1)
- * carrying the structured JSON report when any check or budget gate fails.
+ * - `<project|assembly> [--variant <id>] [--param k=v ...] [--skip-geometry] [--sweep-samples <n>]
+ *   [--floor-z <mm>] [--max-cycle-time <s>] [--max-mass <kg>] [--max-cost <usd>] [--human]`
+ *   runs `ProjectVerificationGate` (5 checks).
+ * - `<building|site> [--catalog <path>] [--max-mass <steel kg>] [--max-cost <eur>] [--strict-warnings] [--human]`
+ *   runs `AecVerificationGate` (5 checks on a building, 3 on a site).
+ *
+ * Returns `Ok(output)` (exit 0) when every check passes, and `Err(output)` (exit 1) carrying the structured
+ * JSON report when any check or budget gate fails.
  */
 class ProjectVerifyCliHandler {
+  /** Flags that only the project gate can honour. Ignoring one would pass a limit that was never checked. */
+  static final projectOnlyFlags = ["variant", "sweep-samples", "floor-z", "max-cycle-time"];
+
   public static function execute(rawArgs:Array<String>, ?catalog:ExtensionCatalog):Result<String, String> {
     final parsed = parseArgs(rawArgs);
     if (parsed.positional.length == 0) {
-      return Err("verify requires a .project.hxon or .assembly.hxon path");
+      return Err("verify requires a .project.hxon, .assembly.hxon, .site.hxon, or building .hxon path");
     }
     final path = parsed.positional[0];
+    final lower = path.toLowerCase();
+    if (lower.endsWith(".project.hxon") || lower.endsWith(".assembly.hxon"))
+      return verifyProject(path, parsed, catalog);
+    if (isAecDocument(path)) return verifyAec(path, parsed, catalog);
+    return Err('Unsupported file type for verify: "$path" '
+      + '(expected .project.hxon, .assembly.hxon, .site.hxon, or building .hxon)');
+  }
+
+  /**
+   * Whether `path` is a building, a site or a variant of one. A `.hxon` file that cannot be read or parsed counts
+   * as one, so that the gate reports why.
+   */
+  static function isAecDocument(path:String):Bool {
+    final lower = path.toLowerCase();
+    if (lower.endsWith(".site.hxon")) return true;
+    if (!lower.endsWith(".hxon")) return false;
+    final document = Files.readText(HxonInput.absolutePath(path)).mapErr(e -> e.describe())
+      .andThen(text -> Document.parse(text).mapErr(e -> '$e'));
+    return switch document {
+      case Err(_): true;
+      case Ok(doc): doc.roots.any(root -> switch root.kind.toLowerCase() {
+          case "building" | "site" | "variant": true;
+          default: false;
+        });
+    };
+  }
+
+  static function verifyAec(path:String, parsed:VerifyArgs, ?catalog:ExtensionCatalog):Result<String, String> {
+    final flags = parsed.flags;
+    for (name in projectOnlyFlags) {
+      if (flags.exists(name)) return Err('--$name does not apply to a building or site');
+    }
+    if (parsed.params.length > 0) return Err("--param does not apply to a building or site");
+    final maxCost = try parseOptionalNonNegativeFloat(flags.get("max-cost"), "--max-cost");
+    final maxSteel = try parseOptionalNonNegativeFloat(flags.get("max-mass"), "--max-mass");
+    final strict = flags.exists("strict-warnings") && flags.get("strict-warnings") != "false";
+
+    final session = McpSession(catalog:);
+    defer session.dispose();
+
+    final request = AecVerifyRequest(path, catalog_path: flags.get("catalog"), max_cost: maxCost,
+      max_steel_kg: maxSteel, strict_warnings: strict);
+    final result = try session.aec.verify(request).mapErr(e -> e.toString());
+    final out = flags.exists("human") ? AecVerificationGate.formatHuman(result) : Json.encode(result);
+    return result.passed ? Ok(out) : Err(out);
+  }
+
+  static function verifyProject(path:String, parsed:VerifyArgs, ?catalog:ExtensionCatalog):Result<String, String> {
     final flags = parsed.flags;
 
     final variant = flags.get("variant");
@@ -65,11 +131,7 @@ class ProjectVerifyCliHandler {
     };
   }
 
-  static function parseArgs(args:Array<String>):{
-    positional:Array<String>,
-    flags:Map<String, String>,
-    params:Array<String>
-  } {
+  static function parseArgs(args:Array<String>):VerifyArgs {
     final positional:Array<String> = [];
     final flags = Map<String, String>();
     final params:Array<String> = [];
@@ -104,6 +166,6 @@ class ProjectVerifyCliHandler {
   }
 
   static function isBooleanFlag(key:String):Bool {
-    return key == "skip-geometry" || key == "human" || key == "json";
+    return key == "skip-geometry" || key == "human" || key == "json" || key == "strict-warnings";
   }
 }

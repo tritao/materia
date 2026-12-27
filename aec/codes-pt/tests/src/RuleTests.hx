@@ -123,3 +123,14 @@ function rows(text:String, rule:String):Array<RuleResult>
   // A corner post leaves room for a circle beside it.
   Expect.that(ClearFloor([room], [FloorSpan(0, 300, 0, 300)]).holds(1900));
 }
+
+@:test function leastHomeAreasSkipBuildingsWithoutAHome():Void {
+  final empty = loadT2Source().replace('use = "bedroom"', 'use = "storage"')
+    .replace('use = "kitchen"', 'use = "storage"');
+  final undeclared = empty.replace('use = "living"', 'use = "storage"');
+  Expect.equal(rows(undeclared, "Área da sala")[0].status, Fail);
+  final workplace = empty.replace('use = "living"', 'use = "industrial"');
+  Expect.equal(rows(workplace, "Área da sala").length, 0);
+  Expect.equal(rows(workplace, "Área bruta").length, 0);
+  Expect.that(rows(workplace, "Pé-direito livre").length > 0);
+}

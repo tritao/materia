@@ -49,7 +49,7 @@ class RoomRules {
 
   public static function check(plan:Plan):Array<RuleResult> {
     final rules = RoomRules(plan);
-    rules.areas();
+    if (rules.isHome()) rules.areas();
     for (level in plan.levels) {
       for (room in level.spaces) rules.room(level, room);
     }
@@ -70,6 +70,21 @@ class RoomRules {
 
   static function m2(value:Float):String return RuleResult.number(value, 1) + " m²";
   static function mm(value:Float):String return RuleResult.number(value, 0) + " mm";
+
+  /** The least areas are for homes. A building of workplaces is not one, unless it also has rooms to live in. */
+  function isHome():Bool {
+    var workplace = false;
+    for (level in plan.levels) {
+      for (room in level.spaces) {
+        switch room.use {
+          case "bedroom" | "living" | "kitchen": return true;
+          case "industrial" | "office" | "public": workplace = true;
+          default:
+        }
+      }
+    }
+    return !workplace;
+  }
 
   function areas():Void {
     var gross = 0.0;

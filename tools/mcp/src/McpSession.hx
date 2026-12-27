@@ -3,6 +3,7 @@ import ProjectCliHandlers.projectCamCommands;
 import archkit.Plan;
 import archkit.commands.ArchCommandHandler;
 import archkit.commands.ArchCommandService.archCommands;
+import buildingkit.commands.AecCommandHandler;
 import cadkit.commands.AssemblyCommandHandler;
 import cadkit.commands.AssemblyCommandService.assemblyCommands;
 import cadkit.commands.CadCommandHandler;
@@ -47,6 +48,8 @@ import toolpathkit.path.ToolpathProgram;
 class McpSession implements std.Disposable {
   public final project:ProjectCommandHandler;
   public final arch:ArchCommandHandler;
+  /** Works on files and sources, and holds no document. */
+  public final aec = AecCommandHandler();
   /** Owns the open part. */
   public final cad:CadCommandHandler;
   /** Sheet-metal extension commands operating on the open part. */

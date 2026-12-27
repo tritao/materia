@@ -2,7 +2,6 @@ package buildingkit.commands;
 
 import archkit.BuildingInput.SheetInput;
 import archkit.DrawingSet;
-import archkit.Plan;
 import archkit.ServiceReview;
 import archkit.Sheets;
 import bimkit.IfcExporter;
@@ -11,8 +10,9 @@ import buildingkit.HouseCheck;
 import buildingkit.HousingPackage;
 import buildingkit.SiteBudget;
 import buildingkit.SiteCheck;
-import buildingkit.SiteDocument;
 import buildingkit.commands.AecCommandService;
+import buildingkit.commands.AecVerificationGate.AecVerifyRequest;
+import buildingkit.commands.AecVerificationGate.AecVerifyResult;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
 import drawingkit.Sheet;
@@ -22,15 +22,12 @@ import drawingkit.SheetSvg;
 import framingkit.ConnectionAudit;
 import framingkit.ManufacturingAudit;
 import framingkit.ResolvedFraming;
-import framingkit.authoring.FramingPipeline;
 import haxeon.mcp.CommandError;
 import materia.project.HxonInput;
-import std.document.DocumentVariant;
 import std.fs.Files;
 import std.fs.Path;
 import std.text.StringBuilder;
 import std.time.DateTime;
-import supplykit.SupplyCatalog;
 import supplykit.SupplyPlan;
 
 /** Headless AEC verification, budgeting, sheet export, and multi-building site command handler. */
@@ -38,7 +35,7 @@ class AecCommandHandler implements AecCommandService {
   public function new() {}
 
   public function checkHouse(request:AecCheckHouseRequest):Result<AecCheckHouseResult, CommandError> {
-    final plan = try loadPlan(request.path, request.source, request.source_path);
+    final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
     final building = plan.building;
 
     final houseCheck = try HouseCheck.read(plan).mapErr(msg -> CommandError("check_failed", msg));
@@ -113,8 +110,8 @@ class AecCommandHandler implements AecCommandService {
   }
 
   public function budget(request:AecBudgetRequest):Result<AecBudgetResult, CommandError> {
-    final plan = try loadPlan(request.path, request.source, request.source_path);
-    final catalog = try loadCatalog(request.catalog_path);
+    final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
+    final catalog = try AecDocumentLoader.catalog(request.catalog_path);
 
     final computed = try BuildingBudget.compute(plan, null, catalog)
       .mapErr(msg -> CommandError("budget_failed", msg));
@@ -165,7 +162,7 @@ class AecCommandHandler implements AecCommandService {
       return Err(CommandError("ambiguous_output", 'Provide either "output_path" or "output_dir", not both'));
     }
 
-    final plan = try loadPlan(request.path, request.source, request.source_path);
+    final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
     final sheeted = plan.binding.value.sheet.length > 0 ? plan
       : try DrawingSet.createDeliverySet(plan).mapErr(msg -> CommandError("drawing_set_failed", msg));
 
@@ -244,7 +241,7 @@ class AecCommandHandler implements AecCommandService {
   }
 
   public function exportIfc(request:AecExportIfcRequest):Result<AecExportIfcResult, CommandError> {
-    final plan = try loadPlan(request.path, request.source, request.source_path);
+    final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
     final building = plan.building;
     final ifcText = try IfcExporter.exportBuilding(building)
       .mapErr(msg -> CommandError("ifc_export_failed", msg));
@@ -277,8 +274,8 @@ class AecCommandHandler implements AecCommandService {
   }
 
   public function exportPackage(request:AecExportPackageRequest):Result<AecExportPackageResult, CommandError> {
-    final plan = try loadPlan(request.path, request.source, request.source_path);
-    final catalog = try loadCatalog(request.catalog_path);
+    final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
+    final catalog = try AecDocumentLoader.catalog(request.catalog_path);
 
     var includePdf = true;
     var includeSvg = true;
@@ -322,15 +319,7 @@ class AecCommandHandler implements AecCommandService {
   }
 
   public function siteCheck(request:AecSiteCheckRequest):Result<AecSiteCheckResult, CommandError> {
-    final choice = try HxonInput.choose(request.path, request.source).mapErr(mapInputError);
-    final doc = switch choice {
-      case FromPath(p):
-        try SiteDocument.load(HxonInput.absolutePath(p)).mapErr(msg -> CommandError("load_failed", msg));
-      case FromSource(text):
-        final srcPath = request.source_path == null ? "" : HxonInput.absolutePath(request.source_path);
-        try SiteDocument.loadText(text, readFile, srcPath).mapErr(msg -> CommandError("load_failed", msg));
-    };
-
+    final doc = try AecDocumentLoader.site(request.path, request.source, request.source_path);
     final check = SiteCheck.forDocument(doc);
     final budget = try SiteBudget.compute(doc).mapErr(msg -> CommandError("budget_failed", msg));
 
@@ -350,47 +339,8 @@ class AecCommandHandler implements AecCommandService {
       budget.totalSelfEur, budget.totalHiredEur, earthworks));
   }
 
-  static function loadCatalog(catalogPath:Null<String>):Result<Null<SupplyCatalog>, CommandError> {
-    if (catalogPath == null) return Ok(null);
-    final resolvedCatalog = HxonInput.absolutePath(catalogPath);
-    final text = try readFile(resolvedCatalog).mapErr(msg -> CommandError("catalog_load_failed", msg));
-    final catalog = try SupplyCatalog.load(text, readFile, resolvedCatalog)
-      .mapErr(msg -> CommandError("catalog_load_failed", msg));
-    return Ok(catalog);
-  }
-
-  static function mapInputError(error:HxonInputError):CommandError return switch error {
-    case MissingInput: CommandError("missing_input", HxonInput.describeError(error));
-    case AmbiguousInput: CommandError("ambiguous_input", HxonInput.describeError(error));
-    case ReadFailed(_, _): CommandError("load_failed", HxonInput.describeError(error));
-  };
-
-  static function loadPlan(path:Null<String>, source:Null<String>,
-      sourcePath:Null<String>):Result<Plan, CommandError> {
-    final choice = try HxonInput.choose(path, source).mapErr(mapInputError);
-    try {
-      return switch choice {
-        case FromPath(p):
-          final resolved = HxonInput.absolutePath(p);
-          final variant = try DocumentVariant.load(resolved).mapErr(msg -> CommandError("load_failed", msg));
-          if (variant != null) {
-            FramingPipeline.loadWithImports(variant.source, readFile, resolved)
-              .mapErr(msg -> CommandError("load_failed", variant.explain(msg)));
-          } else {
-            FramingPipeline.loadFile(resolved).mapErr(msg -> CommandError("load_failed", msg));
-          }
-        case FromSource(text):
-          if (sourcePath != null) {
-            FramingPipeline.loadWithImports(text, readFile, HxonInput.absolutePath(sourcePath))
-              .mapErr(msg -> CommandError("load_failed", msg));
-          } else {
-            FramingPipeline.load(text).mapErr(msg -> CommandError("load_failed", msg));
-          }
-      };
-    } catch (error:Exception) {
-      return Err(CommandError("load_failed", error.message));
-    }
-  }
+  public function verify(request:AecVerifyRequest):Result<AecVerifyResult, CommandError>
+    return AecVerificationGate.verify(request);
 
   static function resolveManufacturing(framing:ResolvedFraming):Result<ManufacturingAudit, CommandError> {
     try {
@@ -452,9 +402,6 @@ class AecCommandHandler implements AecCommandService {
     while (result.endsWith("-")) result = result.removeSuffix("-");
     return result;
   }
-
-  static function readFile(path:String):Result<String, String>
-    return Files.readText(path).mapErr(e -> 'Cannot read $path: ${e.describe()}');
 
   static function round2(v:Float):Float return v.roundTo(2);
   static function round3(v:Float):Float return v.roundTo(3);

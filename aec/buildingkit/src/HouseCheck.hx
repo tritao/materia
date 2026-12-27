@@ -7,16 +7,42 @@ import cabinetrykit.CabinetMepAudit.CabinetMepIssue;
 import cabinetrykit.CabinetMepAudit.MepIssueSeverity;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
+import framingkit.ConnectionAudit;
+import framingkit.ResolvedFraming;
 import framingkit.authoring.FramingAuthoring;
+
+/** The part of a `HouseCheck` a finding is from. */
+enum HouseCheckSection {
+  Clashes;
+  Millwork;
+  Steel;
+  Rules;
+}
+
+/** One finding of a `HouseCheck`. */
+struct HouseFinding {
+  public final section:HouseCheckSection;
+  /** True when it has to be put right and is in `HouseCheck.problems`, false when it is only to be looked at. */
+  public final blocking:Bool;
+  public final message:String;
+}
 
 /** The questions to ask after every change to a house. All answers come from the house file, never from an export. */
 class HouseCheck {
   /** What has to be put right. */
   public final problems:Array<String> = [];
+  /** Every problem, and every note to look at, with the section it is from. */
+  public final findings:Array<HouseFinding> = [];
   /** Cabinetry-vs-MEP coordination findings from `BuildingMillwork.analyze`. */
   public final millworkIssues:Array<CabinetMepIssue> = [];
   /** Full pure-data millwork analysis snapshot for this building. */
   public private(set) var millwork:BuildingMillworkReport = BuildingMillwork.empty();
+  /** The steel connection audit, null before it has run. */
+  public private(set) var steelAudit:Null<ConnectionAudit> = null;
+  /** Every Portuguese rule the model was compared with. */
+  public private(set) var ruleResults:Array<RuleResult> = [];
+  /** The budget at the default rates, null before it has been computed. */
+  public private(set) var budget:Null<BuildingBudget> = null;
   final lines:Array<String> = [];
   /** The headline of each section, for one line per house. */
   final headline:Array<String> = [];
@@ -39,7 +65,7 @@ class HouseCheck {
     section("Clashes", found.length == 0 ? "none" : '${found.length}');
     headline.push('${found.length} clashes');
     for (c in found) {
-      problem(c.segment == 0 ? 'Box ${c.run} reaches ${c.overlap} mm into ${c.other}'
+      problem(Clashes, c.segment == 0 ? 'Box ${c.run} reaches ${c.overlap} mm into ${c.other}'
         : 'Run ${c.run}, segment ${c.segment}, reaches ${c.overlap} mm into ${c.other}');
     }
     return Ok();
@@ -61,38 +87,41 @@ class HouseCheck {
     for (issue in report.mepIssues) {
       millworkIssues.push(issue);
       if (issue.severity == MepIssueSeverity.Error) {
-        problem('Millwork MEP [${issue.code}]: ${issue.message}');
+        problem(Millwork, 'Millwork MEP [${issue.code}]: ${issue.message}');
       } else {
-        lines.push('  Warning [${issue.code}]: ${issue.message}');
+        note(Millwork, 'Warning [${issue.code}]: ${issue.message}');
       }
     }
   }
 
   function steel(plan:Plan):Void {
-    final audit = framingkit.ConnectionAudit(framingkit.ResolvedFraming(plan.building));
+    final audit = ConnectionAudit(ResolvedFraming(plan.building));
+    steelAudit = audit;
     section("Steel", audit.summary());
     headline.push('${audit.errors} steel errors');
     for (f in audit.findings) {
       if (f.severity == "error")
-        problem('${f.code} on ${f.host}${f.member == "" ? "" : "/" + f.member}: ${f.detail}');
+        problem(Steel, '${f.code} on ${f.host}${f.member == "" ? "" : "/" + f.member}: ${f.detail}');
     }
   }
 
   function rules(plan:Plan):Result<Void, String> {
     final results = try RuleResult.all(plan);
+    ruleResults = results;
     final met = results.count(r -> r.status == RuleStatus.Pass);
     section("Portuguese rules", '$met of ${results.length} met');
     headline.push('${results.count(r -> r.status == RuleStatus.Fail)} rules broken');
     for (r in results) {
       final text = '${r.rule}, ${r.subject}: ${r.found}, required ${r.required} (${r.law.title}, ${r.article})';
-      if (r.status == RuleStatus.Fail) problem(text);
-      else if (r.status == RuleStatus.Review) lines.push("  To decide: " + text);
+      if (r.status == RuleStatus.Fail) problem(Rules, text);
+      else if (r.status == RuleStatus.Review) note(Rules, "To decide: " + text);
     }
     return Ok();
   }
 
   function cost(plan:Plan, before:Null<Plan>):Result<Void, String> {
     final now = try BuildingBudget.compute(plan);
+    budget = now;
     final old = before == null ? now : try BuildingBudget.compute(before);
     final delta = now.grandTotalIncVat - old.grandTotalIncVat;
     final budgetText = euros(now.grandTotalIncVat) + (before == null ? "" : ' (${signed(delta)})');
@@ -127,7 +156,13 @@ class HouseCheck {
 
   function section(name:String, result:String):Void lines.push('$name: $result');
 
-  function problem(text:String):Void {
+  function note(section:HouseCheckSection, text:String):Void {
+    findings.push(HouseFinding(section, false, text));
+    lines.push("  " + text);
+  }
+
+  function problem(section:HouseCheckSection, text:String):Void {
+    findings.push(HouseFinding(section, true, text));
     problems.push(text);
     lines.push("  PROBLEM: " + text);
   }

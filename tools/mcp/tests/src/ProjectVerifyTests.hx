@@ -407,3 +407,93 @@ private class PricedTestExtension implements MateriaExtension {
 
   assertZeroOcctLeaks(beforeCounts);
 }
+
+function verifyErr(args:Array<String>):String {
+  return switch MateriaCli.execute(args) {
+    case Err(msg): msg;
+    case Ok(out): throw Exception('${args.join(" ")} passed: $out');
+  };
+}
+
+/** The status and the joined issues of one check in an AEC report. */
+function aecCheck(report:JsonValue, name:String):{status:String, issues:String} {
+  for (check in (report.field("checks")?.asList() ?? [])) {
+    if (check.field("name")?.asText() == name) {
+      final issues = [for (issue in (check.field("issues")?.asList() ?? [])) issue.asText() ?? ""];
+      return {status: check.field("status")?.asText() ?? "", issues: issues.join("\n")};
+    }
+  }
+  throw Exception('No check "$name"');
+}
+
+@:test function verifyGateCoversBuildingsAndSites():Void {
+  // Casa Pátio T2, JSON
+  final t2 = Json.parse(MateriaCli.execute([
+    "verify",
+    verifyRepoFile("aec/framingkit/examples/housing-t2.hxon")
+  ]).unwrap()).unwrap();
+  Expect.that(t2.field("passed")?.asBool() == true);
+  Expect.equal(t2.field("kind")?.asText() ?? "", "building");
+  Expect.equal(t2.field("checks")?.asList()?.length ?? 0, 5);
+  final metrics = t2.field("metrics");
+  Expect.equal(metrics?.field("building_count")?.asInteger()?.toInt() ?? 0, 1);
+  Expect.that((metrics?.field("floor_area_m2")?.asNumber() ?? 0.0) > 0.0);
+  Expect.that((metrics?.field("steel_kg")?.asNumber() ?? 0.0) > 0.0);
+  Expect.that((metrics?.field("millwork_sheets")?.asInteger()?.toInt() ?? 0) > 0);
+  Expect.that((metrics?.field("estimated_cost_eur")?.asNumber() ?? 0.0) > 0.0);
+
+  // Casa Serra T3, for people
+  final human = MateriaCli.execute([
+    "verify",
+    "--human",
+    verifyRepoFile("aec/framingkit/examples/housing-two-storey-hip.hxon")
+  ]).unwrap();
+  Expect.that(human.startsWith("PASS "));
+  for (name in ["architecture", "codes_pt", "framing", "millwork_mep", "budget"])
+    Expect.that(human.contains('] $name:'), 'human report names $name');
+
+  // A site, recognised by its root block
+  final site = Json.parse(MateriaCli.execute([
+    "verify",
+    verifyRepoFile("aec/buildingkit/examples/plot-two-houses-warehouse.hxon")
+  ]).unwrap()).unwrap();
+  Expect.that(site.field("passed")?.asBool() == true);
+  Expect.equal(site.field("kind")?.asText() ?? "", "site");
+  Expect.equal(site.field("checks")?.asList()?.length ?? 0, 3);
+  Expect.equal(site.field("metrics")?.field("building_count")?.asInteger()?.toInt() ?? 0, 3);
+}
+
+@:test function verifyGateEnforcesLimitsOnBuildingsAndSites():Void {
+  final t2 = verifyRepoFile("aec/framingkit/examples/housing-t2.hxon");
+  final site = verifyRepoFile("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
+  final catalog = verifyRepoFile("core/supplykit/examples/supplies.hxon");
+
+  final heavy = Json.parse(verifyErr(["verify", t2, "--max-mass", "1"])).unwrap();
+  Expect.that(heavy.field("passed")?.asBool() == false);
+  Expect.equal(aecCheck(heavy, "framing").status, "fail");
+  Expect.that(aecCheck(heavy, "framing").issues.contains("max_steel_kg"));
+  Expect.equal(aecCheck(heavy, "budget").status, "pass");
+
+  final dear = Json.parse(verifyErr(["verify", t2, "--max-cost", "1", "--catalog", catalog])).unwrap();
+  Expect.equal(aecCheck(dear, "budget").status, "fail");
+  Expect.that(aecCheck(dear, "budget").issues.contains("max_cost"));
+  Expect.that(MateriaCli.execute(["verify", t2, "--max-cost", "1000000", "--max-mass", "100000"]).isOk());
+
+  final siteLimits = Json.parse(verifyErr(["verify", site, "--max-cost", "1", "--max-mass", "1"])).unwrap();
+  Expect.equal(aecCheck(siteLimits, "site_urbanism").status, "pass");
+  Expect.equal(aecCheck(siteLimits, "buildings").status, "fail");
+  Expect.equal(aecCheck(siteLimits, "site_budget").status, "fail");
+
+  // Casa Pátio T2 passes with rules left to decide, which strict mode does not accept.
+  final strict = Json.parse(verifyErr(["verify", "--strict-warnings", t2])).unwrap();
+  Expect.equal(aecCheck(strict, "codes_pt").status, "fail");
+  Expect.that(!aecCheck(strict, "codes_pt").issues.contains("error: "));
+
+  // A limit this gate cannot check is refused, and so is a document it does not know.
+  Expect.that(verifyErr(["verify", t2, "--max-cycle-time", "10"]).contains("--max-cycle-time"));
+  Expect.that(verifyErr(["verify", t2, "--max-cost", "-1"]).contains("--max-cost"));
+  Expect.that(verifyErr([
+    "verify",
+    verifyRepoFile("machines/cnc-router/parts/nema-mount-plate.part.hxon")
+  ]).contains("Unsupported file type"));
+}

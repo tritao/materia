@@ -1960,6 +1960,13 @@
        "doc": "What has to be put right."
       },
       {
+       "name": "findings",
+       "kind": "var",
+       "signature": ":Array<HouseFinding>",
+       "final": true,
+       "doc": "Every problem, and every note to look at, with the section it is from."
+      },
+      {
        "name": "millworkIssues",
        "kind": "var",
        "signature": ":Array<CabinetMepIssue>",
@@ -1971,6 +1978,24 @@
        "kind": "var",
        "signature": "(default, null):BuildingMillworkReport",
        "doc": "Full pure-data millwork analysis snapshot for this building."
+      },
+      {
+       "name": "steelAudit",
+       "kind": "var",
+       "signature": "(default, null):Null<ConnectionAudit>",
+       "doc": "The steel connection audit, null before it has run."
+      },
+      {
+       "name": "ruleResults",
+       "kind": "var",
+       "signature": "(default, null):Array<RuleResult>",
+       "doc": "Every Portuguese rule the model was compared with."
+      },
+      {
+       "name": "budget",
+       "kind": "var",
+       "signature": "(default, null):Null<BuildingBudget>",
+       "doc": "The budget at the default rates, null before it has been computed."
       },
       {
        "name": "read",
@@ -1989,6 +2014,67 @@
        "name": "report",
        "kind": "method",
        "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "HouseCheckSection",
+     "kind": "enum",
+     "file": "aec/buildingkit/src/HouseCheck.hx",
+     "doc": "The part of a `HouseCheck` a finding is from.",
+     "fields": [
+      {
+       "name": "Clashes",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Millwork",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Steel",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Rules",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "HouseFinding",
+     "kind": "class",
+     "file": "aec/buildingkit/src/HouseCheck.hx",
+     "doc": "One finding of a `HouseCheck`.",
+     "fields": [
+      {
+       "name": "section",
+       "kind": "var",
+       "signature": ":HouseCheckSection",
+       "final": true
+      },
+      {
+       "name": "blocking",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when it has to be put right and is in `HouseCheck.problems`, false when it is only to be looked at."
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(section:HouseCheckSection, blocking:Bool, message:String)",
+       "doc": "One finding of a `HouseCheck`."
       }
      ]
     },
@@ -5866,6 +5952,12 @@
        "kind": "method",
        "signature": "(request:AecSiteCheckRequest):Result<AecSiteCheckResult, CommandError>",
        "doc": "Load and verify a multi-building `Site` `.hxon` document: placed buildings, setbacks, conflicts,\naccess corridors, earthworks balance, coverage ratio, and reconciled site-wide budget."
+      },
+      {
+       "name": "verify",
+       "kind": "method",
+       "signature": "(request:AecVerifyRequest):Result<AecVerifyResult, CommandError>",
+       "doc": "Run the unified engineering verification gate on a building or multi-building `Site` `.hxon`.\nA building gets 5 checks (architecture, Portuguese codes, steel framing, millwork against services,\nbudget) and a site 3 (urbanism, every placed building, budget). A failed check is a result with\n`passed` false, not an error."
       }
      ]
     },
@@ -5910,6 +6002,12 @@
        "kind": "method",
        "signature": "(request:AecSiteCheckRequest):Result<AecSiteCheckResult, CommandError>",
        "doc": "Load and verify a multi-building `Site` `.hxon` document: placed buildings, setbacks, conflicts,\naccess corridors, earthworks balance, coverage ratio, and reconciled site-wide budget."
+      },
+      {
+       "name": "verify",
+       "kind": "method",
+       "signature": "(request:AecVerifyRequest):Result<AecVerifyResult, CommandError>",
+       "doc": "Run the unified engineering verification gate on a building or multi-building `Site` `.hxon`.\nA building gets 5 checks (architecture, Portuguese codes, steel framing, millwork against services,\nbudget) and a site 3 (urbanism, every placed building, budget). A failed check is a result with\n`passed` false, not an error."
       }
      ]
     },
@@ -6775,6 +6873,250 @@
        "name": "new",
        "kind": "method",
        "signature": "(parts:Int, items:Int, uncovered_count:Int, unused_count:Int, chosen_total_inc_vat:Float)"
+      }
+     ]
+    },
+    {
+     "name": "AecVerificationGate",
+     "kind": "class",
+     "file": "aec/buildingkit/commands/src/AecVerificationGate.hx",
+     "doc": "Headless engineering verification gate for AEC documents, the counterpart of `project.verify` for buildings and\nsites. Pure data, so it also runs in Wasm.\n\nA building gets 5 checks:\n1. `architecture` — service clashes, with room, opening and drainage warnings\n2. `codes_pt` — Portuguese rules (RGEU, RTIEBT, ITED, DL 163/2006, DR 23/95)\n3. `framing` — steel connection audit, and the optional `max_steel_kg` ceiling\n4. `millwork_mep` — cabinetry against services\n5. `budget` — priced total, and the optional `max_cost` ceiling\n\nA site gets 3: `site_urbanism` (`SiteCheck`), `buildings` (checks 1 to 4 of each placed building, and\n`max_steel_kg` over all of them), and `site_budget` with the `max_cost` ceiling.",
+     "fields": [
+      {
+       "name": "verify",
+       "kind": "method",
+       "signature": "(request:AecVerifyRequest):Result<AecVerifyResult, CommandError>",
+       "static": true
+      },
+      {
+       "name": "formatHuman",
+       "kind": "method",
+       "signature": "(result:AecVerifyResult):String",
+       "static": true,
+       "doc": "Human-readable gate summary for `--human` CLI output."
+      }
+     ]
+    },
+    {
+     "name": "AecVerifyCheck",
+     "kind": "class",
+     "file": "aec/buildingkit/commands/src/AecVerificationGate.hx",
+     "doc": "Outcome of one check of the gate.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`\"pass\"`, `\"warn\"`, `\"fail\"`, or `\"skip\"` when the document has nothing to check."
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "issues",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "What was found, each starting with `error: ` or `warning: `. Errors come first."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, status:String, summary:String, issues:Array<String>)",
+       "doc": "Outcome of one check of the gate."
+      }
+     ]
+    },
+    {
+     "name": "AecVerifyMetrics",
+     "kind": "class",
+     "file": "aec/buildingkit/commands/src/AecVerificationGate.hx",
+     "doc": "Quantities the gate measured, added up over the buildings of a site.",
+     "fields": [
+      {
+       "name": "building_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "floor_area_m2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "steel_kg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "millwork_sheets",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "millwork_mep_issues",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rules_passed",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rules_failed",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "estimated_cost_eur",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Total in EUR including VAT, or null when it could not be priced. A house is priced by the housing rate sheet\nwith the team assembling its frame, any other building by general rates and the catalog."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(building_count:Int, floor_area_m2:Float, steel_kg:Float, millwork_sheets:Int, millwork_mep_issues:Int, rules_passed:Int, rules_failed:Int, estimated_cost_eur:Null<Float>)",
+       "doc": "Quantities the gate measured, added up over the buildings of a site."
+      }
+     ]
+    },
+    {
+     "name": "AecVerifyRequest",
+     "kind": "class",
+     "file": "aec/buildingkit/commands/src/AecVerificationGate.hx",
+     "doc": "Parameters for `aec.verify` (`materia verify` on a building or a site). Provide either `path` or `source`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Path to a building `.hxon` file (or variant), or to a `Site` `.hxon` file."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Inline building or `Site` `.hxon` source text."
+      },
+      {
+       "name": "source_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional virtual file path used to resolve imports and placed buildings when `source` is provided."
+      },
+      {
+       "name": "catalog_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional path to a `SupplyCatalog` `.hxon` file for catalog-backed pricing."
+      },
+      {
+       "name": "max_cost",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Optional budget ceiling in EUR including VAT."
+      },
+      {
+       "name": "max_steel_kg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Optional structural steel mass ceiling in kilograms."
+      },
+      {
+       "name": "strict_warnings",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Fail a check that has only warnings."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, catalog_path:Null<String> = null, max_cost:Null<Float> = null, max_steel_kg:Null<Float> = null, strict_warnings:Bool = false)",
+       "doc": "Parameters for `aec.verify` (`materia verify` on a building or a site). Provide either `path` or `source`."
+      }
+     ]
+    },
+    {
+     "name": "AecVerifyResult",
+     "kind": "class",
+     "file": "aec/buildingkit/commands/src/AecVerificationGate.hx",
+     "doc": "Unified engineering verification report returned by `aec.verify`.",
+     "fields": [
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`\"building\"` or `\"site\"`."
+      },
+      {
+       "name": "target_id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "target_label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "checks",
+       "kind": "var",
+       "signature": ":Array<AecVerifyCheck>",
+       "final": true
+      },
+      {
+       "name": "metrics",
+       "kind": "var",
+       "signature": ":AecVerifyMetrics",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(passed:Bool, kind:String, target_id:String, target_label:String, checks:Array<AecVerifyCheck>, metrics:AecVerifyMetrics, summary:String)",
+       "doc": "Unified engineering verification report returned by `aec.verify`."
       }
      ]
     }
