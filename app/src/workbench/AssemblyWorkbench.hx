@@ -1,10 +1,13 @@
 package app.workbench;
 
 import app.Main.ReferenceEditorApp;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
+import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
 import app.editor.commands.AssemblyCommands;
 import app.recipe.RecipeDocumentDomain;
+import app.simulation.SimulationSessionController;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
@@ -16,13 +19,45 @@ import machinekit.ui.ExtrusionObjectKind;
 import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import simkit.blueprint.ui.BlueprintCatalogSource;
 import simkit.blueprint.ui.BlueprintContextBar;
+import simkit.blueprint.ui.ProjectVariantModel;
 import simkit.blueprint.ui.ProjectVariantPanel;
 
 /** Built-in Assembly workbench: mates, interference checks, exports, extrusion framing, blueprint & recipe domains. */
 class AssemblyWorkbench {
+  public static final DESIGN_VARIANT_KEY = ExtensionKey<ProjectVariantModel>("assembly.design-variant-model",
+    raw -> raw as? ProjectVariantModel);
+
   static final extrusionKind = ExtrusionObjectKind();
   static final blueprintDomain = BlueprintDocumentDomain();
   static final recipeDomain = RecipeDocumentDomain();
+
+  /** Returns the per-host declarative `ProjectVariantModel`, creating and attaching it on first access. */
+  public static function designVariantModel(host:WorkbenchHost):ProjectVariantModel {
+    return host.extensions.getOrCreate(DESIGN_VARIANT_KEY, () -> {
+      if (!(host is ReferenceEditorApp)) {
+        throw "ProjectVariantModel requires a ReferenceEditorApp host";
+      }
+      final app:ReferenceEditorApp = host;
+      return ProjectVariantModel(() -> app.session,
+        {isBlocked: () -> app.documents.blocked() || app.simState.kinematicPreview != null,
+        isSimulationActive: () -> app.simulation.isActive(),
+        isSimulationRunning: () -> app.simulation.isRunning(),
+        stopSimulation: () -> {
+          SimulationSessionController.clear(app);
+          app.leaveSimulationMode();
+        },
+          rebuildSimulation: () -> {
+        if (app.simulation.rebuild(app.sensors, app.scene, app.session)) return Ok();
+        return Err(app.simulation.error ?? "Simulation rebuild failed");
+      },
+        runPlayMode: () -> app.commands.execute(app.simulation.isRunning() ? "sim.stop" : "sim.play"),
+        onStateChanged: () -> {
+        app.documentChanged();
+        app.invalidateView();
+      }
+      });
+    });
+  }
 
   public static function create():Workbench {
     return DeclaredWorkbench(WorkbenchDescriptor("assembly", "Assembly", Assembly,
@@ -63,7 +98,7 @@ class AssemblyWorkbench {
           contents.push(DockPanelContent.observing("extrusions",
             context -> host.catalogBrowser.build(context, host.invalidateView)));
           contents.push(DockPanelContent.observing("project-variants",
-            context -> ProjectVariantPanel.build(host.designVariantModel, context.theme.tokens)));
+            context -> ProjectVariantPanel.build(designVariantModel(host), context.theme.tokens)));
         }
       },
         inspectorView: (host, context) -> BlueprintDocumentDomain.inspectorView(host, context)

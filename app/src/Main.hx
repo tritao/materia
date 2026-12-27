@@ -7,7 +7,6 @@ import app.core.ui.AppPreferences;
 import app.core.ui.EditorAppearance;
 import app.core.ui.EditorMode;
 import app.core.ui.EditorStyles;
-import app.core.ui.EditorToolbarLayout;
 import app.core.ui.EditorToolbarLayout.EditorToolbarDensity;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.SceneCollisionPair;
@@ -43,6 +42,8 @@ import app.simulation.SimulationHostState;
 import app.simulation.SimulationSessionController;
 import app.simulation.SimulationStopJob;
 import app.ui.EditorConsoleLog;
+import app.ui.EditorHostRuntime;
+import app.ui.EditorHostRuntime.EditorAppOptions;
 import app.ui.EditorLauncher;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
@@ -50,13 +51,11 @@ import app.ui.EditorSceneTree;
 import app.ui.EditorSessionManager;
 import app.ui.EditorSessionManager.FileDockWorkspacePersistence;
 import app.ui.PresentationViewportController;
+import app.workbench.AssemblyWorkbench;
 import app.workbench.DocumentDomain.DocumentDomainHandler;
 import app.workbench.DocumentDomain.WorkbenchDomains;
 import app.workbench.SimulationWorkbench;
 import app.workbench.WorkbenchCapabilities.SimulationWorkbenchHost;
-import cadkit.CadKitError;
-import cadkit.parametric.ParametricError;
-import cadkit.parametric.RecomputeError;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.Rect;
@@ -77,7 +76,6 @@ import haxeon.ui.icons.IconName;
 import haxeon.ui.lab.ComponentLab;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
-import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
 import haxeon.ui.settings.ShortcutBindings;
 import haxeon.ui.settings.ShortcutsPanel.ShortcutsPanelController;
@@ -232,15 +230,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     final cameras = simulation.simulatedCameras();
     return cameras == null ? "Not simulated" : cameras.status(id);
   }
-  public function reloadScript():Void {
-    try {
-      final result = session.reloadScript();
-      simulation.setBackend(result.backend);
-      simulation.setTimestep(result.timestep);
-      documentChanged();
-      log("Script reloaded; Apply/Rebuild restarts simulation");
-    } catch (error:Exception) log("Script reload rejected; active simulation unchanged: " + '$error');
-  }
+  public function reloadScript():Void EditorHostRuntime.reloadScript(this);
   public function themeTokens():haxeon.ui.theme.ThemeTokens return appearance.theme.tokens;
   public function isDocumentBlocked():Bool return documents.blocked();
   public function copyToClipboard(text:String):Void ui.clipboard.writeText(text);
@@ -257,17 +247,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     get return session.scene;
   }
   public function isKinematicPreviewOpen():Bool return simState.kinematicPreview != null;
-  public function extrusionDocumentLock():Null<String> {
-    if (scene.part != null) return "This document is a single part. Extrusions can be added to scene documents.";
-    if (session.scriptOwnership != null)
-      return "A script generates this scene, so parts cannot be added by hand. Extrusions can be added to scene documents.";
-    return activeDomain()?.genericObjectEditLockReason(session);
-  }
-  public function extrusionPendingReason():Null<String> {
-    if (!documents.blocked()) return null;
-    final busy = documents.busy;
-    return busy != null && busy() ? "Wait for the project to finish loading." : "Answer the open dialog first.";
-  }
+  public function extrusionDocumentLock():Null<String> return EditorHostRuntime.extrusionDocumentLock(this);
+  public function extrusionPendingReason():Null<String> return EditorHostRuntime.extrusionPendingReason(this);
   public function requestNewSceneTab():Void TabSessionController.requestNewInTab(this);
   public function isEmptyUntitledTab():Bool return TabSessionController.isEmptyUntitledTab(this);
   public function hasOpenDocumentPath(path:String):Bool return tabs.hasOpenPath(path);
@@ -419,7 +400,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   internal var treeModel:EditorSceneTree;
   public private(set) var missionController:MissionController;
   public private(set) var projectVariants:ProjectVariantController;
-  public final designVariantModel:ProjectVariantModel;
+  public var designVariantModel:ProjectVariantModel {
+    get return AssemblyWorkbench.designVariantModel(this);
+  }
   internal final inspectionCamera = app.editor.viewport.InspectionCameraPanel();
   internal final sceneCard = app.editor.viewport.SceneControlsCard();
   internal var inspectionCameraRequested = false;
@@ -459,6 +442,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   internal function setShortcutBindings(bindings:ShortcutBindings):Void shortcutBindings = bindings;
   /** Samples per pixel the 3D viewport asks for; one is off. Kept when the viewport is replaced. */
   public private(set) var antialiasing:Int = AppPreferences.DEFAULT_ANTIALIASING;
+  internal function setAntialiasingValue(samples:Int):Void antialiasing = samples;
   // Start page example that is queued to open; it runs a few frames later so "Opening..." is visible first.
   internal var startLoading:Null<ExampleEntry> = null;
   internal var projectOpenStartedAt:Float = 0.0;
@@ -495,7 +479,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
    * The editor's root, one description submitted every frame: a component over the editor's observed state, so a frame in
    * which nothing it read changed reuses the submitted tree, and otherwise only what read a change runs again.
    */
-  @:unobservable final root:TrackedScope;
+  @:unobservable internal final root:TrackedScope;
   @:unobservable internal var sceneInspector:Null<PropertyInspector> = null;
   @:unobservable internal var inspectorSelectionRevision:Int = -1;
   /** The selected object's rows, made again when the selection changes (`scenePropertiesKey`). */
@@ -518,28 +502,15 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** The workbenches whose commands are in `commands`, and the ids of those. */
   internal var commandWorkbenches:Null<WorkbenchRegistry>;
   internal var workbenchCommandIds:Array<String> = [];
-  var refinementFrameSubmitted:Bool = false;
+  internal var refinementFrameSubmitted:Bool = false;
   internal final semanticRecordPath:Null<String>;
-  var lastRecordedSelection:String = "";
+  internal var lastRecordedSelection:String = "";
   internal var lastSemanticAction:Null<{action:String, data:Any}> = null;
   public var sensors:SensorConfiguration {
     get return session.sensors;
   }
 
-  public function new(?fonts:FontCollection,
-      ?workspaceFile:String,
-      ?theme:Theme,
-      ?options:{
-        ?world:RobotWorld,
-        ?hostContext:UiHostContext,
-        ?setupScript:String,
-        ?projectPath:String,
-        ?recordPath:String,
-        ?demo:Bool,
-        ?files:SceneFileDialogs,
-        ?projectVariant:String,
-        ?recipeRegistry:machinekit.component.ComponentRegistry
-      }) {
+  public function new(?fonts:FontCollection, ?workspaceFile:String, ?theme:Theme, ?options:EditorAppOptions) {
     final world = options?.world;
     final hostContext = options?.hostContext;
     final setupScript = options?.setupScript;
@@ -601,11 +572,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var onVariantApplied:() -> Void = () -> {};
     var onVariantBlocked:() -> Bool = () -> false;
     var onMissionSelect:(String) -> Void = _ -> {};
-    var onGetActiveSession:() -> ProjectDocumentSession = () -> session;
-    var onStopForDesignVariant:() -> Void = () -> {};
-    var onRebuildForDesignVariant:() -> Result<Void, String> = () -> Ok();
-    var onRunDesignVariantJob:() -> Bool = () -> false;
-    var onDesignVariantStateChanged:() -> Void = () -> {};
     documents = SceneDocumentController(session, (save, path, complete) -> {
       final chooser = files;
       if (chooser == null) complete(null, "File dialogs require the desktop host");
@@ -617,15 +583,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     projectVariants = ProjectVariantController(session,
       simulation, documents.requestRun, () -> onInvalidateView(), () -> onVariantApplied(), () -> onVariantBlocked(),
       () -> hostContext?.events);
-    designVariantModel = ProjectVariantModel(() -> onGetActiveSession(), {
-      isBlocked: () -> onVariantBlocked(),
-      isSimulationActive: () -> simulation.isActive(),
-      isSimulationRunning: () -> simulation.isRunning(),
-      stopSimulation: () -> onStopForDesignVariant(),
-      rebuildSimulation: () -> onRebuildForDesignVariant(),
-      runPlayMode: () -> onRunDesignVariantJob(),
-      onStateChanged: () -> onDesignVariantStateChanged()
-    });
     missionController = MissionController(session, simulation, () -> onInvalidateView(),
       id -> onMissionSelect(id));
     treeModel = EditorSceneTree(session.scene, session.projectAssemblyDefinition,
@@ -645,20 +602,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       commands.execute("scene.fit-all");
     };
     onVariantBlocked = () -> documents.blocked() || simState.kinematicPreview != null;
-    onGetActiveSession = () -> session;
-    onStopForDesignVariant = () -> {
-      SimulationSessionController.clear(this);
-      leaveSimulationMode();
-    };
-    onRebuildForDesignVariant = () -> {
-      if (simulation.rebuild(sensors, scene, session)) return Ok();
-      return Err(simulation.error ?? "Simulation rebuild failed");
-    };
-    onRunDesignVariantJob = () -> commands.execute(simulation.isRunning() ? "sim.stop" : "sim.play");
-    onDesignVariantStateChanged = () -> {
-      documentChanged();
-      invalidateView();
-    };
     onMissionSelect = id -> {
       scene.selectTreeKey(session.assemblySceneId(id));
       invalidateView();
@@ -690,11 +633,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
    * Whether Escape has a domain popover to close or a tool to leave when the canvas does not have the focus, as after
    * a click on a button that then disappears. A focused text field keeps the key, and so does a drag in the 3D view.
    */
-  internal function canLeavePlanTool():Bool {
-    if (overlayOpen() || perspectiveViewport?.dragging() == true) return false;
-    if (ui.focus.focusedNode()?.semantics?.role == AccessibilityRole.TextField) return false;
-    return activeDomain()?.canHandleEscape(session) == true;
-  }
+  internal function canLeavePlanTool():Bool return EditorHostRuntime.canLeavePlanTool(this);
 
   /** What Escape does for the active domain: closes its open popover, or leaves the active tool. */
   internal function leavePlanTool():Void {
@@ -702,52 +641,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   /** Convenience entry point for a NativeKit host's layout phase. */
-  public function submit(frame:LayoutFrame):RenderNode {
-    EditorSessionManager.syncScopes(this);
-    perspectiveViewport?.advanceCamera();
-    updatePresentation(frame.deltaSeconds);
-    final selectionKey = scene.treeSelectionKey();
-    activeDomain()?.onSelectionChanged(session, selectionKey);
-    if (selectionKey != lastRecordedSelection) {
-      lastRecordedSelection = selectionKey;
-      EditorSessionManager.recordSemantic(this, "selection", {id: selectionKey});
-    }
-    console.clearFailureIfSelectionChanged(selectionKey);
-    final saveError = workspaceSaves.takeError();
-    if (saveError != null) log("Workspace save failed: " + saveError);
-    viewportWidth = frame.width;
-    viewportHeight = frame.height;
-    toolbarDensity = EditorToolbarLayout.forWidth(toolbarDensity, frame.width);
-    updateReadOnlyRobots();
-    refinementFrameSubmitted = true;
-    return ui.submit(root, frame);
-  }
+  public function submit(frame:LayoutFrame):RenderNode return EditorHostRuntime.submit(this, frame);
 
   /** Advance the character preview, then CAD preview refinement after a rendered frame. */
-  public function tick():Void {
-    EditorSessionManager.pollExternalHxonChanges(this);
-    activeDomain()?.tick(session, perspectiveViewport, invalidateView);
-    SimulationSessionController.pollStop(this);
-    SimulationSessionController.pollBuild(this);
-    projectVariants.tick();
-    final part = scene.part;
-    final draft = part?.featureDraft;
-    if (part != null && draft != null && draft.pending) {
-      if (draft.ready(haxeon.platform.app.PlatformClock.now())) {
-        part.previewFeature();
-        invalidateView();
-      } else {
-        hostContext?.requestFrame();
-      }
-    }
-    ExampleLoadController.poll(this);
-    SimulationSessionController.pollRuntime(this);
-    if (!refinementFrameSubmitted) return;
-    refinementFrameSubmitted = false;
-    final before = scene.visualRevision;
-    final needsFrame = scene.advanceCadMeshRefinement();
-    if ((needsFrame || scene.visualRevision != before) && hostContext != null) hostContext.requestFrame();
-  }
+  public function tick():Void EditorHostRuntime.tick(this);
 
   /** True from launch until the project named on the command line has opened, failed, or been cancelled. */
   public function openingProject():Bool return startLoading != null || simState.simulationBuild != null
@@ -802,25 +699,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (hostContext != null) _ = hxonWatcher.watch(session.watchedHxonDirectories());
   }
 
-  public function dispose():Void {
-    hxonWatcher.dispose();
-    settingsPanel?.dispose();
-    ExampleLoadController.abandonStartJob(this);
-    simState.dispose(log);
-    tabs.cancelAllVariants();
-    projectUiExtension?.dispose();
-    final saveError = workspaceSaves.close();
-    if (saveError != null) log("Workspace save failed: " + saveError);
-    simulation.dispose();
-    world.close();
-    files?.dispose();
-    perspectiveViewport?.dispose();
-    session.workbenches().disposeWorkbenches(this);
-    extensions.dispose();
-    characterPreview?.dispose();
-    tabs.disposeAllSessions();
-    ui.dispose();
-  }
+  public function dispose():Void EditorHostRuntime.dispose(this);
 
   public function liveState():String return EditorLauncher.liveState(this);
 
@@ -876,10 +755,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   internal function stopForVariants():Void _ = commands.execute("sim.stop");
 
-  function updateReadOnlyRobots():Void {
-    final simulatedIds = simulation.simulatedRobotIds();
-    sensors.setReadOnlyRobots([for (id in world.robotIds()) if (!simulatedIds.contains(id)) id]);
-  }
+  function updateReadOnlyRobots():Void EditorHostRuntime.updateReadOnlyRobots(this);
 
   internal function sceneAction(commandId:String, label:String, icon:Null<IconName>,
       ?classes:Array<StyleClass>):CommandButton {
@@ -901,17 +777,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   internal function viewportWithControls(context:BuildContext, content:View, availableWidth:Float):View
     return EditorToolbar.viewportWithControls(this, context, content, availableWidth);
 
-  internal function gridSpacingLabel():String {
-    final tenths = Math.round(gridSpacing * 10.0);
-    return '${(tenths / 10).toInt()}' + "." + '${tenths % 10}';
-  }
+  internal function gridSpacingLabel():String return EditorHostRuntime.gridSpacingLabel(this);
 
-  internal function menuTriggerBounds(event:UiEvent):Rect {
-    final root = ui.root;
-    final node = root == null || event.currentTarget == null ? null : root.find(event.currentTarget);
-    final resolved = node?.resolved;
-    return resolved == null ? Rect(event.x, event.y, 0.0, 0.0) : resolved.clippedViewportBounds();
-  }
+  internal function menuTriggerBounds(event:UiEvent):Rect return EditorHostRuntime.menuTriggerBounds(this, event);
 
   internal function editingCollisions():Array<SceneCollisionPair>
     return PresentationViewportController.editingCollisions(this);
@@ -935,36 +803,15 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
    * a kernel error (in the browser, also a kit with no web build), or one the scene refuses. The failure is reported
    * and the edit dropped.
    */
-  public function runSceneEdit(label:String,
-      action:() -> Bool):Void {
-    // Cleared first, so that a refusal reported during the action stays in the status bar.
-    console.clearFailure();
-    try {
-      action();
-    } catch (error:ParametricError) {
-      reportFailure(label + ": " + error.message);
-    } catch (error:RecomputeError) {
-      reportFailure(label + ": " + error.toString());
-    } catch (error:CadKitError) {
-      reportFailure(label + ": " + error.toString());
-    } catch (error:Exception) {
-      reportFailure(label + ": " + '$error');
-    }
-  }
+  public function runSceneEdit(label:String, action:() -> Bool):Void
+    EditorHostRuntime.runSceneEdit(this, label, action);
 
   public function selectedTreeKey():Null<String> return treeModel?.selectionKey();
 
   public function documentChanged():Void EditorSessionManager.documentChanged(this);
 
-  public function refreshScriptMaterialization(message:String):Void {
-    try {
-      final result = session.refreshScriptOverrides();
-      simulation.setBackend(result.backend);
-      simulation.setTimestep(result.timestep);
-      documentChanged();
-      log(message + "; Apply/Rebuild restarts simulation");
-    } catch (error:Exception) reportFailure("Script override rejected: " + '$error');
-  }
+  public function refreshScriptMaterialization(message:String):Void
+    EditorHostRuntime.refreshScriptMaterialization(this, message);
 
   public function canEditObjects():Bool return activeDomain()?.allowsGenericObjectEdits(session) != false
     && scene.part == null && session.scriptOwnership
@@ -995,13 +842,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
    * Chooses the viewport's samples per pixel. `remember` keeps the choice for the next launch;
    * a launch option passes false so it does not overwrite the saved preference.
    */
-  public function setAntialiasing(samples:Int, remember:Bool = true):Void {
-    if (samples < 1) throw "Anti-aliasing needs at least one sample per pixel";
-    antialiasing = samples;
-    if (remember) preferences.setAntialiasing(samples);
-    perspectiveViewport?.setSampleCount(samples);
-    invalidateView();
-  }
+  public function setAntialiasing(samples:Int, remember:Bool = true):Void
+    EditorHostRuntime.setAntialiasing(this, samples, remember);
 
   /** Switches dock layout and toolbar emphasis; the document, selection, and history are untouched. */
   public function switchMode(next:EditorMode):Void EditorSessionManager.switchMode(this, next);

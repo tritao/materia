@@ -12,9 +12,11 @@ import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchRegistry;
 import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
-import app.project.HxonDocumentOpener.HxonOpenContext;
 import app.project.ProjectSceneRecord.ProjectFieldOverride;
+import app.project.ProjectSessionLifecycle.GeneratedSimulationData;
+import app.project.ProjectSessionLifecycle.SessionReplacement;
 import app.project.ScriptOwnership.ScriptMaterialization;
+import app.recipe.ExtrusionFrameEditing;
 import app.recipe.GeneratedAssemblyScene;
 import app.recipe.PartInsertion;
 import app.recipe.PatternDraft;
@@ -30,18 +32,20 @@ import cadkit.modeling.AssemblyMateSolver.AssemblyMateSolveResult;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.AssetStore;
 import cadkit.parametric.CompiledBlueprintCache;
+import cadkit.parametric.GeometricConnectors;
+import cadkit.parametric.GeometricConnectors.GeometricFeatureKind;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
-import cadkit.ui.HxonPartProject;
 import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
 import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import haxeon.ui.editing.EditHistory;
-import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import machinekit.assembly.InterferenceCheck.InterferencePair;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import machinekit.authoring.AssemblyView;
+import machinekit.authoring.CoaxialMate;
 import machinekit.authoring.RecipeDocument;
-import machinekit.document.MachineKitRecipes;
+import machinekit.extrusion.ExtrusionFrameBuilder;
+import machinekit.ui.ExtrusionPlacement.ExtrusionTarget;
 import machinekit.ui.JointHandles.JointHandlesHost;
 import machinekit.ui.SensorConfiguration;
 import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
@@ -51,20 +55,31 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
+import materia.presentation.AssemblyPresentation.ExplodeOffset;
+import materia.presentation.AssemblyPresentation.PresentationView;
+import materia.presentation.AssemblyPresentation.Procedure;
+import materia.project.LiveDisplay.LiveJog;
+import materia.project.SceneArtifact.SceneArtifactCellController;
+import materia.project.SceneArtifact.SceneArtifactCellSignal;
+import materia.project.SceneArtifact.SceneArtifactMachineMotion;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
+import materia.project.SceneArtifactSheet;
+import materia.project.SceneSourceMap.SceneNavigation;
 import materialkit.MaterialDef;
 import processkit.session.RobotMotionTrack;
+import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
+import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.presentation.PresentationEdits.AuthoredPresentation;
 import projectkit.scene.HxonFileWatcher;
 import projectkit.scene.ProjectSceneId;
 import projectkit.scene.SceneObjectData;
+import simkit.assembly.AssemblySimModel;
 import simkit.blueprint.BlueprintSimulationBridge.BlueprintGeometryCache;
 import simkit.blueprint.ui.BlueprintAssemblySession;
 import simkit.blueprint.ui.BlueprintScene;
-import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantAttachmentSummary;
 import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSessionSurface;
 import simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSummary;
 import std.Observable;
@@ -111,12 +126,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   public private(set) var projectVariant:Null<String> = null;
   /** Open `materia.project.hxon` manifest path when this session belongs to a project, or null. */
   public var projectFilePath:Null<String> {
-    get {
-      final project = designProject;
-      if (project != null) return project.path;
-      final reference = projectReference;
-      return reference != null && reference.endsWith(".project.hxon") ? reference : null;
-    }
+    get return ProjectSessionVariants.projectFilePath(this);
   }
   /** Resolved active design variant ID (e.g. `"mount-plate"`, `"calibration-cube"`), or null for the bare root. */
   public var activeVariantId:Null<String> {
@@ -124,38 +134,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   }
   /** Declarative variants declared by the open `materia.project.hxon` design project. */
   public var availableVariants:Array<ProjectVariantSummary> {
-    get {
-      final project = designProject;
-      if (project == null) return [];
-      final out:Array<ProjectVariantSummary> = [];
-      for (variant in project.variants) {
-        final rootId = variant.root ?? project.rootId;
-        final docIds:Array<String> = [];
-        final docKinds:Array<String> = [];
-        final attachments:Array<ProjectVariantAttachmentSummary> = [];
-        for (docId in variant.documents) {
-          final link = project.links.find(candidate -> candidate.id == docId);
-          docIds.push(docId);
-          if (link != null) {
-            docKinds.push(link.kindName);
-            attachments.push({id: link.id, label: link.label, kind: link.kindName, source: link.source});
-          } else {
-            docKinds.push("");
-          }
-        }
-        out.push({
-          id: variant.id,
-          label: variant.label,
-          summary: variant.summary,
-          kind: variant.kind,
-          rootId: rootId,
-          attachedDocumentIds: docIds,
-          attachedDocumentKinds: docKinds,
-          attachments: attachments
-        });
-      }
-      return out;
-    }
+    get return ProjectSessionVariants.availableVariants(designProject);
   }
   /** Optional listener notified after `switchDesignVariant(...)` installs a new variant (or bare root). */
   public var onVariantChanged:Null<(Null<String>) -> Void> = null;
@@ -171,71 +150,33 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
    * Replaces any existing record matching the same `kind` (case-insensitive) and `path`.
    */
   public function attachCapability(kind:String, payload:ExtensionCapability,
-      path:String = ""):AttachedDocumentRecord {
-    final normKind = kind.trim().toLowerCase();
-    final next = [
-      for (record in attachedContributors)
-        if (!(record.kind.toLowerCase() == normKind && record.path == path)) record
-    ];
-    final created = AttachedDocumentRecord(path, kind, payload);
-    next.push(created);
-    attachedContributors = next;
-    return created;
-  }
+      path:String = ""):AttachedDocumentRecord
+    return ProjectSessionVariants.attachCapability(this, kind, payload, path);
 
   /** Remove all attached contributor records matching `kind` (case-insensitive). Returns the number removed. */
-  public function detachCapabilitiesOfKind(kind:String):Int {
-    final normKind = kind.trim().toLowerCase();
-    final before = attachedContributors.length;
-    final next = [for (record in attachedContributors) if (record.kind.toLowerCase() != normKind) record];
-    if (next.length != before) attachedContributors = next;
-    return before - next.length;
-  }
+  public function detachCapabilitiesOfKind(kind:String):Int
+    return ProjectSessionVariants.detachCapabilitiesOfKind(this, kind);
 
   /** All attached overlay document records matching `kind` (case-insensitive). */
-  public function attachedDocumentsOfKind(kind:String):Array<AttachedDocumentRecord> {
-    final norm = kind.trim().toLowerCase();
-    return [for (record in attachedContributors) if (record.kind.toLowerCase() == norm) record];
-  }
+  public function attachedDocumentsOfKind(kind:String):Array<AttachedDocumentRecord>
+    return ProjectSessionVariants.attachedDocumentsOfKind(attachedContributors, kind);
 
   /** All non-null runtime attachment capabilities contributed by attached overlay documents. */
-  public function attachedPayloads():Array<ExtensionCapability> {
-    final out:Array<ExtensionCapability> = [];
-    for (record in attachedContributors) {
-      if (record.payload != null) out.push(record.payload);
-    }
-    return out;
-  }
+  public function attachedPayloads():Array<ExtensionCapability>
+    return ProjectSessionVariants.attachedPayloads(attachedContributors);
 
   /** First attached runtime capability extracted by `extract` (e.g. `cap -> cap as? MachiningJobAttachment`). */
-  public function findAttachedPayload<T>(extract:(ExtensionCapability) -> Null<T>):Null<T> {
-    for (record in attachedContributors) {
-      final payload = record.payload;
-      if (payload != null) {
-        final matched = extract(payload);
-        if (matched != null) return matched;
-      }
-    }
-    return null;
-  }
+  public function findAttachedPayload<T>(extract:(ExtensionCapability) -> Null<T>):Null<T>
+    return ProjectSessionVariants.findAttachedPayload(attachedContributors, extract);
 
   /** All attached runtime capabilities extracted by `extract` (e.g. `cap -> cap as? MachiningJobAttachment`). */
-  public function attachedPayloadsOf<T>(extract:(ExtensionCapability) -> Null<T>):Array<T> {
-    final out:Array<T> = [];
-    for (record in attachedContributors) {
-      final payload = record.payload;
-      if (payload != null) {
-        final matched = extract(payload);
-        if (matched != null) out.push(matched);
-      }
-    }
-    return out;
-  }
+  public function attachedPayloadsOf<T>(extract:(ExtensionCapability) -> Null<T>):Array<T>
+    return ProjectSessionVariants.attachedPayloadsOf(attachedContributors, extract);
   internal var initialAssemblyState:Null<AssemblyStateRecord> = null;
   /** Source definition bound to the runtime; compiled models own a separate snapshot. */
   internal var assemblyRuntimeDefinition:Null<AssemblyDefinition> = null;
   public private(set) var presentationGeometryFingerprint:String = "";
-  public private(set) var navigation:Null<Array<materia.project.SceneSourceMap.SceneNavigation>> = null;
+  public private(set) var navigation:Null<Array<SceneNavigation>> = null;
   public private(set) var presentation:Null<AssemblyPresentation> = null;
   internal var generatedPresentation:Null<AssemblyPresentation>;
   internal var authoredPresentation:Null<AuthoredPresentation>;
@@ -243,33 +184,27 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   public private(set) var projectAssemblyState:Null<AssemblyStateRecord> = null;
   internal var assemblyDragPreview:Null<AssemblyStateRecord> = null;
   /**
-   * The joint state the scene shows right now: the state a drag in the scene is previewing, else the recorded one. The recorded
-   * state changes only when a drag is released, so whatever follows the joints live (the machine controls, a simulated display)
-   * reads this.
+   * The joint state the scene shows right now: the state a drag in the scene is previewing, else the recorded one.
    */
   public var liveAssemblyState:Null<AssemblyStateRecord> {
-    get {
-      return assemblyDragPreview ?? projectAssemblyState;
-    }
+    get return assemblyDragPreview ?? projectAssemblyState;
   }
 
   public private(set) var projectPhysical:Null<AssemblyPhysicalData> = null;
   /** Face descriptors written by the project generator for one assembly definition. */
-  public function assemblyFaceDescriptorsFor(definitionId:String):Null<String> return definitionId == null
-    ? null : assemblyFaceDescriptors.get(definitionId);
+  public function assemblyFaceDescriptorsFor(definitionId:String):Null<String>
+    return definitionId == null ? null : assemblyFaceDescriptors.get(definitionId);
 
   /** Measured planar faces, in the CAD coordinate frame and units of the part. */
   public function assemblyPlanarFacesFor(definitionId:String):Null<Array<PlanarFaceDescriptor>> {
     final descriptors = assemblyFaceDescriptorsFor(definitionId);
-    return descriptors == null ? null : cadkit.parametric.GeometricConnectors.planarFaces(descriptors);
+    return descriptors == null ? null : GeometricConnectors.planarFaces(descriptors);
   }
 
   /** Preview centre in assembly CAD units; multiply by assemblyUnitMetres() for scene metres. */
-  public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>> {
-    final centers = assemblyLocalCentersByDefinition;
-    final value = centers?.get(definitionId);
-    return value?.copy();
-  }
+  public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>>
+    return assemblyLocalCentersByDefinition?.get(definitionId)?.copy();
+
   public private(set) var customMaterials:Array<MaterialDef> = [];
   public private(set) var robotMotions:Array<RobotMotionTrack> = [];
   /** The project's assembly is a wheeled robot that drives on the floor in the simulation. */
@@ -281,10 +216,10 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   /** The sensors on the project's robot, simulated where their parts mount them. */
   public private(set) var robotSensors:Array<SceneArtifactRobotSensor> = [];
   public var hobbingScenario:Null<String> = null;
-  public private(set) var machineMotion:Null<materia.project.SceneArtifact.SceneArtifactMachineMotion> = null;
-  public private(set) var controllers:Array<materia.project.SceneArtifact.SceneArtifactCellController> = [];
-  public private(set) var sheets:Array<materia.project.SceneArtifactSheet> = [];
-  public private(set) var signals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal> = [];
+  public private(set) var machineMotion:Null<SceneArtifactMachineMotion> = null;
+  public private(set) var controllers:Array<SceneArtifactCellController> = [];
+  public private(set) var sheets:Array<SceneArtifactSheet> = [];
+  public private(set) var signals:Array<SceneArtifactCellSignal> = [];
   internal var assemblyRuntime:Null<AssemblyState> = null;
   /** Mates authored over the generated assembly, and the face connectors they name (see `ProjectAssemblyMates`). */
   public private(set) var assemblyMates:ProjectAssemblyMates = ProjectAssemblyMates.empty();
@@ -300,13 +235,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   /** Face picks survive pose updates, but not a new assembly definition or mate overlay. */
   internal var assemblyDefinitionRevision:Int = 0;
 
-  internal function matePickCheck():() -> Bool {
-    final loaded = generation;
-    final revision = assemblyDefinitionRevision;
-    final projection = mechanical?.current;
-    return () -> generation == loaded && assemblyDefinitionRevision == revision && mechanical?.current == projection
-      && (projection == null || !projection.isClosed());
-  }
+  internal function matePickCheck():() -> Bool return ProjectAssemblyMateController.matePickCheck(this);
 
   internal var assemblyLocalCentersByDefinition:Null<Map<String, Array<Float>>> = null;
   internal var assemblyMetresPerUnit:Float = 1.0;
@@ -318,23 +247,13 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   /** Saved configuration that belongs to a joint overlay the generator cannot currently resolve. */
   internal var suspendedAssembly:Null<ProjectSceneRecord> = null;
   public function staleEdits():ReadonlyArray<String> return staleProjectEdits;
-  public function discardStaleEdits():Bool {
-    if (staleProjectEdits.length == 0) return false;
-    final old = staleProjectEdits.copy();
-    final oldRecord = staleProjectRecord;
-    return document.apply(EditOperation("Discard stale project edits", () -> {
-      staleProjectEdits = [];
-      staleProjectRecord = null;
-    }, () -> {
-      staleProjectEdits = old;
-      staleProjectRecord = oldRecord;
-    }));
-  }
+  public function discardStaleEdits():Bool return ProjectSessionLifecycle.discardStaleEdits(this);
   public var onPartSaved:Null<(String) -> Void> = null;
   public private(set) var assemblyRefreshError:Null<String> = null;
   /** Non-blocking notice when the open HXON file changed on disk while unsaved local edits exist. */
   public private(set) var externalChangeNotice:Null<String> = null;
   internal function setPath(value:Null<String>):Void path = value;
+  internal function setSensors(value:SensorConfiguration):Void sensors = value;
   internal function setArchitecture(value:Null<ArchitectureSession>):Void
     extensions.set(ArchitectureSession.DOC_KEY, value);
   internal function setSite(value:Null<SiteSession>):Void extensions.set(SiteSession.DOC_KEY, value);
@@ -354,23 +273,14 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   internal function setAttachedContributors(records:Array<AttachedDocumentRecord>):Void
     attachedContributors = records.copy();
 
-  internal function attachOverlayDocument(filePath:String, ?kind:String, ?source:String):AttachedDocumentRecord {
-    final record = HxonDocumentOpenerRegistry.resolveAttachment(filePath, kind, source, blueprintAssembly?.assembly);
-    attachedContributors = [record];
-    return record;
-  }
+  internal function attachOverlayDocument(filePath:String, ?kind:String, ?source:String):AttachedDocumentRecord
+    return ProjectSessionVariants.attachOverlayDocument(this, filePath, kind, source);
 
-  internal function attachOverlayDocuments(specs:Array<{path:String, kind:String}>):Void {
-    final assembly = blueprintAssembly?.assembly;
-    final resolved:Array<AttachedDocumentRecord> = [];
-    for (spec in specs) {
-      resolved.push(HxonDocumentOpenerRegistry.resolveAttachment(spec.path, spec.kind, null, assembly));
-    }
-    attachedContributors = resolved;
-  }
+  internal function attachOverlayDocuments(specs:Array<{path:String, kind:String}>):Void
+    ProjectSessionVariants.attachOverlayDocuments(this, specs);
+
   internal function setPresentationGeometryFingerprint(value:String):Void presentationGeometryFingerprint = value;
-  internal function setNavigation(value:Null<Array<materia.project.SceneSourceMap.SceneNavigation>>):Void
-    navigation = value;
+  internal function setNavigation(value:Null<Array<SceneNavigation>>):Void navigation = value;
   internal function setPresentation(value:Null<AssemblyPresentation>):Void presentation = value;
   internal function setProjectAssemblyDefinition(value:Null<AssemblyDefinition>):Void
     projectAssemblyDefinition = value;
@@ -383,25 +293,14 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     blueprintAssetStore = value;
   }
   internal function setBlueprintGeometryCache(value:Null<BlueprintGeometryCache>):Void blueprintGeometryCache = value;
-  internal function setBlueprintSimModel(value:Null<simkit.assembly.AssemblySimModel>):Void blueprintSimModel = value;
+  internal function setBlueprintSimModel(value:Null<AssemblySimModel>):Void blueprintSimModel = value;
   internal function setExternalChangeNotice(value:Null<String>):Void externalChangeNotice = value;
   internal function setAssemblyMates(value:ProjectAssemblyMates):Void assemblyMates = value;
   internal function setAssemblyMateResult(value:Null<AssemblyMateSolveResult>):Void assemblyMateResult = value;
   internal function setAssemblyMateProblem(value:Null<String>):Void assemblyMateProblem = value;
   internal function bumpGeneration():Void generation++;
 
-  internal function setGeneratedSimulationData(data:{
-    ?physical:AssemblyPhysicalData,
-    ?motions:Array<RobotMotionTrack>,
-    ?mobile:SceneArtifactMobileBase,
-    ?work:Array<SceneArtifactMission>,
-    ?tools:Array<SceneArtifactRobotTool>,
-    ?sensors:Array<SceneArtifactRobotSensor>,
-    ?machine:materia.project.SceneArtifact.SceneArtifactMachineMotion,
-    ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
-    ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
-    ?sheetStocks:Array<materia.project.SceneArtifactSheet>
-  }):Void {
+  internal function setGeneratedSimulationData(data:GeneratedSimulationData):Void {
     projectPhysical = data.physical;
     robotMotions = data.motions == null ? [] : data.motions.copy();
     mobileBase = data.mobile;
@@ -409,7 +308,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     robotTools = data.tools == null ? [] : data.tools.copy();
     robotSensors = data.sensors == null ? [] : data.sensors.copy();
     machineMotion = data.machine;
-    hobbingScenario = data.machine == null || data.machine.hobbing == null ? null : data.machine.hobbing.scenario;
+    hobbingScenario = data.machine?.hobbing?.scenario;
     controllers = data.cellControllers == null ? [] : data.cellControllers.copy();
     signals = data.cellSignals == null ? [] : data.cellSignals.copy();
     sheets = data.sheetStocks == null ? [] : data.sheetStocks.copy();
@@ -419,19 +318,10 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   public var beforeReplace:Null<() -> Void> = null;
 
   public function allowsProjectFamilies():Bool return recipeRegistry == null;
-  @:unobservable var publication:Null<FamilyDraft>;
+  @:unobservable internal var publication:Null<FamilyDraft>;
 
   /** Explicit host allowlists remain closed to editor additions. */
-  public function familyDraft():Null<FamilyDraft> {
-    final project = designProject;
-    final part = scene.part?.current?.partDocument;
-    if (recipeRegistry != null || project == null || part == null) return null;
-    final link = project.links.find(item -> item.kind == Part && project.location(item) == path);
-    if (link == null) return null;
-    if (publication == null || !publication.matches(project, link.id, part.source))
-      publication = FamilyDraft(this, project, link.id, part);
-    return publication;
-  }
+  public function familyDraft():Null<FamilyDraft> return ProjectSessionLifecycle.familyDraft(this);
 
   internal final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
 
@@ -446,37 +336,14 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   }
 
   /** Source name before applying the document's explicit label override. */
-  public function generatedName(id:String):Null<String> {
-    if (projectBaseline != null) {
-      for (record in projectBaseline) {
-        if (record.id == id) return record.label;
-      }
-    }
-    return null;
-  }
+  public function generatedName(id:String):Null<String> return ProjectSessionLifecycle.generatedName(this, id);
 
-  public function resetName(id:String):Bool {
-    final name = generatedName(id);
-    if (name == null || scene.object(id) == null) return false;
-    // Saving omits this override; rebuilding can then supply a new source name.
-    scene.setName(id, name);
-    return true;
-  }
+  public function resetName(id:String):Bool return ProjectSessionLifecycle.resetName(this, id);
 
-  public function newDocument():Void {
-    final nextDocument = createDocument();
-    replace(EditorScene(demoContent ? null : [], nextDocument),
-      SensorConfiguration(null, nextDocument),
-      null,
-      null,
-      nextDocument);
-  }
+  public function newDocument():Void ProjectSessionLifecycle.newDocument(this);
 
   /** An untitled part, with its first sketch open for drawing. */
-  public function newPart():Void {
-    openPart(null, HxonPartProject.EMPTY_SOURCE);
-    scene.part?.beginProfile("XY");
-  }
+  public function newPart():Void ProjectSessionLifecycle.newPart(this);
 
   public var architecture:Null<ArchitectureSession> {
     get return extensions.get(ArchitectureSession.DOC_KEY);
@@ -491,19 +358,10 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   /** The open document's workbenches. A building brings its own, so opening one changes the registry. */
   public function workbenches():WorkbenchRegistry return architecture?.workbenches ?? standardWorkbenches;
 
-  public function workbenchContext(?files:SceneFileDialogs):WorkbenchContext {
-    final editing = architecture;
-    if (editing != null) return editing.workbenchContext(files);
-    return WorkbenchContext(if (mechanical != null
-      || blueprintAssembly != null) Assembly else if (scene.hasActiveSketchEdit()) Sketch else Cad, scene, null, files);
-  }
+  public function workbenchContext(?files:SceneFileDialogs):WorkbenchContext
+    return ProjectSessionLifecycle.workbenchContext(this, files);
 
-  public function newBuilding(name:String):Void {
-    openBuilding(null, DesignProject.buildingTemplate(name));
-    // A new building starts with the basic tools; the ribbon's All tools button shows the rest.
-    final created = architecture;
-    if (created != null) created.simpleMode = true;
-  }
+  public function newBuilding(name:String):Void ProjectSessionLifecycle.newBuilding(this, name);
 
   /** The files behind a composed document: its complete base, and the variants on top. Saving writes the last one only. */
   public private(set) var variant:Null<DocumentVariant> = null;
@@ -559,7 +417,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   }
   @:unobservable public private(set) var blueprintAssetStore:Null<AssetStore> = null;
   @:unobservable public private(set) var blueprintGeometryCache:Null<BlueprintGeometryCache> = null;
-  public private(set) var blueprintSimModel:Null<simkit.assembly.AssemblySimModel> = null;
+  public private(set) var blueprintSimModel:Null<AssemblySimModel> = null;
   @:unobservable internal var blueprintSceneRevision:Int = 0;
   @:unobservable internal var blueprintSyncedRevision:Int = -1;
   @:unobservable internal var blueprintSyncedParameterPreviewRevision:Int = -1;
@@ -650,21 +508,19 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   }
 
   /** The concentric mate of part `sceneId` that can be made a prismatic joint, or null. */
-  public function prismaticCandidate(sceneId:String):Null<machinekit.authoring.CoaxialMate>
+  public function prismaticCandidate(sceneId:String):Null<CoaxialMate>
     return ProjectRecipeController.prismaticCandidate(this, sceneId);
 
   /** Make the mate chosen on revision `base` a prismatic joint, as one undoable source edit. */
-  public function makePrismatic(base:RecipeDocument,
-      mate:machinekit.authoring.CoaxialMate):Result<Bool, String>
+  public function makePrismatic(base:RecipeDocument, mate:CoaxialMate):Result<Bool, String>
     return ProjectRecipeController.makePrismatic(this, base, mate);
 
   /** The concentric mate of part `sceneId` that can be made a revolute joint, or null. */
-  public function revoluteCandidate(sceneId:String):Null<machinekit.authoring.CoaxialMate>
+  public function revoluteCandidate(sceneId:String):Null<CoaxialMate>
     return ProjectRecipeController.revoluteCandidate(this, sceneId);
 
   /** Make the mate chosen on revision `base` a revolute joint, as one undoable source edit. */
-  public function makeRevolute(base:RecipeDocument,
-      mate:machinekit.authoring.CoaxialMate):Result<Bool, String>
+  public function makeRevolute(base:RecipeDocument, mate:CoaxialMate):Result<Bool, String>
     return ProjectRecipeController.makeRevolute(this, base, mate);
 
   /** Choices held by the screw inspector between rebuilds. */
@@ -701,7 +557,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   }
 
   /** Re-discover project `.part.hxon` files and retry unresolved packages in the active blueprint assembly. */
-  public function retryBlueprintRegistry():Result<projectkit.authoring.ComponentAssembly.EvaluatedAssembly, String>
+  public function retryBlueprintRegistry():Result<EvaluatedAssembly, String>
     return ProjectBlueprintController.retryBlueprintRegistry(this);
 
   /** Dismiss any pending external-file-change notice without overwriting unsaved edits. */
@@ -748,7 +604,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     return ProjectBlueprintController.selectedBlueprintTarget(this);
 
   /** Inspect the currently selected occurrence or variant when a blueprint assembly is active. */
-  public function inspectSelected():Null<Result<Array<projectkit.authoring.ComponentAssembly.AssemblyParameterState>, String>>
+  public function inspectSelected():Null<Result<Array<AssemblyParameterState>, String>>
     return ProjectBlueprintController.inspectSelected(this);
 
   internal function openMechanical(absolute:Null<String>, parsed:std.document.Document, parts:Null<Map<String, String>>,
@@ -828,7 +684,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     return ProjectDocumentLoader.projectFile(absolute, reference);
 
   /** The source CAD frame, before generated preview centring, in millimetres. */
-  public function extrusionTarget(sceneId:String):Null<machinekit.ui.ExtrusionPlacement.ExtrusionTarget>
+  public function extrusionTarget(sceneId:String):Null<ExtrusionTarget>
     return ProjectRecipeController.extrusionTarget(this, sceneId);
 
   internal function configureAssembly(target:EditorScene, definition:Null<AssemblyDefinition>):Void
@@ -847,71 +703,56 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
         definition:Null<AssemblyDefinition>,
         overlay:ProjectAssemblyMates,
         problem:Null<String>
-      } return ProjectAssemblyController.overlayDefinition(generated, overlay, descriptors);
+      } return ProjectAssemblyMateController.overlayDefinition(generated, overlay, descriptors);
 
-  /**
-   * The joint the mates of part `sceneId` amount to (see `AssemblyMateJoints.infer`), or null when the project has
-   * no assembly or the part is not a root occurrence. Cached until the assembly next changes.
-   */
+  /** The joint the mates of part `sceneId` amount to, or null. Cached until the assembly next changes. */
   public function assemblyMateJoint(sceneId:String):Null<AssemblyMateJoint>
-    return ProjectAssemblyController.assemblyMateJoint(this, sceneId);
+    return ProjectAssemblyMateController.assemblyMateJoint(this, sceneId);
 
-  /**
-   * Replaces the mates of part `sceneId` by the joint they amount to (a turn makes a revolute joint, a slide a
-   * prismatic one), as one undoable edit; returns the joint's id. The part keeps its place (the joint starts at 0)
-   * and from then on moves, drags and simulates on the joint.
-   */
+  /** Replaces the mates of part `sceneId` by the joint they amount to, as one undoable edit; returns the joint's id. */
   public function convertMatesToJoint(sceneId:String):String
-    return ProjectAssemblyController.convertMatesToJoint(this, sceneId);
+    return ProjectAssemblyMateController.convertMatesToJoint(this, sceneId);
 
-  /**
-   * Mates face `firstFace` of occurrence `first` (a scene id, `project:<occurrence>`) to face `secondFace` of
-   * `second`, as one undoable edit; returns the mate's id.
-   */
-  public function addAssemblyFaceMate(kind:AssemblyMateKind,
-      first:String,
-      firstFace:Int,
-      second:String,
-      secondFace:Int,
-      ?value:Float):String return ProjectAssemblyController.addAssemblyFaceMate(this,
-    kind,
-    first,
-    firstFace,
-    second,
-    secondFace,
-    value);
+  /** Mates face `firstFace` of `first` to face `secondFace` of `second`, as one undoable edit; returns the mate's id. */
+  public function addAssemblyFaceMate(kind:AssemblyMateKind, first:String, firstFace:Int, second:String,
+      secondFace:Int, ?value:Float):String
+    return ProjectAssemblyMateController.addAssemblyFaceMate(this, {
+      kind: kind,
+      first: first,
+      firstFace: firstFace,
+      second: second,
+      secondFace: secondFace,
+      value: value
+    });
 
-  /** Mates two existing connectors (named on the components of `first` and `second`), as one undoable edit. */
-  public function addAssemblyConnectorMate(kind:AssemblyMateKind,
-      first:String,
-      firstConnector:String,
-      second:String,
-      secondConnector:String,
-      ?value:Float):String return ProjectAssemblyController.addAssemblyConnectorMate(this,
-    kind,
-    first,
-    firstConnector,
-    second,
-    secondConnector,
-    value);
+  /** Mates two existing connectors on the components of `first` and `second`, as one undoable edit. */
+  public function addAssemblyConnectorMate(kind:AssemblyMateKind, first:String, firstConnector:String, second:String,
+      secondConnector:String, ?value:Float):String
+    return ProjectAssemblyMateController.addAssemblyConnectorMate(this, {
+      kind: kind,
+      first: first,
+      firstConnector: firstConnector,
+      second: second,
+      secondConnector: secondConnector,
+      value: value
+    });
 
   /** Removes mate `id` (and the face connectors only it named), as one undoable edit; the parts stay where they are. */
-  public function removeAssemblyMate(id:String):Bool return ProjectAssemblyController.removeAssemblyMate(this, id);
+  public function removeAssemblyMate(id:String):Bool return ProjectAssemblyMateController.removeAssemblyMate(this, id);
 
   /** The feature face `faceIndex` of part `sceneId` offers a mate (from the project's face descriptors), or null. */
-  public function assemblyFaceFeature(sceneId:String,
-      faceIndex:Int):Null<cadkit.parametric.GeometricConnectors.GeometricFeatureKind>
-    return ProjectAssemblyController.assemblyFaceFeature(this, sceneId, faceIndex);
+  public function assemblyFaceFeature(sceneId:String, faceIndex:Int):Null<GeometricFeatureKind>
+    return ProjectAssemblyMateController.assemblyFaceFeature(this, sceneId, faceIndex);
 
   /** Whether faces of this project's parts can be mated (it has an assembly and described faces). */
-  public function canMateFaces():Bool return ProjectAssemblyController.canMateFaces(this);
+  public function canMateFaces():Bool return ProjectAssemblyMateController.canMateFaces(this);
 
   /** Whether the mates still let part `sceneId` move (see `AssemblyMateSolveResult.movable`). */
   public function assemblyPartStillFree(sceneId:String):Bool
-    return ProjectAssemblyController.assemblyPartStillFree(this, sceneId);
+    return ProjectAssemblyMateController.assemblyPartStillFree(this, sceneId);
 
   /** A one-line account of the mates for the status bar, or null when there are none. */
-  public function assemblyMateStatus():Null<String> return ProjectAssemblyController.assemblyMateStatus(this);
+  public function assemblyMateStatus():Null<String> return ProjectAssemblyMateController.assemblyMateStatus(this);
 
   /** Change a tree-joint coordinate as one undoable editor operation. */
   public function setAssemblyJointCoordinate(jointId:String, value:Float):Bool
@@ -929,12 +770,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   internal function previewJointEdit(before:AssemblyStateRecord,
       jointId:String, value:Float):Void ProjectAssemblyController.previewJointEdit(this, before, jointId, value);
 
-  /**
-   * Moves joints as a live device asks (a pendant's wheel): each jog adds its distance, in the joint's display units, to the joint's
-   * position, held within its limits. Like dragging a joint it changes the shown pose only; nothing is recorded in the history.
-   */
-  public function applyLiveJogs(jogs:Array<materia.project.LiveDisplay.LiveJog>):Void
-    ProjectAssemblyController.applyLiveJogs(this, jogs);
+  /** Moves joints as a live device asks (a pendant's wheel), changing the shown pose only without history. */
+  public function applyLiveJogs(jogs:Array<LiveJog>):Void ProjectAssemblyController.applyLiveJogs(this, jogs);
 
   public function assemblyJointIsDependent(jointId:String):Bool return assemblyDependentJoints.exists(jointId);
 
@@ -943,11 +780,11 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     return ProjectAssemblyController.presentationJointPoses(this, overrides);
 
   /** Authored procedures cannot claim planner evidence. Generated originals remain read-only. */
-  public function savePresentationProcedure(procedure:materia.presentation.AssemblyPresentation.Procedure):Void
+  public function savePresentationProcedure(procedure:Procedure):Void
     ProjectAssemblyController.savePresentationProcedure(this, procedure);
 
   /** Replace an occurrence's generated offset with an undoable authored display offset. */
-  public function savePresentationOffset(offset:materia.presentation.AssemblyPresentation.ExplodeOffset):Void
+  public function savePresentationOffset(offset:ExplodeOffset):Void
     ProjectAssemblyController.savePresentationOffset(this, offset);
 
   /** Save or update an authored view as one undoable display-only edit. */
@@ -958,33 +795,21 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   public function assemblyUnitMetres():Float return assemblyMetresPerUnit;
   public function presentationCenters():Null<ReadonlyMap<String, Array<Float>>> return assemblyLocalCentersByDefinition;
 
-  /**
-   * Shows the assembly with these joints (by id, in the assembly's units) set, without recording history: a mirror of a
-   * machine somewhere else, which the editor follows rather than edits. Joints the assembly does not have are refused.
-   */
+  /** Shows the assembly with these joints set, without recording history. */
   public function previewAssemblyJoints(values:Map<String, Float>):Void
     ProjectAssemblyController.previewAssemblyJoints(this, values);
 
-  /**
-   * Starts an IK drag of an assembly occurrence (`project:<id>`) from a world point in metres: the
-   * point follows the targets given to `update`, moving the joints above it and the dependent joints
-   * (so closures stay closed). Returns null when nothing can move it.
-   */
+  /** Starts an IK drag of an assembly occurrence from a world point in metres. */
   public function beginAssemblyDrag(sceneId:String, worldPoint:Array<Float>):Null<SceneAssemblyDrag>
     return ProjectAssemblyController.beginAssemblyDrag(this, sceneId, worldPoint);
 
   /** Whether the assembly is still the one seen now: false after any edit, undo, refresh or load. */
-  internal function assemblyRevisionCheck():() -> Bool
-    return ProjectAssemblyController.assemblyRevisionCheck(this);
+  internal function assemblyRevisionCheck():() -> Bool return ProjectAssemblyController.assemblyRevisionCheck(this);
 
   /** Drops a drag's preview and shows the recorded configuration again, without recording history. */
-  internal function discardAssemblyPreview():Void
-    ProjectAssemblyController.discardAssemblyPreview(this);
+  internal function discardAssemblyPreview():Void ProjectAssemblyController.discardAssemblyPreview(this);
 
-  /**
-   * Shows a drag's preview, the configuration `record` with each occurrence at `poseOf(occurrence)`, without recording
-   * history.
-   */
+  /** Shows a drag's preview without recording history. */
   internal function previewAssemblyDrag(record:AssemblyStateRecord,
       poseOf:(String) -> AssemblyFrame):Void ProjectAssemblyController.previewAssemblyDrag(this, record, poseOf);
 
@@ -998,29 +823,10 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     return ProjectAssemblyController.setAssemblyJointDependent(this, jointId, dependent);
 
   /** Publishes a validated candidate without touching the currently running simulation. */
-  public function reloadScript():ScriptMaterialization {
-    final ownership = scriptOwnership;
-    if (ownership == null) throw "This document is not script-owned";
-    final materialized = ownership.reload();
-    replace(materialized.scene, materialized.sensors, path, ownership, document, true);
-    return materialized;
-  }
+  public function reloadScript():ScriptMaterialization return ProjectSessionLifecycle.reloadScript(this);
 
-  public function refreshScriptOverrides():ScriptMaterialization {
-    final ownership = scriptOwnership;
-    if (ownership == null) throw "This document is not script-owned";
-    final materialized = ownership.materialize();
-    try scene.reconcileRecords(materialized.scene.records()) catch (error:Exception) {
-      materialized.scene.dispose();
-      materialized.sensors.dispose();
-      throw error;
-    }
-    materialized.scene.dispose();
-    final previousSensors = sensors;
-    sensors = materialized.sensors;
-    previousSensors.dispose();
-    return {scene: scene, sensors: sensors, backend: materialized.backend, timestep: materialized.timestep};
-  }
+  public function refreshScriptOverrides():ScriptMaterialization
+    return ProjectSessionLifecycle.refreshScriptOverrides(this);
 
   public function save(?file:String):Void {
     ProjectPersistence.save(this, file);
@@ -1034,49 +840,24 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   public function saveAsResolved(file:String):Void ProjectPersistence.saveAsResolved(this, file);
 
   public function canUndo():Bool return document.canUndo;
-
   public function canRedo():Bool return document.canRedo;
-
   public function undo():Bool return document.undo();
-
   public function redo():Bool return document.redo();
+  public function label():String return ProjectSessionLifecycle.label(this);
+  public function isDirty():Bool return ProjectSessionLifecycle.isDirty(this);
 
-  public function label():String {
-    final name = path == null ? "Untitled" : std.fs.Path.of(path).name();
-    return name + (isDirty() ? " *" : "");
-  }
+  internal function replace(next:EditorScene, nextSensors:SensorConfiguration, file:Null<String>,
+      nextOwnership:Null<ScriptOwnership>, nextDocument:EditorDocument, ?preserveRuntime:Bool = false):Void
+    ProjectSessionLifecycle.replace(this, {
+      scene: next,
+      sensors: nextSensors,
+      file: file,
+      ownership: nextOwnership,
+      document: nextDocument,
+      preserveRuntime: preserveRuntime
+    });
 
-  public function isDirty():Bool {
-    final arch = architecture;
-    final bp = blueprintAssembly;
-    return document.isDirty || scene.hasUnsavedSketchDraftChanges()
-      || (arch != null && arch.draft != arch.accepted)
-      || (bp != null && bp.isDirty);
-  }
-
-  internal function replace(next:EditorScene,
-      nextSensors:SensorConfiguration,
-      file:Null<String>,
-      nextOwnership:Null<ScriptOwnership>,
-      nextDocument:EditorDocument,
-      ?preserveRuntime:Bool = false):Void {
-    if (next == null || nextSensors == null || nextDocument == null || next.document != nextDocument
-      || nextSensors.document != nextDocument || (nextOwnership != null && nextOwnership.document != nextDocument)) {
-      next?.dispose();
-      nextSensors?.dispose();
-      if (nextOwnership != null && nextOwnership != scriptOwnership) nextOwnership.dispose();
-      throw "Project state must share its owning EditorDocument";
-    }
-    try {
-      if (!preserveRuntime && beforeReplace != null) beforeReplace();
-    } catch (failure:Exception) {
-      next.dispose();
-      nextSensors.dispose();
-      if (nextOwnership != null && nextOwnership != scriptOwnership) nextOwnership.dispose();
-      throw failure;
-    }
-    fileWatcher?.stop();
-    invalidateInterference();
+  internal function resetDocumentFields(replacement:SessionReplacement):Void {
     assemblyRefreshError = null;
     externalChangeNotice = null;
     publication = null;
@@ -1085,16 +866,11 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     pendingRefresh = [];
     recipeDraft = null;
     placementError = null;
-    final previous = scene;
-    final previousSensors = sensors;
-    final previousOwnership = scriptOwnership;
-    final previousRecipe = recipeDocument;
-    releaseFrameRecipes(previousRecipe);
-    document = nextDocument;
-    edits = ProjectEditCoordinator(nextDocument);
-    scene = next;
-    sensors = nextSensors;
-    scriptOwnership = nextOwnership;
+    document = replacement.document;
+    edits = ProjectEditCoordinator(replacement.document);
+    scene = replacement.scene;
+    sensors = replacement.sensors;
+    scriptOwnership = replacement.ownership;
     projectReference = null;
     projectVariant = null;
     attachedContributors = [];
@@ -1114,44 +890,27 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     projectAssemblyState = null;
     initialAssemblyState = null;
     assemblyRuntimeDefinition = null;
-    projectPhysical = null;
     customMaterials = [];
-    robotMotions = [];
-    mobileBase = null;
-    missions = null;
-    robotTools = [];
-    robotSensors = [];
-    machineMotion = null;
-    hobbingScenario = null;
-    controllers = [];
-    signals = [];
-    sheets = [];
+    setGeneratedSimulationData({});
     assemblyRuntime = null;
     assemblyLocalCentersByDefinition = null;
     assemblyMetresPerUnit = 1.0;
     assemblyOccurrenceIds.clear();
     assemblyDependentJoints.clear();
-    path = file;
+    path = replacement.file;
     placementReport = null;
     insertion = null;
     generation++;
-    extensions.clear();
-    resetBlueprintResources();
-    previous.part?.close();
-    previous.dispose();
-    previousSensors.dispose();
-    if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();
-    ProjectRecipeController.forgetAndCloseRecipe(previousRecipe);
   }
 
-  public function extrusionFrameSettings():Null<machinekit.extrusion.ExtrusionFrameBuilder>
-    return app.recipe.ExtrusionFrameEditing.settings(this);
+  public function extrusionFrameSettings():Null<ExtrusionFrameBuilder>
+    return ExtrusionFrameEditing.settings(this);
 
-  public function extrusionFrameProblems(proposed:machinekit.extrusion.ExtrusionFrameBuilder):Array<String>
-    return app.recipe.ExtrusionFrameEditing.problems(this, proposed);
+  public function extrusionFrameProblems(proposed:ExtrusionFrameBuilder):Array<String>
+    return ExtrusionFrameEditing.problems(this, proposed);
 
-  public function resizeExtrusionFrame(proposed:machinekit.extrusion.ExtrusionFrameBuilder):Bool
-    return app.recipe.ExtrusionFrameEditing.resize(this, proposed);
+  public function resizeExtrusionFrame(proposed:ExtrusionFrameBuilder):Bool
+    return ExtrusionFrameEditing.resize(this, proposed);
 
   /** Edit a generated part and rebuild its geometry within the project history. */
   public function applyRecipeEdit(label:String, change:() -> Void):Bool
@@ -1163,56 +922,21 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   internal function projectSaveData(destination:String):{record:ProjectSceneRecord,
     authored:Array<SceneObjectData>} return ProjectPersistence.projectSaveData(this, destination);
 
-  static function addDeltas(result:Array<ProjectFieldOverride>,
-      id:String,
-      item:SceneObjectData,
-      source:SceneObjectData,
-      includePose:Bool):Void ProjectPersistence.addDeltas(result, id, item, source, includePose);
+  static function addDeltas(result:Array<ProjectFieldOverride>, id:String, item:SceneObjectData,
+      source:SceneObjectData, includePose:Bool):Void
+    ProjectPersistence.addDeltas(result, id, item, source, includePose);
 
-  static function applyDeltas(source:SceneObjectData,
-      id:String,
-      edits:Null<Array<ProjectFieldOverride>>,
-      diagnostics:Array<String>,
-      materials:Array<MaterialDef>):SceneObjectData
+  static function applyDeltas(source:SceneObjectData, id:String, edits:Null<Array<ProjectFieldOverride>>,
+      diagnostics:Array<String>, materials:Array<MaterialDef>):SceneObjectData
     return ProjectPersistence.applyDeltas(source, id, edits, diagnostics, materials);
 
-  internal static function materializeProject(baseline:Array<SceneObjectData>,
-      project:ProjectSceneRecord,
-      authored:Array<SceneObjectData>,
-      diagnostics:Array<String>,
-      materials:Array<MaterialDef>):Array<SceneObjectData>
+  internal static function materializeProject(baseline:Array<SceneObjectData>, project:ProjectSceneRecord,
+      authored:Array<SceneObjectData>, diagnostics:Array<String>, materials:Array<MaterialDef>):Array<SceneObjectData>
     return ProjectPersistence.materializeProject(baseline, project, authored, diagnostics, materials);
 
   internal static function checkedPath(value:String):String return ProjectDocumentLoader.checkedPath(value);
 
-  function releaseFrameRecipes(except:Null<cadkit.parametric.Document>):Void
-    ProjectRecipeController.releaseFrameRecipes(this, except);
-
-  public function dispose():Void {
-    final activeWatcher = fileWatcher;
-    fileWatcher = null;
-    activeWatcher?.dispose();
-    extensions.dispose();
-    attachedContributors = [];
-    scene.part?.close();
-    resetBlueprintResources();
-    sharedBlueprintCache.dispose();
-    releaseFrameRecipes(recipeDocument);
-    scene.dispose();
-    sensors.dispose();
-    scriptOwnership?.dispose();
-    ProjectRecipeController.forgetAndCloseRecipe(recipeDocument);
-  }
-
-  function resetBlueprintResources():Void {
-    blueprintAssetStore?.close();
-    blueprintAssetStore = null;
-    blueprintGeometryCache?.clear();
-    blueprintGeometryCache = null;
-    blueprintSyncedRevision = -1;
-    blueprintSyncedParameterPreviewRevision = -1;
-    blueprintSimModel = null;
-  }
+  public function dispose():Void ProjectSessionLifecycle.dispose(this);
 
   internal static function encodeRecipe(recipe:Null<cadkit.parametric.Document>):Null<String>
     return ProjectRecipeController.encodeRecipe(recipe);

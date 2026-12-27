@@ -24,7 +24,9 @@ interface EditorWorkbenchHost extends WorkbenchHost {
     get;
   }
   public private(set) var documents:SceneDocumentController;
-  public final designVariantModel:ProjectVariantModel;
+  public var designVariantModel:ProjectVariantModel {
+    get;
+  }
   public final catalogBrowser:CatalogBrowser;
   /** Null without a window. */
   @:borrowed public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport>;
