@@ -822,6 +822,25 @@ class DrawingProjectionTests {
       && filletTop.lines.length == 4,
       'consolidateCircularArcs collapses 8-segment 90° corner fillet into 1 exact DrawingArc leaving 4 straight edges (arcs=${filletArcs.length}, lines=${filletTop.lines.length})');
 
+    // Shared `AssemblyDrawingMerge.mergeSceneParts` & `composeAutoSheet`
+    final mergedAsm = projectkit.drawing.AssemblyDrawingMerge.mergeSceneParts("Pair", [
+      {part: largePart, frame: materia.assembly.AssemblyFrames.identity(), componentId: "blk", label: "Block A"},
+      {
+        part: largePart,
+        frame: materia.assembly.AssemblyFrames.withTranslation(materia.assembly.AssemblyFrames.identity(), 100.0, 0.0,
+          0.0),
+        componentId: "blk",
+        label: "Block B"
+      }
+    ], 0.5);
+    check(mergedAsm.artifact.vertexCount == largePart.vertexCount * 2
+      && mergedAsm.bomRows.length == 1 && mergedAsm.bomRows[0].quantity == "2",
+      "AssemblyDrawingMerge.mergeSceneParts merges posed parts, transforms geometry, and aggregates BOM counts");
+    final autoComposed = projectkit.drawing.AssemblyDrawingMerge.composeAutoSheet(mergedAsm.artifact, 0.001,
+      mergedAsm.center, "Pair", mergedAsm.bomRows).unwrap();
+    check(autoComposed.viewCount >= 3 && autoComposed.bomLineCount == 1 && autoComposed.sheet.problem() == "",
+      "AssemblyDrawingMerge.composeAutoSheet projects and fits a valid multi-view drawing sheet");
+
     return assertions;
   }
 }

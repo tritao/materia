@@ -15,11 +15,8 @@ import machinekit.assembly.BlueprintBom;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.drawing.DrawingProjection;
-import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
-import projectkit.drawing.DrawingSvgExporter;
+import projectkit.drawing.AssemblyDrawingMerge;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
-import projectkit.drawing.DrawingSvgExporter.MechanicalSheetOptions;
 import simkit.assembly.AssemblyMjcf;
 import simkit.assembly.AssemblySimModel;
 import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
@@ -677,52 +674,9 @@ class BlueprintAssemblyExporter {
   public static function composeDrawingSheet(session:BlueprintAssemblySession,
       assembly:EvaluatedAssembly):Result<ComposedDrawingSheet, String> {
     final extracted = try extractDrawingSource(session, assembly, false);
-
-    final specs = DrawingProjection.standardViewSpecs(extracted.boundsCenter, true, true, true, true, false, 1, true);
-    final orthoViews:Array<ProjectedDrawingView> = [];
-    final allViews:Array<ProjectedDrawingView> = [];
-    var firstError:Null<String> = null;
-    for (spec in specs) {
-      try {
-        final projected = DrawingProjection.project(extracted.part, extracted.metresPerUnit, spec);
-        allViews.push(projected);
-        if (spec.id != "Isometric") orthoViews.push(projected);
-      } catch (error:Exception) {
-        if (spec.id != "Isometric" && firstError == null) firstError = error.message;
-      }
-    }
-    if (allViews.length == 0) {
-      return Err('Drawing HLR projection failed: ${firstError ?? "no projected views"}');
-    }
-
-    final bomRows = extracted.bomRows;
-    final attempts:Array<{views:Array<ProjectedDrawingView>, format:String}> = [
-      {views: allViews, format: "A3"}
-    ];
-    if (orthoViews.length > 0 && orthoViews.length < allViews.length) {
-      attempts.push({views: orthoViews, format: "A3"});
-    }
-    attempts.push({views: allViews, format: "A2"});
-
-    var lastErr = "Drawing sheet layout failed";
-    for (attempt in attempts) {
-      final opts = new MechanicalSheetOptions(sheetId: "M101",
-        project: "Materia",
-        title: assembly.name,
-        number: "M101",
-        format: attempt.format,
-        portrait: false,
-        bomTitle: "PARTS LIST",
-        bomRows: bomRows.length > 0 ? bomRows : null,
-        showDimensions: true);
-      switch DrawingSvgExporter.toSheetWithScale(attempt.views, opts) {
-        case Ok(res):
-          return Ok({sheet: res.sheet, bomLineCount: bomRows.length, viewCount: attempt.views.length});
-        case Err(reason):
-          lastErr = reason;
-      }
-    }
-    return Err('Drawing sheet composition failed: $lastErr');
+    final composed = try AssemblyDrawingMerge.composeAutoSheet(extracted.part, extracted.metresPerUnit,
+      extracted.boundsCenter, assembly.name, extracted.bomRows);
+    return Ok({sheet: composed.sheet, bomLineCount: composed.bomLineCount, viewCount: composed.viewCount});
   }
 
   /**
