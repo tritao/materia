@@ -5,6 +5,8 @@ rootPackage = "processkit.session"
 name = "processkit-session"
 
 [dependencies]
+"processkit.pressbrake" = { workspace = true }
+"processkit.screwdriving" = { workspace = true }
 cnckit = { workspace = true }
 collisionkit = { workspace = true }
 collisionkit-native = { workspace = true }

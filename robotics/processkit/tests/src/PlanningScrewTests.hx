@@ -1,8 +1,8 @@
 import collisionkit.native.NativeCollisionWorld;
 import processkit.screwdriving.*;
-import processkit.simulation.KinematicScrewdrivingMotion;
-import processkit.simulation.PlanningScrewdriver;
-import processkit.simulation.PlanningScrewdriver.PlanningScrewdriverSetup;
+import processkit.screwdriving.simulation.KinematicScrewdrivingMotion;
+import processkit.screwdriving.simulation.PlanningScrewdriver;
+import processkit.screwdriving.simulation.PlanningScrewdriver.PlanningScrewdriverSetup;
 import robotkit.planning.KinematicCell;
 import robotkit.tool.ScrewdriverContract;
 import spatialkit.Quat;

@@ -61,6 +61,7 @@ outputDir = "build"
 name = "machinekit-press-brake-example"
 
 [dependencies]
+"processkit.pressbrake" = { workspace = true }
 drawingkit = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 cadbridge = { workspace = true }

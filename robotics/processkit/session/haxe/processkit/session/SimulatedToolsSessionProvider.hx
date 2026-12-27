@@ -1,6 +1,6 @@
 package processkit.session;
 
-import processkit.simulation.SimulatedScrewdriver;
+import processkit.screwdriving.simulation.SimulatedScrewdriver;
 import processkit.simulation.SimulatedWelder;
 
 private final class DriversSlot {
@@ -106,7 +106,7 @@ class SimulatedToolsSessionProvider implements SessionProvider {
           if (build.virtualNutrunner) {
             var sensor = tool.sensor;
             if (sensor == null) throw 'Screwdriver tool "${tool.channel}" has no sensor';
-            driver.supply = new processkit.simulation.VirtualNutrunnerSupply(build.simulation,
+            driver.supply = new processkit.screwdriving.simulation.VirtualNutrunnerSupply(build.simulation,
               toolRobot.runtime,
               toolIndex,
               sensor,

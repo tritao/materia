@@ -136,7 +136,7 @@ class MissionSessionProvider implements SessionProvider {
       }
       var robotIndex:Int = programIndex;
       var ownTools = [for (tool in cellTools) if (tool.controller == work.controllerId) tool];
-      var drivers:Array<processkit.simulation.SimulatedScrewdriver> = [];
+      var drivers:Array<processkit.screwdriving.simulation.SimulatedScrewdriver> = [];
       var welders:Array<SimulatedWelder> = [];
       for (tool in ownTools) {
         var driver = driverByChannel.get(tool.channel), welder = welderByChannel.get(tool.channel);

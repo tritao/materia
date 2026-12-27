@@ -6,8 +6,8 @@ import processkit.screwdriving.ScrewScenePlan;
 import processkit.screwdriving.ScrewdrivingMotion;
 import processkit.screwdriving.ScrewdrivingRunner;
 import processkit.screwdriving.TighteningModel.TighteningInput;
-import processkit.simulation.KinematicScrewdrivingMotion;
-import processkit.simulation.PlanningScrewdriver;
+import processkit.screwdriving.simulation.KinematicScrewdrivingMotion;
+import processkit.screwdriving.simulation.PlanningScrewdriver;
 import spatialkit.Transform3;
 
 typedef CabinetCompletedFastening = {
@@ -16,7 +16,7 @@ typedef CabinetCompletedFastening = {
 };
 
 private class CabinetControllerMotion implements ScrewdrivingMotion {
-  final air:processkit.simulation.JointScrewdrivingMotion;
+  final air:processkit.screwdriving.simulation.JointScrewdrivingMotion;
   final contact:ScrewdrivingMotion;
   final cell:CabinetControllerSequence;
   var active:ScrewdrivingMotion;

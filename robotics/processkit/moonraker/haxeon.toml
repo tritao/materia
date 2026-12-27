@@ -1,0 +1,16 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "processkit.moonraker"
+
+[package]
+name = "processkit.moonraker"
+
+[dependencies]
+haxeon-http = { workspace = true }
+haxeon-platform = { workspace = true }
+projectkit = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

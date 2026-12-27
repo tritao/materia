@@ -14,6 +14,9 @@ id = "dev.materia.editor"
 platforms = ["linux"]
 
 [dependencies]
+"processkit.moonraker" = { workspace = true }
+"processkit.foam" = { workspace = true }
+"processkit.screwdriving" = { workspace = true }
 drawingkit = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 "archkit" = { workspace = true }

@@ -11,7 +11,7 @@ import processkit.pressbrake.PressBrakeInput;
 import processkit.pressbrake.PressBrakeInterface;
 import processkit.pressbrake.PressBrakeOutputs;
 import processkit.pressbrake.PressBrakeRobotRequest;
-import processkit.tool.PressBrakeDevice;
+import processkit.pressbrake.PressBrakeDevice;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 

@@ -10,7 +10,7 @@ import materia.hardware.CylinderDriveSpec.CylinderControlSpec;
 import processkit.screwdriving.ChannelScrewdriverOutputs;
 import processkit.screwdriving.TighteningProgram;
 import processkit.session.SimulatedToolsSessionProvider;
-import processkit.simulation.SimulatedScrewdriver.ScrewdriverWorkState;
+import processkit.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverWorkState;
 import robotkit.tool.ScrewdriverContract;
 import robotkit.world.RobotWorld;
 import spatialkit.Transform3;

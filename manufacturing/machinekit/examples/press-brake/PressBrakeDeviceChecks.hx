@@ -15,7 +15,7 @@ class PressBrakeDeviceChecks {
     values.set(processkit.pressbrake.PressBrakeChannels.FINGER_LEFT, Digital(true));
     values.set(processkit.pressbrake.PressBrakeChannels.FINGER_RIGHT, Digital(false));
     var requests = new Map<String, motionkit.event.EventValue>();
-    var device = new processkit.tool.PressBrakeDevice(channel -> values.get(channel),
+    var device = new processkit.pressbrake.PressBrakeDevice(channel -> values.get(channel),
       (channel, value) -> requests.set(channel, value));
     var feedback = device.feedback();
     if (feedback.ramPositionMm != 182.25 || feedback.configuredStep != 3 || !feedback.alarm || feedback.alarmCode != 19
@@ -36,12 +36,12 @@ class PressBrakeDeviceChecks {
       case _: false;
     };
     if (!stepOk || !strokeOk || !holdingOk) throw "Press device lost the selected bend or robot hold request";
-    var sampled = processkit.tool.PressBrakeDevice.requestFromInputs(channel -> requests.get(channel));
+    var sampled = processkit.pressbrake.PressBrakeDevice.requestFromInputs(channel -> requests.get(channel));
     if (!sampled.requestStroke || !sampled.holding || sampled.clear || sampled.programStep != 3)
       throw "Press request wire round-trip changed the robot image";
     requests.set(processkit.pressbrake.PressBrakeChannels.PROGRAM_STEP, Analog(1.5));
     var invalidStep = false;
-    try processkit.tool.PressBrakeDevice.requestFromInputs(channel -> requests.get(channel))
+    try processkit.pressbrake.PressBrakeDevice.requestFromInputs(channel -> requests.get(channel))
     catch (_:Exception) invalidStep = true;
     if (!invalidStep) throw "Press accepted a fractional program index";
 

@@ -167,6 +167,11 @@ motionkit-robot = { path = "robotics/motionkit/robot" }
 motionkit-testing = { path = "robotics/motionkit/tests/support" }
 procedural-excavator-example = { path = "core/cadkit/examples/modeling" }
 processkit = { path = "robotics/processkit" }
+"processkit.foam" = { path = "robotics/processkit/foam" }
+"processkit.modbus" = { path = "robotics/processkit/modbus" }
+"processkit.moonraker" = { path = "robotics/processkit/moonraker" }
+"processkit.pressbrake" = { path = "robotics/processkit/pressbrake" }
+"processkit.screwdriving" = { path = "robotics/processkit/screwdriving" }
 processkit-session = { path = "robotics/processkit/session" }
 processkit-testing = { path = "robotics/processkit/tests/modbus/processkit/testing" }
 projectkit = { path = "core/projectkit" }
@@ -220,7 +225,7 @@ layers = [
   # L1: Core shared data, 2D drawing/DXF, kinematics, scene & pure domain leaves
   ["terrainkit", "drawingkit", "projectkit", "projectkit.authoring", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit-gizmo", "sensorkit-laser"],
   # L2: OCCT-free engines, semantic cores & presentation/drawing adapters
-  ["manufacturing/*", "manufacturingkit.sheet", "robotics/*", "sensorkit-wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render", "projectkit.drawing", "projectkit.presentation"],
+  ["manufacturing/*", "manufacturingkit.sheet", "robotics/*", "sensorkit-wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render", "projectkit.drawing", "projectkit.presentation", "processkit.moonraker"],
   # L3: Solid CAD kernel, native collision, runtime cores, headless AEC peers & L2 command packages
   ["aec/*", "collisionkit-native", "cadkit", "manufacturingkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
   # L4: CAD-backed & runtime-backed domain extensions
@@ -230,7 +235,7 @@ layers = [
   # L6: AEC export, Robotics runtime/sim & MachineKit assembly core
   ["archkit-ifc", "robotkit-sim", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
   # L7: Process skills, robot umbrella & MachineKit assembly-backed domain subsystems
-  ["manufacturing/machinekit/*", "robotkit", "robotkit-inference", "processkit", "humankit-facility"],
+  ["manufacturing/machinekit/*", "robotkit", "robotkit-inference", "processkit", "processkit.foam", "processkit.modbus", "processkit.pressbrake", "processkit.screwdriving", "humankit-facility"],
   # L8: Session & CAD bridges
   ["processkit-session", "cadbridge", "cadbridge-process", "machinekit-motion"],
   # L9: Cell/motion/human simulation integration

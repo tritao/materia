@@ -1,6 +1,6 @@
 import std.Int64;
-import processkit.feeding.*;
-import processkit.feeding.ScrewFeederIo.ScrewFeederIoSample;
+import processkit.screwdriving.feeding.*;
+import processkit.screwdriving.feeding.ScrewFeederIo.ScrewFeederIoSample;
 
 /** Metering and acquisition failures must be observable without simulating loose-part collisions. */
 class ScrewFeederTests {
@@ -14,7 +14,7 @@ class ScrewFeederTests {
     try work() catch (_:Exception) failed = true;
     check(failed, detail);
   }
-  static function observed(device:ScrewFeederDevice):processkit.feeding.ScrewFeederDevice.ScrewFeederReading {
+  static function observed(device:ScrewFeederDevice):processkit.screwdriving.feeding.ScrewFeederDevice.ScrewFeederReading {
     var value = device.reading();
     if (value == null) throw "Feeder has no acquisition";
     return value;
@@ -187,7 +187,7 @@ class ScrewFeederTests {
     var waitIo = new ScriptedFeederIo(), waitDevice = new DiscreteScrewFeeder(waitIo, profile);
     waitIo.acquire(1, 0, [true, false]);
     waitDevice.poll(0);
-    var wait = new processkit.skill.WaitForScrewFeeder(waitDevice, 1);
+    var wait = new processkit.screwdriving.skill.WaitForScrewFeeder(waitDevice, 1);
     wait.start();
     var snapshot = new robotkit.core.RobotSnapshot("feeder-test", Int64.ofInt(1), Int64.ofInt(0), [], [], [], 0, 0);
     var status = wait.update(snapshot, 0.01);
@@ -205,7 +205,7 @@ class ScrewFeederTests {
       case _:
         false;
     }, "Shared preparation succeeds only on actual hardware receipt");
-    var cancel = new processkit.skill.WaitForScrewFeeder(waitDevice, 1);
+    var cancel = new processkit.screwdriving.skill.WaitForScrewFeeder(waitDevice, 1);
     cancel.start();
     cancel.cancel();
     check(!waitIo.outputs[0] && !waitIo.outputs[1], "Cancelling preparation safely stops hardware feeding");

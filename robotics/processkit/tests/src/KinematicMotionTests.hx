@@ -1,4 +1,4 @@
-import processkit.simulation.KinematicScrewdrivingMotion;
+import processkit.screwdriving.simulation.KinematicScrewdrivingMotion;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;

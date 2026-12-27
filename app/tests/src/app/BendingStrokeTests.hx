@@ -18,7 +18,7 @@ import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
-import processkit.tool.PressBrakeDevice.PressBrakeFeedback;
+import processkit.pressbrake.PressBrakeDevice.PressBrakeFeedback;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec2;

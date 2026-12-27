@@ -1,7 +1,7 @@
 package processkit.testing;
 
 import materia.assembly.BeltCalibration.ResonanceMeasurement;
-import processkit.calibration.KlipperResonance;
+import processkit.moonraker.KlipperResonance;
 import std.text.StringBuilder;
 
 /** Synthetic fixtures use the published Klipper column layout and a known continuous-time oscillator. */

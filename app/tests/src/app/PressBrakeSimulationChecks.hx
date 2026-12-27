@@ -16,7 +16,7 @@ import processkit.pressbrake.PressBrakeAlarm;
 import processkit.pressbrake.PressBrakeChannels;
 import processkit.pressbrake.PressBrakePhase;
 import processkit.pressbrake.PressBrakeRobotRequest;
-import processkit.tool.PressBrakeDevice;
+import processkit.pressbrake.PressBrakeDevice;
 import robotkit.core.RobotSnapshot;
 import robotkit.runtime.RobotRuntimeCylinderDriveBlueprint;
 import robotkit.simulation.Simulation;

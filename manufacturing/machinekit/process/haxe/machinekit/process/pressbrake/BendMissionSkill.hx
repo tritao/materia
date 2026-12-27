@@ -2,8 +2,8 @@ package machinekit.process.pressbrake;
 
 import RobotKitRuntime;
 import processkit.session.MissionBending.BendOperation;
-import processkit.skill.BendRunner;
-import processkit.tool.PressBrakeDevice;
+import processkit.pressbrake.BendRunner;
+import processkit.pressbrake.PressBrakeDevice;
 import robotkit.core.RobotSnapshot;
 import robotkit.skill.SkillResult;
 import robotkit.skill.SkillStatus;

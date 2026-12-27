@@ -7,6 +7,11 @@ outputDir = "build"
 name = "app-tests"
 
 [dependencies]
+"processkit.moonraker" = { workspace = true }
+"processkit.foam" = { workspace = true }
+"processkit.modbus" = { workspace = true }
+"processkit.pressbrake" = { workspace = true }
+"processkit.screwdriving" = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 "manufacturingkit.sheet" = { workspace = true }
 drawingkit = { workspace = true }

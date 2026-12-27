@@ -9,7 +9,7 @@ import processkit.screwdriving.ScrewStartBinding;
 import processkit.screwdriving.ScrewStartBinding.ScrewStartObservation;
 import processkit.screwdriving.TighteningModel;
 import processkit.screwdriving.TighteningProgram;
-import processkit.simulation.ClockedTighteningProcess;
+import processkit.screwdriving.simulation.ClockedTighteningProcess;
 import robotkit.manipulation.FasteningEvidence;
 import robotkit.manipulation.FasteningEvidence.FasteningAcquisition;
 import robotkit.manipulation.FasteningPolicy;

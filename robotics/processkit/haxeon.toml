@@ -6,8 +6,6 @@ name = "processkit"
 
 [dependencies]
 collisionkit = { workspace = true }
-haxeon-http = { workspace = true }
-haxeon-platform = { workspace = true }
 kinematicskit = { workspace = true }
 motionkit = { workspace = true }
 motionkit-robot = { workspace = true }
@@ -16,10 +14,7 @@ robotkit-autonomy = { workspace = true }
 robotkit-core = { workspace = true }
 robotkit-sim = { workspace = true }
 sensorkit-laser = { workspace = true }
-simkit = { workspace = true }
 spatialkit = { workspace = true }
-stockkit = { workspace = true }
-toolpathkit = { workspace = true }
 
 [format]
 indent = "spaces"

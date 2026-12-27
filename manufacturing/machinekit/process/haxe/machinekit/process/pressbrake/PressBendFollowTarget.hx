@@ -8,7 +8,7 @@ import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressSheetPose;
 import machinekit.pressbrake.planning.SheetGrip;
 import materialkit.sheetmetal.SheetDiagnosis;
-import processkit.tool.BendFollowTarget;
+import processkit.pressbrake.BendFollowTarget;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;

@@ -1,6 +1,6 @@
 import processkit.screwdriving.*;
 import processkit.screwdriving.TighteningModel.TighteningInput;
-import processkit.simulation.ClockedTighteningProcess;
+import processkit.screwdriving.simulation.ClockedTighteningProcess;
 import robotkit.tool.ScrewdriverContract;
 
 /** Pure Track A clocked tightening process tests without physics. */

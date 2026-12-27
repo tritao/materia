@@ -8,6 +8,7 @@ outputDir = "build"
 name = "machinekit-cabinet-assembly-example"
 
 [dependencies]
+"processkit.screwdriving" = { workspace = true }
 materialkit = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }

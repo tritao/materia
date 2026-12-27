@@ -7,6 +7,10 @@ outputDir = "build"
 name = "processkit-tests"
 
 [dependencies]
+"processkit.moonraker" = { workspace = true }
+"processkit.foam" = { workspace = true }
+"processkit.modbus" = { workspace = true }
+"processkit.screwdriving" = { workspace = true }
 collisionkit-native = { workspace = true }
 processkit = { workspace = true }
 robotkit-testing = { workspace = true }

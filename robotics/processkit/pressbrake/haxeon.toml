@@ -1,0 +1,20 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "processkit.pressbrake"
+
+[package]
+name = "processkit.pressbrake"
+
+[dependencies]
+motionkit = { workspace = true }
+motionkit-robot = { workspace = true }
+processkit = { workspace = true }
+projectkit = { workspace = true }
+robotkit-autonomy = { workspace = true }
+robotkit-core = { workspace = true }
+spatialkit = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

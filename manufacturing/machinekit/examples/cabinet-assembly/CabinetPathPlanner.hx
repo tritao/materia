@@ -179,7 +179,7 @@ class CabinetPathPlanner {
    * own their physical approach and entry, rather than borrowing this proof.
    */
   public function motion(speeds:Array<Float>, activeScrew:() -> Null<String>, ?accelerations:Array<Float>,
-      flangeTarget:Bool = false, ?flangeTtcp:Transform3):processkit.simulation.JointScrewdrivingMotion {
+      flangeTarget:Bool = false, ?flangeTtcp:Transform3):processkit.screwdriving.simulation.JointScrewdrivingMotion {
     if (activeScrew == null) throw "Cabinet motion needs its current payload identity owner";
     final robot = ikRobot(), declared = metricFrame(robot.toolMountTtcp);
     final tcpToFlange = flangeTtcp != null ? flangeTtcp.inverse() : flangeTarget
@@ -292,7 +292,7 @@ class CabinetPathPlanner {
    * selecting a different elbow branch. Requalify against the live scene first.
    */
   public function edgeMotion(to:Array<Float>, speeds:Array<Float>, activeScrew:() -> Null<String>,
-      ?accelerations:Array<Float>):processkit.simulation.JointScrewdrivingMotion {
+      ?accelerations:Array<Float>):processkit.screwdriving.simulation.JointScrewdrivingMotion {
     if (!bounded(to)) throw "Joint edge needs a finite in-bounds endpoint";
     final goal = to.copy(), motion = playback(speeds, activeScrew, _ -> goal.copy(), accelerations);
     motion.move(Transform3.identity(), false);
@@ -301,10 +301,10 @@ class CabinetPathPlanner {
   function playback(speeds:Array<Float>, activeScrew:() -> Null<String>, solve:(Transform3) -> Array<Float>,
       accelerations:Null<Array<Float>>,
       ?routing:(Array<Float>, Array<Float>,
-    Bool) -> Array<Array<Float>>):processkit.simulation.JointScrewdrivingMotion {
+    Bool) -> Array<Array<Float>>):processkit.screwdriving.simulation.JointScrewdrivingMotion {
     if (activeScrew == null) throw "Cabinet motion needs its current payload identity owner";
     var qualifiedRevision = revision;
-    return new processkit.simulation.JointScrewdrivingMotion(coordinates, (q, dt) -> {
+    return new processkit.screwdriving.simulation.JointScrewdrivingMotion(coordinates, (q, dt) -> {
       if (revision != qualifiedRevision) throw "Cabinet scene changed after joint-path certification";
       if (!bounded(q)) throw "Cabinet playback exceeded its arm limits";
       acceptCoordinates(q, dt);

@@ -712,9 +712,9 @@ class ScrewdrivingProjectTests {
   }
 
   /** The held screw's lead-in point against the live hole entry, as the screwdriver's engagement test sees it. */
-  static function screwEntryError(driver:processkit.simulation.SimulatedScrewdriver,
+  static function screwEntryError(driver:processkit.screwdriving.simulation.SimulatedScrewdriver,
       pose:Null<spatialkit.Transform3>):String {
-    final setup:Null<processkit.simulation.SimulatedScrewdriver.ScrewdriverSetup> = @:privateAccess driver.selected;
+    final setup:Null<processkit.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverSetup> = @:privateAccess driver.selected;
     if (setup == null || pose == null) return "none";
     final state = setup.work();
     final reference = spatialkit.Transform3.from(new spatialkit.Vec3(state.head.x, state.head.y, state.head.z),
@@ -896,7 +896,7 @@ class ScrewdrivingProjectTests {
                 .tcpPose([for (index in search.servo.manipulator.jointIndices()) snapshot.positions.get(index)]);
               final moved = tcp.translation().sub(origin.translation());
               final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
-              var driver:Null<processkit.simulation.SimulatedScrewdriver> = null;
+              var driver:Null<processkit.screwdriving.simulation.SimulatedScrewdriver> = null;
               if (tools != null && tools.screwdrivers.length == 1) driver = tools.screwdrivers[0];
               var screwText = "none", welded = false;
               final slide = search.feed;
@@ -1237,10 +1237,10 @@ class ScrewdrivingProjectTests {
             final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools == null || tools.screwdrivers.length != 1) throw "Virtual nutrunner lost its mounted tool";
             final driver = tools.screwdrivers[0];
-            check((driver.supply is processkit.simulation.VirtualNutrunnerSupply),
+            check((driver.supply is processkit.screwdriving.simulation.VirtualNutrunnerSupply),
               "The CAD spindle uses the actual RKD6 supply");
-            final installed:processkit.simulation.SimulationScrewdriverSupply = Present.of(driver.supply);
-            final supply = cast(installed, processkit.simulation.VirtualNutrunnerSupply);
+            final installed:processkit.screwdriving.simulation.SimulationScrewdriverSupply = Present.of(driver.supply);
+            final supply = cast(installed, processkit.screwdriving.simulation.VirtualNutrunnerSupply);
             check(Int64.compare(@:privateAccess supply.sequence, Int64.ofInt(0)) > 0,
               "The unchanged mission receives real seven-value SENSOR6 acquisitions");
             final toolIndex = @:privateAccess supply.robotIndex;
@@ -1304,8 +1304,8 @@ class ScrewdrivingProjectTests {
             final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools == null || tools.screwdrivers.length != 1) throw "Shared process proof lost its actual CAD tool";
             final driver = tools.screwdrivers[0];
-            final installed:processkit.simulation.SimulationScrewdriverSupply = Present.of(driver.supply);
-            final supply = cast(installed, processkit.simulation.VirtualNutrunnerSupply);
+            final installed:processkit.screwdriving.simulation.SimulationScrewdriverSupply = Present.of(driver.supply);
+            final supply = cast(installed, processkit.screwdriving.simulation.VirtualNutrunnerSupply);
             final vacuum = supply.controls().vacuum;
             final common =
               new processkit.screwdriving.ScrewdriverProcessDevice(new processkit.screwdriving.ChannelScrewdriverOutputs(driver.runtime,

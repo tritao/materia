@@ -11,8 +11,8 @@ import processkit.screwdriving.TighteningModel.TighteningJoint;
 import processkit.session.SimulationAssemblyParts.ArticulatedPartCarrier;
 import processkit.session.SimulationAssemblyParts.RigidObjectCarrier;
 import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
-import processkit.simulation.SimulatedScrewdriver.ScrewdriverSetup;
-import processkit.simulation.SimulatedScrewdriver;
+import processkit.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverSetup;
+import processkit.screwdriving.simulation.SimulatedScrewdriver;
 import robotkit.execution.ProcessEventValue;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.*;
@@ -703,9 +703,9 @@ class ScrewdriverSimulationTests {
       2);
     refusesUnusableArmSpeeds(planningArm, adapter);
     refuses(() -> {
-      new processkit.skill.DriveScrew(checked, localization, () -> samplePlan, "");
+      new processkit.screwdriving.skill.DriveScrew(checked, localization, () -> samplePlan, "");
     });
-    var skill = new processkit.skill.DriveScrew(checked, localization, () -> samplePlan, "driver");
+    var skill = new processkit.screwdriving.skill.DriveScrew(checked, localization, () -> samplePlan, "driver");
     skill.start();
     skill.update(state, 0.01);
     skill.update(state, 2.01);

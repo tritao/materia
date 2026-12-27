@@ -8,6 +8,7 @@ outputDir = "build"
 name = "machinekit-foam-cutter-example"
 
 [dependencies]
+"processkit.foam" = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
 camkit = { workspace = true }

@@ -1,7 +1,7 @@
 import processkit.screwdriving.ScrewScenePlan;
 import processkit.screwdriving.TighteningModel;
 import processkit.screwdriving.TighteningProgram;
-import processkit.simulation.ClockedTighteningProcess;
+import processkit.screwdriving.simulation.ClockedTighteningProcess;
 import robotkit.tool.ScrewdriverContract;
 import spatialkit.Quat;
 import spatialkit.Transform3;

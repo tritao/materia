@@ -33,7 +33,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
   /** The grippers' controller logic, reset with the session like the valves it drives. */
   public final gripperControllers:Array<PneumaticGripperController> = [];
   public final welders:Array<SimulatedWelder> = [];
-  public final screwdrivers:Array<processkit.simulation.SimulatedScrewdriver> = [];
+  public final screwdrivers:Array<processkit.screwdriving.simulation.SimulatedScrewdriver> = [];
   public final screwFeeders:Array<SimulatedScrewFeeder> = [];
   public final blowFeeds:Array<SimulatedBlowFeed> = [];
   final contactProbes:Array<SimulatedToolContact> = [];
@@ -171,7 +171,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
       stickoutMm: welding.stickoutMm));
   }
 
-  public function addScrewdriver(driver:processkit.simulation.SimulatedScrewdriver):processkit.simulation.SimulatedScrewdriver {
+  public function addScrewdriver(driver:processkit.screwdriving.simulation.SimulatedScrewdriver):processkit.screwdriving.simulation.SimulatedScrewdriver {
     screwdrivers.push(driver);
     return driver;
   }
@@ -181,7 +181,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
       robot:AssemblyRobot,
       robotIndex:Int,
       tool:SceneArtifactRobotTool,
-      project:SessionBuildContext):processkit.simulation.SimulatedScrewdriver {
+      project:SessionBuildContext):processkit.screwdriving.simulation.SimulatedScrewdriver {
     var driver = tool.screwdriver, sensor = tool.sensor, definition = project.assemblyDefinition();
     if (driver == null
       || sensor == null || definition == null) {
@@ -294,7 +294,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
         simulation.addStepObserver(probe);
       }
     }
-    return new processkit.simulation.SimulatedScrewdriver(simulation,
+    return new processkit.screwdriving.simulation.SimulatedScrewdriver(simulation,
       robot.runtime,
       robotIndex,
       part.linkIndex,

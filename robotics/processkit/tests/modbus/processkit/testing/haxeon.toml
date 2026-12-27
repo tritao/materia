@@ -5,6 +5,8 @@ rootPackage = "processkit.testing"
 name = "processkit-testing"
 
 [dependencies]
+"processkit.moonraker" = { workspace = true }
+"processkit.modbus" = { workspace = true }
 haxeon-platform = { workspace = true }
 processkit = { workspace = true }
 projectkit = { workspace = true }

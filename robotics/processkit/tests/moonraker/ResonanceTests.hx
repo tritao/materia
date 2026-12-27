@@ -1,4 +1,4 @@
-import processkit.calibration.KlipperResonance;
+import processkit.moonraker.KlipperResonance;
 import processkit.testing.ResonanceFixture.decay;
 import processkit.testing.ResonanceFixture.measurement;
 import processkit.testing.ResonanceFixture.spectrum;

@@ -1,0 +1,16 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "processkit.foam"
+
+[package]
+name = "processkit.foam"
+
+[dependencies]
+robotkit-sim = { workspace = true }
+stockkit = { workspace = true }
+toolpathkit = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

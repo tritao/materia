@@ -31,9 +31,9 @@ import processkit.screwdriving.TighteningProgram;
 import processkit.session.MissionJointMotions.CachedJointMotion;
 import processkit.session.MissionRegistration.RegisteredWorkEvidence;
 import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
-import processkit.simulation.SimulatedScrewdriver;
-import processkit.skill.DriveFastening;
-import processkit.skill.FasteningExecution;
+import processkit.screwdriving.simulation.SimulatedScrewdriver;
+import processkit.screwdriving.skill.DriveFastening;
+import processkit.screwdriving.skill.FasteningExecution;
 import robotkit.localization.Localization;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.Frame;
@@ -256,7 +256,7 @@ internal class MissionFastening {
       }
       prior = matches[0];
       if (prior.failed) {
-        var skipped = new processkit.skill.SkippedFinalFastening(prior);
+        var skipped = new processkit.screwdriving.skill.SkippedFinalFastening(prior);
         screwRun = skipped;
         return skipped;
       }
@@ -293,7 +293,7 @@ internal class MissionFastening {
         var selected = index == 0 ? firstJob : SceneScrewDefinition.replacement(activeJob);
         var skill = screwAttempt(selected, configuration, true, pass == FinalPass && index == 0, stopAtSeat, slot);
         return {screw: selected.screw, runner: skill.runner, skill: skill};
-      }, (failed) -> new processkit.skill.RecoverScrew(failed,
+      }, (failed) -> new processkit.screwdriving.skill.RecoverScrew(failed,
         localization,
         () -> livePart(bin).compose(ScrewScenePlan.frame(activeRecovery.reject)),
         activeSensor), attemptLimit, pass);
@@ -451,7 +451,7 @@ internal class MissionFastening {
       plannedTravel:Bool = false,
       retightening:Bool = false,
       stopAtSeat:Bool = false,
-      slot:Int = 0):processkit.skill.DriveScrew {
+      slot:Int = 0):processkit.screwdriving.skill.DriveScrew {
     var tools = [for (tool in ownTools) if (tool.kind == "screwdriver") tool];
     var arm = screwArm;
     if (tools.length != 1 || arm == null) throw 'Fastening "${job.fastening}" has no configured screwdriver arm';
@@ -616,17 +616,17 @@ internal class MissionFastening {
       && feeder.definition.inventory.contains(job.screw)) feeder];
     if (supplies.length > 1) throw "Screw attempt has ambiguous feeder ownership";
     var preparation:Null<Skill> = (supplies.length == 0
-      || retightening) ? null : new processkit.skill.WaitForScrewFeeder(supplies[0].select(job.screw),
+      || retightening) ? null : new processkit.screwdriving.skill.WaitForScrewFeeder(supplies[0].select(job.screw),
       supplies[0].definition.deliveryTimeout + supplies[0].definition.trackDelay);
     if (deliveryDevice != null
       && !retightening) {
-      preparation = new processkit.skill.ReceiveBlownScrew(deliveryDevice.select(job),
+      preparation = new processkit.screwdriving.skill.ReceiveBlownScrew(deliveryDevice.select(job),
         deliveryDevice.definition.deliveryTimeout + deliveryDevice.definition.trackDelay,
         outputs,
         qualifiedSlot);
     }
     final presenterPart = presenter;
-    return new processkit.skill.DriveScrew(active,
+    return new processkit.screwdriving.skill.DriveScrew(active,
       localization,
       () -> {
         var resolvedPresenter = presenterPart;

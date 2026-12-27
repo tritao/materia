@@ -7,6 +7,8 @@ outputDir = "scripts/build"
 name = "machinekit-scripts"
 
 [dependencies]
+"processkit.pressbrake" = { workspace = true }
+"processkit.screwdriving" = { workspace = true }
 materialkit = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }

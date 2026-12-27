@@ -5,6 +5,8 @@ rootPackage = "machinekit.process"
 name = "machinekit-process"
 
 [dependencies]
+"processkit.pressbrake" = { workspace = true }
+"processkit.screwdriving" = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 machinekit = { workspace = true }

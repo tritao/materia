@@ -692,7 +692,7 @@ class AssemblyRobotBuilder {
       // Process-owned axes are measured in the physical load, not emulated arm servo commands.
       device.actuators = [for (actuator in device.actuators)
         if (!blueprint.processModelJoints.contains(actuator.jointIndex)) actuator];
-      processkit.simulation.VirtualNutrunnerSupply.configure(device,
+      processkit.screwdriving.simulation.VirtualNutrunnerSupply.configure(device,
         blueprint,
         {
           start: tool.channel,

@@ -1,7 +1,7 @@
 import processkit.screwdriving.*;
 import processkit.screwdriving.FasteningRunReport.FasteningPass;
 import processkit.screwdriving.FasteningRunReport.ScrewDisposition;
-import processkit.skill.DriveFastening;
+import processkit.screwdriving.skill.DriveFastening;
 import robotkit.core.RobotSnapshot;
 import robotkit.skill.*;
 import robotkit.tool.ScrewdriverContract;
@@ -430,7 +430,7 @@ class ScrewRecoveryTests {
   static function runRemainingBudget():Void {
     count = 0;
     var created = 0, outputs = new RecoveryOutputs();
-    var attempt:(Int) -> processkit.skill.DriveFastening.ScrewAttempt = (index) -> {
+    var attempt:(Int) -> processkit.screwdriving.skill.DriveFastening.ScrewAttempt = (index) -> {
       if (index != 0
         || created != 0) {
         throw "Final pass requested a supply after exhausting its shared budget";
@@ -479,7 +479,7 @@ class ScrewRecoveryTests {
     snug.record(1, "reserve", result);
     snug.recovered();
     snug.finish();
-    var finalPass = new processkit.skill.SkippedFinalFastening(snug);
+    var finalPass = new processkit.screwdriving.skill.SkippedFinalFastening(snug);
     finalPass.start();
     check((switch (finalPass.update(emptySnapshot(), 0.01)) {
       case Succeeded: true;
@@ -492,18 +492,18 @@ class ScrewRecoveryTests {
       "Skipping final fabricates no torque, angle, installed body or third supply");
     var pending = new FasteningRunReport("recovery-probe", SnugPass);
     refuses(() -> {
-      new processkit.skill.SkippedFinalFastening(pending);
+      new processkit.screwdriving.skill.SkippedFinalFastening(pending);
     });
     snug.stop("controller fault");
     refuses(() -> {
-      new processkit.skill.SkippedFinalFastening(snug);
+      new processkit.screwdriving.skill.SkippedFinalFastening(snug);
     });
     var single = new FasteningRunReport("recovery-probe");
     single.record(0, "original", result);
     single.recovered();
     single.finish();
     refuses(() -> {
-      new processkit.skill.SkippedFinalFastening(single);
+      new processkit.screwdriving.skill.SkippedFinalFastening(single);
     });
     println('Screw skipped final: $count checks passed');
   }

@@ -1,0 +1,25 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "processkit.screwdriving"
+
+[package]
+name = "processkit.screwdriving"
+
+[dependencies]
+collisionkit = { workspace = true }
+haxeon-platform = { workspace = true }
+kinematicskit = { workspace = true }
+motionkit = { workspace = true }
+motionkit-robot = { workspace = true }
+processkit = { workspace = true }
+projectkit = { workspace = true }
+robotkit-autonomy = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-sim = { workspace = true }
+simkit = { workspace = true }
+spatialkit = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120
