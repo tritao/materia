@@ -1,4 +1,4 @@
-package app.blueprint;
+package app.hxon;
 
 import componentkit.ComponentContract;
 import componentkit.ComponentContract.ParameterState;

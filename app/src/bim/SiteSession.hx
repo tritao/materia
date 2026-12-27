@@ -1,8 +1,8 @@
 package app.bim;
 
-import app.cad.HxonCodePanel.HxonCodeState;
-import app.cad.HxonSourceLinks;
-import app.cad.HxonSourceLinks.HxonSourceLocation;
+import app.hxon.HxonCodeState;
+import app.hxon.HxonSourceLinks;
+import app.hxon.HxonSourceLinks.HxonSourceLocation;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.WorkbenchRegistry;
 import bimkit.core.Site;

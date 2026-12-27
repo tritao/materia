@@ -1,9 +1,8 @@
 package app.bim;
 
-import app.cad.HxonCodePanel;
 import app.editor.bim.PlanChecksPopover;
-import app.editor.blueprint.HxonSchemaInspector;
 import app.editor.viewport.ViewportOverlayCard;
+import app.hxon.HxonSchemaInspector;
 import app.project.ProjectDocumentSession;
 import app.project.SceneFileDialogs;
 import app.ui.EditorScene;

@@ -1,12 +1,11 @@
 package app.bim;
 
-import app.cad.HxonCodePanel;
-import app.cad.HxonCodePanel.HxonCodeState;
-import app.cad.HxonSourceLinks;
-import app.cad.HxonSourceLinks.HxonSourceLocation;
 import app.editor.ObjectKindRegistry;
 import app.editor.bim.RoomPresets;
 import app.editor.bim.RoomPresets.RoomPreset;
+import app.hxon.HxonCodeState;
+import app.hxon.HxonSourceLinks;
+import app.hxon.HxonSourceLinks.HxonSourceLocation;
 import app.project.ProjectDocumentSession;
 import app.project.SceneFileDialogs;
 import app.ui.EditorScene;
@@ -399,7 +398,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
       : 'Not applied: $draftError  ·  Fix it in Code, or choose Revert there (Redo brings the text back)';
   }
 
-  public final code = HxonCodeState();
+  public final code = HxonCodeState(HxonCodePanel.buildingSchema());
   public final section = SectionSettings();
   public final elevation = ElevationSettings();
   public final quantities = QuantityPanel();

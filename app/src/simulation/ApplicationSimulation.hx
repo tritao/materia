@@ -386,7 +386,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
         rotation:Array<Float>
       }>):Bool {
     final workbenches = session?.workbenches() ?? BuiltinWorkbenches.standard();
-    final providers = workbenches.collectSessionProviders();
+    final providers = app.workbench.WorkbenchCapabilities.WorkbenchSessionProviders.collect(workbenches);
     var candidateSpace:Null<SimulationSpace> = null;
     // The session whose one topology batch is open; closing it compiles the physics model once for everything in it.
     var openTopology:Null<SimSession> = null;

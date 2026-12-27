@@ -1,6 +1,6 @@
 package app.bim;
 
-import app.editor.blueprint.HxonSchemaInspector;
+import app.hxon.HxonSchemaInspector;
 import app.project.SceneFileDialogs;
 import bimkit.core.Building;
 import bimkit.core.Storey;

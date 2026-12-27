@@ -1,4 +1,4 @@
-package app.editor.blueprint;
+package app.hxon;
 
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

@@ -6,6 +6,7 @@ scopeSourceRoots = false
 name = "app-core"
 
 [dependencies]
+componentkit = { workspace = true }
 drawingkit = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }

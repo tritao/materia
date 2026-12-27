@@ -1,10 +1,9 @@
 package app.bim;
 
-import app.blueprint.ComponentInspector;
-import app.blueprint.ConstraintInspector;
-import app.cad.HxonSourceLinks.HxonSourceLocation;
-import app.editor.blueprint.HxonSchemaInspector;
-import app.editor.blueprint.HxonSchemaInspector.HxonSchemaFieldPolicy;
+import app.hxon.ComponentInspector;
+import app.hxon.HxonSchemaInspector;
+import app.hxon.HxonSchemaInspector.HxonSchemaFieldPolicy;
+import app.hxon.HxonSourceLinks.HxonSourceLocation;
 import archkit.OpeningFields;
 import archkit.Plan;
 import framingkit.authoring.BimEnumSchema;

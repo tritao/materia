@@ -16,7 +16,7 @@ class TestPaths {
     if (fonts != null) return fonts;
     final made = haxeon.ui.FontCollection.create();
     made.add(font());
-    app.cad.HxonCodePanel.loadFont(made);
+    app.hxon.HxonCodeFont.load(made);
     sharedFonts = made;
     return made;
   }

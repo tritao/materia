@@ -2,8 +2,8 @@ package app.editor.cad;
 
 import app.cad.CadDocumentSession;
 import app.cad.CadImportedModel;
+import app.editor.ObjectKindAction;
 import app.editor.ObjectKindProvider;
-import app.editor.ObjectKindProvider.ObjectKindAction;
 import app.editor.ScenePropertyProvider;
 import app.model.SceneCadFeatures;
 import app.model.ScenePropertyFields;

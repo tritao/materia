@@ -6,6 +6,7 @@ import app.ui.EditorScene.EditorSceneObject;
 import app.ui.ViewportParameters;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchCapabilities.SessionProviderContributor;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
@@ -23,7 +24,7 @@ import std.collections.ReadonlyArray;
  * `WorkbenchDescriptor`, command registration, dock panels, viewport chrome/overlays/handles,
  * inspector sections, frame/dispose lifecycle hooks, object kinds, and simulation `SessionProvider`s.
  */
-class DeclaredWorkbench implements Workbench implements Observable {
+class DeclaredWorkbench implements Workbench implements SessionProviderContributor implements Observable {
   final register:(CommandRegistry, WorkbenchHost) -> Void;
   final kinds:Array<ObjectKindProvider>;
   final providers:Array<SessionProvider>;

@@ -1,7 +1,8 @@
 package app.cad;
 
-import app.cad.HxonCodePanel.HxonCodeState;
-import app.cad.HxonSourceLinks.HxonSourceLocation;
+import app.hxon.HxonCodeState;
+import app.hxon.HxonSourceLinks;
+import app.hxon.HxonSourceLinks.HxonSourceLocation;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.ParameterKind;

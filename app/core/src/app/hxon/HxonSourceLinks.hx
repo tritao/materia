@@ -1,6 +1,5 @@
-package app.cad;
+package app.hxon;
 
-import app.cad.HxonCodePanel.HxonCodeState;
 import std.bytes.Bytes;
 import std.document.Block;
 import std.document.Document;

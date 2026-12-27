@@ -16,7 +16,6 @@ import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Stack.StackChild;
-import processkit.session.SessionProvider;
 import std.collections.ReadonlyArray;
 
 /** The workbenches of one document. Every query and collection follows registration order. */
@@ -161,10 +160,6 @@ class WorkbenchRegistry {
     }
     return result;
   }
-
-  /** The providers of the active workbenches. */
-  public function collectSessionProviders():Array<SessionProvider>
-    return [for (w in workbenches) if (w.active()) for (provider in w.sessionProviders()) provider];
 
   /** The kinds of every workbench: a document that holds one must open whether or not its workbench is active. */
   public function collectObjectKindProviders():Array<ObjectKindProvider>

@@ -1,4 +1,4 @@
-package app.cad;
+package app.hxon;
 
 import haxeon.ui.Color;
 import haxeon.ui.TextStyle.TextPaintRun;

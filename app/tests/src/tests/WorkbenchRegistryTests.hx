@@ -19,6 +19,8 @@ import app.workbench.BuiltinWorkbenches;
 import app.workbench.Workbench;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.Workbench.WorkbenchHost;
+import app.workbench.WorkbenchCapabilities.SessionProviderContributor;
+import app.workbench.WorkbenchCapabilities.WorkbenchSessionProviders;
 import app.workbench.WorkbenchDescriptor;
 import app.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import app.workbench.WorkbenchRegistry;
@@ -131,12 +133,12 @@ class WorkbenchRegistryTests {
     check(registry.registerCommands(commands, host).join(",") == "first.run,second.run"
       && commands.ids().join(",") == "editor.own,first.run,second.run", "Commands");
 
-    check(registry.collectSessionProviders().length == 0, "An inactive workbench joined the simulation");
+    check(WorkbenchSessionProviders.collect(registry).length == 0, "An inactive workbench joined the simulation");
     second.setActive(true);
-    final one = registry.collectSessionProviders();
+    final one = WorkbenchSessionProviders.collect(registry);
     check(one.length == 1 && one[0] == second.provider, "Active session provider");
     first.setActive(true);
-    final both = registry.collectSessionProviders();
+    final both = WorkbenchSessionProviders.collect(registry);
     check(both.length == 2 && both[0] == first.provider && both[1] == second.provider, "Session provider order");
     first.setActive(false);
     check([for (kind in registry.collectObjectKindProviders()) kind.id()].join(",") == "rectangle,rectangle",
@@ -240,7 +242,7 @@ class WorkbenchRegistryTests {
     check(rows.length == 1 && rows[0].id == "stub.wall", "Stub properties");
     bench.setActive(true);
     check(stub.enabled && bench.active(), "Stub toggle");
-    final providers = registry.collectSessionProviders();
+    final providers = WorkbenchSessionProviders.collect(registry);
     check(providers[providers.length - 1] == stub.provider, "Stub session provider");
     check(bench.descriptor().commandIds.join(",") == "stub.run", "Stub commands");
     check(state.refreshView() && stub.projections == 1, "The scene projection skipped the workbench");
@@ -293,14 +295,14 @@ class WorkbenchRegistryTests {
         check(kinds.contains(kind) && named.exists(kind.addCommand()), 'No workbench has the kind ${kind.id()}');
     }
 
-    final providers = registry.collectSessionProviders();
+    final providers = WorkbenchSessionProviders.collect(registry);
     check([for (provider in providers) provider.id()].join(",")
       == "sheet-stocks,cnc,press-brake,print,wire-cutting,machine-program,machine-digital-program,"
       + "hobbing,enclosure-guard,robot-motions,tools,missions,laser-profiles,workforce",
       'Built-in session providers: ${[for (provider in providers) provider.id()]}');
-    check(registry.collectSessionProviders()[0] == providers[0], "The providers are made anew at each start");
+    check(WorkbenchSessionProviders.collect(registry)[0] == providers[0], "The providers are made anew at each start");
     registry.byId("cnc")?.setActive(false);
-    check([for (provider in registry.collectSessionProviders()) provider.id()][0] == "robot-motions",
+    check([for (provider in WorkbenchSessionProviders.collect(registry)) provider.id()][0] == "robot-motions",
       "An inactive CNC workbench still joins the simulation");
     registry.byId("cnc")?.setActive(true);
     final buildingSession = ProjectDocumentSession(false);
@@ -431,7 +433,7 @@ private class PlainWorkbench implements Workbench {
 }
 
 /** Contributes through every hook. */
-private class FullWorkbench implements Workbench {
+private class FullWorkbench implements Workbench implements SessionProviderContributor {
   public var provider:SessionProvider = SimulatedToolsSessionProvider();
   var enabled = false;
 
@@ -451,7 +453,7 @@ private class FullWorkbench implements Workbench {
   public function objectKindProviders():Array<ObjectKindProvider> return [ObjectKindRegistry.require("rectangle")];
 }
 
-private class StubArchitectureWorkbench implements Workbench implements ArchitectureProjector {
+private class StubArchitectureWorkbench implements Workbench implements ArchitectureProjector implements SessionProviderContributor {
   final description:WorkbenchDescriptor;
   public var enabled = false;
   public var projections = 0;

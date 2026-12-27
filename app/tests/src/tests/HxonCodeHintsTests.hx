@@ -1,8 +1,8 @@
 package tests;
 
-import app.cad.HxonCodeHints;
-import app.cad.HxonCodeIndex;
-import app.cad.HxonCodePanel.HxonCodeState;
+import app.hxon.HxonCodeHints;
+import app.hxon.HxonCodeIndex;
+import app.hxon.HxonCodeState;
 import archkit.Plan;
 import archkit.WindowBlueprint.WindowBlueprintParams;
 import deliverykit.SiteDocument;
@@ -43,7 +43,7 @@ Building "House" #1 {
 
   static function hints(source:String, applied:Bool = true, ?variant:DocumentVariant):HxonCodeHints
     return HxonCodeHints(HxonCodeIndex(source, schema()), schema(),
-      applied ? Plan.load(source).unwrap().binding : null, variant);
+      applied ? HxonCodeHints.bind(Plan.load(source).unwrap().binding) : null, variant);
 
   /** The offset inside the first `text` after `from`, in codepoints. */
   static function at(source:String, text:String, from:String = ""):Int {

@@ -1,12 +1,12 @@
-package app.cad;
+package app.hxon;
 
-import archkit.BuildingInput;
 import std.bytes.Bytes;
 import std.document.Block;
 import std.document.Document;
 import std.document.DocumentVariant;
 import std.document.Field;
 import std.document.ImportResolver;
+import std.expression.Context;
 import std.expression.Units;
 import std.expression.Value;
 import std.json.Json;
@@ -19,6 +19,38 @@ import std.schema.HxonAssist.HxonHover;
 import std.schema.HxonAssist.HxonScan;
 import std.schema.HxonAssist.HxonToken;
 import std.schema.Schema;
+
+/** Type-erased read-only view over a `std.schema.Binding<T>` for hover formula evaluation in `HxonCodeHints`. */
+interface HxonBoundDocument {
+  public var document:Document {
+    get;
+  }
+  public var context:Context {
+    get;
+  }
+  function fieldProvenance(block:Block, name:String):Null<FieldProvenance>;
+  function key(block:Block):Null<String>;
+  function resolveValue(path:String):Result<Value, String>;
+}
+
+private class BoundDocumentAdapter<T> implements HxonBoundDocument {
+  public var document:Document {
+    get return binding.document;
+  }
+  public var context:Context {
+    get return binding.context;
+  }
+
+  public function new(final binding:Binding<T>) {}
+
+  public function fieldProvenance(block:Block, name:String):Null<FieldProvenance>
+    return binding.fieldProvenance(block, name);
+
+  public function key(block:Block):Null<String> return binding.key(block);
+
+  public function resolveValue(path:String):Result<Value, String>
+    return binding.model.resolve(path).mapErr(e -> '$e');
+}
 
 /** What the Code panel says about the text under the pointer. */
 struct HxonHint implements Equatable {
@@ -52,13 +84,17 @@ struct HxonCompletion {
 class HxonCodeHints {
   static inline final MAX_VALUES = 6;
 
-  final binding:Null<Binding<BuildingInput>>;
+  /** Wrap any typed `std.schema.Binding<T>` for formula hover evaluation without domain coupling. */
+  public static function bind<T>(binding:Binding<T>):HxonBoundDocument
+    return BoundDocumentAdapter(binding);
+
+  final binding:Null<HxonBoundDocument>;
   final variant:Null<DocumentVariant>;
   final importResolver:Null<ImportResolver>;
   final sourcePath:Null<String>;
   var cachedScan:Null<HxonScan>;
 
-  public function new(final index:HxonCodeIndex, final schema:Schema, ?binding:Binding<BuildingInput>,
+  public function new(final index:HxonCodeIndex, final schema:Schema, ?binding:HxonBoundDocument,
       ?variant:DocumentVariant,
       ?importResolver:ImportResolver, ?sourcePath:String) {
     this.binding = binding;
@@ -86,7 +122,7 @@ class HxonCodeHints {
     return hoverAssist(source, offset, byteOffset);
   }
 
-  function hoverApplied(bound:Binding<BuildingInput>, offset:Int, byteOffset:Int):Null<HxonHint> {
+  function hoverApplied(bound:HxonBoundDocument, offset:Int, byteOffset:Int):Null<HxonHint> {
     final doc = bound.document;
     final mainFile = doc.files[0];
 
@@ -231,7 +267,7 @@ class HxonCodeHints {
     return HxonHint(title: prettyBlockHeader(target) + "  ·  Ctrl-click to jump", detail: joined(fields));
   }
 
-  function blockHint(bound:Binding<BuildingInput>, block:Block):HxonHint {
+  function blockHint(bound:HxonBoundDocument, block:Block):HxonHint {
     final doc = bound.document;
     final mainFile = doc.files[0];
     final path = blockPathIn(doc, mainFile, block);
@@ -239,7 +275,7 @@ class HxonCodeHints {
   }
 
   /** The values that the block does not set itself, with where each comes from. The defaults of the schema go last. */
-  function effectiveValues(bound:Binding<BuildingInput>, block:Block, path:Array<Block>):String {
+  function effectiveValues(bound:HxonBoundDocument, block:Block, path:Array<Block>):String {
     final rule = schema.rule(block.kind);
     if (rule == null) return "";
     final given:Array<String> = [];
@@ -271,21 +307,21 @@ class HxonCodeHints {
   }
 
   /** The value of a formula. A literal says it already. */
-  function evaluated(bound:Binding<BuildingInput>, block:Block, field:Field):String return switch field.expression {
+  function evaluated(bound:HxonBoundDocument, block:Block, field:Field):String return switch field.expression {
     case Text(_), Boolean(_), Decimal(_, _), Negative(Decimal(_, _)), Nil, Reference(_), Items(_): "";
     default: " → " + effective(bound, block, field.name);
   };
 
   /** The value the document works with, wherever it comes from. */
-  function effective(bound:Binding<BuildingInput>, block:Block, name:String):String {
+  function effective(bound:HxonBoundDocument, block:Block, name:String):String {
     final key = bound.key(block);
-    return key == null ? "?" : switch bound.model.resolve(key + "." + name) {
+    return key == null ? "?" : switch bound.resolveValue(key + "." + name) {
       case Ok(value): valueText(bound, value);
       case Err(_): "?";
     };
   }
 
-  function valueText(bound:Binding<BuildingInput>, value:Value):String return switch value {
+  function valueText(bound:HxonBoundDocument, value:Value):String return switch value {
     case Number(amount, dimension):
       final unit = Units.canonicalSuffix(bound.context, dimension);
       '${(amount * 1000).round() / 1000}' + (dimension == "" ? "" : unit ?? " " + dimension);

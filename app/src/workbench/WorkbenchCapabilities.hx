@@ -7,6 +7,26 @@ import app.simulation.ProjectKinematicPreview;
 import app.workbench.Workbench.WorkbenchHost;
 import nativekit.sim.SimulationFidelity;
 import processkit.moonraker.PrinterLink;
+import processkit.session.SessionProvider;
+import std.collections.ReadonlyArray;
+
+/** Optional capability implemented by workbenches that contribute simulation `SessionProvider`s. */
+interface SessionProviderContributor {
+  public function sessionProviders():ReadonlyArray<SessionProvider>;
+}
+
+/** Collects simulation `SessionProvider`s from active workbenches without coupling `Workbench` to `processkit-session`. */
+class WorkbenchSessionProviders {
+  public static function collect(registry:WorkbenchRegistry):Array<SessionProvider> {
+    final result:Array<SessionProvider> = [];
+    for (w in registry.all()) {
+      if (w.active() && w is SessionProviderContributor) {
+        for (provider in w.sessionProviders()) result.push(provider);
+      }
+    }
+    return result;
+  }
+}
 
 /** Host capability exposing the extrusion library browser to assembly workbenches. */
 interface ExtrusionWorkbenchHost extends WorkbenchHost {

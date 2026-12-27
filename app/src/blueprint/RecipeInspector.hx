@@ -1,5 +1,6 @@
 package app.blueprint;
 
+import app.hxon.ComponentInspector;
 import app.project.ProjectDocumentSession;
 import componentkit.ComponentContract;
 import componentkit.ComponentContract.ParameterState;

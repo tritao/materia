@@ -1,6 +1,5 @@
-package app.blueprint;
+package app.bim;
 
-import app.bim.ArchitectureSession;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
