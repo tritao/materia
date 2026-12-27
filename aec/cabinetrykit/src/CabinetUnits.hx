@@ -770,9 +770,10 @@ class CabinetHardware {
       if (mm <= 0.0) continue;
       final t = CabinetModel.round3(panel.banding.tapeThicknessMm);
       var found = false;
-      for (bucket in buckets) {
+      for (i in 0...buckets.length) {
+        final bucket = buckets[i];
         if (Math.abs(bucket.thickness - t) < 1e-6) {
-          bucket.mm += mm;
+          buckets[i] = {thickness: bucket.thickness, mm: bucket.mm + mm};
           found = true;
           break;
         }

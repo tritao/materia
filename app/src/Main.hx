@@ -265,7 +265,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function previewBlockFor(level:nativekit.sim.SimulationFidelity):Null<String>
     return simulation.previewBlock(level, session);
   public function activeFidelityLabel():String return simulation.fidelityLabel();
-  public function kinematicPreviewCursor():Null<machinekit.process.KinematicPreview> return kinematicPreview?.cursor;
+  @:borrowed public function kinematicPreviewCursor():Null<machinekit.process.KinematicPreview> return kinematicPreview?.cursor;
   public function kinematicPreviewStockTime():Float return kinematicPreview?.stockTime ?? 0.0;
   public var extrusionScene:ExtrusionSceneSurface {
     get return session.scene;

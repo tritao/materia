@@ -4700,6 +4700,79 @@
      "doc": "Structured result metadata returned by `BlueprintAssemblyExporter.exportBundle`."
     },
     {
+     "name": "BlueprintCatalogSource",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintCatalogSource.hx",
+     "implements": [
+      "CatalogSource"
+     ],
+     "doc": "`CatalogSource` exposing registered ADR-006 blueprint components inside the generic `CatalogBrowser`\nwhenever a blueprint assembly document is open.",
+     "fields": [
+      {
+       "name": "state",
+       "kind": "var",
+       "signature": ":BlueprintCatalogState",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, blueprintProvider:() -> Null<BlueprintAssemblySession>)"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "title",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "isAvailable",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(_context:BuildContext):View"
+      }
+     ]
+    },
+    {
+     "name": "BlueprintCatalogState",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintCatalogSource.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Retained search and selection state for the ADR-006 blueprint components catalog source.",
+     "fields": [
+      {
+       "name": "query",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "selectedId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "error",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      }
+     ]
+    },
+    {
      "name": "BlueprintCompilationStore",
      "kind": "class",
      "file": "sim/simkit/blueprint/ui/src/BlueprintCompilationStore.hx",
@@ -4828,6 +4901,61 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "BlueprintContextBar",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintContextBar.hx",
+     "doc": "Floating bottom-center 3D viewport quick bar for open `.assembly.hxon` assemblies:\none-click Port Snap Mate, live Physical Integrity / Clash Check with 3D red/amber highlights,\nExplode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings), and 2D Drawing launcher.",
+     "fields": [
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(blueprint:Null<BlueprintAssemblySession>):Null<BlueprintContextBarSummary>",
+       "static": true,
+       "doc": "Summarize current mate/explode/clash state for UI rendering and unit tests."
+      },
+      {
+       "name": "buildLayer",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, blueprint:Null<BlueprintAssemblySession>):Null<View>",
+       "static": true,
+       "doc": "Build the floating viewport overlay bar when an `.assembly.hxon` assembly is open."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintContextBarSummary",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintContextBar.hx",
+     "fields": [
+      {
+       "name": "checked",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "clashCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "explodePercent",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "floatingMateCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "snapActive",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "Snapshot summary of the interactive 3D assembly quick bar state."
     },
     {
      "name": "BlueprintDrawingSource",
@@ -6524,6 +6652,74 @@
        "name": "Imperial",
        "kind": "case",
        "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "FamilyPublishDraft",
+     "kind": "interface",
+     "file": "sim/simkit/blueprint/ui/src/FamilyPublishPanel.hx",
+     "doc": "Minimal observable draft contract rendered by `FamilyPublishPanel`.",
+     "fields": [
+      {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":Array<{id:String, name:String}>",
+       "final": true
+      },
+      {
+       "name": "expanded",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "failed",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "published",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "selected",
+       "kind": "method",
+       "signature": "(key:String):Bool"
+      },
+      {
+       "name": "toggle",
+       "kind": "method",
+       "signature": "(key:String):Void"
+      },
+      {
+       "name": "publish",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "FamilyPublishPanel",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/FamilyPublishPanel.hx",
+     "doc": "Collapsible section of the part inspector that publishes a linked part as a family.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(draft:FamilyPublishDraft, enabled:Bool, context:BuildContext):View",
+       "static": true
       }
      ]
     },

@@ -28,13 +28,18 @@ def _wrap_line(line: str, indent: str = "    ", limit: int = 120) -> list[str]:
             first, second = prefix.split(" || ", 1)
             if ", " in second:
                 s1, s2 = second.rsplit(", ", 1)
-                return [f"{first} || {s1},", f"{indent}  {s2}) throw {throw_part}"]
+                return [
+                    f"{first} || {s1},",
+                    f"{indent}  {s2}) {{",
+                    f"{indent}  throw {throw_part}",
+                    f"{indent}}}",
+                ]
         first, second = prefix.split(" || ", 1)
-        return [first, f"{indent}  || {second}) throw {throw_part}"]
+        return [first, f"{indent}  || {second}) {{", f"{indent}  throw {throw_part}", f"{indent}}}"]
     if ") throw " in line and ", " in line:
         prefix, throw_part = line.split(") throw ", 1)
         p1, p2 = prefix.rsplit(", ", 1)
-        return [f"{p1},", f"{indent}  {p2}) throw {throw_part}"]
+        return [f"{p1},", f"{indent}  {p2}) {{", f"{indent}  throw {throw_part}", f"{indent}}}"]
     return [line]
 
 
@@ -50,7 +55,7 @@ def haxe_files(schema: Schema, normalized_schema: dict[str, Any], *, root: Path,
             f"class {enum.name} {{",
         ]
         for item in enum.values:
-            lines.append(f"  public static inline var {lower_camel(item.name)}:Int = {item.value};")
+            lines.append(f"  public static inline final {lower_camel(item.name)}:Int = {item.value};")
         lines.extend(["}", ""])
         output[haxe_root / f"{enum.name}.hx"] = "\n".join(lines)
     if normalized_schema["constants"]:
@@ -61,7 +66,7 @@ def haxe_files(schema: Schema, normalized_schema: dict[str, Any], *, root: Path,
             f"class {constants_name} {{",
         ]
         for name, constant in normalized_schema["constants"].items():
-            lines.append(f"  public static inline var {lower_camel(name)}:Int = {constant['value']};")
+            lines.append(f"  public static inline final {lower_camel(name)}:Int = {constant['value']};")
         lines.extend(["}", ""])
         output[haxe_root / f"{constants_name}.hx"] = "\n".join(lines)
     for message in schema.messages:
@@ -92,7 +97,6 @@ def haxe_codec_file(norm: dict[str, Any], *, package: str, codec_name: str, code
     messages = norm["messages"]
     enum_storage = {name: item["underlying"] for name, item in norm["enums"].items()}
     imports = sorted([
-        *(f"{package}.{name}" for name in messages),
         "std.Int64",
         "std.bytes.Bytes",
         "std.wire.MessagePack",
@@ -120,9 +124,9 @@ def haxe_codec_file(norm: dict[str, Any], *, package: str, codec_name: str, code
             "",
             f"  public static function decode{message_name}(bytes:Bytes):{message_name} {{",
             f"    validateKeys(bytes, \"{message_name}\", {[field['id'] for field in fields]});",
-            f"    var {value_name}:{message_name} = switch MessagePack.decode<{message_name}>(bytes) {{",
+            f"    final {value_name}:{message_name} = switch MessagePack.decode<{message_name}>(bytes) {{",
             "      case Ok(value): value;",
-            "      case Err(error): throw new WireFailure(error);",
+            "      case Err(error): throw WireFailure(error);",
             "    };",
             f"    {validate_name}({value_name});",
             f"    return {value_name};",
@@ -161,17 +165,19 @@ def haxe_codec_file(norm: dict[str, Any], *, package: str, codec_name: str, code
 
     lines.extend([
         "  static function validateKeys(bytes:Bytes, message:String, required:Array<Int>):Void {",
-        "    var reader = new MessagePackReader(bytes);",
+        "    final reader = MessagePackReader(bytes);",
         "    reader.readMapHeader();",
-        "    var seen:Array<Int> = [];",
+        "    final seen:Array<Int> = [];",
         "    while (reader.hasItem()) {",
-        "      var key = reader.readInt();",
+        "      final key = reader.readInt();",
         "      if (key < 0) throw 'negative field ID $key in $message';",
-        "      if (seen.indexOf(key) >= 0) throw 'duplicate field ID $key in $message';",
+        "      if (seen.contains(key)) throw 'duplicate field ID $key in $message';",
         "      seen.push(key);",
         "      reader.skip();",
         "    }",
-        "    for (id in required) if (seen.indexOf(id) < 0) throw 'missing required field ID $id in $message';",
+        "    for (id in required) {",
+        "      if (!seen.contains(id)) throw 'missing required field ID $id in $message';",
+        "    }",
         "    if (!reader.atEnd()) throw 'trailing bytes after $message';",
         "  }",
         "}",

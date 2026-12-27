@@ -2,13 +2,13 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import machinekit.ui.ExtrusionBrowser;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import machinekit.catalog.SupplierLibraries;
 import machinekit.extrusion.SupplierHardware;
+import machinekit.ui.ExtrusionBrowser;
 import materia.assembly.AssemblyFrames;
 import std.fs.Files;
 

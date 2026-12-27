@@ -484,7 +484,6 @@ private class GcodeListModel implements ListViewModel implements ListViewItemMet
   public function estimatedExtent():Float return CncPanel.ROW_HEIGHT;
   public function extentIsUniform():Bool return true;
   public function extentAt(index:Int):Float return CncPanel.ROW_HEIGHT;
-  public function extentRevisionAt(index:Int):Int return 0;
   public function totalExtent():Null<Float> return lines.length * CncPanel.ROW_HEIGHT;
 
   /** Names the row by its number, which tells repeated lines apart. */

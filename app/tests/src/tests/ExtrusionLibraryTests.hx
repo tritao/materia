@@ -2,11 +2,6 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import machinekit.ui.ExtrusionBrowser;
-import machinekit.ui.ExtrusionLibraryPanel;
-import machinekit.ui.ExtrusionObjectKind;
-import machinekit.ui.ExtrusionProjectSchedule;
-import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
 import haxeon.ui.FontCollection;
@@ -18,6 +13,11 @@ import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import machinekit.ui.CadExtrusionModel;
+import machinekit.ui.ExtrusionBrowser;
+import machinekit.ui.ExtrusionLibraryPanel;
+import machinekit.ui.ExtrusionObjectKind;
+import machinekit.ui.ExtrusionProjectSchedule;
+import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.fs.Files;
 

@@ -3175,6 +3175,80 @@
      ]
     },
     {
+     "name": "BomVerifyCheck",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/ProjectVerificationGate.hx",
+     "doc": "Check 5: BOM rollup, estimated mass/cost, and optional `--max-mass` / `--max-cost` budget gates.",
+     "fields": [
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "lines",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "total_parts",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "estimated_mass_kg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "max_mass_kg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "estimated_cost_usd",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "max_cost_usd",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "mass_source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "priced_items",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(passed:Bool, lines:Int, total_parts:Int, occurrences:Int, estimated_mass_kg:Float, max_mass_kg:Null<Float>, estimated_cost_usd:Float, max_cost_usd:Null<Float>, mass_source:String, priced_items:Int)",
+       "doc": "Check 5: BOM rollup, estimated mass/cost, and optional `--max-mass` / `--max-cost` budget gates."
+      }
+     ]
+    },
+    {
      "name": "BuiltinBlueprints",
      "kind": "class",
      "file": "core/componentkit/commands/src/BuiltinBlueprints.hx",
@@ -3186,6 +3260,229 @@
        "signature": "(registry:ComponentRegistry):Result<Array<String>, String>",
        "static": true,
        "doc": "Register all built-in mechanical, AEC, and cabinetry descriptors via `ExtensionCatalog.builtin()`."
+      }
+     ]
+    },
+    {
+     "name": "CamPostProcessor",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/CamPostProcessor.hx",
+     "doc": "Pure-data shop-floor CAM and robot post-processors for all 5 declarative `.job.hxon`\nattachment kinds (`MachiningJobAttachment`, `PrintJobAttachment`, `WireCutJobAttachment`,\n`MissionJobAttachment`, `PressBrakeJobAttachment`) with zero OCCT or UI dependencies.",
+     "fields": [
+      {
+       "name": "isSupportedCamFormat",
+       "kind": "method",
+       "signature": "(format:Null<String>):Bool",
+       "static": true,
+       "doc": "True when `format` is one of the recognized shop-floor CAM / robot post-processor dialects."
+      },
+      {
+       "name": "documentKindOf",
+       "kind": "method",
+       "signature": "(capability:ExtensionCapability):Null<String>",
+       "static": true,
+       "doc": "Canonical open document kind ID for a supported declarative job capability, or null."
+      },
+      {
+       "name": "defaultFormat",
+       "kind": "method",
+       "signature": "(capability:ExtensionCapability):Null<String>",
+       "static": true,
+       "doc": "Natural default shop-floor post-processor format for a supported job capability (`--format auto`)."
+      },
+      {
+       "name": "extensionForFormat",
+       "kind": "method",
+       "signature": "(format:String):String",
+       "static": true,
+       "doc": "File extension (without leading dot) associated with a canonical post-processor format."
+      },
+      {
+       "name": "previewHead",
+       "kind": "method",
+       "signature": "(programText:String, maxLines:Int = 12):String",
+       "static": true,
+       "doc": "First `maxLines` lines of `programText` joined by `\\n`, suitable for compact RPC/CLI previews."
+      },
+      {
+       "name": "post",
+       "kind": "method",
+       "signature": "(capability:ExtensionCapability, ?format:String):Result<CamPostResult, String>",
+       "static": true,
+       "doc": "Dispatch a validated declarative job attachment to its shop-floor post-processor.\nWhen `format` is null, empty, or `\"auto\"`, selects the natural format for the job kind."
+      },
+      {
+       "name": "postMachining",
+       "kind": "method",
+       "signature": "(job:MachiningJobAttachment, format:String = \"grbl\"):Result<CamPostResult, String>",
+       "static": true,
+       "doc": "1. CNC Milling post-processor (`grbl`, `linuxcnc`, `gcode`)."
+      },
+      {
+       "name": "postPrint",
+       "kind": "method",
+       "signature": "(job:PrintJobAttachment, format:String = \"klipper\"):Result<CamPostResult, String>",
+       "static": true,
+       "doc": "2. 3D Printing post-processor (`klipper`, `marlin`, `gcode`)."
+      },
+      {
+       "name": "postWireCut",
+       "kind": "method",
+       "signature": "(job:WireCutJobAttachment, format:String = \"xyuv\"):Result<CamPostResult, String>",
+       "static": true,
+       "doc": "3. 4-Axis Hot-Wire Foam Cutting post-processor (`xyuv`, `gcode`)."
+      },
+      {
+       "name": "postMission",
+       "kind": "method",
+       "signature": "(job:MissionJobAttachment, format:String = \"urscript\"):Result<CamPostResult, String>",
+       "static": true,
+       "doc": "4. Robotic Workcell Mission post-processor (`urscript`)."
+      },
+      {
+       "name": "postPressBrake",
+       "kind": "method",
+       "signature": "(job:PressBrakeJobAttachment, format:String = \"bend-csv\"):Result<CamPostResult, String>",
+       "static": true,
+       "doc": "5. Press-Brake Sheet Bending post-processor (`bend-csv`)."
+      }
+     ]
+    },
+    {
+     "name": "CamPostResult",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/CamPostProcessor.hx",
+     "doc": "Structured shop-floor CAM / robot program output produced by `CamPostProcessor`.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "extension",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lineCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "estimatedCycleTimeSec",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "programText",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, format:String, extension:String, lineCount:Int, estimatedCycleTimeSec:Float, programText:String)",
+       "doc": "Structured shop-floor CAM / robot program output produced by `CamPostProcessor`."
+      }
+     ]
+    },
+    {
+     "name": "CycleTimeBreakdown",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/ProjectVerificationGate.hx",
+     "doc": "Cycle-time estimate contribution from one attached declarative job.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "estimated_seconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "process_distance_mm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, kind:String, label:String, estimated_seconds:Float, process_distance_mm:Float, operations:Int)",
+       "doc": "Cycle-time estimate contribution from one attached declarative job."
+      }
+     ]
+    },
+    {
+     "name": "CycleTimeVerifyCheck",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/ProjectVerificationGate.hx",
+     "doc": "Check 4: Deterministic estimated cycle time and optional `--max-cycle-time` budget gate.",
+     "fields": [
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "estimated_seconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "max_seconds",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "breakdown",
+       "kind": "var",
+       "signature": ":Array<CycleTimeBreakdown>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(passed:Bool, estimated_seconds:Float, max_seconds:Null<Float>, breakdown:Array<CycleTimeBreakdown>)",
+       "doc": "Check 4: Deterministic estimated cycle time and optional `--max-cycle-time` budget gate."
       }
      ]
     },
@@ -3405,6 +3702,250 @@
       }
      ],
      "doc": "Live document access passed to `MateriaExtension.sessionCommandDomains` when assembling an MCP session."
+    },
+    {
+     "name": "GeometryVerifyCheck",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/ProjectVerificationGate.hx",
+     "doc": "Check 2: 3D OCCT solid validity, interference, mate contact, and kinematic sweep audit.",
+     "fields": [
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "skipped",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "solids",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "valid_solids",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "interferences",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "sweep_collisions",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "sweep_joints",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "sweep_samples",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "mate_contacts",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "max_mate_gap_mm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "total_volume_mm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bounds_mm",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true,
+       "doc": "Overall axis-aligned bounds `[minX, minY, minZ, maxX, maxY, maxZ]` in mm, or null when skipped/empty."
+      },
+      {
+       "name": "size_mm",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true,
+       "doc": "Overall bounding box dimensions `[sizeX, sizeY, sizeZ]` in mm, or null when skipped/empty."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(passed:Bool, skipped:Bool, solids:Int, valid_solids:Int, interferences:Int, sweep_collisions:Int, sweep_joints:Int, sweep_samples:Int, mate_contacts:Int, max_mate_gap_mm:Float, total_volume_mm3:Float, bounds_mm:Null<Array<Float>>, size_mm:Null<Array<Float>>)",
+       "doc": "Check 2: 3D OCCT solid validity, interference, mate contact, and kinematic sweep audit."
+      }
+     ]
+    },
+    {
+     "name": "JobAttachmentVerifyInfo",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/ProjectVerificationGate.hx",
+     "doc": "Per-attachment validation record inside Check 3 (`jobs`).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "valid",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "errors",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String, source:String, path:String, valid:Bool, errors:Array<String>)",
+       "doc": "Per-attachment validation record inside Check 3 (`jobs`)."
+      }
+     ]
+    },
+    {
+     "name": "JobsVerifyCheck",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/ProjectVerificationGate.hx",
+     "doc": "Check 3: Attached `.job.hxon` envelope, stroke, reach, torque, and tonnage audit.",
+     "fields": [
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "attachments",
+       "kind": "var",
+       "signature": ":Array<JobAttachmentVerifyInfo>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(passed:Bool, count:Int, attachments:Array<JobAttachmentVerifyInfo>)",
+       "doc": "Check 3: Attached `.job.hxon` envelope, stroke, reach, torque, and tonnage audit."
+      }
+     ]
+    },
+    {
+     "name": "LockfileVerifyCheck",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/ProjectVerificationGate.hx",
+     "doc": "Check 1: Lockfile pinning and `.assembly.hxon` schema/resolution integrity.",
+     "fields": [
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lockfile_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "assembly_name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "unresolved",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "schema_errors",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "findings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(passed:Bool, status:String, lockfile_path:Null<String>, assembly_name:String, occurrences:Int, unresolved:Int, schema_errors:Int, findings:Array<String>)",
+       "doc": "Check 1: Lockfile pinning and `.assembly.hxon` schema/resolution integrity."
+      }
+     ]
     },
     {
      "name": "MachiningJobAttachment",
@@ -5619,6 +6160,322 @@
        "kind": "method",
        "signature": "(id:String, label:String, kind:String, x:Float, y:Float, height:Float, walls:Int, infill:Float, origin:Array<Float>)",
        "doc": "Parametric printed region (dimensions in mm) declared inside a `printJob` document."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerificationGate",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/ProjectVerificationGate.hx",
+     "implements": [
+      "ProjectVerifyCommandService"
+     ],
+     "doc": "Unified headless engineering verification gate evaluating an ADR-006 project (`materia.project.hxon`)\nor standalone `.assembly.hxon` across 5 structured checks:\n1. `lockfile` — `.assembly.hxon` schema & `materia.lock.hxon` pinning integrity\n2. `geometry` — 3D OCCT solid compilation, interference, fixed-mate support, and kinematic sweep\n3. `jobs` — attached `.job.hxon` envelope, stroke, reach, torque, and tonnage audit\n4. `cycle_time` — deterministic process cycle-time estimation & optional `--max-cycle-time` gate\n5. `bom` — BOM rollup, estimated mass/cost, and optional `--max-mass` / `--max-cost` gates\n\nGuarantees deterministic native OCCT cleanup (`CompiledBlueprintCache.close()` and temporary `Shape.close()`\nvia `defer`) with zero handle leaks on every pass and failure path.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?catalog:ExtensionCatalog)"
+      },
+      {
+       "name": "verify",
+       "kind": "method",
+       "signature": "(request:ProjectVerifyRequest):Result<ProjectVerifyResult, CommandError>",
+       "doc": "Run the unified 5-check engineering verification gate (lockfile/schema, 3D solid geometry &\ninterference/sweep audit, attached job envelope/tonnage/reach audit, deterministic cycle-time\nestimation, and BOM/mass/cost budget verification) on a `.project.hxon` or `.assembly.hxon`."
+      },
+      {
+       "name": "formatHuman",
+       "kind": "method",
+       "signature": "(res:ProjectVerifyResult):String",
+       "static": true,
+       "doc": "Format a human-readable engineering gate summary for `--human` CLI output."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerificationGate",
+     "kind": "module",
+     "file": "core/componentkit/commands/src/ProjectVerificationGate.hx",
+     "fields": [
+      {
+       "name": "projectVerifyCommands",
+       "kind": "method",
+       "signature": "(handler:ProjectVerifyCommandService):Array<ServiceMethodInfo>",
+       "static": true,
+       "doc": "Register `project.verify` on a `CommandRegistry`."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerifyChecks",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/ProjectVerificationGate.hx",
+     "doc": "All 5 structured engineering check outcomes.",
+     "fields": [
+      {
+       "name": "lockfile",
+       "kind": "var",
+       "signature": ":LockfileVerifyCheck",
+       "final": true
+      },
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":GeometryVerifyCheck",
+       "final": true
+      },
+      {
+       "name": "jobs",
+       "kind": "var",
+       "signature": ":JobsVerifyCheck",
+       "final": true
+      },
+      {
+       "name": "cycle_time",
+       "kind": "var",
+       "signature": ":CycleTimeVerifyCheck",
+       "final": true
+      },
+      {
+       "name": "bom",
+       "kind": "var",
+       "signature": ":BomVerifyCheck",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(lockfile:LockfileVerifyCheck, geometry:GeometryVerifyCheck, jobs:JobsVerifyCheck, cycle_time:CycleTimeVerifyCheck, bom:BomVerifyCheck)",
+       "doc": "All 5 structured engineering check outcomes."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerifyCommandService",
+     "kind": "interface",
+     "file": "core/componentkit/commands/src/ProjectVerificationGate.hx",
+     "doc": "MCP RPC service exposing `project.verify`.",
+     "fields": [
+      {
+       "name": "verify",
+       "kind": "method",
+       "signature": "(request:ProjectVerifyRequest):Result<ProjectVerifyResult, CommandError>",
+       "doc": "Run the unified 5-check engineering verification gate (lockfile/schema, 3D solid geometry &\ninterference/sweep audit, attached job envelope/tonnage/reach audit, deterministic cycle-time\nestimation, and BOM/mass/cost budget verification) on a `.project.hxon` or `.assembly.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerifyFinding",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/ProjectVerificationGate.hx",
+     "doc": "One structured diagnostic finding emitted by the engineering verification gate.",
+     "fields": [
+      {
+       "name": "check",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "subject",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(check:String, severity:String, code:String, subject:String, message:String)",
+       "doc": "One structured diagnostic finding emitted by the engineering verification gate."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerifyRequest",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/ProjectVerificationGate.hx",
+     "doc": "Request parameters for unified engineering verification (`materia verify` / `project.verify`).",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Filesystem path to `materia.project.hxon` (or `*.project.hxon`) or an ADR-006 `*.assembly.hxon`."
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional declarative variant ID when verifying a `.project.hxon` manifest (defaults to `defaultVariant`)."
+      },
+      {
+       "name": "params",
+       "kind": "var",
+       "signature": ":Null<Array<BlueprintParamOverride>>",
+       "final": true,
+       "doc": "Optional parameter overrides (`name=value` or `<occurrence>.<input>=value`)."
+      },
+      {
+       "name": "skip_geometry",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Skip 3D OCCT solid compilation and interference/clearance checks for fast pure-data verification."
+      },
+      {
+       "name": "sweep_samples",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Samples per bounded kinematic joint during swept clearance audit (default 5)."
+      },
+      {
+       "name": "floor_z",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Optional floor height in mm for support verification."
+      },
+      {
+       "name": "max_cycle_time_s",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Optional cycle-time budget ceiling in seconds."
+      },
+      {
+       "name": "max_mass_kg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Optional total estimated assembly mass budget ceiling in kilograms."
+      },
+      {
+       "name": "max_cost_usd",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Optional total estimated BOM cost budget ceiling in USD."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, variant:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, skip_geometry:Bool = false, sweep_samples:Null<Int> = null, floor_z:Null<Float> = null, max_cycle_time_s:Null<Float> = null, max_mass_kg:Null<Float> = null, max_cost_usd:Null<Float> = null)",
+       "doc": "Request parameters for unified engineering verification (`materia verify` / `project.verify`)."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerifyResult",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/ProjectVerificationGate.hx",
+     "doc": "Unified structured engineering verification report returned by `materia verify` and `project.verify`.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":ProjectVerifySummary",
+       "final": true
+      },
+      {
+       "name": "checks",
+       "kind": "var",
+       "signature": ":ProjectVerifyChecks",
+       "final": true
+      },
+      {
+       "name": "findings",
+       "kind": "var",
+       "signature": ":Array<ProjectVerifyFinding>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, path:String, variant:Null<String>, passed:Bool, summary:ProjectVerifySummary, checks:ProjectVerifyChecks, findings:Array<ProjectVerifyFinding>)",
+       "doc": "Unified structured engineering verification report returned by `materia verify` and `project.verify`."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerifySummary",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/ProjectVerificationGate.hx",
+     "doc": "Rollup counters for a unified verification run.",
+     "fields": [
+      {
+       "name": "errors",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "checks_passed",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "checks_total",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(errors:Int, warnings:Int, checks_passed:Int, checks_total:Int)",
+       "doc": "Rollup counters for a unified verification run."
       }
      ]
     },

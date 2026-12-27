@@ -158,11 +158,11 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
         "/** Generated interop check of the Haxe records against the wire vectors the C++ tests read. */",
         "class SensorWireVectorCheck {",
         "  static function main():Void {",
-        "    var expected = readVectors(Embed.text(\"../fixtures/sensor_wire_vectors.tsv\"));",
+        "    final expected = readVectors(Embed.text(\"../fixtures/sensor_wire_vectors.tsv\"));",
     ]
     for message_name, example in examples.items():
         var_name = {"PackedFrameMessage": "packed", "ImuSampleMessage": "imu", "LidarScanMessage": "lidar"}[message_name]
-        lines.append(f"    var {var_name} = new {message_name} {{")
+        lines.append(f"    final {var_name} = {message_name} {{")
         fields = fields_by_message[message_name]["fields"]
         for index, field in enumerate(fields):
             name = field["name"]
@@ -189,7 +189,7 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
             lines.append(f"      {lower_camel(name)} = {value_expr}{comma}")
         lines.append("    };")
         vector_key = message_name
-        lines.append(f'    var {var_name}Bytes = SensorWireCodec.encode{message_name}({var_name});')
+        lines.append(f'    final {var_name}Bytes = SensorWireCodec.encode{message_name}({var_name});')
         lines.append(f'    verify(expected, "{vector_key}", MessagePackFrame.pack({var_name}Bytes));')
         lines.append(f'    SensorWireCodec.decode{message_name}(decoded(expected, "{vector_key}"));')
         for field in fields_by_message[message_name]["fields"]:
@@ -211,23 +211,23 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
         "  }",
         "",
         "  static function readVectors(vectors:String):Map<String, Bytes> {",
-        "    var result:Map<String, Bytes> = [];",
+        "    final result:Map<String, Bytes> = [];",
         "    for (line in vectors.split(\"\\n\")) {",
-        "      var text = line.trim();",
+        "      final text = line.trim();",
         "      if (text == \"\" || text.startsWith(\"#\")) continue;",
-        "      var pair = text.split(\"\\t\");",
+        "      final pair = text.split(\"\\t\");",
         "      result.set(pair[0], bytesFromHex(pair[1]));",
         "    }",
         "    return result;",
         "  }",
         "",
         "  static function verify(expected:Map<String, Bytes>, name:String, actual:Bytes):Void {",
-        "    var vector = expected.get(name);",
+        "    final vector = expected.get(name);",
         "    if (vector == null || vector.compare(actual) != 0) throw 'Sensor wire vector differs: $name';",
         "  }",
         "",
         "  static function getVector(expected:Map<String, Bytes>, name:String):Bytes {",
-        "    var value = expected.get(name);",
+        "    final value = expected.get(name);",
         "    if (value == null) throw 'Missing Sensor wire vector: $name';",
         "    return value;",
         "  }",
@@ -237,7 +237,7 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
         "    return MessagePackFrame.unpack(getVector(expected, name)).unwrap();",
         "",
         "  static function expectRejected(expected:Map<String, Bytes>, name:String, message:String):Void {",
-        "    var bytes = decoded(expected, name);",
+        "    final bytes = decoded(expected, name);",
         "    var rejected = false;",
         "    try {",
         "      switch (message) {",
@@ -257,10 +257,12 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
         "  }",
         "",
         "  static function bytesFromHex(text:String):Bytes {",
-        "    var raw = text.utf8Bytes();",
-        "    var bytes = Bytes.alloc(raw.length >> 1);",
-        "    for (index in 0...bytes.length) bytes.set(index,",
-        "      (hexDigit(raw.get(index * 2)) << 4) | hexDigit(raw.get(index * 2 + 1)));",
+        "    final raw = text.utf8Bytes();",
+        "    final bytes = Bytes.alloc(raw.length >> 1);",
+        "    for (index in 0...bytes.length) {",
+        "      bytes.set(index,",
+        "        (hexDigit(raw.get(index * 2)) << 4) | hexDigit(raw.get(index * 2 + 1)));",
+        "    }",
         "    return bytes;",
         "  }",
         "",

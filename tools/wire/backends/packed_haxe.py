@@ -34,14 +34,30 @@ def _wrap(line: str, indent: str) -> list[str]:
     return lines
 
 
+def _wrap_if(condition: str, fail: str, indent: str) -> list[str]:
+    wrapped = _wrap(f"{indent}if ({condition}) {fail}", indent)
+    if len(wrapped) == 1:
+        return wrapped
+    head = wrapped[-1]
+    assert head.endswith(f") {fail}")
+    wrapped[-1] = head[: -len(fail) - 1] + " {"
+    wrapped.append(f"{indent}  {fail}")
+    wrapped.append(f"{indent}}}")
+    return wrapped
+
+
 def _check(field: dict[str, Any], struct: str, enums: dict[str, list[int]], indent: str) -> list[str]:
     name = field["name"]
     fail = f'throw "{struct}.{name} violates its constraint";'
     array = field["array"]
     def each(test: str) -> list[str]:
         if not array:
-            return _wrap(f"{indent}if ({test.replace('@', name)}) {fail}", indent)
-        return _wrap(f"{indent}for (v in {name}) if ({test.replace('@', 'v')}) {fail}", indent)
+            return _wrap_if(test.replace('@', name), fail, indent)
+        return [
+            f"{indent}for (v in {name}) {{",
+            *_wrap_if(test.replace('@', 'v'), fail, indent + "  "),
+            f"{indent}}}",
+        ]
     if "range" in field:
         low, high = field["range"]
         return each(f"@ < {low} || @ > {high}")
@@ -54,7 +70,12 @@ def _check(field: dict[str, Any], struct: str, enums: dict[str, list[int]], inde
     return [
         f"{indent}var {name}End = 0;",
         f"{indent}while ({name}End < {name}.length && {name}[{name}End] != 0) {name}End++;",
-        *_wrap(f"{indent}for (i in 0...{name}.length) if (i < {name}End ? ({name}[i] < 32 || {name}[i] > 126) : {name}[i] != 0) {fail}", indent),
+        f"{indent}for (i in 0...{name}.length) {{",
+        f"{indent}  if (i < {name}End ? ({name}[i] < 32",
+        f"{indent}    || {name}[i] > 126) : {name}[i] != 0) {{",
+        f"{indent}    {fail}",
+        f"{indent}  }}",
+        f"{indent}}}",
     ]
 
 
@@ -92,7 +113,7 @@ def files(schema: Schema, norm: dict[str, Any], *, root: Path, package: str, lab
                 lines.append(f"    if ({field['name']}.length != {field['length']}) throw \"{packed.name}.{field['name']} has the wrong length\";")
         for field in constrained:
             lines.extend(_check(field, packed.name, enums, "    "))
-        lines.extend(["  }", "", "  public function encode():Bytes {", "    check();", "    var out = Bytes.alloc(SIZE);", "    var offset = 0;"])
+        lines.extend(["  }", "", "  public function encode():Bytes {", "    check();", "    final out = Bytes.alloc(SIZE);", "    var offset = 0;"])
         for field in fields:
             size, _ = SUPPORTED[field["type"]]
             values = f"{field['name']}[i]" if field["array"] else field["name"]
@@ -108,7 +129,7 @@ def files(schema: Schema, norm: dict[str, Any], *, root: Path, package: str, lab
                 lines.append("    }")
         lines.extend(["    return out;", "  }", "", f"  public static function decode(input:Bytes):{packed.name} {{",
                       f"    if (input == null || input.length != SIZE) throw \"{packed.name} must be {item['size']} bytes\";",
-                      f"    var value = new {packed.name}();", "    var offset = 0;"])
+                      f"    final value = {packed.name}();", "    var offset = 0;"])
         for field in fields:
             size, signed = SUPPORTED[field["type"]]
             pad = "    "

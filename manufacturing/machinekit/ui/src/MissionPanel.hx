@@ -288,7 +288,6 @@ private class MissionListModel implements ListViewModel implements ListViewItemM
   public function estimatedExtent():Float return MissionPanel.ROW_HEIGHT;
   public function extentIsUniform():Bool return true;
   public function extentAt(index:Int):Float return MissionPanel.ROW_HEIGHT;
-  public function extentRevisionAt(index:Int):Int return 0;
   public function totalExtent():Null<Float> return count() * MissionPanel.ROW_HEIGHT;
 
   /** How far step `index` got; empty while it has not started. */

@@ -49893,17 +49893,17 @@
       {
        "name": "projectAssemblyDefinition",
        "kind": "var",
-       "signature": "(default, null):Null<AssemblyDefinition>"
+       "signature": "(get, never):Null<AssemblyDefinition>"
       },
       {
        "name": "projectAssemblyState",
        "kind": "var",
-       "signature": "(default, null):Null<AssemblyStateRecord>"
+       "signature": "(get, never):Null<AssemblyStateRecord>"
       },
       {
        "name": "projectPhysical",
        "kind": "var",
-       "signature": "(default, null):Null<AssemblyPhysicalData>"
+       "signature": "(get, never):Null<AssemblyPhysicalData>"
       },
       {
        "name": "assemblySceneId",
@@ -71653,6 +71653,13 @@
        "static": true
       },
       {
+       "name": "appendSupplierProperties",
+       "kind": "method",
+       "signature": "(model:CadSessionModel, prefix:String, correspondence:String, result:Array<PropertyDescriptor>):Void",
+       "static": true,
+       "doc": "Appends read-only supplier metadata rows for imported STEP or supplier extrusion models."
+      },
+      {
        "name": "setSupplierProduct",
        "kind": "method",
        "signature": "(product:MotedisProduct):Void"
@@ -71728,6 +71735,41 @@
      ]
     },
     {
+     "name": "CncJobCapability",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/ProcessJobCapabilities.hx",
+     "implements": [
+      "ExtensionCapability"
+     ],
+     "doc": "Typed runtime capability carrying a generated or programmatic `CncJob` on a document session.",
+     "fields": [
+      {
+       "name": "KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "job",
+       "kind": "var",
+       "signature": ":CncJob",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(job:CncJob)"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(surface:Null<MachineDocumentSurface>):Null<CncJob>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "CncPanel",
      "kind": "class",
      "file": "manufacturing/machinekit/ui/src/CncPanel.hx",
@@ -71736,6 +71778,14 @@
      ],
      "doc": "The CNC dock panel: the running program's G-code with the executing line marked and followed,\nfeed hold and resume, restart from a chosen line, and a speed override. Those steer the simulation; a project with a\nprint job also has a section for the real printer.",
      "fields": [
+      {
+       "name": "HOST_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<CncPanel>",
+       "static": true,
+       "final": true,
+       "doc": "Host extension slot key storing the per-host CNC dock panel."
+      },
       {
        "name": "ROW_HEIGHT",
        "kind": "var",
@@ -71808,6 +71858,758 @@
      ]
     },
     {
+     "name": "ExtrusionBrowser",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionBrowser.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Retained browser state; geometry is generated once per selected part and applied cut length.",
+     "fields": [
+      {
+       "name": "HOST_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ExtrusionBrowser>",
+       "static": true,
+       "final": true,
+       "doc": "Host extension slot key storing the per-host extrusion library browser."
+      },
+      {
+       "name": "query",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "series",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "selectedId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "lengthText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "error",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "last",
+       "kind": "var",
+       "signature": "(default, null):Null<{id:String, length:Float, mate:Null<ExtrusionSlotMate>}>"
+      },
+      {
+       "name": "scheduleEnabled",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "stockLengths",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sawKerf",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "reusableMinimum",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stockOffcuts",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "frameEnabled",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "frameProfile",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "frameWidth",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "frameDepth",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "frameHeight",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mountEnabled",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "mountExistingId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mountTarget",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mountFace",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "mountEnd",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "mountSlot",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "mountDistance",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "picking",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "entries",
+       "kind": "var",
+       "signature": ":Array<ExtrusionLibraryEntry>",
+       "final": true
+      },
+      {
+       "name": "previewPending",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "A typed length or position that the preview does not show yet: building geometry waits for `applyPreview`."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):ExtrusionBrowser",
+       "static": true,
+       "doc": "Returns the per-host extrusion library browser, creating and registering it on first access."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "clearDocumentContext",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Mount targets and imported component proxies belong to one document generation."
+      },
+      {
+       "name": "loadFrame",
+       "kind": "method",
+       "signature": "(frame:ExtrusionFrameBuilder):Void"
+      },
+      {
+       "name": "frame",
+       "kind": "method",
+       "signature": "():ExtrusionFrameBuilder"
+      },
+      {
+       "name": "stockPlan",
+       "kind": "method",
+       "signature": "(schedule:ExtrusionSchedule):ExtrusionStockPlan"
+      },
+      {
+       "name": "filtered",
+       "kind": "method",
+       "signature": "():Array<ExtrusionLibraryEntry>"
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "(entry:ExtrusionLibraryEntry):String",
+       "static": true
+      },
+      {
+       "name": "selection",
+       "kind": "method",
+       "signature": "():Null<ExtrusionLibraryEntry>"
+      },
+      {
+       "name": "select",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "The typed cut length in mm. It may name its unit: mm, cm, m or in."
+      },
+      {
+       "name": "useExisting",
+       "kind": "method",
+       "signature": "(scene:ExtrusionSceneSurface, id:String):Void"
+      },
+      {
+       "name": "accessory",
+       "kind": "method",
+       "signature": "():ExtrusionAccessory"
+      },
+      {
+       "name": "useTarget",
+       "kind": "method",
+       "signature": "(scene:ExtrusionSceneSurface, id:String):Void"
+      },
+      {
+       "name": "pickTarget",
+       "kind": "method",
+       "signature": "(scene:ExtrusionSceneSurface, id:String, point:Array<Float>):Void"
+      },
+      {
+       "name": "mountSpec",
+       "kind": "method",
+       "signature": "(scene:ExtrusionSceneSurface):ExtrusionSlotMate"
+      },
+      {
+       "name": "canInsert",
+       "kind": "method",
+       "signature": "(?scene:ExtrusionSceneSurface):Bool"
+      },
+      {
+       "name": "insert",
+       "kind": "method",
+       "signature": "(scene:ExtrusionSceneSurface, repeat:Bool = false):Bool"
+      },
+      {
+       "name": "lastLabel",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "What \"Repeat last\" inserts."
+      },
+      {
+       "name": "applyPreview",
+       "kind": "method",
+       "signature": "(?scene:ExtrusionSceneSurface):Void",
+       "doc": "Lets the preview follow the typed length or position, once that is valid."
+      },
+      {
+       "name": "shownPreview",
+       "kind": "method",
+       "signature": "(?scene:ExtrusionSceneSurface):Null<Mesh>",
+       "doc": "The preview to show now. While typed input is pending it is the one already built, or its failure."
+      },
+      {
+       "name": "built",
+       "kind": "method",
+       "signature": "(key:String, build:() -> Mesh):Null<Mesh>",
+       "doc": "Builds geometry once for each key, and throws the same failure for as long as the key stays."
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "(?scene:ExtrusionSceneSurface):Null<Mesh>"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionCatalogSource",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionLibraryPanel.hx",
+     "implements": [
+      "CatalogSource"
+     ],
+     "doc": "Catalog source adapter registering the extrusion and supplier catalog inside `CatalogBrowser`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:ExtrusionPanelHost)"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "title",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(context:BuildContext):View"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionLibraryPanel",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionLibraryPanel.hx",
+     "doc": "Docked library: filters, actual geometry preview, insertion and repeat.",
+     "fields": [
+      {
+       "name": "lockReason",
+       "kind": "method",
+       "signature": "(host:ExtrusionPanelHost):Null<String>",
+       "static": true,
+       "doc": "Why the scene cannot take a part now, or null when it can."
+      },
+      {
+       "name": "fileReason",
+       "kind": "method",
+       "signature": "(host:ExtrusionPanelHost):Null<String>",
+       "static": true,
+       "doc": "Why a file chooser cannot open now, or null when it can."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(host:ExtrusionPanelHost, context:BuildContext):View",
+       "static": true
+      },
+      {
+       "name": "saveFrameProject",
+       "kind": "method",
+       "signature": "(host:ExtrusionPanelHost, plan:ExtrusionFrameBuilder, path:String):Void",
+       "static": true,
+       "doc": "Writes `plan` to `path` and opens it in the active tab when that is empty, otherwise in a new one."
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionObjectKind",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionObjectKind.hx",
+     "implements": [
+      "CadObjectKindProvider"
+     ],
+     "doc": "Authored library parts retain their recipe and use scene-level history.",
+     "fields": [
+      {
+       "name": "KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "addSection",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "addLabel",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "addCommand",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "isCad",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "supportsFaceHover",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "supportsEdgeHover",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hasGeneratedGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "supportsSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isPrimitive",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "showsDimensions",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether generic width/height/depth dimension rows appear in the Inspector for this kind."
+      },
+      {
+       "name": "commands",
+       "kind": "method",
+       "signature": "(surface:SceneSurface, id:String):Array<String>"
+      },
+      {
+       "name": "createDefaultRecord",
+       "kind": "method",
+       "signature": "(id:String):SceneObjectData"
+      },
+      {
+       "name": "createCadSession",
+       "kind": "method",
+       "signature": "(graph:Null<String>, width:Float, height:Float, depth:Float):Null<CadDocumentSession>"
+      },
+      {
+       "name": "properties",
+       "kind": "method",
+       "signature": "(surface:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor>"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionPanelHost",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionLibraryPanel.hx",
+     "extends": [
+      "WorkbenchHost"
+     ],
+     "doc": "Host surface implemented directly by `ReferenceEditorApp` for extrusion and Motedis catalog panels.",
+     "fields": [
+      {
+       "name": "extrusionBrowser",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionBrowser"
+      },
+      {
+       "name": "catalogBrowser",
+       "kind": "var",
+       "signature": ":CatalogBrowser",
+       "final": true
+      },
+      {
+       "name": "extrusionScene",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionSceneSurface"
+      },
+      {
+       "name": "isKinematicPreviewOpen",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "extrusionDocumentLock",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "extrusionPendingReason",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "requestNewSceneTab",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "isEmptyUntitledTab",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hasOpenDocumentPath",
+       "kind": "method",
+       "signature": "(path:String):Bool"
+      },
+      {
+       "name": "extrusionRecipeDocument",
+       "kind": "method",
+       "signature": "():Null<Document>"
+      },
+      {
+       "name": "extrusionFrameSettings",
+       "kind": "method",
+       "signature": "():Null<ExtrusionFrameBuilder>"
+      },
+      {
+       "name": "extrusionFrameProblems",
+       "kind": "method",
+       "signature": "(proposed:ExtrusionFrameBuilder):Array<String>"
+      },
+      {
+       "name": "resizeExtrusionFrame",
+       "kind": "method",
+       "signature": "(proposed:ExtrusionFrameBuilder):Bool"
+      },
+      {
+       "name": "openGeneratedFrameArtifact",
+       "kind": "method",
+       "signature": "(bytes:Bytes, path:String):Void"
+      },
+      {
+       "name": "beginExtrusionPick",
+       "kind": "method",
+       "signature": "(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void"
+      },
+      {
+       "name": "cancelExtrusionPick",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionPlacement",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionPlacement.hx",
+     "doc": "Fixed slot mates are saved on accessory recipes; their poses are solved through AssemblyModel.",
+     "fields": [
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": "(default, null):Array<String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:ExtrusionSceneSurface)"
+      },
+      {
+       "name": "model",
+       "kind": "method",
+       "signature": "(id:String):Null<CadExtrusionModel>"
+      },
+      {
+       "name": "target",
+       "kind": "method",
+       "signature": "(id:String):ExtrusionTarget"
+      },
+      {
+       "name": "mate",
+       "kind": "method",
+       "signature": "(id:String):Null<ExtrusionSlotMate>"
+      },
+      {
+       "name": "isMounted",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "dependents",
+       "kind": "method",
+       "signature": "(parent:String):Array<String>"
+      },
+      {
+       "name": "objectPose",
+       "kind": "method",
+       "signature": "(id:String):AssemblyFrame"
+      },
+      {
+       "name": "frame",
+       "kind": "method",
+       "signature": "(accessory:ExtrusionAccessory, spec:ExtrusionSlotMate):AssemblyFrame"
+      },
+      {
+       "name": "validateLength",
+       "kind": "method",
+       "signature": "(parentId:String, length:Float):Void"
+      },
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(parentId:String, point:Array<Float>, accessory:ExtrusionAccessory):ExtrusionSlotMate",
+       "doc": "Pick the nearest outside face and slot from an actual surface hit in viewport metres."
+      },
+      {
+       "name": "assembly",
+       "kind": "method",
+       "signature": "():AssemblyModel",
+       "doc": "An ordinary fixed-joint assembly for all authored slot attachments."
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Called inside scene publication, so edits, FK updates and undo all update the followers."
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionPoseUpdate",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionPlacement.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionProjectSchedule",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionProjectSchedule.hx",
+     "doc": "Live authored extrusion parts plus present generated MachineKit occurrences.\nMeshes and other objects without a component recipe are counted, never guessed.",
+     "fields": [
+      {
+       "name": "schedule",
+       "kind": "var",
+       "signature": ":ExtrusionSchedule",
+       "final": true
+      },
+      {
+       "name": "unitemized",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:ExtrusionSceneSurface, ?recipe:Document)"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionSceneSurface",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionPlacement.hx",
+     "extends": [
+      "SceneSurface"
+     ],
+     "doc": "Minimal extrusion scene capability implemented directly by `app.ui.EditorScene`.",
+     "fields": [
+      {
+       "name": "extrusionPlacementRef",
+       "kind": "method",
+       "signature": "():ExtrusionPlacement"
+      },
+      {
+       "name": "cadModelFor",
+       "kind": "method",
+       "signature": "(id:String):Null<CadSessionModel>"
+      },
+      {
+       "name": "externalExtrusionTarget",
+       "kind": "method",
+       "signature": "(id:String):Null<ExtrusionTarget>"
+      },
+      {
+       "name": "applyExtrusionPoses",
+       "kind": "method",
+       "signature": "(updates:Array<ExtrusionPoseUpdate>):Void"
+      },
+      {
+       "name": "canCreate",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "insertExtrusion",
+       "kind": "method",
+       "signature": "(partId:String, length:Float, ?slotMate:ExtrusionSlotMate):Bool"
+      },
+      {
+       "name": "importSupplierHardware",
+       "kind": "method",
+       "signature": "(path:String, productId:String):Bool"
+      },
+      {
+       "name": "importStep",
+       "kind": "method",
+       "signature": "(path:String, ?supplierId:String):Bool"
+      },
+      {
+       "name": "mountExtrusion",
+       "kind": "method",
+       "signature": "(id:String, after:ExtrusionSlotMate):Bool"
+      },
+      {
+       "name": "setExtrusionLength",
+       "kind": "method",
+       "signature": "(id:String, value:Float):Void"
+      },
+      {
+       "name": "setExtrusionSlotDistance",
+       "kind": "method",
+       "signature": "(id:String, distance:Float):Void"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionTarget",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/ui/src/ExtrusionPlacement.hx",
+     "fields": [
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":ExtrusionMember"
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      }
+     ]
+    },
+    {
      "name": "FidelityPanel",
      "kind": "class",
      "file": "manufacturing/machinekit/ui/src/FidelityPanel.hx",
@@ -71847,11 +72649,6 @@
        "name": "previewTransport",
        "kind": "var",
        "signature": "(default, null):Null<GeometryPreviewTransport>"
-      },
-      {
-       "name": "isSimulationTransitioning",
-       "kind": "method",
-       "signature": "():Bool"
       },
       {
        "name": "previewBlockFor",
@@ -71945,6 +72742,173 @@
        "doc": "One frame of work: starts a settled seek, replays towards the target, and passes inputs assumed before."
       }
      ]
+    },
+    {
+     "name": "JointEditHandle",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/ui/src/SimulationControlSurface.hx",
+     "doc": "Live joint-coordinate preview handle that records only the final position on commit.\nImplemented directly by `app.project.ProjectJointEdit` without adapter wrappers.",
+     "fields": [
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(value:Float):Void"
+      },
+      {
+       "name": "commit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "JointHandles",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/JointHandles.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Viewport handle of a prismatic or revolute joint: an arrow along its line or a ring about it. A drag previews\nthe part, stays inside the authored limits and writes one source edit on release. `RecipeHandles` owns it.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:JointHandlesHost, preview:(Null<JointPreview>) -> Void)"
+      },
+      {
+       "name": "dragging",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "begin",
+       "kind": "method",
+       "signature": "(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool"
+      },
+      {
+       "name": "move",
+       "kind": "method",
+       "signature": "(dx:Float, dy:Float):Void"
+      },
+      {
+       "name": "snapTo",
+       "kind": "method",
+       "signature": "(stepMetres:Float):Void"
+      },
+      {
+       "name": "typeValue",
+       "kind": "method",
+       "signature": "(key:Key):Bool"
+      },
+      {
+       "name": "canAccept",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "A typed value outside the limits is refused rather than clamped."
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "(commit:Bool):Void"
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float, height:Float):Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "JointHandlesHost",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/ui/src/JointHandles.hx",
+     "doc": "Minimal host contract for `JointHandles`, decoupling joint viewport gizmos from\nconcrete editor session, scene, and recipe project types.",
+     "fields": [
+      {
+       "name": "selectedJointMemberId",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Recipe member ID of the currently selected visible editable part, or null when inactive."
+      },
+      {
+       "name": "selectedObjectCenter",
+       "kind": "method",
+       "signature": "():Null<Array<Float>>",
+       "doc": "World centre `[x, y, z]` in metres of the currently selected scene object, or null."
+      },
+      {
+       "name": "currentRecipeSource",
+       "kind": "method",
+       "signature": "():Null<RecipeDocument>",
+       "doc": "Active recipe source document, or null when no mechanical recipe is active."
+      },
+      {
+       "name": "currentRecipeAssembly",
+       "kind": "method",
+       "signature": "():Null<AssemblyView>",
+       "doc": "Published assembly view for the active recipe, or null."
+      },
+      {
+       "name": "applyJointEdit",
+       "kind": "method",
+       "signature": "(base:RecipeDocument, proposal:Result<RecipeDocument, String>):Void",
+       "doc": "Apply a committed joint edit proposal against `base` and update any host error state."
+      }
+     ]
+    },
+    {
+     "name": "JointPreview",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/ui/src/JointHandles.hx",
+     "fields": [
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":RecipeDocument"
+      },
+      {
+       "name": "center",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "motion",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "proposal",
+       "kind": "var",
+       "signature": ":() -> Result<RecipeDocument, String>"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Relative motion preview emitted while dragging a joint handle."
     },
     {
      "name": "LiveControls",
@@ -72046,6 +73010,45 @@
      ]
     },
     {
+     "name": "MachineControlExtension",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/ui/src/MachineControlPanel.hx",
+     "doc": "Optional machine-specific controls (e.g. flexspline cup loading/inspection) plugged into\n`MachineControlPanel` without coupling `machinekit-ui` to concrete machine packages.",
+     "fields": [
+      {
+       "name": "appendControls",
+       "kind": "method",
+       "signature": "(host:MachineControlHost, rows:Array<Keyed>):Void"
+      }
+     ]
+    },
+    {
+     "name": "MachineControlHost",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/ui/src/MachineControlPanel.hx",
+     "extends": [
+      "WorkbenchHost"
+     ],
+     "doc": "Host surface implemented directly by `ReferenceEditorApp` for manual machine axis controls.",
+     "fields": [
+      {
+       "name": "machineSession",
+       "kind": "var",
+       "signature": "(get, never):MachineDocumentSurface"
+      },
+      {
+       "name": "machineSimulation",
+       "kind": "var",
+       "signature": "(get, never):SimulationControlSurface"
+      },
+      {
+       "name": "beginAssemblyJointEdit",
+       "kind": "method",
+       "signature": "(jointId:String):JointEditHandle"
+      }
+     ]
+    },
+    {
      "name": "MachineControlModel",
      "kind": "class",
      "file": "manufacturing/machinekit/ui/src/MachineControlModel.hx",
@@ -72106,30 +73109,95 @@
      ]
     },
     {
+     "name": "MachineControlPanel",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/MachineControlPanel.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Manual travel testing in design mode, independent of the selected component.",
+     "fields": [
+      {
+       "name": "HOST_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<MachineControlPanel>",
+       "static": true,
+       "final": true,
+       "doc": "Host extension slot key storing the per-host manual machine control panel."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "attachExtension",
+       "kind": "method",
+       "signature": "(extension:MachineControlExtension):Void",
+       "doc": "Register a machine-specific control extension rendered above the axis list."
+      },
+      {
+       "name": "dragging",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "commitGesture",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "cancelGesture",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "liveReading",
+       "kind": "method",
+       "signature": "(id:String):Null<String>",
+       "doc": "Latest formatted live reading for `id`, or null when not simulated."
+      },
+      {
+       "name": "hasLiveReadings",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether any simulated axis currently has a live readout."
+      },
+      {
+       "name": "rotaryTitle",
+       "kind": "method",
+       "signature": "(id:String):String",
+       "static": true
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(host:MachineControlHost):Void",
+       "doc": "Synchronize gesture ownership before testing retained dependencies. Viewport setup belongs to the document lifecycle."
+      },
+      {
+       "name": "updateLive",
+       "kind": "method",
+       "signature": "(host:MachineControlHost, shown:Bool):Void",
+       "doc": "Reads the simulated axes, once per frame and before the build. A robot counts its joints from where the assembly\nstood when the simulation was built, so that position is kept: an undo can still move the design meanwhile. The\nrobots are only read while `shown`, and keep their last readouts while a stop is releasing them."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(host:MachineControlHost, context:BuildContext):View"
+      }
+     ]
+    },
+    {
      "name": "MachineDocumentSurface",
      "kind": "interface",
      "file": "manufacturing/machinekit/ui/src/SimulationControlSurface.hx",
-     "doc": "Minimal document surface read by machine control, CNC, mission, and guard panels.\nImplemented directly by `app.project.ProjectDocumentSession` without adapter wrappers.",
+     "doc": "Minimal document surface read by machine control, CNC, mission, sensor, and guard panels.\nImplemented directly by `app.project.ProjectDocumentSession` without adapter wrappers.",
      "fields": [
       {
        "name": "generation",
        "kind": "var",
        "signature": "(default, null):Int"
-      },
-      {
-       "name": "cncJob",
-       "kind": "var",
-       "signature": "(default, null):Null<CncJob>"
-      },
-      {
-       "name": "printJob",
-       "kind": "var",
-       "signature": "(default, null):Null<SceneArtifactPrinting>"
-      },
-      {
-       "name": "wireJob",
-       "kind": "var",
-       "signature": "(default, null):Null<WireCutJob>"
       },
       {
        "name": "missions",
@@ -72140,6 +73208,16 @@
        "name": "machineMotion",
        "kind": "var",
        "signature": "(default, null):Null<SceneArtifactMachineMotion>"
+      },
+      {
+       "name": "robotSensors",
+       "kind": "var",
+       "signature": "(default, null):Array<SceneArtifactRobotSensor>"
+      },
+      {
+       "name": "controllers",
+       "kind": "var",
+       "signature": "(default, null):Array<SceneArtifactCellController>"
       },
       {
        "name": "hobbingScenario",
@@ -72162,6 +73240,11 @@
        "signature": "(get, never):Null<AssemblyStateRecord>"
       },
       {
+       "name": "attachedPayloads",
+       "kind": "method",
+       "signature": "():Array<ExtensionCapability>"
+      },
+      {
        "name": "hasScriptOwnership",
        "kind": "method",
        "signature": "():Bool"
@@ -72170,6 +73253,16 @@
        "name": "assemblyUnitMetres",
        "kind": "method",
        "signature": "():Float"
+      },
+      {
+       "name": "assemblySceneId",
+       "kind": "method",
+       "signature": "(occurrenceId:String):String"
+      },
+      {
+       "name": "saveCurrentPoseAsInitial",
+       "kind": "method",
+       "signature": "():Bool"
       },
       {
        "name": "initialJointCoordinate",
@@ -72336,11 +73429,26 @@
      "doc": "Mission monitor, with recovery from a failed step. Other execution stays on the shared simulation transport.",
      "fields": [
       {
+       "name": "HOST_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<MissionPanel>",
+       "static": true,
+       "final": true,
+       "doc": "Host extension slot key storing the per-host mission monitor panel."
+      },
+      {
        "name": "ROW_HEIGHT",
        "kind": "var",
        "signature": ":Float",
        "static": true,
        "final": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):MissionPanel",
+       "static": true,
+       "doc": "Returns the per-host mission monitor panel, creating and registering it on first access."
       },
       {
        "name": "new",
@@ -72439,6 +73547,134 @@
      ]
     },
     {
+     "name": "MotedisCatalogPanel",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/MotedisCatalogPanel.hx",
+     "doc": "Real Motedis products; technical downloads are never presented as verified native recipes.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(host:ExtrusionPanelHost, state:MotedisCatalogState, _context:BuildContext):View",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "MotedisCatalogSource",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/MotedisCatalogPanel.hx",
+     "implements": [
+      "CatalogSource"
+     ],
+     "doc": "First-class `CatalogSource` exposing real Motedis supplier products inside `CatalogBrowser`.",
+     "fields": [
+      {
+       "name": "state",
+       "kind": "var",
+       "signature": ":MotedisCatalogState",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:ExtrusionPanelHost)"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "title",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(context:BuildContext):View"
+      }
+     ]
+    },
+    {
+     "name": "MotedisCatalogState",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/MotedisCatalogPanel.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Retained filter, selection, and error state for the Motedis supplier catalog source.",
+     "fields": [
+      {
+       "name": "query",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "selected",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "limit",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "error",
+       "kind": "var",
+       "signature": ":Null<{action:String, message:String}>",
+       "doc": "The failed Motedis catalog action, by its key, and why."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      }
+     ]
+    },
+    {
+     "name": "PrintJobCapability",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/ProcessJobCapabilities.hx",
+     "implements": [
+      "ExtensionCapability"
+     ],
+     "doc": "Typed runtime capability carrying a generated or programmatic `SceneArtifactPrinting` print job.",
+     "fields": [
+      {
+       "name": "KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "job",
+       "kind": "var",
+       "signature": ":SceneArtifactPrinting",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(job:SceneArtifactPrinting)"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(surface:Null<MachineDocumentSurface>):Null<SceneArtifactPrinting>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "PrinterControls",
      "kind": "class",
      "file": "manufacturing/machinekit/ui/src/CncPanel.hx",
@@ -72499,6 +73735,69 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Puts the mirrored joints back where they stood before; a project reopened since already shows its design pose."
+      }
+     ]
+    },
+    {
+     "name": "ScriptOwnershipSurface",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/ui/src/SensorPanel.hx",
+     "doc": "Minimal script-ownership override contract implemented directly by `app.project.ScriptOwnership`.",
+     "fields": [
+      {
+       "name": "reference",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "configurationVersion",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "overridesEnabled",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": "(default, null):Array<String>"
+      },
+      {
+       "name": "setOverridesEnabled",
+       "kind": "method",
+       "signature": "(value:Bool):Bool"
+      },
+      {
+       "name": "setSensorRate",
+       "kind": "method",
+       "signature": "(robotId:String, sensorId:String, value:Float):Bool"
+      },
+      {
+       "name": "revertSensorRate",
+       "kind": "method",
+       "signature": "(robotId:String, sensorId:String):Bool"
+      },
+      {
+       "name": "setOverride",
+       "kind": "method",
+       "signature": "(targetId:String, property:String, kind:String, value:Null<Any>):Bool"
+      },
+      {
+       "name": "propertyOrigins",
+       "kind": "method",
+       "signature": "(targetId:String, properties:Array<String>):Array<String>"
+      },
+      {
+       "name": "revertTarget",
+       "kind": "method",
+       "signature": "(targetId:String):Bool"
+      },
+      {
+       "name": "removeStaleOverrides",
+       "kind": "method",
+       "signature": "():Bool"
       }
      ]
     },
@@ -72689,6 +73988,126 @@
      ]
     },
     {
+     "name": "SensorPanel",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/SensorPanel.hx",
+     "doc": "Sensor dock panel and its script-owned controls.",
+     "fields": [
+      {
+       "name": "SIMULATION_TARGET",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BACKEND_DETERMINISTIC",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BACKEND_MUJOCO",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(host:SensorPanelHost, context:BuildContext):View",
+       "doc": "Retained by the observable document, sensor, simulation, session, and world fields it reads."
+      }
+     ]
+    },
+    {
+     "name": "SensorPanelHost",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/ui/src/SensorPanel.hx",
+     "extends": [
+      "FidelityPreviewHost"
+     ],
+     "doc": "Host surface implemented directly by `ReferenceEditorApp` for the Sensors dock panel.",
+     "fields": [
+      {
+       "name": "sensors",
+       "kind": "var",
+       "signature": "(get, never):SensorConfiguration"
+      },
+      {
+       "name": "machineSession",
+       "kind": "var",
+       "signature": "(get, never):MachineDocumentSurface"
+      },
+      {
+       "name": "machineSimulation",
+       "kind": "var",
+       "signature": "(get, never):SimulationControlSurface"
+      },
+      {
+       "name": "scriptOwnership",
+       "kind": "method",
+       "signature": "():Null<ScriptOwnershipSurface>"
+      },
+      {
+       "name": "isSimulationPending",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "sensorPresentation",
+       "kind": "method",
+       "signature": "():Null<SensorPresentationSnapshot>"
+      },
+      {
+       "name": "simulatedCameraProblems",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "simulatedCameraStatus",
+       "kind": "method",
+       "signature": "(id:String):String"
+      },
+      {
+       "name": "reloadScript",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "refreshScriptMaterialization",
+       "kind": "method",
+       "signature": "(message:String):Void"
+      }
+     ]
+    },
+    {
+     "name": "SensorPresentationSnapshot",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/ui/src/SensorPanel.hx",
+     "doc": "Minimal frame-snapshot surface read by sensor readouts; implemented by `ApplicationPresentationSnapshot`.",
+     "fields": [
+      {
+       "name": "simulationTime",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sensorFrame",
+       "kind": "method",
+       "signature": "(robotId:Null<String>, sensorId:String):Null<SensorFrame>"
+      }
+     ]
+    },
+    {
      "name": "SheetWorkflowPanel",
      "kind": "class",
      "file": "manufacturing/machinekit/ui/src/SheetWorkflowPanel.hx",
@@ -72746,6 +74165,26 @@
        "final": true
       },
       {
+       "name": "appliedRevision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "backend",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "error",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "collisionWarnings",
+       "kind": "var",
+       "signature": "(default, null):Array<String>"
+      },
+      {
        "name": "isActive",
        "kind": "method",
        "signature": "():Bool"
@@ -72761,9 +74200,29 @@
        "signature": "():Void"
       },
       {
+       "name": "stop",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
        "name": "reset",
        "kind": "method",
        "signature": "():Bool"
+      },
+      {
+       "name": "setBackend",
+       "kind": "method",
+       "signature": "(value:Int):Bool"
+      },
+      {
+       "name": "userBackendName",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "activeSession",
+       "kind": "method",
+       "signature": "():Null<SimSession>"
       },
       {
        "name": "control",
@@ -72936,6 +74395,204 @@
        "kind": "method",
        "signature": "(frame:() -> Null<SimulationFrameSummary>, surface:Color, textSecondary:Color, ?simulation:SimulationControlSurface):View",
        "doc": "Colours come from the caller on every build; worker and snapshot data is read from observable simulation fields."
+      }
+     ]
+    },
+    {
+     "name": "ViewportLinkPose",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/ui/src/ViewportRobotAnnotations.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "World-space pose visual for a robot link or body."
+    },
+    {
+     "name": "ViewportMeasuredRobot",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/ui/src/ViewportRobotAnnotations.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "links",
+       "kind": "var",
+       "signature": ":Array<ViewportLinkPose>"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "sensors",
+       "kind": "var",
+       "signature": ":Array<SensorFrame>"
+      }
+     ],
+     "doc": "Measured robot state carrying world link poses and observed sensor frames."
+    },
+    {
+     "name": "ViewportRobotAnnotation",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/ui/src/ViewportRobotAnnotations.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "links",
+       "kind": "var",
+       "signature": ":Array<ViewportLinkPose>"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "sensors",
+       "kind": "var",
+       "signature": ":Array<ViewportSensorAnnotation>"
+      }
+     ]
+    },
+    {
+     "name": "ViewportRobotAnnotations",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/ViewportRobotAnnotations.hx",
+     "doc": "Adapts measured poses or authored mounts to the same inspection renderer.",
+     "fields": [
+      {
+       "name": "rayAngle",
+       "kind": "method",
+       "signature": "(index:Int, count:Int, startAngle:Float, fieldOfView:Float):Float",
+       "static": true,
+       "doc": "Bearing of ray `index` of `count`, as `simulation_robot.cpp` casts it: a partial scan includes both its ends."
+      },
+      {
+       "name": "measured",
+       "kind": "method",
+       "signature": "(robots:Array<ViewportMeasuredRobot>, ?authored:Array<ViewportRobotAnnotation>):Array<ViewportRobotAnnotation>",
+       "static": true
+      },
+      {
+       "name": "authored",
+       "kind": "method",
+       "signature": "(configuration:SensorConfiguration, ?assembly:AssemblyStateRecord, metresPerUnit:Float = 1.0):Array<ViewportRobotAnnotation>",
+       "static": true,
+       "doc": "The configured robots at their design poses. Called while preparing a frame, so a robot that cannot be posed is\nleft out rather than ending the session; `SensorConfiguration.diagnostics` says what is wrong with it."
+      }
+     ]
+    },
+    {
+     "name": "ViewportSensorAnnotation",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/ui/src/ViewportRobotAnnotations.hx",
+     "fields": [
+      {
+       "name": "fieldOfView",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "linkId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "reading",
+       "kind": "var",
+       "signature": ":Null<SensorFrame>"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "startAngle",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "WireCutJobCapability",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/ProcessJobCapabilities.hx",
+     "implements": [
+      "ExtensionCapability"
+     ],
+     "doc": "Typed runtime capability carrying a generated or programmatic `WireCutJob` hot-wire cutting job.",
+     "fields": [
+      {
+       "name": "KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "job",
+       "kind": "var",
+       "signature": ":WireCutJob",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(job:WireCutJob)"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(surface:Null<MachineDocumentSurface>):Null<WireCutJob>",
+       "static": true
       }
      ]
     }

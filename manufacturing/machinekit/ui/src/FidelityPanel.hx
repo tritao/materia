@@ -32,7 +32,7 @@ interface FidelityPreviewHost extends WorkbenchHost {
 
   public function previewBlockFor(level:SimulationFidelity):Null<String>;
   public function activeFidelityLabel():String;
-  public function kinematicPreviewCursor():Null<KinematicPreview>;
+  @:borrowed public function kinematicPreviewCursor():Null<KinematicPreview>;
   public function kinematicPreviewStockTime():Float;
 }
 

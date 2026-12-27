@@ -518,6 +518,27 @@
    "name": "hobber.ui",
    "types": [
     {
+     "name": "HobberCupControls",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/ui/src/HobberCupControls.hx",
+     "implements": [
+      "MachineControlExtension"
+     ],
+     "doc": "Flexspline cup loading and inspection controls plugged into `MachineControlPanel`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "appendControls",
+       "kind": "method",
+       "signature": "(host:MachineControlHost, rows:Array<Keyed>):Void"
+      }
+     ]
+    },
+    {
      "name": "HobberScenarioSelector",
      "kind": "class",
      "file": "machines/flexspline-hobber/ui/src/HobberScenarioSelector.hx",
@@ -529,6 +550,20 @@
        "signature": "(tokens:ThemeTokens, selected:String, enabled:Bool, select:(String) -> Void, width:Float, status:Null<String>, ?notice:String):View",
        "static": true,
        "doc": "`notice` says why the scenario cannot change now, or what changing it would lose."
+      }
+     ]
+    },
+    {
+     "name": "HobberScenePanel",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/ui/src/HobberScenePanel.hx",
+     "doc": "Process selection and presentation are independent; neither edits the authored assembly.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, simulation:SimulationControlSurface, session:MachineDocumentSurface, availableWidth:Float = 0):Null<View>",
+       "static": true
       }
      ]
     },

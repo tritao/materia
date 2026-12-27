@@ -11603,6 +11603,12 @@
        "final": true
       },
       {
+       "name": "grounded",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true
+      },
+      {
        "name": "set",
        "kind": "var",
        "signature": ":Array<AssemblyAssignInput>",
@@ -11617,7 +11623,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, of:String, variant:Null<String>, x:Quantity, y:Quantity, z:Quantity, yaw:Quantity, pitch:Quantity, roll:Quantity, set:Array<AssemblyAssignInput>, host:Array<AssemblyAssignInput>)",
+       "signature": "(header:BlockHeader, of:String, variant:Null<String>, x:Quantity, y:Quantity, z:Quantity, yaw:Quantity, pitch:Quantity, roll:Quantity, grounded:Null<Bool>, set:Array<AssemblyAssignInput>, host:Array<AssemblyAssignInput>)",
        "doc": "Typed schema contract for one `component` block inside `.assembly.hxon`."
       }
      ]
@@ -11989,7 +11995,36 @@
        "final": true
       },
       {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "explicitAlign",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "explicitValue",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "isKinematic",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isGeometric",
        "kind": "method",
        "signature": "():Bool"
       },
@@ -12006,7 +12041,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:Null<String>, label:String, from:String, to:String, kind:String, offset:Int, axis:String = \"z\", axisX:Float = 0.0, axisY:Float = 0.0, axisZ:Float = 1.0, min:Null<Float> = null, max:Null<Float> = null, value:Float = 0.0, home:Float = 0.0, align:String = \"coincident\", roll:Float = 0.0, offsetX:Float = 0.0, offsetY:Float = 0.0, offsetZ:Float = 0.0)",
+       "signature": "(id:Null<String>, label:String, from:String, to:String, kind:String, offset:Int, axis:String = \"z\", axisX:Float = 0.0, axisY:Float = 0.0, axisZ:Float = 1.0, min:Null<Float> = null, max:Null<Float> = null, value:Float = 0.0, home:Float = 0.0, align:String = \"coincident\", roll:Float = 0.0, offsetX:Float = 0.0, offsetY:Float = 0.0, offsetZ:Float = 0.0, distance:Null<Float> = null, angle:Null<Float> = null, explicitAlign:Bool = false, explicitValue:Bool = false)",
        "doc": "One port-to-port mate connecting two occurrences (fixed or kinematic joint)."
       }
      ]
@@ -12108,9 +12143,21 @@
        "final": true
       },
       {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, from:String, to:String, kind:String = \"fixed\", align:Null<String>, roll:Null<JsonValue>, offset:Null<JsonValue>, offsetX:Null<JsonValue>, offsetY:Null<JsonValue>, offsetZ:Null<JsonValue>, axis:Null<JsonValue>, min:Null<JsonValue>, max:Null<JsonValue>, value:Null<JsonValue>, home:Null<JsonValue>)",
+       "signature": "(header:BlockHeader, from:String, to:String, kind:String = \"fixed\", align:Null<String>, roll:Null<JsonValue>, offset:Null<JsonValue>, offsetX:Null<JsonValue>, offsetY:Null<JsonValue>, offsetZ:Null<JsonValue>, axis:Null<JsonValue>, min:Null<JsonValue>, max:Null<JsonValue>, value:Null<JsonValue>, home:Null<JsonValue>, distance:Null<JsonValue>, angle:Null<JsonValue>)",
        "doc": "Typed schema contract for one `mate` block inside `.assembly.hxon`."
       }
      ]
@@ -13450,6 +13497,30 @@
        "final": true
       },
       {
+       "name": "constraintDiagnosis",
+       "kind": "var",
+       "signature": ":Null<DiagnosisReport>",
+       "final": true
+      },
+      {
+       "name": "freeDofs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "movableOccurrences",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "pendingTopologyMates",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
        "name": "useByAlias",
        "kind": "method",
        "signature": "(alias:String):Null<AssemblyUse>"
@@ -13614,6 +13685,12 @@
        "signature": ":Array<AssemblyConnection>"
       },
       {
+       "name": "constraintDiagnosis",
+       "kind": "var",
+       "signature": ":Null<DiagnosisReport>",
+       "optional": true
+      },
+      {
        "name": "diagnostics",
        "kind": "var",
        "signature": ":Array<ComponentDiagnostic>"
@@ -13622,6 +13699,12 @@
        "name": "document",
        "kind": "var",
        "signature": ":Document"
+      },
+      {
+       "name": "freeDofs",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
       },
       {
        "name": "lengthUnit",
@@ -13634,6 +13717,12 @@
        "signature": ":Array<AssemblyMate>"
       },
       {
+       "name": "movableOccurrences",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
        "name": "name",
        "kind": "var",
        "signature": ":String"
@@ -13642,6 +13731,12 @@
        "name": "params",
        "kind": "var",
        "signature": ":Array<AssemblyParam>"
+      },
+      {
+       "name": "pendingTopologyMates",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
       },
       {
        "name": "ports",
@@ -15153,6 +15248,12 @@
        "final": true
       },
       {
+       "name": "grounded",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(spec:ResolvedOccurrenceSpec)"
@@ -15193,6 +15294,12 @@
        "name": "diagnostics",
        "kind": "var",
        "signature": ":Array<ComponentDiagnostic>"
+      },
+      {
+       "name": "grounded",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "optional": true
       },
       {
        "name": "hasExplicitPose",

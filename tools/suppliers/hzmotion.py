@@ -74,8 +74,8 @@ def render(data):
         field_exprs.append(key + ':' + expr)
     legacy = (
         ' public static function legacyParts():Array<HzMotionSpec> {'
-        'var rows=parts();'
-        'for(i in 0...rows.length){var p=rows[i];rows[i]={'
+        'final rows=parts();'
+        'for(i in 0...rows.length){final p=rows[i];rows[i]={'
         + ','.join(field_exprs)
         + '};}return rows;}\n'
     )

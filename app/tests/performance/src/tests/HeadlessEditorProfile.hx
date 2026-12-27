@@ -626,7 +626,7 @@ private typedef InputProbe = {
       showPanel(editor, frame, frames, "start");
       final browser = editor.startExamples;
       if (!showsText(editor, "EXAMPLES")
-        || !showsText(editor, "Collaborative robots")) {
+        || !showsText(editor, "UR and FAIRINO reference arms")) {
         throw "The Start page does not list the examples";
       }
       // One input changes per frame, so a missing observation shows as a stale page.
@@ -637,10 +637,10 @@ private typedef InputProbe = {
       browser.search("");
       editor.invalidateView();
       submit(editor, frame, frames, "start-search-cleared", cycle);
-      browser.selectCategory("Welding");
+      browser.selectCategory("CAD & design");
       editor.invalidateView();
       submit(editor, frame, frames, "start-category", cycle);
-      if (showsText(editor, "Collaborative robots")) throw "The Start page ignores the category";
+      if (showsText(editor, "UR and FAIRINO reference arms")) throw "The Start page ignores the category";
       browser.selectCategory("All");
       editor.invalidateView();
       submit(editor, frame, frames, "start-category-all", cycle);

@@ -99,7 +99,7 @@ programmatic test fixture lives in `manufacturing/machinekit/tests/support/`.
 `GantryPickerFixture.hx` describes the hardware. The gantry itself comes from
 MachineKit's `Gantry`, configured by a `GantrySpec`:
 
-<!-- snippet: manufacturing/machinekit/tests/support/GantryPickerFixture.hx#L26-L62 -->
+<!-- snippet: manufacturing/machinekit/tests/support/GantryPickerFixture.hx#L26-L56 -->
 ```haxe
   public function new(headKind:GantryHead = GantryHead.None) {
     final belt:GantryDrive = Belt(TimingBeltProfile.GT2, 20, 9);
@@ -112,23 +112,17 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
     super(GantrySpec(1500,
       1000,
       500,
-      belt,
-      belt,
-      belt,
-      true,
-      "MGN12C",
-      23,
-      "HFS5-4040",
-      "HFS5-4040",
-      false,
-      headKind,
-      0.5,
-      driveBus,
-      16,
-      200,
-      100,
-      50,
-      headKind == GantryHead.None ? 60 : 60 + BOX_WIDTH * (Math.sqrt(2) - 1) / 2), "GPK");
+      {
+        driveX: belt,
+        driveY: belt,
+        driveZ: belt,
+        head: headKind,
+        supplyVoltage: driveBus,
+        frontExtension: 200,
+        sideExtension: 100,
+        frameLift: 50,
+        toolReach: headKind == GantryHead.None ? 60 : 60 + BOX_WIDTH * (Math.sqrt(2) - 1) / 2
+      }), "GPK");
     final flange:RobotFlange = head?.flange ?? RobotFlange(50);
     tool = SuctionTool(flange);
     if (head == null && component("flange").designation != flange.designation) throw "Gantry flange mismatch";
@@ -145,9 +139,9 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
   [transmission ratio](../concepts/foundations/conventions.md#couplings-and-transmissions)
   (2π per 40 mm of travel), and from the ratio and the motor, each axis's
   speed and acceleration limits.
-- `GantrySpec(1500, 1000, 500, …, "MGN12C", 23, "HFS5-4040", …)`: travel per
-  axis in millimetres, the linear rail, the NEMA motor size and the extrusion
-  profile.
+- `GantrySpec(1500, 1000, 500, { driveX: belt, … })`: travel per axis in
+  millimetres, with per-axis drives, head, bus voltage, and frame clearance
+  options (defaulting to MGN12C rails, NEMA 23 motors, and HFS5-4040 extrusion).
 - `SuctionTool(flange)` is a catalog tool assembly, fixed to the gantry's
   flange by a joint (`addMate("tool-mount", "fixed", …)`; despite its name,
   `addMate` creates a [joint](../concepts/modelling/assemblies-and-mates.md)).

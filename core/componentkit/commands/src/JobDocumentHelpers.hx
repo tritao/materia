@@ -53,11 +53,6 @@ internal class JobDocumentHelpers {
     };
   }
 
-  public static function requireStringOrRef(block:Block, name:String, owner:String):Result<String, String> {
-    final value = optionalStringOrRef(block, name);
-    return value != null ? Ok(value) : Err('$owner missing required string or #reference field "$name"');
-  }
-
   public static function optionalStringOrRef(block:Block, name:String):Null<String> {
     final field = block.field(name);
     if (field == null) return null;

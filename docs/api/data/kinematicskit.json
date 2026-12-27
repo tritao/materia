@@ -5,6 +5,272 @@
    "name": "kinematicskit",
    "types": [
     {
+     "name": "AssemblyConstraintOptions",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstraintSolver.hx",
+     "fields": [
+      {
+       "name": "angularTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "initialDamping",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "maxIterations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "rankTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional tolerances and solver settings for `AssemblyConstraintSolver.solve`."
+    },
+    {
+     "name": "AssemblyConstraintSolveResult",
+     "kind": "class",
+     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstraintSolver.hx",
+     "doc": "Structured outcome of `AssemblyConstraintSolver.solve`.",
+     "fields": [
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "converged",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "iterations",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "maxResidual",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxPositionError",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxAngularError",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "poses",
+       "kind": "var",
+       "signature": ":Map<String, Transform3>",
+       "final": true
+      },
+      {
+       "name": "jointValues",
+       "kind": "var",
+       "signature": ":Map<String, Float>",
+       "final": true
+      },
+      {
+       "name": "freeDofs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "movableBodies",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "impliedMates",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "conflictingMates",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "unsatisfiedMates",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "diagnosis",
+       "kind": "var",
+       "signature": ":DiagnosisReport",
+       "final": true
+      },
+      {
+       "name": "degenerate",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(data:AssemblyConstraintSolveResultData)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyConstraintSolveResultData",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstraintSolver.hx",
+     "fields": [
+      {
+       "name": "conflictingMates",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "converged",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "degenerate",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "diagnosis",
+       "kind": "var",
+       "signature": ":DiagnosisReport"
+      },
+      {
+       "name": "freeDofs",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "impliedMates",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "iterations",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "jointValues",
+       "kind": "var",
+       "signature": ":Map<String, Float>"
+      },
+      {
+       "name": "maxAngularError",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxPositionError",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxResidual",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "movableBodies",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "poses",
+       "kind": "var",
+       "signature": ":Map<String, Transform3>"
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "unsatisfiedMates",
+       "kind": "var",
+       "signature": ":Array<String>"
+      }
+     ],
+     "doc": "Data record used to construct an `AssemblyConstraintSolveResult`."
+    },
+    {
+     "name": "AssemblyConstraintSolver",
+     "kind": "class",
+     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstraintSolver.hx",
+     "doc": "Pure-data, kernel-free rigid-body assembly constraint and mate solver.\n\nCompiles grounded and floating occurrences, kinematic spanning trees, geometric mates\n(`coincident`, `coaxial`, `planar`, `parallel`, `perpendicular`, `distance`, `angle`, `spherical`),\nand closed kinematic loops into `KinematicModel` + `ClosureTask` equalities, solves via\n`LevenbergMarquardt`, and runs witness-verified `ConstraintDiagnosis` to distinguish valid\noverlapping mates (`planar` + `coaxial`) from truly implied (0-rank) redundant mates and\nincompatible conflicting mates.",
+     "fields": [
+      {
+       "name": "transformFromFrame12",
+       "kind": "method",
+       "signature": "(ox:Float, oy:Float, oz:Float, rotColumnMajor:Array<Float>):Transform3",
+       "static": true,
+       "doc": "Build a `Transform3` from a 12-float rigid frame (`ox, oy, oz` plus column-major 3x3 rotation\n`[xx, xy, xz, yx, yy, yz, zx, zy, zz]`, matching `BlueprintPose`)."
+      },
+      {
+       "name": "transformToFrame12",
+       "kind": "method",
+       "signature": "(t:Transform3):Array<Float>",
+       "static": true,
+       "doc": "Convert a `Transform3` into a 12-float rigid frame (`[ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz]`,\nmatching `BlueprintPose`)."
+      },
+      {
+       "name": "mateAlignmentTransform",
+       "kind": "method",
+       "signature": "(align:Null<String>, rollDeg:Float, offsetX:Float, offsetY:Float, offsetZ:Float):Transform3",
+       "static": true,
+       "doc": "Build the local alignment transform for `align` (`coincident` | `face_to_face`), Z-roll (deg), and offset."
+      },
+      {
+       "name": "solve",
+       "kind": "method",
+       "signature": "(bodies:Array<ConstraintBody>, mates:Array<ConstraintMate>, ?options:AssemblyConstraintOptions):AssemblyConstraintSolveResult",
+       "static": true,
+       "doc": "Solve a rigid-body assembly constraint system and diagnose degrees of freedom, redundancy, and conflicts."
+      }
+     ]
+    },
+    {
      "name": "AvoidanceMargins",
      "kind": "typedef",
      "file": "core/kinematicskit/src/kinematicskit/AvoidancePair.hx",
@@ -479,6 +745,243 @@
        "kind": "method",
        "signature": "(state:KinematicState, snapshot:KinematicSnapshot, layout:JacobianLayout, residual:Array<Float>, jacobian:Array<Float>, row:Int):Void",
        "doc": "Writes rows `row .. row + rowCount()` of `residual` and of the row-major\n`jacobian` (`layout.width` columns) for the evaluated `snapshot` of\n`state`, and records the errors reported below."
+      }
+     ]
+    },
+    {
+     "name": "ConstraintBody",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstraintSolver.hx",
+     "fields": [
+      {
+       "name": "grounded",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "initialPose",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "ports",
+       "kind": "var",
+       "signature": ":Map<String, Transform3>"
+      }
+     ],
+     "doc": "One rigid-body occurrence with its initial seed pose, grounding flag, and local port frames."
+    },
+    {
+     "name": "ConstraintMate",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstraintSolver.hx",
+     "fields": [
+      {
+       "name": "align",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "angleDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Vec3",
+       "optional": true
+      },
+      {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "driven",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "fromBody",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "fromPort",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":ConstraintMateKind"
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "offsetX",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "offsetY",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "offsetZ",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "rollDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "toBody",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "toPort",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "One geometric or kinematic mate connecting two body ports."
+    },
+    {
+     "name": "ConstraintMateKind",
+     "kind": "abstract",
+     "file": "core/kinematicskit/src/kinematicskit/AssemblyConstraintSolver.hx",
+     "underlying": "String",
+     "doc": "Supported geometric and kinematic mate kinds for `AssemblyConstraintSolver`.",
+     "fields": [
+      {
+       "name": "parse",
+       "kind": "method",
+       "signature": "(raw:String):Null<ConstraintMateKind>",
+       "static": true
+      },
+      {
+       "name": "Fixed",
+       "kind": "var",
+       "signature": ":ConstraintMateKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Coincident",
+       "kind": "var",
+       "signature": ":ConstraintMateKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Coaxial",
+       "kind": "var",
+       "signature": ":ConstraintMateKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Planar",
+       "kind": "var",
+       "signature": ":ConstraintMateKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Parallel",
+       "kind": "var",
+       "signature": ":ConstraintMateKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Perpendicular",
+       "kind": "var",
+       "signature": ":ConstraintMateKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Distance",
+       "kind": "var",
+       "signature": ":ConstraintMateKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Angle",
+       "kind": "var",
+       "signature": ":ConstraintMateKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Prismatic",
+       "kind": "var",
+       "signature": ":ConstraintMateKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Revolute",
+       "kind": "var",
+       "signature": ":ConstraintMateKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Continuous",
+       "kind": "var",
+       "signature": ":ConstraintMateKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Spherical",
+       "kind": "var",
+       "signature": ":ConstraintMateKind",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -1463,6 +1966,12 @@
        "final": true
       },
       {
+       "name": "closureAxisSign",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
        "name": "bodyCount",
        "kind": "method",
        "signature": "():Int"
@@ -1660,6 +2169,12 @@
        "kind": "method",
        "signature": "(id:String, kind:ClosureKind, frameA:Int, frameB:Int, ?axis:Vec3, ?tolerance:Float, value:Float = 0):Int",
        "doc": "A loop closure between two frames. Closures are never tree edges: forward\nkinematics ignores them, and solvers treat them as equality tasks. `axis`\nis expressed in both frames (Revolute/Prismatic); `tolerance` is the\nauthored position tolerance, if any; `value` is the planar offset,\ndistance or angle the kind needs."
+      },
+      {
+       "name": "setClosureAxisSign",
+       "kind": "method",
+       "signature": "(closure:Int, sign:Float):Void",
+       "doc": "Optional oriented axis alignment for `Planar`, `Parallel`, or `Cylindrical` closures:\n`+1` requires matching axis direction (`a·b = +1`), `-1` requires opposing (`a·b = -1`),\nand `0` (default) accepts either parallel or anti-parallel axes."
       },
       {
        "name": "addDistanceClosure",
@@ -3587,6 +4102,428 @@
        "name": "solved",
        "kind": "method",
        "signature": "():Bool"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kinematicskit.solve",
+   "types": [
+    {
+     "name": "ConstraintDiagnosis",
+     "kind": "class",
+     "file": "core/kinematicskit/src/kinematicskit/solve/ConstraintDiagnosis.hx",
+     "fields": [
+      {
+       "name": "DEFAULT_RANK_TOLERANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Thresholds, in one place (sketches and assembly closures both use these defaults):\n- rank tolerance, default 1e-6: rows closer than this (relative, after equilibration) are dependent. It is\nalso the smallest tolerance the sparse path can decide (`SPARSE_TOLERANCE`): a Gram pivot is about the\nsquare of a row's distance and is accurate to ~1e-16.\n- `MEMBER_TOLERANCE` 1e-7: a circuit coefficient below this share of the largest is not a member.\n- `NEAR_DEGENERATE_RATIO` 1e3: a kept row within this factor of the rank threshold is flagged near-degenerate.\n- `INDEPENDENT_PIVOT` 1e-8: with a smaller rank tolerance, the Gram pivot that still proves independence.\nElsewhere: `SolverSettings.tolerance` (sketch residual), `LevenbergMarquardt.STATIONARY_RATIO` (when a stop\nis a least-squares point), and the witness steps (`SketchSolver`: 2% of the sketch size;\n`AssemblyLoopSolver.WITNESS_STEP`: 1e-3 of driven coordinates)."
+      },
+      {
+       "name": "SPARSE_TOLERANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Below this rank tolerance a Gram pivot cannot be told from rounding, so only clear independence is decided here."
+      },
+      {
+       "name": "FREE_TOLERANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "A variable is still free when its `freedom` exceeds this."
+      },
+      {
+       "name": "diagnose",
+       "kind": "method",
+       "signature": "(input:DiagnosisInput):DiagnosisReport",
+       "static": true
+      },
+      {
+       "name": "diagnoseSparse",
+       "kind": "method",
+       "signature": "(rows:Array<SparseRow>, variables:Int, owners:Array<String>, residuals:Array<Float>, ?rankTolerance:Float, ?protectedOwners:Array<String>, ?structure:RowStructure):DiagnosisReport",
+       "static": true,
+       "doc": "`diagnose` for sparse rows (`index`/`value` pairs, each variable once\nper row), without a dense QR in the usual cases. JJᵀ (equilibrated) is\nfactored by Cholesky in reverse Cuthill-McKee order. A Gram pivot is\nabout the square of the row's distance from the earlier rows, and is\naccurate to about 1e-16, so with a rank tolerance t of at least\n`SPARSE_TOLERANCE` a pivot of at most t² drops the row as dependent\n(its fundamental circuit read from the factor) and any other keeps it.\nWith a smaller t the sparse path can only prove clear independence\n(pivot ≥ `INDEPENDENT_PIVOT`); anything else goes to the dense QR."
+      },
+      {
+       "name": "freedom",
+       "kind": "method",
+       "signature": "(rows:Array<SparseRow>, variables:Int, ?rankTolerance:Float, ?structure:RowStructure):Array<Float>",
+       "static": true,
+       "doc": "How free each variable is: 1 − P_ii for the projector P onto the rows' span (after the diagnosis's\nequilibration), so 0 for a variable the rows fix and up to 1 for one they do not touch. A variable is\nstill free when its value exceeds `FREE_TOLERANCE`: some motion the rows allow moves it.\n\nWith G = LLᵀ the Gram matrix of the independent rows (dependent rows dropped as in `diagnoseSparse`),\nP_ii = Σ v_p v_q (G⁻¹)_pq over the rows p, q that touch variable i. Two such rows share a variable, so the\nentry lies in the factor's envelope, where Takahashi's equations give G⁻¹ (a selected inversion) in\nO(rows · envelope width²): the cost of the factor, not of a solve per variable."
+      },
+      {
+       "name": "rowGraph",
+       "kind": "method",
+       "signature": "(rows:Array<SparseRow>):RowStructure",
+       "static": true,
+       "doc": "Rows are adjacent when they share a variable; ordered by reverse Cuthill-McKee."
+      },
+      {
+       "name": "merge",
+       "kind": "method",
+       "signature": "(reports:Array<DiagnosisReport>, variables:Int):DiagnosisReport",
+       "static": true,
+       "doc": "Combines reports of disjoint parts of one system with `variables` in\nall: ranks add, lists concatenate (sorted), and variables no part\ntouches count as free."
+      }
+     ]
+    },
+    {
+     "name": "DependencyGroup",
+     "kind": "class",
+     "file": "core/kinematicskit/src/kinematicskit/solve/ConstraintDiagnosis.hx",
+     "doc": "Constraints that share one linear dependency; see `ConstraintDiagnosis`.",
+     "fields": [
+      {
+       "name": "owners",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "Constraint (owner) IDs, sorted."
+      },
+      {
+       "name": "deficiency",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "How many rows could be dropped without losing rank."
+      },
+      {
+       "name": "satisfied",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Every row of the group is within tolerance: redundant, not conflicting."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(owners:Array<String>, deficiency:Int, satisfied:Bool)"
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "DiagnosisInput",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/solve/ConstraintDiagnosis.hx",
+     "fields": [
+      {
+       "name": "jacobian",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "owners",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "protectedOwners",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "rankTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "residuals",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "variables",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Inputs to `ConstraintDiagnosis.diagnose`."
+    },
+    {
+     "name": "DiagnosisReport",
+     "kind": "class",
+     "file": "core/kinematicskit/src/kinematicskit/solve/ConstraintDiagnosis.hx",
+     "doc": "What `ConstraintDiagnosis.diagnose` found. Every list is sorted, so equal systems give equal reports.",
+     "fields": [
+      {
+       "name": "rank",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Numerical rank of the Jacobian at the evaluated point."
+      },
+      {
+       "name": "degreesOfFreedom",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "unsatisfied",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "Owners with a row outside tolerance, whether or not they are in a group."
+      },
+      {
+       "name": "nearDegenerate",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "A kept pivot is within `nearDegenerateRatio` of the rank threshold: rank may change nearby."
+      },
+      {
+       "name": "suggestedRemovals",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "A repair suggestion, not part of the diagnosis: owners whose removal leaves no dependency."
+      },
+      {
+       "name": "variables",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "subsystems",
+       "kind": "var",
+       "signature": ":Array<DiagnosisSubsystem>",
+       "final": true
+      },
+      {
+       "name": "dependencyGroups",
+       "kind": "var",
+       "signature": ":Array<DependencyGroup>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(variables:Int, rank:Int, subsystems:Array<DiagnosisSubsystem>, dependencyGroups:Array<DependencyGroup>, unsatisfied:Array<String>, nearDegenerate:Bool, suggestedRemovals:Array<String>)"
+      },
+      {
+       "name": "withoutOwners",
+       "kind": "method",
+       "signature": "(hidden:(String) -> Bool):DiagnosisReport",
+       "doc": "The same report with some owners left out of its lists. Their rows still count in the rank and\ndegrees of freedom; a dependency group keeps its remaining owners, and one with none left (a\ndependency among hidden rows only) goes."
+      },
+      {
+       "name": "redundantOwners",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "conflictingOwners",
+       "kind": "method",
+       "signature": "():Array<String>"
+      }
+     ]
+    },
+    {
+     "name": "DiagnosisSubsystem",
+     "kind": "class",
+     "file": "core/kinematicskit/src/kinematicskit/solve/ConstraintDiagnosis.hx",
+     "doc": "One independent part of the system: owners that share variables, directly or through each other.",
+     "fields": [
+      {
+       "name": "owners",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "variables",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rank",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(owners:Array<String>, variables:Int, rank:Int)"
+      }
+     ]
+    },
+    {
+     "name": "EnvelopeCholesky",
+     "kind": "class",
+     "file": "core/kinematicskit/src/kinematicskit/solve/EnvelopeCholesky.hx",
+     "doc": "Sparse symmetric positive-definite solves for constraint systems. A\nreverse Cuthill-McKee ordering keeps each row's nonzeros near the diagonal,\nso a matrix is stored by rows within its envelope (`envelope[row][column −\nfirst[row]]` for `first[row] <= column <= row`) and Cholesky fills nothing\noutside it. Chains and grids, the shape of most sketches, keep a narrow band.",
+     "fields": [
+      {
+       "name": "order",
+       "kind": "method",
+       "signature": "(neighbours:Array<Array<Int>>):{first:Array<Int>, position:Array<Int>}",
+       "static": true,
+       "doc": "RCM over an adjacency list (symmetric, no self loops). Returns each\nvertex's row (`position`) and each row's first nonzero column (`first`)."
+      },
+      {
+       "name": "zero",
+       "kind": "method",
+       "signature": "(first:Array<Int>):Array<Array<Float>>",
+       "static": true,
+       "doc": "A zero matrix with the given envelope."
+      },
+      {
+       "name": "factor",
+       "kind": "method",
+       "signature": "(envelope:Array<Array<Float>>, first:Array<Int>, ?pivots:Array<Float>):Bool",
+       "static": true,
+       "doc": "In-place Cholesky; L keeps the envelope. False when a pivot is not\npositive. `pivots`, when given, receives each squared diagonal of L\n(the Schur-complement pivots), for rank tests."
+      },
+      {
+       "name": "solve",
+       "kind": "method",
+       "signature": "(envelope:Array<Array<Float>>, first:Array<Int>, b:Array<Float>):Array<Float>",
+       "static": true,
+       "doc": "Solves L Lᵀ y = b for a factored envelope, in its own (RCM) order."
+      }
+     ]
+    },
+    {
+     "name": "JacobianCheck",
+     "kind": "class",
+     "file": "core/kinematicskit/src/kinematicskit/solve/JacobianCheck.hx",
+     "doc": "Test oracle for analytic Jacobians: compares one against central\ndifferences. Jacobians are row-major, one row per residual and one column\nper variable. Not solver code: it evaluates the residual 2n times. The\nstep for each variable is 1e-6 of its magnitude (at least 1e-3 of the\nlargest variable's).",
+     "fields": [
+      {
+       "name": "DEFAULT_TOLERANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "compare",
+       "kind": "method",
+       "signature": "(residual:(Array<Float>) -> Array<Float>, jacobian:(Array<Float>) -> Array<Float>, x:Array<Float>, tolerance:Float = DEFAULT_TOLERANCE):JacobianCheckResult",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "JacobianCheckResult",
+     "kind": "class",
+     "file": "core/kinematicskit/src/kinematicskit/solve/JacobianCheck.hx",
+     "doc": "The worst disagreement `JacobianCheck.compare` found between an analytic and a numeric Jacobian.",
+     "fields": [
+      {
+       "name": "error",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "`|analytic − numeric|` at (`row`, `column`) divided by the largest entry of that row."
+      },
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "row",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "column",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "analytic",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "numeric",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(passed:Bool, row:Int, column:Int, analytic:Float, numeric:Float, error:Float)"
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "RowStructure",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/solve/ConstraintDiagnosis.hx",
+     "fields": [
+      {
+       "name": "first",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
+       "name": "neighbours",
+       "kind": "var",
+       "signature": ":Array<Array<Int>>"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      }
+     ],
+     "doc": "A row graph for `ConstraintDiagnosis.diagnoseSparse` and its envelope\nordering, computed once by a caller whose structure does not change\nbetween diagnoses (a drag). `neighbours` must include every pair of rows\nthat can share a variable, so no entry ever falls outside the envelope."
+    },
+    {
+     "name": "SparseRow",
+     "kind": "class",
+     "file": "core/kinematicskit/src/kinematicskit/solve/SparseRow.hx",
+     "doc": "One Jacobian row as (variable, entry) pairs; a variable may repeat and its entries then add.",
+     "fields": [
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(index:Array<Int>, value:Array<Float>)",
+       "doc": "One Jacobian row as (variable, entry) pairs; a variable may repeat and its entries then add."
       }
      ]
     }

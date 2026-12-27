@@ -14694,7 +14694,7 @@
        "signature": ":SheetAnnotationTool"
       },
       {
-       "name": "pendingDimStart",
+       "name": "pendingStart",
        "kind": "var",
        "signature": ":Null<{x:Float, y:Float}>"
       },

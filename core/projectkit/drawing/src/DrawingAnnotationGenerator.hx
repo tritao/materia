@@ -40,17 +40,29 @@ typedef DrawingViewAnnotations = {
   final pitchDimensions:Array<DrawingLinearDimension>;
 }
 
-private typedef ConcentricCircleGroup = {
-  var cx:Float;
-  var cy:Float;
-  final radii:Array<Float>;
-  var innerR:Float;
-  var outerR:Float;
-  var hasRecess:Bool;
-  var isOuterContour:Bool;
-  var coveredByThread:Bool;
-  var coveredByBcd:Bool;
-  var meta:Null<DrawingHoleFeature>;
+private class ConcentricCircleGroup {
+  public var hasRecess:Bool;
+  public var isOuterContour:Bool;
+  public var coveredByThread:Bool;
+  public var coveredByBcd:Bool = false;
+  public var meta:Null<DrawingHoleFeature> = null;
+
+  public function new(public var cx:Float, public var cy:Float, public final radii:Array<Float>,
+      public var innerR:Float, public var outerR:Float,
+      flags:{hasRecess:Bool, isOuterContour:Bool, coveredByThread:Bool}) {
+    hasRecess = flags.hasRecess;
+    isOuterContour = flags.isOuterContour;
+    coveredByThread = flags.coveredByThread;
+  }
+}
+
+private class RawCircleGroup {
+  public var count:Int = 1;
+  public final entries:Array<{r:Float, visible:Bool, isThread:Bool}>;
+
+  public function new(public var cx:Float, public var cy:Float, first:{r:Float, visible:Bool, isThread:Bool}) {
+    entries = [first];
+  }
 }
 
 private typedef BoltCirclePattern = {
@@ -124,19 +136,23 @@ class DrawingAnnotationGenerator {
     // 4. Emit one merged centermark per concentric circle center at the largest outer radius.
     final centermarkCenters:Array<{x:Float, y:Float, maxR:Float}> = [];
     for (g in groups) {
-      var foundCenter:Null<{x:Float, y:Float, maxR:Float}> = null;
-      for (c in centermarkCenters) {
+      var foundIndex = -1;
+      for (i in 0...centermarkCenters.length) {
+        final c = centermarkCenters[i];
         final dx = c.x - g.cx;
         final dy = c.y - g.cy;
         if (Math.sqrt(dx * dx + dy * dy) <= CENTER_TOL_MM * 2.0) {
-          foundCenter = c;
+          foundIndex = i;
           break;
         }
       }
-      if (foundCenter == null) {
+      if (foundIndex < 0) {
         centermarkCenters.push({x: g.cx, y: g.cy, maxR: g.outerR});
-      } else if (g.outerR > foundCenter.maxR) {
-        foundCenter.maxR = g.outerR;
+      } else {
+        final existing = centermarkCenters[foundIndex];
+        if (g.outerR > existing.maxR) {
+          centermarkCenters[foundIndex] = {x: existing.x, y: existing.y, maxR: g.outerR};
+        }
       }
     }
     for (c in centermarkCenters) {
@@ -290,20 +306,10 @@ class DrawingAnnotationGenerator {
       rawCircles.push({cx: arc.cx, cy: arc.cy, r: arc.radius, visible: isVisible, isThread: isThread});
     }
 
-    final rawGroups:Array<{
-      cx:Float,
-      cy:Float,
-      count:Int,
-      entries:Array<{r:Float, visible:Bool, isThread:Bool}>
-    }> = [];
+    final rawGroups:Array<RawCircleGroup> = [];
 
     for (c in rawCircles) {
-      var matched:Null<{
-        cx:Float,
-        cy:Float,
-        count:Int,
-        entries:Array<{r:Float, visible:Bool, isThread:Bool}>
-      }> = null;
+      var matched:Null<RawCircleGroup> = null;
       for (g in rawGroups) {
         final dx = c.cx - g.cx;
         final dy = c.cy - g.cy;
@@ -313,12 +319,7 @@ class DrawingAnnotationGenerator {
         }
       }
       if (matched == null) {
-        rawGroups.push({
-          cx: c.cx,
-          cy: c.cy,
-          count: 1,
-          entries: [{r: c.r, visible: c.visible, isThread: c.isThread}]
-        });
+        rawGroups.push(RawCircleGroup(c.cx, c.cy, {r: c.r, visible: c.visible, isThread: c.isThread}));
       } else {
         final n = matched.count + 1;
         matched.cx = (matched.cx * matched.count + c.cx) / n;
@@ -366,50 +367,29 @@ class DrawingAnnotationGenerator {
           }
         }
         // Emit outer contour marker (for full centermark span) plus inner bore feature.
-        groups.push({
-          cx: rg.cx,
-          cy: rg.cy,
-          radii: innerRadii,
-          innerR: innerR,
-          outerR: outerHoleR,
+        groups.push(ConcentricCircleGroup(rg.cx, rg.cy, innerRadii, innerR, outerHoleR, {
           hasRecess: hasRecess,
           isOuterContour: false,
-          coveredByThread: hasThread,
-          coveredByBcd: false,
-          meta: null
-        });
+          coveredByThread: hasThread
+        }));
         // Also ensure outer flange receives its full-diameter centermark via a contour entry
         // only if the outer OD is significantly larger than the inner bore.
         if (largestR > outerHoleR * 1.4) {
-          groups.push({
-            cx: rg.cx,
-            cy: rg.cy,
-            radii: [largestR],
-            innerR: largestR,
-            outerR: largestR,
+          groups.push(ConcentricCircleGroup(rg.cx, rg.cy, [largestR], largestR, largestR, {
             hasRecess: false,
             isOuterContour: true,
-            coveredByThread: false,
-            coveredByBcd: false,
-            meta: null
-          });
+            coveredByThread: false
+          }));
         }
         continue;
       }
 
       if (touchesBoundary) {
-        groups.push({
-          cx: rg.cx,
-          cy: rg.cy,
-          radii: radii,
-          innerR: largestR,
-          outerR: largestR,
+        groups.push(ConcentricCircleGroup(rg.cx, rg.cy, radii, largestR, largestR, {
           hasRecess: false,
           isOuterContour: true,
-          coveredByThread: hasThread,
-          coveredByBcd: false,
-          meta: null
-        });
+          coveredByThread: hasThread
+        }));
         continue;
       }
 
@@ -424,18 +404,11 @@ class DrawingAnnotationGenerator {
           hasRecess = true;
         }
       }
-      groups.push({
-        cx: rg.cx,
-        cy: rg.cy,
-        radii: radii,
-        innerR: innerR,
-        outerR: outerR,
+      groups.push(ConcentricCircleGroup(rg.cx, rg.cy, radii, innerR, outerR, {
         hasRecess: hasRecess,
         isOuterContour: false,
-        coveredByThread: hasThread,
-        coveredByBcd: false,
-        meta: null
-      });
+        coveredByThread: hasThread
+      }));
     }
 
     // Keep deterministic ordering by (cx, cy, innerR).
@@ -586,11 +559,16 @@ class DrawingAnnotationGenerator {
         });
         order.push(baseText);
       } else {
-        existing.count += 1;
-        if (rim.x > existing.anchorX) {
-          existing.anchorX = rim.x;
-          existing.anchorY = rim.y;
-        }
+        final useRim = rim.x > existing.anchorX;
+        grouped.set(baseText, {
+          majorDia: existing.majorDia,
+          pitch: existing.pitch,
+          length: existing.length,
+          leftHanded: existing.leftHanded,
+          anchorX: useRim ? rim.x : existing.anchorX,
+          anchorY: useRim ? rim.y : existing.anchorY,
+          count: existing.count + 1
+        });
       }
     }
 

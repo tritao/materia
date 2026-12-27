@@ -1,6 +1,6 @@
 import app.Main.ReferenceEditorApp;
-import app.editor.InspectorPanel;
 import app.core.ui.ReadScope;
+import app.editor.InspectorPanel;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;

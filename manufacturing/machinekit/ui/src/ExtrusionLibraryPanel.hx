@@ -95,8 +95,6 @@ class ExtrusionLibraryPanel {
   static inline function note(text:String, color:Color, size:Float = 12):Text
     return CatalogBrowserWidgets.note(text, color, size);
 
-  static inline function fieldStyle():LayoutStyle return CatalogBrowserWidgets.fieldStyle();
-
   /** Why the scene cannot take a part now, or null when it can. */
   public static function lockReason(host:ExtrusionPanelHost):Null<String> {
     if (host.isSimulationActive()) return EditorStyles.SIMULATION_LOCK_HINT;

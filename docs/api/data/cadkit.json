@@ -43453,7 +43453,7 @@
        "kind": "method",
        "signature": "(sketch:ConstrainedSketch):{jacobian:(Array<Float>) -> Array<Float>, owners:Array<String>, residuals:(Array<Float>) -> Array<Float>, satisfiedWithin:Float, variables:Array<Float>}",
        "static": true,
-       "doc": "Test hook for `cadkit.solve.JacobianCheck`: the authored variables (point\nx/y pairs, then radii) and the residuals and analytic Jacobian as\nfunctions of them, in sketch units, with each row's constraint and the\nresidual a solve accepts as satisfied. Tangent sides and branches are\nfixed from the authored pose, as a solve would fix them."
+       "doc": "Test hook for `kinematicskit.solve.JacobianCheck`: the authored variables (point\nx/y pairs, then radii) and the residuals and analytic Jacobian as\nfunctions of them, in sketch units, with each row's constraint and the\nresidual a solve accepts as satisfied. Tangent sides and branches are\nfixed from the authored pose, as a solve would fix them."
       }
      ]
     },
@@ -43884,7 +43884,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(tolerance:Float = 1e-8, rankTolerance:Float = cadkit.solve.ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE, maxIterations:Int = 80, initialDamping:Float = 1e-3)"
+       "signature": "(tolerance:Float = 1e-8, rankTolerance:Float = kinematicskit.solve.ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE, maxIterations:Int = 80, initialDamping:Float = 1e-3)"
       }
      ]
     },
@@ -47920,428 +47920,6 @@
    ]
   },
   {
-   "name": "cadkit.solve",
-   "types": [
-    {
-     "name": "ConstraintDiagnosis",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/solve/ConstraintDiagnosis.hx",
-     "fields": [
-      {
-       "name": "DEFAULT_RANK_TOLERANCE",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true,
-       "doc": "Thresholds, in one place (sketches and assembly closures both use these defaults):\n- rank tolerance, default 1e-6: rows closer than this (relative, after equilibration) are dependent. It is\nalso the smallest tolerance the sparse path can decide (`SPARSE_TOLERANCE`): a Gram pivot is about the\nsquare of a row's distance and is accurate to ~1e-16.\n- `MEMBER_TOLERANCE` 1e-7: a circuit coefficient below this share of the largest is not a member.\n- `NEAR_DEGENERATE_RATIO` 1e3: a kept row within this factor of the rank threshold is flagged near-degenerate.\n- `INDEPENDENT_PIVOT` 1e-8: with a smaller rank tolerance, the Gram pivot that still proves independence.\nElsewhere: `SolverSettings.tolerance` (sketch residual), `LevenbergMarquardt.STATIONARY_RATIO` (when a stop\nis a least-squares point), and the witness steps (`SketchSolver`: 2% of the sketch size;\n`AssemblyLoopSolver.WITNESS_STEP`: 1e-3 of driven coordinates)."
-      },
-      {
-       "name": "SPARSE_TOLERANCE",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true,
-       "doc": "Below this rank tolerance a Gram pivot cannot be told from rounding, so only clear independence is decided here."
-      },
-      {
-       "name": "FREE_TOLERANCE",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true,
-       "doc": "A variable is still free when its `freedom` exceeds this."
-      },
-      {
-       "name": "diagnose",
-       "kind": "method",
-       "signature": "(input:DiagnosisInput):DiagnosisReport",
-       "static": true
-      },
-      {
-       "name": "diagnoseSparse",
-       "kind": "method",
-       "signature": "(rows:Array<SparseRow>, variables:Int, owners:Array<String>, residuals:Array<Float>, ?rankTolerance:Float, ?protectedOwners:Array<String>, ?structure:RowStructure):DiagnosisReport",
-       "static": true,
-       "doc": "`diagnose` for sparse rows (`index`/`value` pairs, each variable once\nper row), without a dense QR in the usual cases. JJᵀ (equilibrated) is\nfactored by Cholesky in reverse Cuthill-McKee order. A Gram pivot is\nabout the square of the row's distance from the earlier rows, and is\naccurate to about 1e-16, so with a rank tolerance t of at least\n`SPARSE_TOLERANCE` a pivot of at most t² drops the row as dependent\n(its fundamental circuit read from the factor) and any other keeps it.\nWith a smaller t the sparse path can only prove clear independence\n(pivot ≥ `INDEPENDENT_PIVOT`); anything else goes to the dense QR."
-      },
-      {
-       "name": "freedom",
-       "kind": "method",
-       "signature": "(rows:Array<SparseRow>, variables:Int, ?rankTolerance:Float, ?structure:RowStructure):Array<Float>",
-       "static": true,
-       "doc": "How free each variable is: 1 − P_ii for the projector P onto the rows' span (after the diagnosis's\nequilibration), so 0 for a variable the rows fix and up to 1 for one they do not touch. A variable is\nstill free when its value exceeds `FREE_TOLERANCE`: some motion the rows allow moves it.\n\nWith G = LLᵀ the Gram matrix of the independent rows (dependent rows dropped as in `diagnoseSparse`),\nP_ii = Σ v_p v_q (G⁻¹)_pq over the rows p, q that touch variable i. Two such rows share a variable, so the\nentry lies in the factor's envelope, where Takahashi's equations give G⁻¹ (a selected inversion) in\nO(rows · envelope width²): the cost of the factor, not of a solve per variable."
-      },
-      {
-       "name": "rowGraph",
-       "kind": "method",
-       "signature": "(rows:Array<SparseRow>):RowStructure",
-       "static": true,
-       "doc": "Rows are adjacent when they share a variable; ordered by reverse Cuthill-McKee."
-      },
-      {
-       "name": "merge",
-       "kind": "method",
-       "signature": "(reports:Array<DiagnosisReport>, variables:Int):DiagnosisReport",
-       "static": true,
-       "doc": "Combines reports of disjoint parts of one system with `variables` in\nall: ranks add, lists concatenate (sorted), and variables no part\ntouches count as free."
-      }
-     ]
-    },
-    {
-     "name": "DependencyGroup",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/solve/ConstraintDiagnosis.hx",
-     "doc": "Constraints that share one linear dependency; see `ConstraintDiagnosis`.",
-     "fields": [
-      {
-       "name": "owners",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "Constraint (owner) IDs, sorted."
-      },
-      {
-       "name": "deficiency",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "How many rows could be dropped without losing rank."
-      },
-      {
-       "name": "satisfied",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Every row of the group is within tolerance: redundant, not conflicting."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(owners:Array<String>, deficiency:Int, satisfied:Bool)"
-      },
-      {
-       "name": "toString",
-       "kind": "method",
-       "signature": "():String"
-      }
-     ]
-    },
-    {
-     "name": "DiagnosisInput",
-     "kind": "typedef",
-     "file": "core/cadkit/src/cadkit/solve/ConstraintDiagnosis.hx",
-     "fields": [
-      {
-       "name": "jacobian",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "owners",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "protectedOwners",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "optional": true
-      },
-      {
-       "name": "rankTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "residuals",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "variables",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ],
-     "doc": "Inputs to `ConstraintDiagnosis.diagnose`."
-    },
-    {
-     "name": "DiagnosisReport",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/solve/ConstraintDiagnosis.hx",
-     "doc": "What `ConstraintDiagnosis.diagnose` found. Every list is sorted, so equal systems give equal reports.",
-     "fields": [
-      {
-       "name": "rank",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Numerical rank of the Jacobian at the evaluated point."
-      },
-      {
-       "name": "degreesOfFreedom",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "unsatisfied",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "Owners with a row outside tolerance, whether or not they are in a group."
-      },
-      {
-       "name": "nearDegenerate",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "A kept pivot is within `nearDegenerateRatio` of the rank threshold: rank may change nearby."
-      },
-      {
-       "name": "suggestedRemovals",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "A repair suggestion, not part of the diagnosis: owners whose removal leaves no dependency."
-      },
-      {
-       "name": "variables",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "subsystems",
-       "kind": "var",
-       "signature": ":Array<DiagnosisSubsystem>",
-       "final": true
-      },
-      {
-       "name": "dependencyGroups",
-       "kind": "var",
-       "signature": ":Array<DependencyGroup>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(variables:Int, rank:Int, subsystems:Array<DiagnosisSubsystem>, dependencyGroups:Array<DependencyGroup>, unsatisfied:Array<String>, nearDegenerate:Bool, suggestedRemovals:Array<String>)"
-      },
-      {
-       "name": "withoutOwners",
-       "kind": "method",
-       "signature": "(hidden:(String) -> Bool):DiagnosisReport",
-       "doc": "The same report with some owners left out of its lists. Their rows still count in the rank and\ndegrees of freedom; a dependency group keeps its remaining owners, and one with none left (a\ndependency among hidden rows only) goes."
-      },
-      {
-       "name": "redundantOwners",
-       "kind": "method",
-       "signature": "():Array<String>"
-      },
-      {
-       "name": "conflictingOwners",
-       "kind": "method",
-       "signature": "():Array<String>"
-      }
-     ]
-    },
-    {
-     "name": "DiagnosisSubsystem",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/solve/ConstraintDiagnosis.hx",
-     "doc": "One independent part of the system: owners that share variables, directly or through each other.",
-     "fields": [
-      {
-       "name": "owners",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "variables",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "rank",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(owners:Array<String>, variables:Int, rank:Int)"
-      }
-     ]
-    },
-    {
-     "name": "EnvelopeCholesky",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/solve/EnvelopeCholesky.hx",
-     "doc": "Sparse symmetric positive-definite solves for constraint systems. A\nreverse Cuthill-McKee ordering keeps each row's nonzeros near the diagonal,\nso a matrix is stored by rows within its envelope (`envelope[row][column −\nfirst[row]]` for `first[row] <= column <= row`) and Cholesky fills nothing\noutside it. Chains and grids, the shape of most sketches, keep a narrow band.",
-     "fields": [
-      {
-       "name": "order",
-       "kind": "method",
-       "signature": "(neighbours:Array<Array<Int>>):{first:Array<Int>, position:Array<Int>}",
-       "static": true,
-       "doc": "RCM over an adjacency list (symmetric, no self loops). Returns each\nvertex's row (`position`) and each row's first nonzero column (`first`)."
-      },
-      {
-       "name": "zero",
-       "kind": "method",
-       "signature": "(first:Array<Int>):Array<Array<Float>>",
-       "static": true,
-       "doc": "A zero matrix with the given envelope."
-      },
-      {
-       "name": "factor",
-       "kind": "method",
-       "signature": "(envelope:Array<Array<Float>>, first:Array<Int>, ?pivots:Array<Float>):Bool",
-       "static": true,
-       "doc": "In-place Cholesky; L keeps the envelope. False when a pivot is not\npositive. `pivots`, when given, receives each squared diagonal of L\n(the Schur-complement pivots), for rank tests."
-      },
-      {
-       "name": "solve",
-       "kind": "method",
-       "signature": "(envelope:Array<Array<Float>>, first:Array<Int>, b:Array<Float>):Array<Float>",
-       "static": true,
-       "doc": "Solves L Lᵀ y = b for a factored envelope, in its own (RCM) order."
-      }
-     ]
-    },
-    {
-     "name": "JacobianCheck",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/solve/JacobianCheck.hx",
-     "doc": "Test oracle for analytic Jacobians: compares one against central\ndifferences. Jacobians are row-major, one row per residual and one column\nper variable. Not solver code: it evaluates the residual 2n times. The\nstep for each variable is 1e-6 of its magnitude (at least 1e-3 of the\nlargest variable's).",
-     "fields": [
-      {
-       "name": "DEFAULT_TOLERANCE",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "compare",
-       "kind": "method",
-       "signature": "(residual:(Array<Float>) -> Array<Float>, jacobian:(Array<Float>) -> Array<Float>, x:Array<Float>, tolerance:Float = DEFAULT_TOLERANCE):JacobianCheckResult",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "JacobianCheckResult",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/solve/JacobianCheck.hx",
-     "doc": "The worst disagreement `JacobianCheck.compare` found between an analytic and a numeric Jacobian.",
-     "fields": [
-      {
-       "name": "error",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "`|analytic − numeric|` at (`row`, `column`) divided by the largest entry of that row."
-      },
-      {
-       "name": "passed",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "row",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "column",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "analytic",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "numeric",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(passed:Bool, row:Int, column:Int, analytic:Float, numeric:Float, error:Float)"
-      },
-      {
-       "name": "toString",
-       "kind": "method",
-       "signature": "():String"
-      }
-     ]
-    },
-    {
-     "name": "RowStructure",
-     "kind": "typedef",
-     "file": "core/cadkit/src/cadkit/solve/ConstraintDiagnosis.hx",
-     "fields": [
-      {
-       "name": "first",
-       "kind": "var",
-       "signature": ":Array<Int>"
-      },
-      {
-       "name": "neighbours",
-       "kind": "var",
-       "signature": ":Array<Array<Int>>"
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Array<Int>"
-      }
-     ],
-     "doc": "A row graph for `ConstraintDiagnosis.diagnoseSparse` and its envelope\nordering, computed once by a caller whose structure does not change\nbetween diagnoses (a drag). `neighbours` must include every pair of rows\nthat can share a variable, so no entry ever falls outside the envelope."
-    },
-    {
-     "name": "SparseRow",
-     "kind": "class",
-     "file": "core/cadkit/src/cadkit/solve/SparseRow.hx",
-     "doc": "One Jacobian row as (variable, entry) pairs; a variable may repeat and its entries then add.",
-     "fields": [
-      {
-       "name": "index",
-       "kind": "var",
-       "signature": ":Array<Int>",
-       "final": true
-      },
-      {
-       "name": "value",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(index:Array<Int>, value:Array<Float>)",
-       "doc": "One Jacobian row as (variable, entry) pairs; a variable may repeat and its entries then add."
-      }
-     ]
-    }
-   ]
-  },
-  {
    "name": "cadkit.threads",
    "types": [
     {
@@ -49584,7 +49162,8 @@
      "file": "core/cadkit/ui/src/HxonPartProject.hx",
      "extends": [
       "SceneSurface",
-      "DrawingSceneSource"
+      "DrawingSceneSource",
+      "SheetBendOverlaySource"
      ],
      "doc": "Minimal CAD part scene capability implemented directly by `app.ui.EditorScene`.",
      "fields": [
@@ -49607,6 +49186,11 @@
        "name": "attachPart",
        "kind": "method",
        "signature": "(part:HxonPartProject):Void"
+      },
+      {
+       "name": "activePart",
+       "kind": "method",
+       "signature": "():Null<HxonPartProject>"
       },
       {
        "name": "pickedFaceInfo",
@@ -49634,6 +49218,71 @@
        "signature": "(item:SceneObjectData, meshes:Map<String, GeometryData>):Void"
       },
       {
+       "name": "createCadPart",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canCreateSketch",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "createSketch",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canCreateFaceSketch",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "createFaceSketch",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canBeginSelectedSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "beginSelectedSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canRepairSelectedSketchSupportFace",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "repairSelectedSketchSupportFace",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canApplySelectedSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "applySelectedSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "cancelSelectedSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hasActiveSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
        "name": "sketchControllerRef",
        "kind": "method",
        "signature": "():SketchEditController"
@@ -49647,6 +49296,26 @@
        "name": "sketchKey",
        "kind": "method",
        "signature": "(name:String):Bool"
+      },
+      {
+       "name": "sketchInput",
+       "kind": "method",
+       "signature": "(name:String):Bool"
+      },
+      {
+       "name": "sketchCommand",
+       "kind": "method",
+       "signature": "(name:String, argument:String = \"\"):Bool"
+      },
+      {
+       "name": "sketchSelectConstraint",
+       "kind": "method",
+       "signature": "(id:String, additive:Bool = false):Bool"
+      },
+      {
+       "name": "previewPattern",
+       "kind": "method",
+       "signature": "(group:String, command:String, key:String, text:Null<String>):Void"
       }
      ]
     },
@@ -49711,6 +49380,176 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Discard the isolated draft without changing the authored document."
+      }
+     ]
+    },
+    {
+     "name": "CosmeticThreadHost",
+     "kind": "interface",
+     "file": "core/cadkit/ui/src/CosmeticThreadPresentation.hx",
+     "doc": "Minimal scene host contract required by `CosmeticThreadPresentation`.",
+     "fields": [
+      {
+       "name": "scene",
+       "kind": "method",
+       "signature": "():Scene"
+      },
+      {
+       "name": "contentRevision",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "items",
+       "kind": "method",
+       "signature": "():Array<CosmeticThreadItem>"
+      },
+      {
+       "name": "materialFor",
+       "kind": "method",
+       "signature": "(item:CosmeticThreadItem):MaterialData"
+      },
+      {
+       "name": "isVisible",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "mapNode",
+       "kind": "method",
+       "signature": "(node:NodeId, id:String):Void"
+      },
+      {
+       "name": "unmapNode",
+       "kind": "method",
+       "signature": "(node:NodeId):Void"
+      },
+      {
+       "name": "publishContent",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "publishRuntimeNodes",
+       "kind": "method",
+       "signature": "(nodes:Array<NodeId>):Void"
+      }
+     ]
+    },
+    {
+     "name": "CosmeticThreadItem",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/CosmeticThreadPresentation.hx",
+     "fields": [
+      {
+       "name": "appearance",
+       "kind": "var",
+       "signature": ":Null<Appearance>"
+      },
+      {
+       "name": "blue",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":CadGeometryData"
+      },
+      {
+       "name": "green",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "parentNode",
+       "kind": "var",
+       "signature": ":NodeId"
+      },
+      {
+       "name": "red",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Scene item snapshot describing an object that carries cosmetic threads or surface details."
+    },
+    {
+     "name": "CosmeticThreadPresentation",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/CosmeticThreadPresentation.hx",
+     "doc": "Runtime children derived from the base mesh: cosmetic threads, and the knurling and scales of surface details. They share its\npose, appearance and highlight state, and are shown or hidden together.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(host:CosmeticThreadHost):Void"
+      },
+      {
+       "name": "ensure",
+       "kind": "method",
+       "signature": "(host:CosmeticThreadHost):Void",
+       "doc": "Native owners are rebuilt only when the base geometry or appearance changes."
+      },
+      {
+       "name": "takeNotices",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "What went wrong with the live displays since it was last taken; each problem is told once."
+      },
+      {
+       "name": "hasLiveDisplays",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "takeJogs",
+       "kind": "method",
+       "signature": "():Array<LiveJog>",
+       "doc": "The moves the live displays' devices asked of the model since they were last taken."
+      },
+      {
+       "name": "advance",
+       "kind": "method",
+       "signature": "(host:CosmeticThreadHost, nowMs:Int, controls:LiveInputs):Bool",
+       "doc": "Lets every display's source draw its next picture; true when any picture changed. A display whose source throws keeps\nits last picture, and the others go on."
+      },
+      {
+       "name": "faceNode",
+       "kind": "method",
+       "signature": "(id:String, faceIndex:Int):Null<NodeId>",
+       "doc": "The overlay that textures face `faceIndex` of object `id` (a thread or a surface detail), or null when that face has none."
+      },
+      {
+       "name": "nodesFor",
+       "kind": "method",
+       "signature": "(id:String):Array<NodeId>"
+      },
+      {
+       "name": "release",
+       "kind": "method",
+       "signature": "(host:CosmeticThreadHost, id:String):Void",
+       "doc": "Called after an atomic edit has retired this object's nodes."
+      },
+      {
+       "name": "show",
+       "kind": "method",
+       "signature": "(host:CosmeticThreadHost, view:SceneView, visible:Bool):Void"
       }
      ]
     },
@@ -51220,6 +51059,14 @@
      "doc": "Associative 2D Mechanical Engineering Drawing session.\n\nFeatures:\n- Two-level caching: tessellated `SceneArtifactPart` cache (per part/assembly revision) and\nper-view `ProjectedDrawingView` cache (so dragging views, toggling BOM/format/scale, or\nplacing annotations never re-tessellates or re-runs BVH hidden-line removal).\n- Optional off-thread projection via `LatestWinsAsyncWorker` so heavy assemblies stay smooth.\n- Declarative `.drawing.hxon` persistence and full undo/redo history.\n- Native PDF/A-2b (`SheetPdf`), SVG (`SheetSvg`), and R12 ASCII DXF (`SheetDxf`) export.",
      "fields": [
       {
+       "name": "HOST_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<MechanicalDrawingSession>",
+       "static": true,
+       "final": true,
+       "doc": "Host extension slot key storing the per-host 2D mechanical drawing session."
+      },
+      {
        "name": "camera",
        "kind": "var",
        "signature": ":DrawingCamera",
@@ -51466,6 +51313,13 @@
        "name": "canRedo",
        "kind": "var",
        "signature": "(get, never):Bool"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):MechanicalDrawingSession",
+       "static": true,
+       "doc": "Returns the per-host 2D mechanical drawing session, creating and registering it on first access."
       },
       {
        "name": "new",
@@ -51745,6 +51599,58 @@
        "signature": "(sheet:Sheet, path:String):Result<Void, String>",
        "static": true,
        "doc": "Serialize and write an already-composed `drawingkit.Sheet` to `.pdf`, `.svg`, or `.dxf` (safe off-thread)."
+      }
+     ]
+    },
+    {
+     "name": "PartContextAction",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/PartContextPopover.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "primary",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "Descriptor of one contextual direct-modeling action shown when a 3D face or edge is picked."
+    },
+    {
+     "name": "PartContextPopover",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/PartContextPopover.hx",
+     "doc": "Floating bottom-center 3D viewport contextual action bar for `.part.hxon` face & edge picks.\nMirrors SolidCraft/Onshape direct-modeling workflow: pick a planar face -> Sketch / Hole / Offset Plane / Shell / Draft;\npick an edge -> Fillet / Chamfer / Sweep.",
+     "fields": [
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(scene:CadPartSceneSurface):Null<{actions:Array<PartContextAction>, title:String}>",
+       "static": true,
+       "doc": "Compute the contextual actions applicable to the current face or edge selection on `scene`."
+      },
+      {
+       "name": "execute",
+       "kind": "method",
+       "signature": "(scene:CadPartSceneSurface, actionId:String):Bool",
+       "static": true,
+       "doc": "Execute one contextual action by id against `scene`'s open `.part.hxon` project."
+      },
+      {
+       "name": "buildLayer",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, scene:CadPartSceneSurface):Null<View>",
+       "static": true,
+       "doc": "Build the floating viewport overlay layer when a face or edge is selected, or null otherwise."
       }
      ]
     },
@@ -52566,6 +52472,73 @@
      ]
     },
     {
+     "name": "SheetBendOverlayLayer",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SheetBendOverlayLayer.hx",
+     "implements": [
+      "ViewportOverlayLayer"
+     ],
+     "doc": "CAD workbench viewport overlay painting exact developed fold intervals projected from an\nactive sheet-metal flat pattern onto `EditorPerspectiveViewport`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:SheetBendOverlaySource)"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(canvas:Canvas, _fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float, height:Float):Void"
+      }
+     ]
+    },
+    {
+     "name": "SheetBendOverlaySource",
+     "kind": "interface",
+     "file": "core/cadkit/ui/src/SheetBendOverlayLayer.hx",
+     "doc": "Minimal scene surface exposing an active sheet-metal flat pattern for viewport bend overlays.",
+     "fields": [
+      {
+       "name": "visualRevisionValue",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "selectionRevisionValue",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "activeSheetFlatOverlay",
+       "kind": "method",
+       "signature": "():Null<SheetFlatOverlayData>"
+      }
+     ]
+    },
+    {
+     "name": "SheetFlatOverlayData",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/SheetBendOverlayLayer.hx",
+     "fields": [
+      {
+       "name": "flat",
+       "kind": "var",
+       "signature": ":FlatPattern"
+      },
+      {
+       "name": "item",
+       "kind": "var",
+       "signature": ":SceneItemView"
+      }
+     ],
+     "doc": "Active sheet-metal flat pattern overlay payload projected onto the 3D viewport."
+    },
+    {
      "name": "SheetMetalAuthoring",
      "kind": "class",
      "file": "core/cadkit/ui/src/SheetMetalAuthoring.hx",
@@ -52691,6 +52664,80 @@
        "doc": "The heads-up fields of a gesture beside the cursor (`x`, `y` in pixels): \"length  12.5\", the focused one outlined, a locked one marked."
       }
      ]
+    },
+    {
+     "name": "SketchCommands",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SketchCommands.hx",
+     "doc": "The sketch tool, constraint and repair commands: what the sketch panel's buttons run (and what a command palette lists).",
+     "fields": [
+      {
+       "name": "SCOPE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "The command scope active while a sketch is being edited: its commands win over the global ones."
+      },
+      {
+       "name": "tools",
+       "kind": "method",
+       "signature": "():Array<Array<String>>",
+       "static": true,
+       "doc": "The tools, in the order the panel lists them: the tool's name, its label, and its group."
+      },
+      {
+       "name": "shortcutOf",
+       "kind": "method",
+       "signature": "(name:String):Null<Shortcut>",
+       "static": true,
+       "doc": "A keymap key name (\"l\", \"ctrl+shift+z\", \"Delete\") as a shortcut, or null for one with no key of its own."
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(commands:CommandRegistry, host:WorkbenchHost):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SketchDemo",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SketchDemo.hx",
+     "doc": "A small constrained sketch for headless captures (`--sketch-demo`): a rectangle, a circle, an ellipse and a dimension.",
+     "fields": [
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "(scene:CadPartSceneSurface, mode:String = \"\"):Bool",
+       "static": true,
+       "doc": "Starts a sketch on the active `.part.hxon` part (or falls back to a legacy scene CAD part) and draws demo geometry."
+      }
+     ]
+    },
+    {
+     "name": "SketchDofSummary",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/ViewportSketchOverlay.hx",
+     "fields": [
+      {
+       "name": "freeCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Summary of a sketch's current constraint degrees-of-freedom state for HUD display and tests."
     },
     {
      "name": "SketchDraft",
@@ -53088,6 +53135,35 @@
      ]
     },
     {
+     "name": "SketchPanel",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SketchPanel.hx",
+     "doc": "The Sketch dock panel, viewport corner controls and tool strip on keyless Haxeon UI.",
+     "fields": [
+      {
+       "name": "corner",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, scene:CadPartSceneSurface):Null<View>",
+       "static": true,
+       "doc": "The corner of the viewport while sketching: where the sketch stands, and how to finish it (apply) or leave it (cancel)."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, scene:CadPartSceneSurface, tools:Array<Array<String>>, folded:Map<String, Bool>, foldedRevision:Int, onToggleFold:(String) -> Void, context:BuildContext):View",
+       "static": true,
+       "doc": "The Sketch dock panel: a scrolling column of foldable sections."
+      },
+      {
+       "name": "strip",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, scene:CadPartSceneSurface, tools:Array<Array<String>>):Null<View>",
+       "static": true,
+       "doc": "The tools most used while drawing, as a strip along the top of the viewport."
+      }
+     ]
+    },
+    {
      "name": "SketchViewportInput",
      "kind": "class",
      "file": "core/cadkit/ui/src/SketchViewportInput.hx",
@@ -53269,6 +53345,239 @@
        "name": "value",
        "kind": "var",
        "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "SourceFaceEntry",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/SourceFacePresentation.hx",
+     "fields": [
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":Geometry"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "node",
+       "kind": "var",
+       "signature": ":NodeId"
+      },
+      {
+       "name": "owned",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "snapshot",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Display-only overlay resource tracked for a single highlighted source face (or whole preview body when `face < 0`)."
+    },
+    {
+     "name": "SourceFaceHost",
+     "kind": "interface",
+     "file": "core/cadkit/ui/src/SourceFacePresentation.hx",
+     "doc": "Minimal scene host contract required by `SourceFacePresentation`.",
+     "fields": [
+      {
+       "name": "scene",
+       "kind": "method",
+       "signature": "():Scene"
+      },
+      {
+       "name": "selectionMaterial",
+       "kind": "method",
+       "signature": "():Material"
+      },
+      {
+       "name": "targets",
+       "kind": "method",
+       "signature": "():Array<SourceFaceTarget>"
+      },
+      {
+       "name": "meshSnapshot",
+       "kind": "method",
+       "signature": "(id:String):Null<String>"
+      },
+      {
+       "name": "previewMeshSnapshot",
+       "kind": "method",
+       "signature": "(id:String):Null<String>"
+      },
+      {
+       "name": "previewFaceGeometry",
+       "kind": "method",
+       "signature": "(snapshot:String, face:Int):Null<GeometryData>"
+      },
+      {
+       "name": "runtimeGeometry",
+       "kind": "method",
+       "signature": "(id:String):Geometry"
+      },
+      {
+       "name": "worldTransform",
+       "kind": "method",
+       "signature": "(id:String):Transform"
+      },
+      {
+       "name": "isVisible",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "cosmeticFaceNode",
+       "kind": "method",
+       "signature": "(id:String, face:Int):Null<NodeId>"
+      },
+      {
+       "name": "publish",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "SourceFacePresentation",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/SourceFacePresentation.hx",
+     "doc": "Display-only face overlays. They add no occurrence, mass or independent pick target.",
+     "fields": [
+      {
+       "name": "entries",
+       "kind": "var",
+       "signature": ":Map<String, SourceFaceEntry>",
+       "final": true
+      },
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(host:SourceFaceHost):Void"
+      },
+      {
+       "name": "owner",
+       "kind": "method",
+       "signature": "(node:NodeId):Null<String>"
+      },
+      {
+       "name": "face",
+       "kind": "method",
+       "signature": "(node:NodeId):Int"
+      },
+      {
+       "name": "texturedNodes",
+       "kind": "method",
+       "signature": "(host:SourceFaceHost, cosmetic:Bool):Array<NodeId>",
+       "doc": "The textured overlays of the selected source faces: a face drawn with a pattern (a knurl, a scale, a thread) is selected by\ntinting that overlay, because a plain selection face drawn over it would hide the pattern."
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(host:SourceFaceHost, view:SceneView, cosmetic:Bool = false):Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(host:SourceFaceHost):Void"
+      }
+     ]
+    },
+    {
+     "name": "SourceFaceTarget",
+     "kind": "typedef",
+     "file": "core/cadkit/ui/src/SourceFacePresentation.hx",
+     "fields": [
+      {
+       "name": "faces",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "One source-feature highlight target: an object id, a display label, and its face indices (`-1` for the whole body)."
+    },
+    {
+     "name": "ViewportSketchOverlay",
+     "kind": "class",
+     "file": "core/cadkit/ui/src/ViewportSketchOverlay.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Draws the scene's sketch over the 3D view: the draft being edited with its grid, tool preview, glyphs and dimensions,\nor the outline and dimensions of the sketch a part document shows. Everything goes through the sketch's own space, so\nunits and the part's placement are right.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:CadPartSceneSurface, camera:PerspectiveCamera, host:UiHostContext)"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases the shaped text; the next paint shapes it again."
+      },
+      {
+       "name": "computeDofSummary",
+       "kind": "method",
+       "signature": "(sketch:ConstrainedSketch, solution:Null<SolvedSketch>, hasConflicts:Bool = false):SketchDofSummary",
+       "static": true,
+       "doc": "Compute the live DOF summary (`constrained` / `under` / `conflict`) for a sketch and its latest solution."
+      },
+      {
+       "name": "constraintAt",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Null<String>",
+       "doc": "The constraint whose glyph or label was last drawn at a viewport point, or null."
+      },
+      {
+       "name": "isDimensionAt",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Bool",
+       "doc": "Whether a dimension's label was last drawn at a viewport point."
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(canvas:Canvas, width:Float, height:Float, gridVisible:Bool, pointerX:Float, pointerY:Float):Void",
+       "doc": "Draws what the scene shows of its sketch; `pointerX`, `pointerY` is where the tool's value fields go (viewport pixels)."
+      },
+      {
+       "name": "gridSpacing",
+       "kind": "method",
+       "signature": "(pixel:Float):Float",
+       "static": true,
+       "doc": "The spacing of a sketch grid line for a pixel size: 1, 2 or 5 times a power of ten, about sixty pixels apart."
       }
      ]
     }

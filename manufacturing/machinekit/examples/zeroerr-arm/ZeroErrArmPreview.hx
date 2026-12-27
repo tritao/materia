@@ -4,6 +4,7 @@ import cadkit.modeling.Part;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;
 import machinekit.robotics.ZeroErrReferenceArm;
+import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import std.Int64;
@@ -522,19 +523,19 @@ class ZeroErrArmPreview {
     for (i in 0...6) state.setJoint('j${i+1}', ready()[i]);
     // Source tool face normal is -Y; RobotKit's flange approach axis is +Z.
     final terminal = [for (o in definition.occurrences) if (o.id == "toolFlange") o][0];
-    final updatedDefinitions = [for (component in definition.definitions) {
+    final updatedDefinitions:Array<AssemblyComponentDefinition> = [for (component in definition.definitions) {
       if (component.id == terminal.definition) {
         final connectors = component.connectors.copy();
         connectors.push({
           name: "flangeZ",
           frame: AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0])
         });
-        {
+        ({
           id: component.id,
           connectors: connectors,
           robotFlangeConnector: "flangeZ",
           collisionHulls: component.collisionHulls
-        };
+        }:AssemblyComponentDefinition);
       } else {
         component;
       }

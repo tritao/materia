@@ -320,7 +320,7 @@ def documents(editor):
 
 
 # What each document has, in the order app.workbench.BuiltinWorkbenches registers them.
-BUILTIN_WORKBENCHES = ["cad", "sketch", "assembly", "cnc", "simulation"]
+BUILTIN_WORKBENCHES = ["cad", "sketch", "assembly", "cnc", "simulation", "bim"]
 
 
 def run_typed(editor, command):

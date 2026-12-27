@@ -1543,7 +1543,6 @@ private class Ifc4BuildingDocument {
   };
 
   static function validIfcGuid(value:String):Bool {
-    if (value.length != 22) return false;
     final bytes = value.utf8Bytes();
     if (bytes.length != 22) return false;
     final first = bytes.get(0);

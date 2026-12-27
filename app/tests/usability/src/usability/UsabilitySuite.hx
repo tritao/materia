@@ -210,10 +210,10 @@ class UsabilitySuite {
       && editor.visible("Open file...", AccessibilityRole.Button), "the Start page offers a new scene and a file");
     step("start page");
 
-    editor.clickNode(editor.reveal("Welding", AccessibilityRole.Button));
-    editor.reveal("Robot welding", AccessibilityRole.Text);
-    check(editor.visible("Robot welding", AccessibilityRole.Text), "a category shows its own examples");
-    check(editor.find("Open Picking station") == null, "a category hides the others");
+    editor.clickNode(editor.reveal("CAD & design", AccessibilityRole.Button));
+    editor.reveal("Aluminium extrusion frame", AccessibilityRole.Text);
+    check(editor.visible("Aluminium extrusion frame", AccessibilityRole.Text), "a category shows its own examples");
+    check(editor.find("Open Robotic Bin-Picking Station") == null, "a category hides the others");
     step("category");
 
     editor.replaceText("Search examples...", "no such example");
@@ -221,21 +221,22 @@ class UsabilitySuite {
     check(editor.visible("Clear filters", AccessibilityRole.Button), "an empty search offers a way out");
     step("empty search");
     editor.click("Clear filters");
-    editor.reveal("Open Picking station");
-    check(editor.fieldValue("Search examples...") == "" && editor.visible("Open Picking station"),
+    editor.reveal("Open Robotic Bin-Picking Station");
+    check(editor.fieldValue("Search examples...") == "" && editor.visible("Open Robotic Bin-Picking Station"),
       "clearing the filters brings every example back");
 
     final count = examplesShown(editor);
     editor.replaceText("Search examples...", "picking");
-    editor.reveal("Open Picking station");
-    check(editor.visible("Open Picking station") && examplesShown(editor) < count, "the search narrows the examples");
+    editor.reveal("Open Robotic Bin-Picking Station");
+    check(editor.visible("Open Robotic Bin-Picking Station") && examplesShown(editor) < count,
+      "the search narrows the examples");
     editor.click("Clear search");
     check(examplesShown(editor) == count, "clearing the search restores them");
 
-    editor.reveal("Open Picking station", AccessibilityRole.Button);
-    editor.scroll("Open Picking station", 300.0, AccessibilityRole.Button);
+    editor.reveal("Open UR and FAIRINO reference arms", AccessibilityRole.Button);
+    editor.scroll("Open UR and FAIRINO reference arms", 300.0, AccessibilityRole.Button);
     check(!editor.visible("NEW FILE", AccessibilityRole.Text), "the wheel scrolls the page");
-    editor.reveal("Open Gantry picker", AccessibilityRole.Button);
+    editor.reveal("Open Gantry Picker", AccessibilityRole.Button);
     step("scrolled examples");
     editor.reveal("Empty scene", AccessibilityRole.Button);
     editor.click("Empty scene", AccessibilityRole.Button);
