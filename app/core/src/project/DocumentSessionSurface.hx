@@ -23,6 +23,7 @@ interface DocumentSessionSurface {
   public private(set) var variant:Null<DocumentVariant>;
   public private(set) var externalChangeNotice:Null<String>;
 
+  public function label():String;
   public function variantProblem(source:String):Null<String>;
   public function dismissExternalChangeNotice():Void;
   public function pollFileWatch():Bool;

@@ -1,12 +1,12 @@
-package app.editor.extrusion;
+package machinekit.ui;
 
-import app.ui.EditorScene;
 import cadkit.Mesh;
 import machinekit.extrusion.ExtrusionAccessory;
 import machinekit.extrusion.ExtrusionLibrary;
 import machinekit.extrusion.ExtrusionLibrary.ExtrusionLibraryEntry;
 import machinekit.extrusion.ExtrusionMount;
 import machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate;
+import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import std.Observable;
 
 /** Retained browser state; geometry is generated once per selected part and applied cut length. */
@@ -287,8 +287,8 @@ class ExtrusionBrowser implements Observable {
     return value;
   }
 
-  public function useExisting(scene:EditorScene, id:String):Void {
-    final model = scene.extrusionPlacement.model(id);
+  public function useExisting(scene:ExtrusionSceneSurface, id:String):Void {
+    final model = scene.extrusionPlacementRef().model(id);
     if (model == null) throw "Select an extrusion accessory";
     final part = model.component();
     if (!(part is ExtrusionAccessory)) throw "Select an extrusion accessory";
@@ -310,15 +310,16 @@ class ExtrusionBrowser implements Observable {
       ?? throw Exception("Choose a nut, bracket or end cap");
   }
 
-  public function useTarget(scene:EditorScene, id:String):Void {
+  public function useTarget(scene:ExtrusionSceneSurface, id:String):Void {
     mountTarget = "";
     previewPending = false;
-    final target = scene.extrusionPlacement.target(id);
+    final placement = scene.extrusionPlacementRef();
+    final target = placement.target(id);
     final part = accessory();
     if (target.member.section.series.id != part.series.id) throw "The profile and accessory use different series";
     if (part.kind == "cap") {
       final spec:ExtrusionSlotMate = {parent: id, face: 0, slot: 0, distance: 0, end: mountEnd};
-      scene.extrusionPlacement.frame(part, spec);
+      placement.frame(part, spec);
       mountTarget = id;
       error = null;
       return;
@@ -333,10 +334,10 @@ class ExtrusionBrowser implements Observable {
     error = null;
   }
 
-  public function pickTarget(scene:EditorScene, id:String, point:Array<Float>):Void {
+  public function pickTarget(scene:ExtrusionSceneSurface, id:String, point:Array<Float>):Void {
     mountTarget = "";
     previewPending = false;
-    final spec = scene.extrusionPlacement.pick(id, point, accessory());
+    final spec = scene.extrusionPlacementRef().pick(id, point, accessory());
     if (spec.end != null) mountEnd = spec.end;
     mountTarget = spec.parent;
     mountFace = spec.face;
@@ -345,10 +346,11 @@ class ExtrusionBrowser implements Observable {
     error = null;
   }
 
-  public function mountSpec(scene:EditorScene):ExtrusionSlotMate {
+  public function mountSpec(scene:ExtrusionSceneSurface):ExtrusionSlotMate {
+    final placement = scene.extrusionPlacementRef();
     if (accessory().kind == "cap") {
       final spec:ExtrusionSlotMate = {parent: mountTarget, face: 0, slot: 0, distance: 0, end: mountEnd};
-      scene.extrusionPlacement.frame(accessory(), spec);
+      placement.frame(accessory(), spec);
       return spec;
     }
     if (!isUnsignedDecimal(mountDistance.trim(), true))
@@ -359,11 +361,11 @@ class ExtrusionBrowser implements Observable {
       slot: mountSlot,
       distance: Float.parse(mountDistance.trim()).unwrapOr(Math.NaN)
     };
-    scene.extrusionPlacement.frame(accessory(), spec);
+    placement.frame(accessory(), spec);
     return spec;
   }
 
-  public function canInsert(?scene:EditorScene):Bool {
+  public function canInsert(?scene:ExtrusionSceneSurface):Bool {
     if (mountEnabled) {
       if (scene == null) return false;
       try {
@@ -380,7 +382,7 @@ class ExtrusionBrowser implements Observable {
     } catch (_:Exception) return false;
   }
 
-  public function insert(scene:EditorScene, repeat:Bool = false):Bool {
+  public function insert(scene:ExtrusionSceneSurface, repeat:Bool = false):Bool {
     if (!repeat && mountEnabled && mountExistingId != "") {
       final id = mountExistingId;
       final changed = scene.mountExtrusion(id, mountSpec(scene));
@@ -433,12 +435,12 @@ class ExtrusionBrowser implements Observable {
   }
 
   /** Lets the preview follow the typed length or position, once that is valid. */
-  public function applyPreview(?scene:EditorScene):Void {
+  public function applyPreview(?scene:ExtrusionSceneSurface):Void {
     if (canInsert(scene)) previewPending = false;
   }
 
   /** The preview to show now. While typed input is pending it is the one already built, or its failure. */
-  public function shownPreview(?scene:EditorScene):Null<Mesh> {
+  public function shownPreview(?scene:ExtrusionSceneSurface):Null<Mesh> {
     if (!previewPending) return preview(scene);
     final failure = previewFailure;
     if (failure != null) throw failure;
@@ -446,7 +448,7 @@ class ExtrusionBrowser implements Observable {
   }
 
   /** Builds geometry once for each key, and throws the same failure for as long as the key stays. */
-  function built(key:String, build:() -> Mesh):Null<Mesh> {
+  public function built(key:String, build:() -> Mesh):Null<Mesh> {
     if (key != previewKey) {
       previewKey = key;
       previewMesh = null;
@@ -458,11 +460,11 @@ class ExtrusionBrowser implements Observable {
     return previewMesh;
   }
 
-  public function preview(?scene:EditorScene):Null<Mesh> {
+  public function preview(?scene:ExtrusionSceneSurface):Null<Mesh> {
     if (mountEnabled) {
       if (scene == null) return null;
       final spec = mountSpec(scene);
-      final parent = scene.extrusionPlacement.target(spec.parent);
+      final parent = scene.extrusionPlacementRef().target(spec.parent);
       final part = accessory();
       final key = "mount:" + mountExistingId + ":" + selectedId + ":" + ExtrusionMount.encode(spec) + ":"
         + parent.member.section.spec.designation + ":" + parent.member.length;

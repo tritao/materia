@@ -2,7 +2,7 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.editor.extrusion.ExtrusionBrowser;
+import machinekit.ui.ExtrusionBrowser;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
 import haxeon.ui.FontCollection;

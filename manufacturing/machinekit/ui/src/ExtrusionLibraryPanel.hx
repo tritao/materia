@@ -1,9 +1,11 @@
-package app.editor.extrusion;
+package machinekit.ui;
 
-import app.Main.ReferenceEditorApp;
+import app.core.ui.CatalogBrowser;
 import app.core.ui.CatalogBrowser.CatalogBrowserWidgets;
 import app.core.ui.CatalogBrowser.CatalogSource;
-import app.project.ProjectArtifactLoader;
+import app.core.ui.EditorStyles;
+import app.core.workbench.Workbench.WorkbenchHost;
+import cadkit.parametric.Document;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -24,17 +26,45 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import machinekit.extrusion.ExtrusionCatalog;
+import machinekit.extrusion.ExtrusionFrameBuilder;
+import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.project.AtomicWrite;
+import std.bytes.Bytes;
+
+/** Host surface implemented directly by `ReferenceEditorApp` for extrusion and Motedis catalog panels. */
+interface ExtrusionPanelHost extends WorkbenchHost {
+  public final extrusionBrowser:ExtrusionBrowser;
+  public final catalogBrowser:CatalogBrowser;
+  public var extrusionScene:ExtrusionSceneSurface {
+    get;
+  }
+
+  public function isKinematicPreviewOpen():Bool;
+  public function extrusionDocumentLock():Null<String>;
+  public function extrusionPendingReason():Null<String>;
+  public function requestNewSceneTab():Void;
+  public function isEmptyUntitledTab():Bool;
+  public function hasOpenDocumentPath(path:String):Bool;
+  public function extrusionRecipeDocument():Null<Document>;
+  public function extrusionFrameSettings():Null<ExtrusionFrameBuilder>;
+  public function extrusionFrameProblems(proposed:ExtrusionFrameBuilder):Array<String>;
+  public function resizeExtrusionFrame(proposed:ExtrusionFrameBuilder):Bool;
+  public function openGeneratedFrameArtifact(bytes:Bytes, path:String):Void;
+  public function hasViewport():Bool;
+  public function beginExtrusionPick(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void;
+  public function cancelExtrusionPick():Void;
+  public function openExternalUrl(url:String):Bool;
+}
 
 /** Catalog source adapter registering the extrusion and supplier catalog inside `CatalogBrowser`. */
 class ExtrusionCatalogSource implements CatalogSource {
-  public function new(final app:ReferenceEditorApp) {}
+  public function new(final host:ExtrusionPanelHost) {}
 
   public function id():String return "extrusions";
 
   public function title():String return "Extrusions & Supplier Catalog";
 
-  public function build(context:BuildContext):View return ExtrusionLibraryPanel.build(app, context);
+  public function build(context:BuildContext):View return ExtrusionLibraryPanel.build(host, context);
 }
 
 /** Docked library: filters, actual geometry preview, insertion and repeat. */
@@ -67,80 +97,65 @@ class ExtrusionLibraryPanel {
 
   static inline function fieldStyle():LayoutStyle return CatalogBrowserWidgets.fieldStyle();
 
-  /** Why the kind of document that is open can never take an extrusion, or null for a scene. */
-  static function documentLock(app:ReferenceEditorApp):Null<String> {
-    if (app.scene.part != null) return "This document is a single part. Extrusions can be added to scene documents.";
-    if (app.session.scriptOwnership != null)
-      return "A script generates this scene, so parts cannot be added by hand. Extrusions can be added to scene documents.";
-    return app.activeDomain()?.genericObjectEditLockReason(app.session);
-  }
-
   /** Why the scene cannot take a part now, or null when it can. */
-  public static function lockReason(app:ReferenceEditorApp):Null<String> {
-    if (app.simulation.isActive()) return HierarchyPanel.SIMULATION_LOCK_HINT;
-    if (app.kinematicPreview != null) return "A geometry preview is open. Close it to edit the scene.";
-    final document = documentLock(app);
+  public static function lockReason(host:ExtrusionPanelHost):Null<String> {
+    if (host.isSimulationActive()) return EditorStyles.SIMULATION_LOCK_HINT;
+    if (host.isKinematicPreviewOpen()) return "A geometry preview is open. Close it to edit the scene.";
+    final document = host.extrusionDocumentLock();
     if (document != null) return document;
-    final pending = pendingReason(app);
+    final pending = host.extrusionPendingReason();
     if (pending != null) return pending;
-    if (!app.canEditObjects()) return "Finish the current drag first.";
-    return app.scene.canCreate() ? null : "This scene has reached its limit of 10,000 objects.";
-  }
-
-  /** What the document is waiting for, or null when it can take an action. */
-  static function pendingReason(app:ReferenceEditorApp):Null<String> {
-    if (!app.documents.blocked()) return null;
-    final busy = app.documents.busy;
-    return busy != null && busy() ? "Wait for the project to finish loading." : "Answer the open dialog first.";
+    if (!host.canEditObjects()) return "Finish the current drag first.";
+    return host.extrusionScene.canCreate() ? null : "This scene has reached its limit of 10,000 objects.";
   }
 
   /** Why a file chooser cannot open now, or null when it can. */
-  public static function fileReason(app:ReferenceEditorApp):Null<String>
-    return app.files == null ? "This needs the desktop app's file chooser." : pendingReason(app);
+  public static function fileReason(host:ExtrusionPanelHost):Null<String>
+    return host.files == null ? "This needs the desktop app's file chooser." : host.extrusionPendingReason();
 
-  static function lockView(app:ReferenceEditorApp, context:BuildContext, reason:String):View {
-    if (app.simulation.isActive()) return HierarchyPanel.simulationLockHint(app, context);
-    final rows:Array<Keyed> = [Keyed("reason", note(reason, app.appearance.theme.tokens.textSecondary))];
-    if (documentLock(app) != null) {
+  static function lockView(host:ExtrusionPanelHost, context:BuildContext, reason:String):View {
+    if (host.isSimulationActive()) return EditorStyles.simulationLockHint(host.commands, host.themeTokens(), context);
+    final rows:Array<Keyed> = [Keyed("reason", note(reason, host.themeTokens().textSecondary))];
+    if (host.extrusionDocumentLock() != null) {
       rows.push(Keyed("new-scene",
-        guardedButton("New scene", () -> app.project.TabSessionController.requestNewInTab(app), pendingReason(app))));
+        guardedButton("New scene", host.requestNewSceneTab, host.extrusionPendingReason())));
     }
     final style = stretchStyle();
     style.childGap = 4;
     return Column(rows, style);
   }
 
-  static function buildBrowseRows(app:ReferenceEditorApp, browser:ExtrusionBrowser,
+  static function buildBrowseRows(host:ExtrusionPanelHost, browser:ExtrusionBrowser,
       tokens:haxeon.ui.theme.ThemeTokens):Array<Keyed> {
-    final rows:Array<Keyed> = [Keyed("heading", app.sectionHeading("EXTRUSION LIBRARY")),
+    final rows:Array<Keyed> = [Keyed("heading", EditorStyles.sectionHeading("EXTRUSION LIBRARY", tokens)),
       Keyed("motedis", actionButton("Motedis catalog…", () -> {
-        _ = app.catalogBrowser.select("motedis");
+        _ = host.catalogBrowser.select("motedis");
         browser.error = null;
-        app.invalidateView();
+        host.invalidateView();
       }, accessibilityLabel: "Motedis product catalog…")),
         Keyed("frame", actionButton("Build frame…", () -> {
-      final current = app.session.extrusionFrameSettings();
+      final current = host.extrusionFrameSettings();
       if (current != null) browser.loadFrame(current);
       browser.frameEnabled = true;
       browser.error = null;
-      app.invalidateView();
+      host.invalidateView();
     }, accessibilityLabel: "Build rectangular frame…")),
       Keyed("schedule", actionButton("Cut list & BOM…", () -> {
       browser.scheduleEnabled = true;
       browser.error = null;
-      app.invalidateView();
+      host.invalidateView();
     })),
       Keyed("search", CatalogBrowserWidgets.searchField(browser.query, value -> {
       browser.query = value;
       browser.error = null;
-      app.invalidateView();
+      host.invalidateView();
     }, "Search parts…"))];
     final series = [SelectOption<String>("all", "All series", "")];
     for (id in ExtrusionCatalog.seriesIds()) series.push(SelectOption<String>(id, id, id));
     rows.push(Keyed("series", CatalogBrowserWidgets.facetSelect(series, browser.series, value -> {
       browser.series = value;
       browser.error = null;
-      app.invalidateView();
+      host.invalidateView();
     }, "Extrusion series")));
     final types = [SelectOption<String>("all", "All parts", "")];
     for (item in [
@@ -154,7 +169,7 @@ class ExtrusionLibraryPanel {
     rows.push(Keyed("kind", CatalogBrowserWidgets.facetSelect(types, browser.kind, value -> {
       browser.kind = value;
       browser.error = null;
-      app.invalidateView();
+      host.invalidateView();
     }, "Part type")));
     final found = browser.filtered();
     rows.push(Keyed("count", Text(counted(found.length, "part"), null, tokens.textSecondary,
@@ -164,7 +179,7 @@ class ExtrusionLibraryPanel {
       final id = entry.id;
       results.push(Keyed(id, actionButton(ExtrusionBrowser.label(entry), () -> {
         browser.select(id);
-        app.invalidateView();
+        host.invalidateView();
       }, true, ButtonVariant.Secondary, id == browser.selectedId)));
     }
     if (results.length == 0) {
@@ -175,7 +190,7 @@ class ExtrusionLibraryPanel {
             browser.series = "";
             browser.kind = "";
             browser.error = null;
-            app.invalidateView();
+            host.invalidateView();
           })));
       }
     } else {
@@ -185,10 +200,10 @@ class ExtrusionLibraryPanel {
     return rows;
   }
 
-  static function buildActionRows(app:ReferenceEditorApp, context:BuildContext, browser:ExtrusionBrowser,
+  static function buildActionRows(host:ExtrusionPanelHost, context:BuildContext, browser:ExtrusionBrowser,
       selected:Null<machinekit.extrusion.ExtrusionLibrary.ExtrusionLibraryEntry>, previewError:Null<String>,
       tokens:haxeon.ui.theme.ThemeTokens):Array<Keyed> {
-    final lock = lockReason(app);
+    final lock = lockReason(host);
     final actions:Array<Keyed> = [];
     if (selected == null) {
       actions.push(Keyed("selection",
@@ -203,10 +218,10 @@ class ExtrusionLibraryPanel {
           browser.lengthText = value;
           browser.previewPending = true;
           browser.error = null;
-          app.invalidateView();
+          host.invalidateView();
         }, "Cut length (mm)", onSubmit: _ -> {
           browser.applyPreview();
-          app.invalidateView();
+          host.invalidateView();
         })));
         if (!browser.canInsert()) {
           actions.push(Keyed("length-error",
@@ -216,7 +231,7 @@ class ExtrusionLibraryPanel {
           actions.push(Keyed("length-pending",
             actionButton("Update preview (Enter)", () -> {
               browser.applyPreview();
-              app.invalidateView();
+              host.invalidateView();
             })));
         }
       }
@@ -228,19 +243,19 @@ class ExtrusionLibraryPanel {
           browser.mountEnabled = true;
           browser.previewPending = false;
           browser.error = null;
-          try browser.useTarget(app.scene, app.scene.selectedId) catch (_:Exception) {
+          try browser.useTarget(host.extrusionScene, host.extrusionScene.selectedId) catch (_:Exception) {
             // The selection is not an extrusion; the panel asks for a target.
           }
-          app.invalidateView();
+          host.invalidateView();
         }, lock)));
     }
     final insertReason = lock ?? (if (selected == null) "Select a part first." else if (!browser.canInsert())
       "Enter a positive cut length first." else if (previewError != null && !browser.previewPending)
       "This part could not be built. See the message below." else null);
     actions.push(Keyed("insert",
-      guardedButton("Insert part", () -> perform(app, false), insertReason, ButtonVariant.Primary)));
+      guardedButton("Insert part", () -> perform(host, false), insertReason, ButtonVariant.Primary)));
     final repeats = browser.lastLabel();
-    actions.push(Keyed("repeat", guardedButton("Repeat last", () -> perform(app, true),
+    actions.push(Keyed("repeat", guardedButton("Repeat last", () -> perform(host, true),
       lock ?? (if (repeats == null) "Insert a part first." else null))));
     if (repeats != null) {
       actions.push(Keyed("repeat-label",
@@ -248,17 +263,17 @@ class ExtrusionLibraryPanel {
     }
     if (previewError != null) actions.push(Keyed("preview-error", note(previewError, tokens.danger)));
     if (browser.error != null) actions.push(Keyed("error", note(browser.error, tokens.danger)));
-    if (lock != null) actions.push(Keyed("locked", lockView(app, context, lock)));
+    if (lock != null) actions.push(Keyed("locked", lockView(host, context, lock)));
     return actions;
   }
 
-  public static function build(app:ReferenceEditorApp, context:BuildContext):View {
-    final browser = app.extrusionBrowser;
-    final tokens = app.appearance.theme.tokens;
-    if (browser.scheduleEnabled) return schedulePanel(app);
-    if (browser.frameEnabled) return framePanel(app);
-    if (browser.mountEnabled) return mountPanel(app, context);
-    final rows = buildBrowseRows(app, browser, tokens);
+  public static function build(host:ExtrusionPanelHost, context:BuildContext):View {
+    final browser = host.extrusionBrowser;
+    final tokens = host.themeTokens();
+    if (browser.scheduleEnabled) return schedulePanel(host);
+    if (browser.frameEnabled) return framePanel(host);
+    if (browser.mountEnabled) return mountPanel(host, context);
+    final rows = buildBrowseRows(host, browser, tokens);
     final selected = browser.selection();
     var previewError:Null<String> = null;
     if (selected != null) {
@@ -272,7 +287,7 @@ class ExtrusionLibraryPanel {
     rows.push(Keyed("accuracy", note(sourced
       ? "Nominal supplier CAD section. Source and verification are in the Inspector."
       : "Generic geometry. Dimensions, sections and mass are approximate.", tokens.textSecondary, 11)));
-    final actions = buildActionRows(app, context, browser, selected, previewError, tokens);
+    final actions = buildActionRows(host, context, browser, selected, previewError, tokens);
 
     final browseStyle = stretchStyle();
     browseStyle.padding = Insets(10, 10, 10, 10);
@@ -281,26 +296,26 @@ class ExtrusionLibraryPanel {
     final actionStyle = stretchStyle();
     actionStyle.padding = Insets(10, 6, 10, 10);
     actionStyle.childGap = 5;
-    final panelStyle = ReferenceEditorApp.fillStyle();
+    final panelStyle = EditorStyles.fillStyle();
     panelStyle.background = tokens.surface;
     return Column([
-      Keyed("browse", ScrollView(Column(rows, browseStyle), ReferenceEditorApp.fillStyle())),
+      Keyed("browse", ScrollView(Column(rows, browseStyle), EditorStyles.fillStyle())),
       Keyed("actions", Column(actions, actionStyle))
     ], panelStyle);
   }
 
-  static function schedulePanel(app:ReferenceEditorApp):View {
-    final browser = app.extrusionBrowser;
-    final tokens = app.appearance.theme.tokens;
+  static function schedulePanel(host:ExtrusionPanelHost):View {
+    final browser = host.extrusionBrowser;
+    final tokens = host.themeTokens();
     final style = LayoutStyle {width = LayoutAxis.stretch(), padding = Insets(10, 10, 10, 10), childGap = 8};
-    final rows:Array<Keyed> = [Keyed("heading", app.sectionHeading("CUT LIST & BOM"))];
+    final rows:Array<Keyed> = [Keyed("heading", EditorStyles.sectionHeading("CUT LIST & BOM", tokens))];
     rows.push(Keyed("back", actionButton("Back to library", () -> {
       browser.scheduleEnabled = false;
       browser.error = null;
-      app.invalidateView();
+      host.invalidateView();
     })));
     try {
-      final current = ExtrusionProjectSchedule(app.session);
+      final current = ExtrusionProjectSchedule(host.extrusionScene, host.extrusionRecipeDocument());
       final schedule = current.schedule;
       rows.push(Keyed("totals",
         Text(counted(schedule.memberCount, "cut profile") + " · " + schedule.totalLength + " mm total\n"
@@ -318,33 +333,33 @@ class ExtrusionLibraryPanel {
       function exportButton(cuts:Bool):Void {
         final key = cuts ? "cut-list" : "bom";
         rows.push(Keyed(key, guardedButton(cuts ? "Export cut list CSV…" : "Export BOM CSV…", () -> {
-          final chooser = app.files;
+          final chooser = host.files;
           if (chooser == null) return;
           chooser.chooseExport(cuts ? "Export extrusion cut list" : "Export project BOM", key + ".csv",
             (path, error) -> {
               if (error != null) browser.error = error;
               else if (path != null) {
                 try {
-                  final live = ExtrusionProjectSchedule(app.session);
+                  final live = ExtrusionProjectSchedule(host.extrusionScene, host.extrusionRecipeDocument());
                   AtomicWrite.text(path, cuts ? live.schedule.cutCsv() : live.schedule.bomCsv());
-                  app.log("Exported " + key + ": " + path);
+                  host.log("Exported " + key + ": " + path);
                   browser.error = null;
                 } catch (failure:Exception) browser.error = '$failure';
               }
-              app.invalidateView();
+              host.invalidateView();
             });
-        }, schedule.componentCount == 0 ? "This project has no library parts to list." : fileReason(app),
+        }, schedule.componentCount == 0 ? "This project has no library parts to list." : fileReason(host),
           cuts ? ButtonVariant.Primary : ButtonVariant.Secondary, cuts ? null : "Export project BOM CSV…")));
       }
       exportButton(true);
       exportButton(false);
-      rows.push(Keyed("stock-heading", app.sectionHeading("STOCK CUTTING PLAN")));
+      rows.push(Keyed("stock-heading", EditorStyles.sectionHeading("STOCK CUTTING PLAN", tokens)));
       function stockInput(key:String, label:String, value:String, change:(String) -> Void, ?placeholder:String):Void {
         rows.push(Keyed(key + "-label", Text(label)));
         rows.push(Keyed(key + "-input", inputField(value, text -> {
           change(text);
           browser.error = null;
-          app.invalidateView();
+          host.invalidateView();
         }, label, placeholder)));
       }
       stockInput("lengths", "Available bar lengths (mm, comma separated)", browser.stockLengths,
@@ -376,21 +391,22 @@ class ExtrusionLibraryPanel {
             Text("Showing the first 100 bars. Export includes every bar.")));
         }
         rows.push(Keyed("stock-export", guardedButton("Export plan CSV…", () -> {
-          final chooser = app.files;
+          final chooser = host.files;
           if (chooser == null) return;
           chooser.chooseExport("Export stock cutting plan", "stock-cutting-plan.csv", (path, error) -> {
             if (error != null) browser.error = error;
             else if (path != null) {
               try {
-                final live = stockPlan(browser, ExtrusionProjectSchedule(app.session).schedule);
+                final live = stockPlan(browser,
+                  ExtrusionProjectSchedule(host.extrusionScene, host.extrusionRecipeDocument()).schedule);
                 AtomicWrite.text(path, live.csv());
                 browser.error = null;
-                app.log("Exported stock cutting plan: " + path);
+                host.log("Exported stock cutting plan: " + path);
               } catch (failure:Exception) browser.error = '$failure';
             }
-            app.invalidateView();
+            host.invalidateView();
           });
-        }, plan.bars.length == 0 ? "There are no profiles to cut." : fileReason(app),
+        }, plan.bars.length == 0 ? "There are no profiles to cut." : fileReason(host),
           accessibilityLabel: "Export stock cutting plan CSV…")));
       } catch (failure:Exception) rows.push(Keyed("stock-error", note('$failure', tokens.danger)));
       rows.push(Keyed("stock-method",
@@ -402,7 +418,7 @@ class ExtrusionLibraryPanel {
     } catch (failure:Exception) rows.push(Keyed("validation", note('$failure', tokens.danger)));
     final error = browser.error;
     if (error != null) rows.push(Keyed("error", note(error, tokens.danger)));
-    return ScrollView(Column(rows, style), ReferenceEditorApp.fillStyle());
+    return ScrollView(Column(rows, style), EditorStyles.fillStyle());
   }
 
   /** The cutting plan for the typed stock; throws one line for each field that holds no usable size. */
@@ -436,17 +452,17 @@ class ExtrusionLibraryPanel {
     return Math.isFinite(value) && (value > 0 || (allowZero && value == 0));
   }
 
-  static function framePanel(app:ReferenceEditorApp):View {
-    final browser = app.extrusionBrowser;
-    final tokens = app.appearance.theme.tokens;
+  static function framePanel(host:ExtrusionPanelHost):View {
+    final browser = host.extrusionBrowser;
+    final tokens = host.themeTokens();
     final style = LayoutStyle {width = LayoutAxis.stretch(), padding = Insets(10, 10, 10, 10), childGap = 8};
-    final rows:Array<Keyed> = [Keyed("heading", app.sectionHeading("RECTANGULAR FRAME"))];
+    final rows:Array<Keyed> = [Keyed("heading", EditorStyles.sectionHeading("RECTANGULAR FRAME", tokens))];
     rows.push(Keyed("back", actionButton("Back to library", () -> {
       browser.frameEnabled = false;
       browser.error = null;
-      app.invalidateView();
+      host.invalidateView();
     })));
-    final current = app.session.extrusionFrameSettings();
+    final current = host.extrusionFrameSettings();
     if (current != null) {
       final currentFrame = current;
       rows.push(Keyed("current-settings",
@@ -454,7 +470,7 @@ class ExtrusionLibraryPanel {
         + " mm · " + currentFrame.profile)));
       rows.push(Keyed("load", actionButton("Load dimensions", () -> {
         browser.loadFrame(currentFrame);
-        app.invalidateView();
+        host.invalidateView();
       }, accessibilityLabel: "Load current frame dimensions")));
     }
     final options = [for (id in ExtrusionCatalog.seriesIds())
@@ -463,7 +479,7 @@ class ExtrusionLibraryPanel {
     final selectStyle = LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(36)};
     rows.push(Keyed("profile", Select<String>(options, browser.frameProfile, value -> {
       browser.frameProfile = value;
-      app.invalidateView();
+      host.invalidateView();
     }, selectStyle, true, "Frame profile")));
     if (current != null) rows.push(Keyed("proposal", Text("Proposed dimensions")));
     function dimension(key:String, label:String, value:String, change:(String) -> Void):Void {
@@ -471,7 +487,7 @@ class ExtrusionLibraryPanel {
       rows.push(Keyed(key, inputField(value, next -> {
         change(next);
         browser.error = null;
-        app.invalidateView();
+        host.invalidateView();
       }, label + " in mm")));
     }
     dimension("width", "Outside width", browser.frameWidth, value -> browser.frameWidth = value);
@@ -491,7 +507,7 @@ class ExtrusionLibraryPanel {
     if (current != null) {
       var problems:Array<String> = [];
       if (valid) {
-        try problems = app.session.extrusionFrameProblems(browser.frame()) catch (failure:Exception)
+        try problems = host.extrusionFrameProblems(browser.frame()) catch (failure:Exception)
           problems = ['$failure'];
       }
       if (valid && problems.length == 0) {
@@ -504,86 +520,76 @@ class ExtrusionLibraryPanel {
       }
       rows.push(Keyed("apply", guardedButton("Apply to current frame", () -> {
         try {
-          app.session.resizeExtrusionFrame(browser.frame());
+          host.resizeExtrusionFrame(browser.frame());
           browser.error = null;
-          app.invalidateView();
+          host.invalidateView();
         } catch (failure:Exception) {
           browser.error = '$failure';
-          app.invalidateView();
+          host.invalidateView();
         }
       }, if (!valid) "Correct the frame dimensions first." else if (problems.length > 0)
         "Move or detach the attachments listed above first." else if (unchanged)
-        "The frame already has these dimensions." else lockReason(app),
+        "The frame already has these dimensions." else lockReason(host),
         ButtonVariant.Primary)));
       rows.push(Keyed("attachment-note",
         Text("Incompatible attachments must be moved along their slot or detached before applying. Resizing is one undoable edit.")));
     }
-    rows.push(Keyed("create", guardedButton("Create frame…", () -> createFrameProject(app),
-      if (!valid) "Correct the frame dimensions first." else if (app.simulation.isActive())
-      HierarchyPanel.SIMULATION_LOCK_HINT else fileReason(app),
+    rows.push(Keyed("create", guardedButton("Create frame…", () -> createFrameProject(host),
+      if (!valid) "Correct the frame dimensions first." else if (host.isSimulationActive())
+      EditorStyles.SIMULATION_LOCK_HINT else fileReason(host),
       current == null ? ButtonVariant.Primary : ButtonVariant.Secondary, "Create new frame project…")));
-    if (!app.project.TabSessionController.isEmptyUntitledTab(app)) {
+    if (!host.isEmptyUntitledTab()) {
       rows.push(Keyed("create-note",
-        note("The new project opens in its own tab. " + documentName(app) + " stays open.", tokens.textSecondary)));
+        note("The new project opens in its own tab. " + documentName(host) + " stays open.", tokens.textSecondary)));
     }
     rows.push(Keyed("note",
       Text("Creates a fixed-joint assembly with matching hardware. No load capacity is certified.", null,
       tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
     final error = browser.error;
     if (error != null) rows.push(Keyed("error", note(error, tokens.danger)));
-    return ScrollView(Column(rows, style), ReferenceEditorApp.fillStyle());
+    return ScrollView(Column(rows, style), EditorStyles.fillStyle());
   }
 
   /** The open document's name as its tab shows it; a generated project has only a reference, not a path. */
-  static function documentName(app:ReferenceEditorApp):String {
-    final project = app.session.projectReference;
-    return app.session.path == null && project != null ? std.fs.Path.of(project).name() ?? project
-      : app.session.label();
+  static function documentName(host:ExtrusionPanelHost):String {
+    final session = host.documentSession;
+    final project = session.projectReference;
+    return session.path == null && project != null ? std.fs.Path.of(project).name() ?? project : session.label();
   }
 
   /** Saves the frame and opens it in the tab New would use, so it never replaces the open document. */
-  static function createFrameProject(app:ReferenceEditorApp):Void {
-    final browser = app.extrusionBrowser;
-    final chooser = app.files;
+  static function createFrameProject(host:ExtrusionPanelHost):Void {
+    final browser = host.extrusionBrowser;
+    final chooser = host.files;
     if (chooser == null) return;
     browser.error = null;
     final plan = browser.frame();
     chooser.chooseExport("Save generated frame", "Extrusion frame.mtrg", (path, error) -> {
       if (error != null) browser.error = error;
       else if (path != null) {
-        try saveFrameProject(app, plan, path) catch (failure:Exception)
+        try saveFrameProject(host, plan, path) catch (failure:Exception)
           browser.error = '$failure';
       }
-      app.invalidateView();
+      host.invalidateView();
     });
   }
 
   /** Writes `plan` to `path` and opens it in the active tab when that is empty, otherwise in a new one. */
-  static function saveFrameProject(app:ReferenceEditorApp,
-      plan:machinekit.extrusion.ExtrusionFrameBuilder, path:String):Void {
+  public static function saveFrameProject(host:ExtrusionPanelHost, plan:ExtrusionFrameBuilder, path:String):Void {
     if (!path.toLowerCase().endsWith(".mtrg")) throw "Save the generated frame with a .mtrg extension";
-    for (tab in app.openTabs) {
-      if (tab.session.path == path || tab.session.projectReference == path)
-        throw "That file is open in a tab. Save the new frame under another name.";
-    }
-    final waiting = app.simulation.isActive() ? HierarchyPanel.SIMULATION_LOCK_HINT : pendingReason(app);
+    if (host.hasOpenDocumentPath(path))
+      throw "That file is open in a tab. Save the new frame under another name.";
+    final waiting = host.isSimulationActive() ? EditorStyles.SIMULATION_LOCK_HINT : host.extrusionPendingReason();
     if (waiting != null) throw waiting;
     final bytes = materia.project.SceneArtifact.encode(plan.artifact());
-    final generated = ProjectArtifactLoader().load(bytes);
-    AtomicWrite.bytes(path, bytes);
-    if (app.project.TabSessionController.isEmptyUntitledTab(app)) {
-      app.session.openGeneratedProject(generated, path);
-      app.documentChanged();
-    } else {
-      app.project.TabSessionController.installInNewTab(app, target -> target.openGeneratedProject(generated, path));
-    }
-    app.project.TabSessionController.showDocument(app);
-    app.commands.execute("scene.fit-all");
+    host.openGeneratedFrameArtifact(bytes, path);
+    host.commands.execute("scene.fit-all");
   }
 
-  static function mountPanel(app:ReferenceEditorApp, context:BuildContext):View {
-    final browser = app.extrusionBrowser;
-    final tokens = app.appearance.theme.tokens;
+  static function mountPanel(host:ExtrusionPanelHost, context:BuildContext):View {
+    final browser = host.extrusionBrowser;
+    final scene = host.extrusionScene;
+    final tokens = host.themeTokens();
     final style = LayoutStyle {
       width = LayoutAxis.stretch(),
       padding = Insets(10, 10, 10, 10),
@@ -593,50 +599,50 @@ class ExtrusionLibraryPanel {
     final selected = browser.selection();
     final cap = browser.mountExistingId != "" ? browser.accessory().kind == "cap" : selected != null
       && selected.kind == "cap";
-    final rows:Array<Keyed> = [Keyed("heading", app.sectionHeading(cap ? "MOUNT TO END" : "MOUNT TO SLOT"))];
+    final rows:Array<Keyed> = [
+      Keyed("heading", EditorStyles.sectionHeading(cap ? "MOUNT TO END" : "MOUNT TO SLOT", tokens))
+    ];
     rows.push(Keyed("part", Text(if (browser.mountExistingId != "") browser.accessory().description
       else if (selected == null) "Choose a slot accessory" else ExtrusionBrowser.label(selected))));
     rows.push(Keyed("back", actionButton("Cancel / choose another part", () -> {
-      final viewport = app.perspectiveViewport;
-      viewport?.cancelExtrusionPick();
+      host.cancelExtrusionPick();
       browser.mountEnabled = false;
       browser.mountExistingId = "";
       browser.previewPending = false;
       browser.error = null;
-      app.invalidateView();
+      host.invalidateView();
     })));
-    final target = app.scene.object(browser.mountTarget);
-    final lock = lockReason(app);
+    final target = scene.sceneObject(browser.mountTarget);
+    final lock = lockReason(host);
     rows.push(Keyed("target", Text(target == null ? "Choose a target profile." : "Target: " + target.label,
       null, tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
     rows.push(Keyed("use-selection", actionButton("Use selected profile", () -> {
-      try browser.useTarget(app.scene,
-        app.scene.selectedId) catch (failure:Exception) browser.error = '$failure';
-      app.invalidateView();
+      try browser.useTarget(scene,
+        scene.selectedId) catch (failure:Exception) browser.error = '$failure';
+      host.invalidateView();
     })));
     rows.push(Keyed("pick-slot", guardedButton(if (browser.picking) "Picking… (Esc cancels)" else if (cap)
       "Pick profile end in viewport" else "Pick profile slot in viewport", () -> {
-        final viewport = app.perspectiveViewport;
-        if (viewport == null || !app.canEditObjects()) return;
-        viewport.beginExtrusionPick((id, point) -> {
-          if (!app.canEditObjects()) return false;
+        if (!host.hasViewport() || !host.canEditObjects()) return;
+        host.beginExtrusionPick((id, point) -> {
+          if (!host.canEditObjects()) return false;
           try {
-            browser.pickTarget(app.scene, id, point);
-            app.invalidateView();
+            browser.pickTarget(host.extrusionScene, id, point);
+            host.invalidateView();
             return true;
           } catch (failure:Exception) {
             browser.error = '$failure';
-            app.invalidateView();
+            host.invalidateView();
             return false;
           }
         }, () -> {
           browser.picking = false;
-          app.invalidateView();
+          host.invalidateView();
         });
         browser.picking = true;
         browser.error = null;
-        app.invalidateView();
-      }, app.perspectiveViewport == null ? "Open the 3D view first." : lock)));
+        host.invalidateView();
+      }, !host.hasViewport() ? "Open the 3D view first." : lock)));
     final filterStyle = LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(36)};
     if (cap) {
       rows.push(Keyed("end", Select<Int>([
@@ -646,13 +652,13 @@ class ExtrusionLibraryPanel {
         browser.mountEnd = value;
         browser.previewPending = false;
         browser.error = null;
-        app.invalidateView();
+        host.invalidateView();
       }, filterStyle, true, "Profile end")));
     } else {
       final faceOptions:Array<SelectOption<Int>> = [];
       final slotOptions:Array<SelectOption<Int>> = [];
       try {
-        final profile = app.scene.extrusionPlacement.target(browser.mountTarget).member.section;
+        final profile = scene.extrusionPlacementRef().target(browser.mountTarget).member.section;
         final accessory = browser.accessory();
         final units = accessory.kind == "bracket" ? accessory.units : 1;
         for (face in 0...4) {
@@ -673,13 +679,13 @@ class ExtrusionLibraryPanel {
         browser.mountSlot = 0;
         browser.previewPending = false;
         browser.error = null;
-        app.invalidateView();
+        host.invalidateView();
       }, filterStyle, true, "Profile face")));
       rows.push(Keyed("slot", Select<Int>(slotOptions, browser.mountSlot, value -> {
         browser.mountSlot = value;
         browser.previewPending = false;
         browser.error = null;
-        app.invalidateView();
+        host.invalidateView();
       }, filterStyle, true, "Profile slot")));
       rows.push(Keyed("position-label", Text("Distance from start (mm)", null, tokens.textSecondary,
         TextStyleOverride.text(Length.px(12)))));
@@ -687,16 +693,16 @@ class ExtrusionLibraryPanel {
         browser.mountDistance = value;
         browser.previewPending = true;
         browser.error = null;
-        app.invalidateView();
+        host.invalidateView();
       }, "Distance from profile start in mm", onSubmit: _ -> {
-        browser.applyPreview(app.scene);
-        app.invalidateView();
+        browser.applyPreview(scene);
+        host.invalidateView();
       })));
     }
     var valid = false;
     try {
-      browser.mountSpec(app.scene);
-      final mesh = browser.shownPreview(app.scene);
+      browser.mountSpec(scene);
+      final mesh = browser.shownPreview(scene);
       if (mesh != null) rows.push(Keyed("fit:" + browser.selectedId, preview(mesh, "Mount fit preview")));
       rows.push(Keyed("fit-caption", note(browser.previewPending
         ? "The preview shows the previous position. Press Enter in the distance field to update it."
@@ -706,12 +712,11 @@ class ExtrusionLibraryPanel {
       rows.push(Keyed("fit-error", note('$failure', tokens.danger)));
     }
     rows.push(Keyed("confirm", guardedButton(cap ? "Confirm fixed end mate" : "Confirm fixed slot mate", () -> {
-      final viewport = app.perspectiveViewport;
-      viewport?.cancelExtrusionPick();
-      perform(app, false);
+      host.cancelExtrusionPick();
+      perform(host, false);
     }, lock ?? (if (browser.picking) "Finish picking in the 3D view first." else if (!valid)
       "The part does not fit there. See the message above." else null), ButtonVariant.Primary)));
-    if (lock != null) rows.push(Keyed("locked", lockView(app, context, lock)));
+    if (lock != null) rows.push(Keyed("locked", lockView(host, context, lock)));
     rows.push(Keyed("note",
       Text("The accessory follows its profile.\nConfirm adds one undoable assembly mate.", null,
       tokens.textSecondary, TextStyleOverride.text(Length.px(11)))));
@@ -720,24 +725,25 @@ class ExtrusionLibraryPanel {
       rows.push(Keyed("error",
         note(error, tokens.danger)));
     }
-    final viewportStyle = ReferenceEditorApp.fillStyle();
+    final viewportStyle = EditorStyles.fillStyle();
     viewportStyle.width = LayoutAxis.stretch();
     return ScrollView(Column(rows, style), viewportStyle);
   }
 
-  static function perform(app:ReferenceEditorApp, repeat:Bool):Void {
-    if (!app.canEditObjects() || !app.scene.canCreate()) return;
+  static function perform(host:ExtrusionPanelHost, repeat:Bool):Void {
+    final scene = host.extrusionScene;
+    if (!host.canEditObjects() || !scene.canCreate()) return;
     try {
-      if (app.extrusionBrowser.insert(app.scene, repeat)) {
-        final inserted = app.extrusionBrowser.last;
-        if (inserted == null || inserted.mate == null) app.commands.execute("scene.frame-selected");
-        app.log("Inserted extrusion library part");
+      if (host.extrusionBrowser.insert(scene, repeat)) {
+        final inserted = host.extrusionBrowser.last;
+        if (inserted == null || inserted.mate == null) host.commands.execute("scene.frame-selected");
+        host.log("Inserted extrusion library part");
       }
     } catch (failure:Exception) {
-      app.extrusionBrowser.error = '$failure';
-      app.log("Could not insert part: " + failure);
+      host.extrusionBrowser.error = '$failure';
+      host.log("Could not insert part: " + failure);
     }
-    app.invalidateView();
+    host.invalidateView();
   }
 
   /** Orthographic shaded projection of the generated tessellation, with no retained CAD handles. */

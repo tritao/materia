@@ -3,9 +3,14 @@ package app.core.ui;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.Length;
+import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.TextStyleOverride;
+import haxeon.ui.core.View;
+import haxeon.ui.icons.IconName;
 import haxeon.ui.style.StyleClass;
 import haxeon.ui.style.StyleProperty;
 import haxeon.ui.style.StyleSheet;
@@ -14,7 +19,9 @@ import haxeon.ui.style.StyleState;
 import haxeon.ui.style.StyleValue;
 import haxeon.ui.theme.ThemeRules;
 import haxeon.ui.theme.ThemeTokens;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
 
 /** The editor's rules, layered over the theme's; they refer to its tokens, so one sheet serves both color schemes. */
@@ -59,6 +66,28 @@ class EditorStyles {
   /** Standard uppercase/secondary panel section heading. */
   public static function sectionHeading(label:String, tokens:ThemeTokens, ?style:LayoutStyle):Text
     return Text(label, style, tokens.textSecondary, TextStyleOverride.text(Length.px(11.0), Length.px(0.8)));
+
+  /** Lock notice shown by editor panels when a running/paused simulation prevents scene edits. */
+  public static inline final SIMULATION_LOCK_HINT:String = "Simulation active. Press Stop to edit.";
+
+  /** The lock hint with the Stop button beside it, shared across panels locked by active simulation. */
+  public static function simulationLockHint(commands:CommandRegistry, tokens:ThemeTokens,
+      context:BuildContext):View {
+    final rowStyle = LayoutStyle {
+      width = LayoutAxis.stretch(),
+      childGap = 8.0,
+      childAlignY = LayoutAlignmentY.Center
+    };
+    final textStyle = LayoutStyle {width = LayoutAxis.grow()};
+    final stop = Button("Stop", null, () -> _ = commands.execute("sim.stop"),
+      (context.commandFlags(commands, "sim.stop") & 1) != 0, leadingIcon: IconName.Stop,
+      accessibilityLabel: "Stop simulation");
+    return Row([
+      Keyed("hint", Text(SIMULATION_LOCK_HINT, textStyle, tokens.textSecondary,
+        TextStyleOverride.text(Length.px(12.0)))),
+      Keyed("stop", stop)
+    ], rowStyle);
+  }
 
   @:processWide("the one application sheet, made on the editor's thread and never changed after")
   static var built:Null<StyleSheet> = null;

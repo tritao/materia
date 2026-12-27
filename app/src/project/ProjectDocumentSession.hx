@@ -797,7 +797,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     return ProjectDocumentLoader.projectFile(absolute, reference);
 
   /** The source CAD frame, before generated preview centring, in millimetres. */
-  public function extrusionTarget(sceneId:String):Null<app.editor.extrusion.ExtrusionPlacement.ExtrusionTarget>
+  public function extrusionTarget(sceneId:String):Null<machinekit.ui.ExtrusionPlacement.ExtrusionTarget>
     return ProjectRecipeController.extrusionTarget(this, sceneId);
 
   internal function configureAssembly(target:EditorScene, definition:Null<AssemblyDefinition>):Void
@@ -1121,13 +1121,13 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   }
 
   public function extrusionFrameSettings():Null<machinekit.extrusion.ExtrusionFrameBuilder>
-    return app.editor.extrusion.ExtrusionFrameEditing.settings(this);
+    return app.recipe.ExtrusionFrameEditing.settings(this);
 
   public function extrusionFrameProblems(proposed:machinekit.extrusion.ExtrusionFrameBuilder):Array<String>
-    return app.editor.extrusion.ExtrusionFrameEditing.problems(this, proposed);
+    return app.recipe.ExtrusionFrameEditing.problems(this, proposed);
 
   public function resizeExtrusionFrame(proposed:machinekit.extrusion.ExtrusionFrameBuilder):Bool
-    return app.editor.extrusion.ExtrusionFrameEditing.resize(this, proposed);
+    return app.recipe.ExtrusionFrameEditing.resize(this, proposed);
 
   /** Edit a generated part and rebuild its geometry within the project history. */
   public function applyRecipeEdit(label:String, change:() -> Void):Bool

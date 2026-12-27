@@ -2,9 +2,11 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.editor.extrusion.ExtrusionBrowser;
-import app.editor.extrusion.ExtrusionLibraryPanel;
-import app.editor.extrusion.ExtrusionObjectKind;
+import machinekit.ui.ExtrusionBrowser;
+import machinekit.ui.ExtrusionLibraryPanel;
+import machinekit.ui.ExtrusionObjectKind;
+import machinekit.ui.ExtrusionProjectSchedule;
+import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
 import haxeon.ui.FontCollection;
@@ -20,8 +22,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.fs.Files;
 
 @:access(app.Main.ReferenceEditorApp) @:access(app.ui.EditorScene) @:access(app.ui.EditorPerspectiveViewport)
-@:access(app.project.ProjectDocumentSession) @:access(app.editor.extrusion.ExtrusionBrowser) @:access(app.editor
-  .extrusion.ExtrusionLibraryPanel)
+@:access(app.project.ProjectDocumentSession)
 class ExtrusionLibraryTests {
   static var checks = 0;
 
@@ -375,7 +376,7 @@ class ExtrusionLibraryTests {
     final retained = CadExtrusionModel.readSupplierProduct(model);
     check(retained != null && retained.sku == "1076", "STEP and product snapshot survive save/reopen");
     saved.dispose();
-    final report = app.editor.extrusion.ExtrusionProjectSchedule(session);
+    final report = ExtrusionProjectSchedule(session.scene, session.recipeDocument);
     check(report.schedule.componentCount == 1 && report.unitemized == 0,
       "Supplier STEP is itemized in the project BOM");
     check(report.schedule.bomCsv().contains('"Motedis","1076","20x20 I-Typ Nut 5"'),
@@ -450,14 +451,14 @@ class ExtrusionLibraryTests {
     final id = session.scene.selectedId;
     session.scene.insertExtrusion("nut:I5:M4", 100);
     session.scene.createRectangle();
-    final live = app.editor.extrusion.ExtrusionProjectSchedule(session);
+    final live = ExtrusionProjectSchedule(session.scene, session.recipeDocument);
     check(live.schedule.componentCount == 2 && live.unitemized == 1, "Export reports objects without recipes");
     near(live.schedule.totalLength, 123.5, "Fractional cut length is preserved");
     session.scene.setExtrusionLength(id, 200);
-    near(app.editor.extrusion.ExtrusionProjectSchedule(session).schedule.totalLength, 200,
+    near(ExtrusionProjectSchedule(session.scene, session.recipeDocument).schedule.totalLength, 200,
       "Export reads current edited recipes");
     session.scene.document.undo();
-    near(app.editor.extrusion.ExtrusionProjectSchedule(session).schedule.totalLength, 123.5,
+    near(ExtrusionProjectSchedule(session.scene, session.recipeDocument).schedule.totalLength, 123.5,
       "Export follows recipe undo");
   }
 
@@ -538,7 +539,7 @@ class ExtrusionLibraryTests {
     defer session.dispose();
     session.openGeneratedProject(app.project.ProjectArtifactLoader().load(bytes), path);
     check(session.scene.items().length == 100, "Generated frame opens all parts in the editor");
-    final report = app.editor.extrusion.ExtrusionProjectSchedule(session);
+    final report = ExtrusionProjectSchedule(session.scene, session.recipeDocument);
     check(report.schedule.componentCount == 100 && report.unitemized == 0,
       "Generated frame BOM includes all recipes once");
     near(report.schedule.totalLength, 3680, "Generated frame cut list matches the source plan");
@@ -998,7 +999,7 @@ class ExtrusionLibraryTests {
     check(UiQuery.find(editor.submit(frame), "Motedis category") != null,
       "Motedis catalog exposes category filtering");
     final motedis =
-      editor.catalogBrowser.source("motedis") as? app.editor.extrusion.MotedisCatalogPanel.MotedisCatalogSource
+      editor.catalogBrowser.source("motedis") as? MotedisCatalogSource
       ?? throw "Missing Motedis catalog source";
     motedis.state.query = "1076";
     editor.invalidateView();

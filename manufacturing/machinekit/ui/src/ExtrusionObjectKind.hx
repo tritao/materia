@@ -1,15 +1,13 @@
-package app.editor.extrusion;
+package machinekit.ui;
 
 import app.core.ui.SceneSurface;
-import app.editor.cad.CadObjectKinds;
-import app.ui.EditorScene;
 import cadkit.ui.CadDocumentSession;
 import cadkit.ui.CadObjectKindProvider;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
-import machinekit.ui.CadExtrusionModel;
+import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import projectkit.scene.SceneObjectData;
 
 /** Authored library parts retain their recipe and use scene-level history. */
@@ -30,10 +28,10 @@ class ExtrusionObjectKind implements CadObjectKindProvider {
   public function showsDimensions():Bool return false;
 
   public function commands(surface:SceneSurface, id:String):Array<String> {
-    final scene = surface as? EditorScene;
+    final scene = surface as? ExtrusionSceneSurface;
     if (scene == null) return [];
-    if (scene.extrusionPlacement.isMounted(id)) return ["extrusion.detach"];
-    final model = scene.cadSession(id).model as? CadExtrusionModel
+    if (scene.extrusionPlacementRef().isMounted(id)) return ["extrusion.detach"];
+    final model = scene.cadModelFor(id) as? CadExtrusionModel
       ?? throw Exception('Expected CadExtrusionModel for "$id"');
     return (model.component() is machinekit.extrusion.ExtrusionAccessory) ? ["extrusion.mount-selected"] : [];
   }
@@ -51,12 +49,12 @@ class ExtrusionObjectKind implements CadObjectKindProvider {
   }
 
   public function properties(surface:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor> {
-    final scene = surface as? EditorScene;
+    final scene = surface as? ExtrusionSceneSurface;
     if (scene == null) return surface.commonProperties(id, prefix, []);
     final result:Array<PropertyDescriptor> = [];
-    final model = scene.cadSession(id).model as? CadExtrusionModel
+    final model = scene.cadModelFor(id) as? CadExtrusionModel
       ?? throw Exception('Expected CadExtrusionModel for "$id"');
-    CadObjectKinds.appendSupplierProperties(scene, id, prefix,
+    CadExtrusionModel.appendSupplierProperties(model, prefix,
       model.supplierHardware() != null ? "Pinned supplier hardware CAD and nominal mounting frames"
       : "Verified nominal supplier profile section",
       result);
@@ -72,7 +70,7 @@ class ExtrusionObjectKind implements CadObjectKindProvider {
         default: "Cut length requires a number";
       };
       result.push(PropertyDescriptor(prefix + "cut-length", "Cut length", PropertyType.Float, () -> {
-        final m = scene.cadSession(id).model as? CadExtrusionModel
+        final m = scene.cadModelFor(id) as? CadExtrusionModel
           ?? throw Exception('Expected CadExtrusionModel for "$id"');
         final length = m.length();
         if (length == null) throw "This accessory has no cut length";
@@ -110,20 +108,20 @@ class ExtrusionObjectKind implements CadObjectKindProvider {
       final currentMate = mate;
       final info = PropertyDescriptorOptions {category = "Extrusion", readOnly = true};
       result.push(PropertyDescriptor(prefix + "slot-mate", "Attachment", PropertyType.Text, () -> {
-        final current = scene.extrusionPlacement.mate(id);
+        final current = scene.extrusionPlacementRef().mate(id);
         return PropertyValue.Text(if (current == null) "Detached" else current.parent
           + (if (current.end != null)(if (current.end == 0) " · start end" else " · finish end") else " · face "
           + current.face + " · slot " + current.slot));
       }, (_, _) -> {}, info));
       result.push(PropertyDescriptor(prefix + "mount-status", "Mount status", PropertyType.Text, () -> {
-        final diagnostics = scene.extrusionPlacement.diagnostics;
+        final diagnostics = scene.extrusionPlacementRef().diagnostics;
         return PropertyValue.Text(if (diagnostics.length == 0)
           (if (currentMate.end == null) "Fixed to slot" else "Fixed to end") else diagnostics.join("; "));
       }, (_, _) -> {}, info));
       if (currentMate.end == null) {
         final position = PropertyDescriptorOptions {category = "Extrusion", unit = "mm", recordHistory = false};
         result.push(PropertyDescriptor(prefix + "slot-distance", "Distance from start", PropertyType.Float, () -> {
-          final current = scene.extrusionPlacement.mate(id);
+          final current = scene.extrusionPlacementRef().mate(id);
           return PropertyValue.Float(current?.distance ?? 0);
         }, (_, value) -> switch value {
           case PropertyValue.Float(v): scene.setExtrusionSlotDistance(id, v);
@@ -131,6 +129,6 @@ class ExtrusionObjectKind implements CadObjectKindProvider {
         }, position));
       }
     }
-    return ScenePropertyProvider.common(scene, id, prefix, result);
+    return surface.commonProperties(id, prefix, result);
   }
 }

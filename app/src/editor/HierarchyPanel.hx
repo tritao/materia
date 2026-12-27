@@ -33,7 +33,7 @@ import haxeon.ui.widgets.text.TextField;
 
 /** Hierarchy dock panel. */
 class HierarchyPanel {
-  public static inline final SIMULATION_LOCK_HINT:String = "Simulation active. Press Stop to edit.";
+  public static inline final SIMULATION_LOCK_HINT:String = app.core.ui.EditorStyles.SIMULATION_LOCK_HINT;
 
   /** The least height the tree keeps above a part's tools: three rows. */
   static inline final PART_TREE_MIN_HEIGHT:Float = 84.0;
@@ -52,23 +52,8 @@ class HierarchyPanel {
   }
 
   /** The lock hint with the Stop it names beside it, for every panel a simulation locks. */
-  public static function simulationLockHint(app:ReferenceEditorApp, context:BuildContext):View {
-    final rowStyle = LayoutStyle {
-      width = LayoutAxis.stretch(),
-      childGap = 8.0,
-      childAlignY = LayoutAlignmentY.Center
-    };
-    final textStyle = LayoutStyle {width = LayoutAxis.grow()};
-    // Its accessible name tells it from the toolbar's Stop, which is on screen at the same time.
-    final stop = Button("Stop", null, () -> _ = app.commands.execute("sim.stop"),
-      (context.commandFlags(app.commands, "sim.stop") & 1) != 0, leadingIcon: IconName.Stop,
-      accessibilityLabel: "Stop simulation");
-    return Row([
-      Keyed("hint", Text(SIMULATION_LOCK_HINT, textStyle, app.appearance.theme.tokens.textSecondary,
-        TextStyleOverride.text(Length.px(12.0)))),
-      Keyed("stop", stop)
-    ], rowStyle);
-  }
+  public static function simulationLockHint(app:ReferenceEditorApp, context:BuildContext):View
+    return app.core.ui.EditorStyles.simulationLockHint(app.commands, app.appearance.theme.tokens, context);
 
   /** An icon-only scene action, explained on hover and keyboard focus with the key that runs it now. */
   static function iconAction(app:ReferenceEditorApp, commandId:String, icon:IconName, explanation:String):View {

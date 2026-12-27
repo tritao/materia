@@ -4,14 +4,14 @@ import app.Main.ReferenceEditorApp;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchDescriptor;
 import app.editor.commands.AssemblyCommands;
-import app.editor.extrusion.ExtrusionLibraryPanel.ExtrusionCatalogSource;
-import app.editor.extrusion.ExtrusionObjectKind;
-import app.editor.extrusion.MotedisCatalogPanel.MotedisCatalogSource;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.layout.Stack.StackChild;
+import machinekit.ui.ExtrusionLibraryPanel.ExtrusionCatalogSource;
+import machinekit.ui.ExtrusionObjectKind;
+import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import simkit.blueprint.ui.BlueprintCatalogSource;
 import simkit.blueprint.ui.BlueprintContextBar;
 

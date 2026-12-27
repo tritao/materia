@@ -1,12 +1,12 @@
-package app.editor.extrusion;
+package machinekit.ui;
 
-import app.ui.EditorScene;
+import app.core.ui.SceneSurface;
 import cadkit.modeling.AssemblyModel;
+import cadkit.scene.CadSessionModel;
 import machinekit.extrusion.ExtrusionAccessory;
 import machinekit.extrusion.ExtrusionMember;
 import machinekit.extrusion.ExtrusionMount;
 import machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate;
-import machinekit.ui.CadExtrusionModel;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import spatialkit.Metres;
@@ -17,17 +17,40 @@ typedef ExtrusionTarget = {
   var pose:AssemblyFrame;
 }
 
+typedef ExtrusionPoseUpdate = {
+  final id:String;
+  final x:Float;
+  final y:Float;
+  final z:Float;
+  final rotation:Array<Float>;
+}
+
+/** Minimal extrusion scene capability implemented directly by `app.ui.EditorScene`. */
+interface ExtrusionSceneSurface extends SceneSurface {
+  public function extrusionPlacementRef():ExtrusionPlacement;
+  public function cadModelFor(id:String):Null<CadSessionModel>;
+  public function externalExtrusionTarget(id:String):Null<ExtrusionTarget>;
+  public function applyExtrusionPoses(updates:Array<ExtrusionPoseUpdate>):Void;
+  public function canCreate():Bool;
+  public function insertExtrusion(partId:String, length:Float, ?slotMate:ExtrusionSlotMate):Bool;
+  public function importSupplierHardware(path:String, productId:String):Bool;
+  public function importStep(path:String, ?supplierId:String):Bool;
+  public function mountExtrusion(id:String, after:ExtrusionSlotMate):Bool;
+  public function setExtrusionLength(id:String, value:Float):Void;
+  public function setExtrusionSlotDistance(id:String, distance:Float):Void;
+}
+
 /** Fixed slot mates are saved on accessory recipes; their poses are solved through AssemblyModel. */
 class ExtrusionPlacement {
-  final scene:EditorScene;
+  final scene:ExtrusionSceneSurface;
   public private(set) var diagnostics:Array<String> = [];
 
-  public function new(scene:EditorScene) this.scene = scene;
+  public function new(scene:ExtrusionSceneSurface) this.scene = scene;
 
   public function model(id:String):Null<CadExtrusionModel> {
-    final session = scene.cadSessions.get(id);
-    if (session == null || !(session.model is CadExtrusionModel)) return null;
-    return session.model;
+    final found = scene.cadModelFor(id);
+    if (found == null || !(found is CadExtrusionModel)) return null;
+    return found;
   }
 
   public function target(id:String):ExtrusionTarget {
@@ -36,8 +59,7 @@ class ExtrusionPlacement {
       final part = authored.component();
       if (part is ExtrusionMember) return {member: part, pose: objectPose(id)};
     }
-    final provider = scene.extrusionTargetProvider;
-    final external = provider == null ? null : provider(id);
+    final external = scene.externalExtrusionTarget(id);
     if (external != null) return external;
     throw "Choose an extrusion profile as the mounting target";
   }
@@ -50,7 +72,7 @@ class ExtrusionPlacement {
   public function isMounted(id:String):Bool return mate(id) != null;
 
   public function dependents(parent:String):Array<String>
-    return [for (item in scene.objects) if (mateParent(item.id) == parent) item.id];
+    return [for (item in scene.sceneItems()) if (mateParent(item.id) == parent) item.id];
 
   function mateParent(id:String):Null<String> {
     final value = mate(id);
@@ -58,7 +80,7 @@ class ExtrusionPlacement {
   }
 
   public function objectPose(id:String):AssemblyFrame {
-    final item = scene.object(id);
+    final item = scene.sceneObject(id);
     if (item == null) throw "Mounting parent is missing";
     final q = item.rotation ?? [0.0, 0.0, 0.0, 1.0];
     return AssemblyFrame(Metres.of(item.x).toMillimetres().value, Metres.of(item.y).toMillimetres().value,
@@ -132,7 +154,8 @@ class ExtrusionPlacement {
   public function assembly():AssemblyModel {
     final result = AssemblyModel("mm");
     final parents:Map<String, Bool> = [];
-    for (item in scene.objects) {
+    final items = scene.sceneItems();
+    for (item in items) {
       final spec = mate(item.id);
       if (spec == null) continue;
       final parent = target(spec.parent);
@@ -141,7 +164,7 @@ class ExtrusionPlacement {
         parents.set(spec.parent, true);
       }
     }
-    for (item in scene.objects) {
+    for (item in items) {
       final spec = mate(item.id);
       final child = model(item.id);
       if (spec == null || child == null) continue;
@@ -153,17 +176,25 @@ class ExtrusionPlacement {
     return result;
   }
 
+  static function sameRotation(left:Null<Array<Float>>, right:Array<Float>):Bool {
+    if (left == null || left.length != 4 || right.length != 4) return false;
+    for (index in 0...4) {
+      if (left[index] != right[index]) return false;
+    }
+    return true;
+  }
+
   /** Called inside scene publication, so edits, FK updates and undo all update the followers. */
   public function refresh():Bool {
     diagnostics = [];
-    final mounted = [for (item in scene.objects) if (isMounted(item.id)) item];
+    final mounted = [for (item in scene.sceneItems()) if (isMounted(item.id)) item];
     if (mounted.length == 0) return false;
     var solved:AssemblyModel;
     try solved = assembly() catch (failure:Exception) {
       diagnostics.push('$failure');
       return false;
     }
-    final updates:Array<{id:String, pose:AssemblyFrame}> = [];
+    final updates:Array<ExtrusionPoseUpdate> = [];
     for (item in mounted) {
       final pose = solved.pose(item.id);
       final q = [pose.qx, pose.qy, pose.qz, pose.qw];
@@ -171,34 +202,12 @@ class ExtrusionPlacement {
       final poseY = Millimetres.of(pose.y).toMetres().value;
       final poseZ = Millimetres.of(pose.z).toMetres().value;
       if (Math.abs(item.x - poseX) > 1e-10 || Math.abs(item.y - poseY) > 1e-10
-        || Math.abs(item.z - poseZ) > 1e-10 || !EditorScene.sameRotation(item.rotation, q)) {
-        updates.push({id: item.id, pose: pose});
+        || Math.abs(item.z - poseZ) > 1e-10 || !sameRotation(item.rotation, q)) {
+        updates.push({id: item.id, x: poseX, y: poseY, z: poseZ, rotation: q});
       }
     }
     if (updates.length == 0) return false;
-    final transaction = scene.scene.beginTransaction();
-    try {
-      for (update in updates) {
-        final p = update.pose;
-        transaction.setTransform(scene.runtimeFor(update.id).node,
-          EditorScene.objectTransform(Millimetres.of(p.x).toMetres().value,
-          Millimetres.of(p.y).toMetres().value,
-          Millimetres.of(p.z).toMetres().value,
-          [p.qx, p.qy, p.qz, p.qw]));
-      }
-      scene.queueRenderChanges(transaction.commitWithChanges());
-    } catch (failure:Exception) {
-      transaction.dispose();
-      throw failure;
-    }
-    for (update in updates) {
-      final item = scene.requiredObject(update.id);
-      final p = update.pose;
-      item.x = Millimetres.of(p.x).toMetres().value;
-      item.y = Millimetres.of(p.y).toMetres().value;
-      item.z = Millimetres.of(p.z).toMetres().value;
-      item.rotation = [p.qx, p.qy, p.qz, p.qw];
-    }
+    scene.applyExtrusionPoses(updates);
     return true;
   }
 }

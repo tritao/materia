@@ -45,6 +45,10 @@ import humankit.sim.WorkerVisual;
 import humankit.ui.HumanWorkerKind;
 import humankit.ui.HumanWorkerKind.WorkerSceneSurface;
 import machinekit.process.cnc.StockSimulationSession;
+import machinekit.ui.ExtrusionPlacement;
+import machinekit.ui.ExtrusionPlacement.ExtrusionPoseUpdate;
+import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
+import machinekit.ui.ExtrusionPlacement.ExtrusionTarget;
 import machinekit.ui.StockSimulationKind.StockSimulationSceneSurface;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
@@ -93,7 +97,7 @@ typedef CadReferenceIssue = {
   var pickable:Bool;
 }
 
-class EditorScene implements CadPartSceneSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
+class EditorScene implements CadPartSceneSurface implements ExtrusionSceneSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
   public function attachPart(value:HxonPartProject):Void part = value;
 
   public function activePart():Null<HxonPartProject> return part;
@@ -480,7 +484,7 @@ class EditorScene implements CadPartSceneSurface implements StockSimulationScene
     presentation = ScenePresentation();
     sketchController = SketchEditController(() -> refreshSelectionRevision());
     cadSessions = Map();
-    extrusionPlacementValue = app.editor.extrusion.ExtrusionPlacement(this);
+    extrusionPlacementValue = ExtrusionPlacement(this);
     objects = [];
     try {
       if (data == null) {
@@ -666,19 +670,48 @@ class EditorScene implements CadPartSceneSurface implements StockSimulationScene
   /** Builds loaded resources in bulk, then publishes all loaded nodes in one transaction. */
   function addObjects(data:Array<SceneObjectData>):Void SceneObjectMutations.addObjects(this, data);
 
-  var extrusionPlacementValue:Null<app.editor.extrusion.ExtrusionPlacement> = null;
-  public var extrusionPlacement:app.editor.extrusion.ExtrusionPlacement {
+  var extrusionPlacementValue:Null<ExtrusionPlacement> = null;
+  public var extrusionPlacement:ExtrusionPlacement {
     get {
       var current = extrusionPlacementValue;
       if (current == null) {
-        current = app.editor.extrusion.ExtrusionPlacement(this);
+        current = ExtrusionPlacement(this);
         extrusionPlacementValue = current;
       }
       return current;
     }
   }
-  public var extrusionTargetProvider:Null<(String) -> Null<app.editor.extrusion.ExtrusionPlacement.ExtrusionTarget>> =
-    null;
+  public var extrusionTargetProvider:Null<(String) -> Null<ExtrusionTarget>> = null;
+
+  public function extrusionPlacementRef():ExtrusionPlacement return extrusionPlacement;
+
+  public function cadModelFor(id:String):Null<cadkit.scene.CadSessionModel> return cadSessions.get(id)?.model;
+
+  public function externalExtrusionTarget(id:String):Null<ExtrusionTarget> {
+    final provider = extrusionTargetProvider;
+    return provider == null ? null : provider(id);
+  }
+
+  public function applyExtrusionPoses(updates:Array<ExtrusionPoseUpdate>):Void {
+    final transaction = scene.beginTransaction();
+    try {
+      for (update in updates) {
+        transaction.setTransform(runtimeFor(update.id).node,
+          objectTransform(update.x, update.y, update.z, update.rotation));
+      }
+      queueRenderChanges(transaction.commitWithChanges());
+    } catch (failure:Exception) {
+      transaction.dispose();
+      throw failure;
+    }
+    for (update in updates) {
+      final item = requiredObject(update.id);
+      item.x = update.x;
+      item.y = update.y;
+      item.z = update.z;
+      item.rotation = update.rotation;
+    }
+  }
 
   public function canCreate():Bool return part == null && objects.length < 10000;
 

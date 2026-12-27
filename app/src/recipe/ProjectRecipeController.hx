@@ -1,6 +1,5 @@
 package app.recipe;
 
-import app.editor.extrusion.ExtrusionPlacement.ExtrusionTarget;
 import app.project.DesignProject;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectFamilies;
@@ -13,6 +12,7 @@ import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import machinekit.authoring.CoaxialMate;
 import machinekit.authoring.RecipeDocument;
 import machinekit.document.MachineKitRecipes;
+import machinekit.ui.ExtrusionPlacement.ExtrusionTarget;
 import machinekit.ui.SensorConfiguration;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.document.Document;

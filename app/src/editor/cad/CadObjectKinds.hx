@@ -37,19 +37,9 @@ class CadObjectKinds {
 
   /** Appends read-only supplier metadata rows for imported STEP or supplier extrusion models. */
   public static function appendSupplierProperties(scene:EditorScene, id:String, prefix:String,
-      correspondence:String, result:Array<PropertyDescriptor>):Void {
-    final model = scene.cadSession(id).model;
-    if (!(model is CadImportedModel)) return;
-    final product = machinekit.ui.CadExtrusionModel.readSupplierProduct(model);
-    if (product == null) return;
-    final supplierOptions = PropertyDescriptorOptions {category = "Supplier", readOnly = true};
-    function field(key:String, label:String, text:String):Void result.push(PropertyDescriptor(prefix + key, label,
-      PropertyType.Text, () -> PropertyValue.Text(text), (_, _) -> {}, supplierOptions));
-    field("supplier-sku", "Motedis SKU", product.sku);
-    field("supplier-article", "Article number", product.articleNumber);
-    field("supplier-url", "Product page", product.productUrl);
-    field("supplier-cad", "CAD correspondence", correspondence);
-  }
+      correspondence:String, result:Array<PropertyDescriptor>):Void
+    machinekit.ui.CadExtrusionModel.appendSupplierProperties(scene.cadSession(id).model, prefix, correspondence,
+      result);
 }
 
 private typedef DefaultCadRecordSpec = {

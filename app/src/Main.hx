@@ -113,6 +113,10 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Stack;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
+import machinekit.ui.ExtrusionBrowser;
+import machinekit.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
+import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
+import materia.project.AtomicWrite;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.JsonText;
@@ -215,9 +219,7 @@ class EditorSession {
 @:allow(app.editor.chrome.EditorMenus)
 @:allow(app.editor.chrome.EditorToolbar)
 @:allow(app.editor.chrome.ExampleCatalog)
-@:allow(app.editor.extrusion.ExtrusionLibraryPanel)
 @:allow(app.editor.HierarchyPanel)
-@:allow(app.editor.extrusion.MotedisCatalogPanel)
 @:allow(app.editor.machine.InspectionCameraPanel)
 @:allow(app.editor.InspectorPanel)
 @:allow(app.editor.ProjectUiExtension)
@@ -257,7 +259,7 @@ class EditorSession {
 @:allow(tests.MachineControlRetention)
 @:allow(tests.CncRetention)
 @:allow(app.PrinterPreviewAcceptanceTests)
-class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements EditorWorkbenchHost implements ExtrusionWorkbenchHost implements PrinterWorkbenchHost implements SimulationWorkbenchHost implements FidelityPreviewHost implements Observable implements std.Disposable {
+class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements EditorWorkbenchHost implements ExtrusionWorkbenchHost implements ExtrusionPanelHost implements PrinterWorkbenchHost implements SimulationWorkbenchHost implements FidelityPreviewHost implements Observable implements std.Disposable {
   public function themeTokens():haxeon.ui.theme.ThemeTokens return appearance.theme.tokens;
   public function isDocumentBlocked():Bool return documents.blocked();
   public function copyToClipboard(text:String):Void ui.clipboard.writeText(text);
@@ -269,6 +271,53 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function activeFidelityLabel():String return simulation.fidelityLabel();
   public function kinematicPreviewCursor():Null<machinekit.process.KinematicPreview> return kinematicPreview?.cursor;
   public function kinematicPreviewStockTime():Float return kinematicPreview?.stockTime ?? 0.0;
+  public var extrusionScene:ExtrusionSceneSurface {
+    get return session.scene;
+  }
+  public function isKinematicPreviewOpen():Bool return kinematicPreview != null;
+  public function extrusionDocumentLock():Null<String> {
+    if (scene.part != null) return "This document is a single part. Extrusions can be added to scene documents.";
+    if (session.scriptOwnership != null)
+      return "A script generates this scene, so parts cannot be added by hand. Extrusions can be added to scene documents.";
+    return activeDomain()?.genericObjectEditLockReason(session);
+  }
+  public function extrusionPendingReason():Null<String> {
+    if (!documents.blocked()) return null;
+    final busy = documents.busy;
+    return busy != null && busy() ? "Wait for the project to finish loading." : "Answer the open dialog first.";
+  }
+  public function requestNewSceneTab():Void TabSessionController.requestNewInTab(this);
+  public function isEmptyUntitledTab():Bool return TabSessionController.isEmptyUntitledTab(this);
+  public function hasOpenDocumentPath(path:String):Bool {
+    for (tab in openTabs) {
+      if (tab.session.path == path || tab.session.projectReference == path) return true;
+    }
+    return false;
+  }
+  public function extrusionRecipeDocument():Null<cadkit.parametric.Document> return session.recipeDocument;
+  public function extrusionFrameSettings():Null<machinekit.extrusion.ExtrusionFrameBuilder>
+    return session.extrusionFrameSettings();
+  public function extrusionFrameProblems(proposed:machinekit.extrusion.ExtrusionFrameBuilder):Array<String>
+    return session.extrusionFrameProblems(proposed);
+  public function resizeExtrusionFrame(proposed:machinekit.extrusion.ExtrusionFrameBuilder):Bool
+    return session.resizeExtrusionFrame(proposed);
+  public function openGeneratedFrameArtifact(bytes:std.bytes.Bytes, path:String):Void {
+    final generated = app.project.ProjectArtifactLoader().load(bytes);
+    AtomicWrite.bytes(path, bytes);
+    if (TabSessionController.isEmptyUntitledTab(this)) {
+      session.openGeneratedProject(generated, path);
+      documentChanged();
+    } else {
+      TabSessionController.installInNewTab(this, target -> target.openGeneratedProject(generated, path));
+    }
+    TabSessionController.showDocument(this);
+  }
+  public function hasViewport():Bool return perspectiveViewport != null;
+  public function beginExtrusionPick(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void
+    perspectiveViewport?.beginExtrusionPick(onPick, onCancel);
+  public function cancelExtrusionPick():Void perspectiveViewport?.cancelExtrusionPick();
+  public function openExternalUrl(url:String):Bool
+    return nativekit.ffi.NativeKit.nk_shell_open_url(url) == nativekit.ffi.NativeKitTypes.Result.Ok;
   public static inline final WORKSPACE_KEY:String = "reference-editor";
   /** When the status selection text was last clicked to copy it, `std.time.Clock.unixTime()`. */
   var statusCopiedAt:Float = -100.0;
@@ -517,7 +566,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:allow(SceneAddMenuDiagnostics) @:allow(app.editor.HierarchyPanel) var hierarchyAddVisible:Bool = false;
   @:allow(app.editor.HierarchyPanel) var hierarchySearch:String = "";
   public final catalogBrowser = app.core.ui.CatalogBrowser();
-  public final extrusionBrowser = app.editor.extrusion.ExtrusionBrowser();
+  public final extrusionBrowser = ExtrusionBrowser();
   var hierarchyMenuVisible:Bool = false;
   var hierarchyMenuX:Float = 0.0;
   var hierarchyMenuY:Float = 0.0;

@@ -1,7 +1,7 @@
 package app.project;
 
-import bimkit.ui.BimInspectorDescriptors;
 import app.ui.EditorScene;
+import bimkit.ui.BimInspectorDescriptors;
 import cadkit.modeling.AssemblyDrag;
 import cadkit.modeling.AssemblyMateDrag;
 import cadkit.modeling.AssemblyMateJoints;
@@ -449,7 +449,7 @@ class ProjectAssemblyController {
     final wholeFrame = session.extrusionFrameSettings();
     final recipe = session.recipeDocument;
     final occurrenceId = session.assemblyOccurrenceId(sceneId);
-    if (wholeFrame != null) result = app.editor.extrusion.ExtrusionFrameEditing.properties(session);
+    if (wholeFrame != null) result = app.recipe.ExtrusionFrameEditing.properties(session);
     else if (recipe != null && occurrenceId != null) {
       for (element in recipe.allElements()) {
         final identity = element.property("machinekit.occurrence");

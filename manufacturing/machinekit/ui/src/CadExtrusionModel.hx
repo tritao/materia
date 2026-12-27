@@ -7,6 +7,11 @@ import cadkit.parametric.ElementReference;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.features.DefinitionOutputFeature;
 import cadkit.scene.CadGraphSnapshot;
+import cadkit.scene.CadSessionModel;
+import haxeon.ui.properties.PropertyDescriptor;
+import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.properties.PropertyValue.PropertyType;
 import machinekit.document.MachineKitRecipes;
 import machinekit.extrusion.ExtrusionLibrary;
 import materia.project.CanonicalJson;
@@ -37,6 +42,21 @@ class CadExtrusionModel extends CadImportedModel {
     if (product == null || sku == null || product.string("id") != "motedis:" + sku)
       throw "Invalid supplier identity snapshot";
     return machinekit.catalog.MotedisProductCodec.decode(CanonicalJson.fromJson(std.json.JsonValue.Object(product)));
+  }
+
+  /** Appends read-only supplier metadata rows for imported STEP or supplier extrusion models. */
+  public static function appendSupplierProperties(model:CadSessionModel, prefix:String, correspondence:String,
+      result:Array<PropertyDescriptor>):Void {
+    if (!(model is CadImportedModel)) return;
+    final product = readSupplierProduct(model);
+    if (product == null) return;
+    final supplierOptions = PropertyDescriptorOptions {category = "Supplier", readOnly = true};
+    function field(key:String, label:String, text:String):Void result.push(PropertyDescriptor(prefix + key, label,
+      PropertyType.Text, () -> PropertyValue.Text(text), (_, _) -> {}, supplierOptions));
+    field("supplier-sku", "Motedis SKU", product.sku);
+    field("supplier-article", "Article number", product.articleNumber);
+    field("supplier-url", "Product page", product.productUrl);
+    field("supplier-cad", "CAD correspondence", correspondence);
   }
 
   public function setSupplierProduct(product:machinekit.catalog.MotedisCatalog.MotedisProduct):Void
