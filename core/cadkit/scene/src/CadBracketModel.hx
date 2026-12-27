@@ -1,4 +1,4 @@
-package app.cad;
+package cadkit.scene;
 
 import cadkit.Shape;
 import cadkit.modeling.Plane;

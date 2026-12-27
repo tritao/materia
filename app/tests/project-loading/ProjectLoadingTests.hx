@@ -1,7 +1,7 @@
 import app.Present;
-import app.cad.CadPreviewGeometry;
 import app.project.MateriaProjectRunner;
 import cadkit.cache.DiskStore;
+import cadkit.scene.CadPreviewGeometry;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;

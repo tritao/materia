@@ -10,6 +10,7 @@ import cadkit.parametric.HxonEdgeProjection;
 import cadkit.parametric.HxonSketchPatch;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.ExternalProjection;
+import cadkit.scene.PartSketch;
 import cadkit.sketch.edit.SketchActionResult;
 
 private typedef ProjectionSource = {

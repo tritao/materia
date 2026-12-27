@@ -1,12 +1,12 @@
 package app.blueprint;
 
-import app.cad.CadModelDimensions;
-import app.cad.CadSceneGeometry;
 import cadkit.Shape;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
+import cadkit.scene.CadModelDimensions;
+import cadkit.scene.CadSceneGeometry;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import materia.assembly.AssemblyDefinition;

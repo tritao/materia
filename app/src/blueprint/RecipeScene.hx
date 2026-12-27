@@ -1,7 +1,7 @@
 package app.blueprint;
 
 import app.blueprint.RecipeProject.RecipeProjection;
-import app.cad.CadSceneGeometry;
+import cadkit.scene.CadSceneGeometry;
 import machinekit.authoring.LinkedPartSuppression;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;

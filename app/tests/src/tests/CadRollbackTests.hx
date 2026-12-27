@@ -1,7 +1,7 @@
 package tests;
 
 import app.cad.CadDocumentSession;
-import app.cad.CadPlateModel;
+import cadkit.scene.CadPlateModel;
 
 /** The rollback marker publishes the earlier shape without entering history, and a failed move changes nothing. */
 class CadRollbackTests {

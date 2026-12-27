@@ -1,4 +1,4 @@
-package app.cad;
+package cadkit.scene;
 
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sketch.ConstrainedSketch;

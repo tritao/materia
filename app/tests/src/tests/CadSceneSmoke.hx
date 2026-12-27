@@ -1,12 +1,12 @@
 package tests;
 
-import app.cad.CadPlateModel;
-import app.cad.CadSceneGeometry;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.ui.EditorSceneTree;
 import cadkit.Shape;
+import cadkit.scene.CadPlateModel;
+import cadkit.scene.CadSceneGeometry;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;

@@ -2,7 +2,6 @@ package app.blueprint;
 
 import CadKit;
 import app.blueprint.RecipeProject.RecipeProjection;
-import app.cad.CadSceneGeometry;
 import app.editor.ViewportFraming;
 import app.project.ProjectDocumentSession;
 import cadkit.modeling.Location;
@@ -10,6 +9,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Placement;
 import cadkit.parametric.TopologyResolver;
+import cadkit.scene.CadSceneGeometry;
 import machinekit.assembly.InterferenceCheck;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.authoring.CoaxialMate;

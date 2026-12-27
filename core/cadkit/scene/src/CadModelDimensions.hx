@@ -1,4 +1,4 @@
-package app.cad;
+package cadkit.scene;
 
 typedef CadModelDimensions = {
   var width:Float;

@@ -1,4 +1,4 @@
-package app.cad;
+package cadkit.scene;
 
 enum abstract CadEdgeMode(Int) {
   var Feature = 0;

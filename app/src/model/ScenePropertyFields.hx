@@ -1,12 +1,12 @@
 package app.model;
 
-import app.cad.CadBracketModel;
-import app.cad.CadPlateModel;
 import app.cad.CadSketchEditSession;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.FilletFeature;
+import cadkit.scene.CadBracketModel;
+import cadkit.scene.CadPlateModel;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetFeature;

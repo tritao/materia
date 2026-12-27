@@ -22,6 +22,8 @@ import cadkit.parametric.ParameterKind;
 import cadkit.parametric.PreparedManifoldGraph;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.ExtrudeFeature;
+import cadkit.scene.CadSceneGeometry;
+import cadkit.scene.PartSketch;
 import cadkit.sheetmetal.SheetHxon;
 import cadkit.sketch.FaceWorkplane;
 import cadkit.sketch.edit.DimensionInput;

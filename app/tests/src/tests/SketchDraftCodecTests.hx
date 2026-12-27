@@ -1,6 +1,6 @@
 package tests;
 
-import app.cad.SketchDraftCodec;
+import cadkit.scene.SketchDraftCodec;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;

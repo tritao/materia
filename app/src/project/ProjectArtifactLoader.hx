@@ -1,10 +1,10 @@
 package app.project;
 
 import app.blueprint.GeneratedAssemblyScene;
-import app.cad.CadPreviewGeometry;
 import app.simulation.PrintedPatternTextures;
 import app.simulation.PrintedPatternTextures.PatternTexture;
 import cadkit.modeling.AssemblyState;
+import cadkit.scene.CadPreviewGeometry;
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;

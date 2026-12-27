@@ -2,7 +2,7 @@ package app.editor;
 
 import NativeKitScene;
 
-import app.cad.CadGeometryData.CadDetailGeometry;
+import cadkit.scene.CadGeometryData.CadDetailGeometry;
 import nativekit.scene.GeometryData;
 import std.bytes.Bytes;
 

@@ -1,9 +1,6 @@
 package app.model;
 
 import CadKit;
-import app.cad.CadBracketModel;
-import app.cad.CadPlateModel;
-import app.cad.CadPlateModel.CadPlateHoleEdit;
 import app.editor.ObjectKindRegistry;
 import app.editor.SketchEditController;
 import app.ui.EditorScene;
@@ -15,6 +12,9 @@ import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.FilletFeature;
 import cadkit.parametric.features.PocketFeature;
+import cadkit.scene.CadBracketModel;
+import cadkit.scene.CadPlateModel;
+import cadkit.scene.CadPlateModel.CadPlateHoleEdit;
 import cadkit.sheetmetal.FlatBend;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.SheetBaseFeature;

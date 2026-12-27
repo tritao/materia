@@ -2,10 +2,10 @@ package app.editor;
 
 import NativeKitScene;
 
-import app.cad.CadGeometryData;
-import app.cad.CadGeometryData.CadDetailGeometry;
 import app.ui.EditorScene;
 import app.ui.EditorScene.SceneBridge;
+import cadkit.scene.CadGeometryData;
+import cadkit.scene.CadGeometryData.CadDetailGeometry;
 import cadkit.threads.DetailTexture;
 import materia.project.CanonicalJson;
 import materia.project.LiveDisplay;

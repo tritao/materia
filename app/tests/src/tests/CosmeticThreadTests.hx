@@ -1,8 +1,6 @@
 package tests;
 
 import NativeKitScene;
-import app.cad.CadGeometryData;
-import app.cad.CadSceneGeometry;
 import app.editor.CosmeticThreadMesh;
 import app.editor.CosmeticThreadTexture;
 import app.ui.EditorPerspectiveViewport;
@@ -10,6 +8,8 @@ import app.ui.EditorScene;
 import app.ui.PerspectiveCamera;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.scene.CadGeometryData;
+import cadkit.scene.CadSceneGeometry;
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.ThreadedFace.ThreadStart;
 import cadkit.threads.Threads;
@@ -61,7 +61,7 @@ import std.reactive.Effect;
   }
 
   static function mesh():Void {
-    var centimetres = new app.cad.CadGeometryData.CadThreadGeometry(cylinder(20).threads[0].source, [0, 0, 0], 0.01);
+    var centimetres = new cadkit.scene.CadGeometryData.CadThreadGeometry(cylinder(20).threads[0].source, [0, 0, 0], 0.01);
     near(centimetres.pitch, 0.001, "nominal pitch keeps its millimetre unit independently of artifact coordinates");
     var full = cylinder(30), source = full.subelementGeometry(full.threads[0].source.faceIndex);
     if (source == null) throw "Missing source face";

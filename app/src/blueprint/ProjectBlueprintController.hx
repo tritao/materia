@@ -1,7 +1,6 @@
 package app.blueprint;
 
 import app.blueprint.BlueprintSimulationBridge.BlueprintGeometryCache;
-import app.cad.CadSceneGeometry;
 import app.project.DesignProject;
 import app.project.ProjectAssemblyController;
 import app.project.ProjectDocumentSession;
@@ -9,6 +8,7 @@ import app.simulation.SensorConfiguration;
 import app.ui.EditorScene;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.BlueprintCompiler;
+import cadkit.scene.CadSceneGeometry;
 import componentkit.ComponentRegistry;
 import materia.assembly.AssemblyFrames;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;

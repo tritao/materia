@@ -1,4 +1,4 @@
-package app.cad;
+package cadkit.scene;
 
 typedef CadPerformanceMetrics = {
   var revision:Int;

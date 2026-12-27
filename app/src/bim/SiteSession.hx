@@ -1,6 +1,5 @@
 package app.bim;
 
-import app.cad.CadSceneGeometry;
 import app.cad.HxonCodePanel.HxonCodeState;
 import app.cad.HxonSourceLinks;
 import app.cad.HxonSourceLinks.HxonSourceLocation;
@@ -12,6 +11,7 @@ import bimkit.geometry.FastPreviewModel.FastPreviewCache;
 import bimkit.geometry.FastPreviewModel.FastPreviewStats;
 import bimkit.geometry.LiveModel;
 import cadkit.parametric.CompiledBlueprintCache;
+import cadkit.scene.CadSceneGeometry;
 import deliverykit.SiteBudget;
 import deliverykit.SiteCheck;
 import deliverykit.SiteDocument;

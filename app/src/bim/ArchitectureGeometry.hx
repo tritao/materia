@@ -1,8 +1,6 @@
 package app.bim;
 
 import NativeKitScene;
-import app.cad.CadSceneGeometry;
-import app.cad.CadSceneGeometry.CenteredSceneMesh;
 import app.ui.EditorScene;
 import app.workbench.ArchitectureWorkbenchAdapter;
 import app.workbench.WorkbenchRegistry;
@@ -17,6 +15,8 @@ import bimkit.geometry.LiveModel;
 import cabinetrykit.BaseCabinets;
 import cadkit.modeling.Plane;
 import cadkit.parametric.CompiledBlueprintCache;
+import cadkit.scene.CadSceneGeometry;
+import cadkit.scene.CadSceneGeometry.CenteredSceneMesh;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.SteelFraming;
 import framingkit.WallSheathing;

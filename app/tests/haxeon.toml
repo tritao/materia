@@ -13,6 +13,7 @@ name = "app-tests"
 "processkit.pressbrake" = { workspace = true }
 "processkit.screwdriving" = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
+"cadkit.scene" = { workspace = true }
 "manufacturingkit.sheet" = { workspace = true }
 drawingkit = { workspace = true }
 "projectkit.presentation" = { workspace = true }

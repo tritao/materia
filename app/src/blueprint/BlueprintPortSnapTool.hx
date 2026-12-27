@@ -1,6 +1,6 @@
 package app.blueprint;
 
-import app.cad.CadSceneGeometry;
+import cadkit.scene.CadSceneGeometry;
 import componentkit.Blueprint.BlueprintPose;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 

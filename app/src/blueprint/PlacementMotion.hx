@@ -1,6 +1,6 @@
 package app.blueprint;
 
-import app.cad.CadSceneGeometry;
+import cadkit.scene.CadSceneGeometry;
 import machinekit.authoring.RecipeDocument;
 import spatialkit.Quat;
 import spatialkit.Transform3;

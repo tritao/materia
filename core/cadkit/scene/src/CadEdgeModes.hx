@@ -1,4 +1,4 @@
-package app.cad;
+package cadkit.scene;
 
 class CadEdgeModes {
   public static function label(mode:CadEdgeMode):String return switch (mode) {

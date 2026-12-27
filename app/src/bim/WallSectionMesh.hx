@@ -1,12 +1,12 @@
 package app.bim;
 
-import app.cad.CadSceneGeometry;
 import bimkit.core.WallContribution.WallComponent;
 import bimkit.core.WallContribution.WallSection;
 import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.scene.CadSceneGeometry;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.geometry.MachinedProfile;
 import nativekit.scene.GeometryData;

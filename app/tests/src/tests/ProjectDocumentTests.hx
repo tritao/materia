@@ -1,9 +1,9 @@
 package tests;
 
-import app.cad.CadPlateModel;
 import app.project.ProjectDocumentSession;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
+import cadkit.scene.CadPlateModel;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 

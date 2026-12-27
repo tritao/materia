@@ -1,0 +1,18 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "cadkit.scene"
+
+[package]
+name = "cadkit.scene"
+
+[dependencies]
+cadkit = { workspace = true }
+projectkit = { workspace = true }
+"projectkit.scene" = { workspace = true }
+scenekit = { workspace = true }
+spatialkit = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

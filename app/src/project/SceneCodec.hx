@@ -1,9 +1,9 @@
 package app.project;
 
-import app.cad.SketchDraftCodec;
 import app.simulation.SensorConfiguration;
 import app.simulation.StockSimulationSession;
 import app.ui.EditorScene;
+import cadkit.scene.SketchDraftCodec;
 import humankit.job.HumanJobSpec;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;

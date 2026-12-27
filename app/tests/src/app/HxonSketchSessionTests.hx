@@ -7,8 +7,8 @@ import app.HxonDocumentSessionTests.pickTool;
 import app.HxonDocumentSessionTests.publishSketch;
 import app.HxonDocumentSessionTests.sketchClick;
 import app.cad.HxonPartProject;
-import app.cad.PartSketch;
 import app.project.ProjectDocumentSession;
+import cadkit.scene.PartSketch;
 import std.fs.Files;
 
 /** Sketch drafting, constraint, pattern, and profile editing tests for `app.cad.HxonDocumentSession`. */

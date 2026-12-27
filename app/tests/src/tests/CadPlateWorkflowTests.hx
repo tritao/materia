@@ -2,10 +2,7 @@ package tests;
 
 import CadKit;
 import app.Present;
-import app.cad.CadBracketModel;
 import app.cad.CadDocumentSession;
-import app.cad.CadPlateModel;
-import app.cad.CadPlateModel.CadPlateParameters;
 import app.project.ProjectDocumentSession;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
@@ -18,6 +15,9 @@ import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyReference;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.ExtrudeFeature;
+import cadkit.scene.CadBracketModel;
+import cadkit.scene.CadPlateModel;
+import cadkit.scene.CadPlateModel.CadPlateParameters;
 import cadkit.sketch.SketchConstraint;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
@@ -920,7 +920,7 @@ class CadPlateWorkflowTests {
     var imported = cadSession.copyPublishedShape();
     near(imported.volume(), 48000, "generic STEP body has the expected volume");
     imported.close();
-    var collision:app.cad.CadCollisionBounds = Present.of(cadSession.collisionBounds);
+    var collision:cadkit.scene.CadCollisionBounds = Present.of(cadSession.collisionBounds);
     near(collision.halfExtents.x, 0.01, "imported collision width follows the source shape");
     near(collision.halfExtents.y, 0.02, "imported collision depth follows the source shape");
     near(collision.halfExtents.z, 0.03, "imported collision height follows the source shape");
@@ -989,7 +989,7 @@ class CadPlateWorkflowTests {
       var id = scene.selectedId;
       var plate = object(scene, id);
       var cadSession = scene.cadSession(id);
-      var initialCollision:app.cad.CadCollisionBounds = Present.of(cadSession.collisionBounds);
+      var initialCollision:cadkit.scene.CadCollisionBounds = Present.of(cadSession.collisionBounds);
       near(initialCollision.center.x, 0.0, "plate collision proxy is centered on the visual origin");
       near(initialCollision.halfExtents.x, 0.04, "plate collision proxy uses the CAD body's width");
       near(initialCollision.halfExtents.y, 0.025, "plate collision proxy uses the CAD body's height");
@@ -1011,7 +1011,7 @@ class CadPlateWorkflowTests {
       check(edit(scene, "Hole diameter", 0.01).isApplied(), "edit hole diameter");
       check(edit(scene, "Hole X", 0.02).isApplied(), "edit hole X");
       check(edit(scene, "Hole Y", 0.01).isApplied(), "edit hole Y");
-      var editedCollision:app.cad.CadCollisionBounds = Present.of(cadSession.collisionBounds);
+      var editedCollision:cadkit.scene.CadCollisionBounds = Present.of(cadSession.collisionBounds);
       near(editedCollision.halfExtents.x, 0.05, "published collision proxy follows changed CAD width");
       near(editedCollision.halfExtents.y, 0.03, "published collision proxy follows changed CAD height");
       near(editedCollision.halfExtents.z, 0.004, "published collision proxy follows changed CAD thickness");
@@ -1148,7 +1148,7 @@ class CadPlateWorkflowTests {
       var solvedProfile = profile.solvedSketch();
       check(solvedProfile != null && solvedProfile.diagnostic.degreesOfFreedom == 0,
         "bracket profile is fully constrained before solid construction");
-      var bracketCollision:app.cad.CadCollisionBounds = Present.of(modelSession.collisionBounds);
+      var bracketCollision:cadkit.scene.CadCollisionBounds = Present.of(modelSession.collisionBounds);
       check(bracketCollision.halfExtents.x > 0 && bracketCollision.halfExtents.y > 0
         && bracketCollision.halfExtents.z > 0,
         "bracket exposes an explicit collision proxy from its published solid bounds");

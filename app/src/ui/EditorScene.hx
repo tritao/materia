@@ -1,14 +1,8 @@
 package app.ui;
 
-import app.cad.CadBracketModel;
 import app.cad.CadDocumentSession;
-import app.cad.CadEdgeMode;
-import app.cad.CadGeometryData;
-import app.cad.CadPlateModel;
-import app.cad.CadPlateModel.CadPlateParameters;
 import app.cad.CadSketchEditSession;
 import app.cad.HxonPartProject;
-import app.cad.SketchDraftCodec;
 import app.editor.ObjectKindRegistry;
 import app.editor.ScenePresentation;
 import app.editor.ScenePropertyProvider;
@@ -36,6 +30,12 @@ import cadkit.Shape;
 import cadkit.modeling.Plane;
 import cadkit.parametric.Feature;
 import cadkit.parametric.TopologyFingerprint;
+import cadkit.scene.CadBracketModel;
+import cadkit.scene.CadEdgeMode;
+import cadkit.scene.CadGeometryData;
+import cadkit.scene.CadPlateModel;
+import cadkit.scene.CadPlateModel.CadPlateParameters;
+import cadkit.scene.SketchDraftCodec;
 import cadkit.sheetmetal.FlatBend;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.SheetFeature;

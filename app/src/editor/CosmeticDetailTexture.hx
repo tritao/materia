@@ -1,6 +1,6 @@
 package app.editor;
 
-import app.cad.CadGeometryData.CadDetailGeometry;
+import cadkit.scene.CadGeometryData.CadDetailGeometry;
 import cadkit.threads.DetailTexture;
 import materia.project.SurfaceDetailRenderData.SurfaceDetailKinds;
 import nativekit.scene.ImageData;

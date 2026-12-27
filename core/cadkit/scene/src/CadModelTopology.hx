@@ -1,4 +1,4 @@
-package app.cad;
+package cadkit.scene;
 
 import CadKit;
 import cadkit.Shape;

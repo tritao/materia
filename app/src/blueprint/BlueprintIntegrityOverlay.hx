@@ -1,9 +1,9 @@
 package app.blueprint;
 
-import app.cad.CadSceneGeometry;
 import app.project.SceneCollision.SceneCollisionPair;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
 import cadkit.parametric.BlueprintIntegrity.BlueprintMateContact;
+import cadkit.scene.CadSceneGeometry;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 

@@ -1,7 +1,7 @@
 package app.blueprint;
 
 import app.blueprint.BlueprintAssemblySession.KinematicJointState;
-import app.cad.CadSceneGeometry;
+import cadkit.scene.CadSceneGeometry;
 import componentkit.Blueprint.BlueprintPose;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;

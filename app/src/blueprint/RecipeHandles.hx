@@ -1,7 +1,6 @@
 package app.blueprint;
 
 import app.blueprint.PlacementMotion.PlacementPreview;
-import app.cad.CadSceneGeometry;
 import app.cad.PatternGhosts;
 import app.drawing.DrawingSurface;
 import app.project.ProjectDocumentSession;
@@ -13,6 +12,7 @@ import app.ui.PerspectiveCamera;
 import app.ui.ViewportParameters;
 import app.ui.ViewportParameters.PrecisionDrag;
 import app.ui.ViewportParameters.ViewportDraft;
+import cadkit.scene.CadSceneGeometry;
 import haxeon.platform.app.PlatformClock;
 import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;

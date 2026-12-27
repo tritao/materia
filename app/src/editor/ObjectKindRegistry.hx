@@ -1,12 +1,12 @@
 package app.editor;
 
-import app.cad.CadBracketModel;
 import app.cad.CadDocumentSession;
 import app.cad.CadImportedModel;
-import app.cad.CadPartModel;
-import app.cad.CadPlateModel;
-import app.cad.CadSessionModel;
 import app.ui.EditorScene;
+import cadkit.scene.CadBracketModel;
+import cadkit.scene.CadPartModel;
+import cadkit.scene.CadPlateModel;
+import cadkit.scene.CadSessionModel;
 import haxeon.ui.properties.PropertyDescriptor;
 import projectkit.scene.SceneObjectData;
 import std.collections.ReadonlyArray;
