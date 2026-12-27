@@ -1,6 +1,5 @@
 package app.cad;
 
-import app.project.SceneObjectData;
 import cadkit.Mesh;
 import cadkit.Shape;
 import cadkit.threads.Threads;
@@ -8,6 +7,7 @@ import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.project.SurfaceDetailRenderData;
 import materia.project.ThreadRenderData;
 import nativekit.scene.GeometryData;
+import projectkit.scene.SceneObjectData;
 import std.bytes.Bytes;
 
 /** Centered SceneKit mesh snapshot with its model-space center (mm) and scene-space extents (m). */

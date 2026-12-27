@@ -3,7 +3,6 @@ package app.model;
 import app.cad.CadDocumentSession;
 import app.editor.ScenePresentation;
 import app.editor.SceneVisibility;
-import app.project.SceneObjectData;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.ui.EditorScene.EditorSceneRuntimeObject;
@@ -13,10 +12,11 @@ import nativekit.scene.Geometry;
 import nativekit.scene.Material;
 import nativekit.scene.NodeId;
 import nativekit.scene.Transaction;
+import projectkit.scene.SceneObjectData;
 
 /** Stages record reconciliation and commits scene, CAD, and selection changes atomically. */
 class SceneReconciler {
-  static function sameWorker(a:Null<app.project.WorkerObjectData>, b:Null<app.project.WorkerObjectData>):Bool {
+  static function sameWorker(a:Null<projectkit.scene.WorkerObjectData>, b:Null<projectkit.scene.WorkerObjectData>):Bool {
     if (a == null || b == null) return a == null && b == null;
     if (a.asset != b.asset || a.job != b.job || a.zones.length != b.zones.length) return false;
     for (index in 0...a.zones.length) {

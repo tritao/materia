@@ -12,7 +12,6 @@ import app.blueprint.BlueprintQuantityInput;
 import app.blueprint.BlueprintQuantityInput.DisplayUnitSystem;
 import app.blueprint.BlueprintScene;
 import app.blueprint.BlueprintViewportHandles;
-import app.cad.HxonFileWatcher;
 import app.editor.BlueprintInspectorPanel;
 import app.editor.InspectorPanel;
 import app.editor.MechanicalDrawingPanel;
@@ -38,6 +37,7 @@ import machinekit.blueprints.ExtrusionFrameBlueprint;
 import machinekit.blueprints.ServoBlueprint;
 import machinekit.blueprints.XyzStageBlueprint;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
+import projectkit.scene.HxonFileWatcher;
 import robotkit.world.RobotWorld;
 import simkit.assembly.AssemblyMjcf;
 import simkit.assembly.AssemblySimBridge;
@@ -1625,7 +1625,7 @@ assembly "Locked Drive Cell" {
   }
 
   static function waitForWatcherEvent(watcher:HxonFileWatcher, wakeSignal:std.thread.Semaphore,
-      timeoutSeconds:Float = 2.0):app.cad.HxonFileWatcher.PendingHxonChanges {
+      timeoutSeconds:Float = 2.0):projectkit.scene.HxonFileWatcher.PendingHxonChanges {
     final deadline = std.time.Clock.unixTime() + timeoutSeconds;
     while (true) {
       final pending = watcher.takePending();

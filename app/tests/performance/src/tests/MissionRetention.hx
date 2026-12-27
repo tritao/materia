@@ -25,7 +25,7 @@ import tests.HeadlessEditorProfile.Target;
     model.add("base");
     model.ground("base");
     var centers:Map<String, Array<Float>> = ["base" => [0, 0, 0]];
-    var data:Array<app.project.SceneObjectData> = [new app.project.SceneObjectData {
+    var data:Array<projectkit.scene.SceneObjectData> = [new projectkit.scene.SceneObjectData {
       id = "project:base", label = "Mission fixture", type = "rectangle", x = 0.0, y = 0.0, z = 0.0,
       width = 0.01, height = 0.01, depth = 0.01, collisionEnabled = false, dynamicBody = false,
       mass = 0.001, red = 0.5, green = 0.5, blue = 0.5, visible = true

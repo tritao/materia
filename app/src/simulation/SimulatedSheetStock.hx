@@ -1,7 +1,6 @@
 package app.simulation;
 
 import app.project.ProjectDocumentSession;
-import app.project.SceneObjectData;
 import app.ui.EditorScene;
 import cadkit.sheetmetal.SheetDefinitionCodec;
 import machinekit.process.pressbrake.SimulatedSheet;
@@ -14,6 +13,7 @@ import processkit.session.FlatMesh;
 import processkit.session.SessionMember;
 import processkit.session.SimulationAssemblyParts.NativePartFixture;
 import processkit.session.SimulationAssemblyParts.SimulationPartCarrier;
+import projectkit.scene.SceneObjectData;
 import robotkit.simulation.Simulation;
 import spatialkit.Quat;
 import spatialkit.Transform3;

@@ -3,7 +3,6 @@ package app;
 import RobotArm.ArmBlock;
 import RobotArm.ArmTable;
 import app.blueprint.GeneratedAssemblyScene;
-import app.project.PreparedSceneCaches;
 import app.project.ProjectArtifactLoader;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
@@ -23,6 +22,7 @@ import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactJointTarget;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
+import projectkit.scene.PreparedSceneCaches;
 
 private class TrackArmAssembly extends LinearTrack {
   public final arm:RobotArm;

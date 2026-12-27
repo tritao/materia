@@ -31,6 +31,7 @@ import materia.presentation.AssemblyPresentation;
 import materia.project.CanonicalJson;
 import projectkit.presentation.PresentationEdits;
 import projectkit.presentation.PresentationEdits.AuthoredPresentation;
+import projectkit.scene.PresentationCopies;
 import spatialkit.LengthUnit;
 
 /** Assembly kinematics, mates, drag preview, and presentation authoring for `ProjectDocumentSession`. */

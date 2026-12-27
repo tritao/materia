@@ -1,6 +1,9 @@
 package app.project;
 
 import app.examples.TwoRobotSetupScript;
+import projectkit.scene.ScriptPackageIdentity;
+import projectkit.scene.ScriptSourceManifest;
+import projectkit.scene.Sha256Digest;
 
 /** Explicit allow-list of compiled, unsandboxed Haxe setup scripts. */
 class SetupScriptRegistry {

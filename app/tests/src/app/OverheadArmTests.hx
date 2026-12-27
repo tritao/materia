@@ -3,7 +3,6 @@ package app;
 import RobotArm.ArmBlock;
 import RobotArm.ArmTable;
 import app.blueprint.GeneratedAssemblyScene;
-import app.project.PreparedSceneCaches;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
@@ -21,6 +20,7 @@ import motionkit.path.PoseMath;
 import motionkit.robot.EaikKinematics;
 import motionkit.robot.ManipulatorKinematics;
 import processkit.session.MissionPlayer;
+import projectkit.scene.PreparedSceneCaches;
 import robotkit.world.RobotWorld;
 import spatialkit.Transform3;
 

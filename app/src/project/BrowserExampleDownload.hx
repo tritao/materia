@@ -1,5 +1,7 @@
 package app.project;
 
+import projectkit.scene.PreparedProjectCache;
+import projectkit.scene.ProjectLoadControl;
 #if wasm
 import std.bytes.Bytes;
 import std.crypto.Sha256;

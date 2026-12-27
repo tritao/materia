@@ -1,7 +1,6 @@
 package app;
 
 import app.project.ProjectDocumentSession;
-import app.project.ProjectSceneId;
 import app.simulation.ApplicationSimulation;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
@@ -10,6 +9,7 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
 import processkit.session.AssemblyRobot;
 import processkit.session.MissionPlayer;
+import projectkit.scene.ProjectSceneId;
 import robotkit.model.Actuator;
 import robotkit.runtime.RobotRuntimeCompiler;
 

@@ -1,9 +1,12 @@
 package app.project;
 
 import app.project.ProjectLoadJob.WakingLoadControl;
-import app.project.ProjectVariants.ProjectVariant;
 import app.simulation.ApplicationSimulation;
 import haxeon.platform.event.EventPump;
+import projectkit.scene.ProjectLoadingStatus;
+import projectkit.scene.ProjectSceneId;
+import projectkit.scene.ProjectVariants;
+import projectkit.scene.ProjectVariants.ProjectVariant;
 import std.Observable;
 
 typedef ProjectVariantState = {

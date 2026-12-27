@@ -1,8 +1,8 @@
 package app.blueprint;
 
-import app.project.SceneObjectData;
 import app.ui.EditorScene;
 import nativekit.scene.GeometryData;
+import projectkit.scene.SceneObjectData;
 
 /** Projects compiled ADR-006 `BlueprintAssemblySession` occurrences into live `EditorScene` meshes. */
 class BlueprintScene {

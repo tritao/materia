@@ -1,9 +1,9 @@
 package app.editor;
 
 import app.cad.CadDocumentSession;
-import app.project.SceneObjectData;
 import app.ui.EditorScene;
 import haxeon.ui.properties.PropertyDescriptor;
+import projectkit.scene.SceneObjectData;
 
 /** Object-kind behavior consumed by creation, menus, inspection and picking. */
 interface ObjectKindProvider {

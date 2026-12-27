@@ -1,4 +1,4 @@
-package app.project;
+package projectkit.scene;
 
 /** Scene ids of a project's generated occurrences: the occurrence id in the `project:` namespace. */
 class ProjectSceneId {

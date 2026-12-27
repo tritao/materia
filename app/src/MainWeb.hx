@@ -4,8 +4,8 @@ import app.editor.ExampleCatalog;
 import app.project.BrowserExamples;
 import app.project.BrowserFiles;
 import app.project.BrowserFiles.OpenedFile;
-import app.project.PreparedSceneCaches;
 import app.project.SceneFileDialogs;
+import projectkit.scene.PreparedSceneCaches;
 
 import app.Main.ReferenceEditorApp;
 import haxeon.ui.FontCollection.FontFamily;

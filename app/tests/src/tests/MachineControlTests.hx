@@ -2,11 +2,11 @@ package tests;
 
 import app.Present;
 import app.project.ProjectDocumentSession;
-import app.project.SceneObjectData;
 import app.simulation.MachineControlModel;
 import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
+import projectkit.scene.SceneObjectData;
 
 @:access(app.Main.ReferenceEditorApp) @:access(app.project.ProjectDocumentSession) @:access(app.ui.EditorScene) @:access(app.editor.MachineControlPanel) class MachineControlTests {
   static function panelView(panel:app.editor.MachineControlPanel,

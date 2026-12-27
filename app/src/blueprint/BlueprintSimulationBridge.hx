@@ -2,8 +2,6 @@ package app.blueprint;
 
 import app.cad.CadModelDimensions;
 import app.cad.CadSceneGeometry;
-import app.project.SceneObjectData;
-import cadkit.ConvexHullVertices;
 import cadkit.Shape;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.BlueprintCompiler;
@@ -31,10 +29,12 @@ import nativekit.scene.GeometryData;
 import nativekit.sim.MotionType;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
+import projectkit.scene.SceneObjectData;
 import simkit.assembly.AssemblyArticulationCompiler;
 import simkit.assembly.AssemblySimModel;
 import simkit.assembly.AssemblySimModel.AssemblyJointKind;
 import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
+import spatialkit.ConvexHullVertices;
 import spatialkit.Transform3;
 import std.units.Length;
 

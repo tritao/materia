@@ -123,7 +123,7 @@ import std.wire.JsonWire;
     }];
     artifact.presentation = record;
     var dir =
-      app.project.RepositoryFiles.resolve("build/presentation-" + std.random.Random.fromEntropy().int(100000000));
+      projectkit.scene.RepositoryFiles.resolve("build/presentation-" + std.random.Random.fromEntropy().int(100000000));
     std.fs.Files.createDirectory(dir).unwrap();
     var source = std.fs.Files.canonical(dir).unwrap().toString() + "/assembly.mtrg";
     std.fs.Files.write(source, SceneArtifact.encode(artifact)).unwrap();
@@ -502,7 +502,7 @@ import std.wire.JsonWire;
   }
 
   static function noPresentationPicking(host:haxeon.ui.host.UiHostContext):Void {
-    var scene = new app.ui.EditorScene([new app.project.SceneObjectData {
+    var scene = new app.ui.EditorScene([new projectkit.scene.SceneObjectData {
       id = "plain",
       label = "Plain",
       type = "rectangle",

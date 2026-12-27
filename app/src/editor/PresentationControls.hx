@@ -132,7 +132,7 @@ class PresentationControls {
       addStep:Null<() -> Void>, editOffset:Null<() -> Void>, rows:Array<Keyed>):Void {
     var selected = viewport.scene.object(viewport.scene.selectedId);
     var partSelected = selected != null
-      && (app.project.ProjectSceneId.isProject(selected.id)
+      && (projectkit.scene.ProjectSceneId.isProject(selected.id)
       || selected.id.startsWith(app.blueprint.BlueprintScene.OBJECT_PREFIX));
     var needsPart = !enabled ? locked : partSelected ? null : "Select an assembly part first";
     if (editOffset != null) {

@@ -3,13 +3,13 @@ package app.bim;
 import app.editor.ObjectKindProvider;
 import app.editor.RibbonBar.RibbonTab;
 import app.project.SceneFileDialogs;
-import app.project.SceneObjectData;
 import app.ui.EditorScene;
 import app.ui.ViewportParameters;
 import haxeon.ui.core.Command;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.widgets.Keyed;
 import processkit.session.SessionProvider;
+import projectkit.scene.SceneObjectData;
 import std.collections.ReadonlyArray;
 
 /** Built-in architecture extensions are instantiated per document. Projection

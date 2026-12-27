@@ -183,7 +183,7 @@ class TendingJawStrokeAudit {
         }
         for (b in boxes) pieces.push(points(b));
       } else {
-        pieces.push(cadkit.ConvexHullVertices.enclosingFromMesh(part.vertices,
+        pieces.push(spatialkit.ConvexHullVertices.enclosingFromMesh(part.vertices,
           part.vertexCount, 0.001, 0.151).vertices);
       }
       var body = world.addBody(0);

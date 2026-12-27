@@ -1,6 +1,5 @@
 package app.simulation;
 
-import app.project.ProjectSceneId;
 import app.simulation.WireCuttingStock.WireStock;
 import app.simulation.WireCuttingStock.WireStockPose;
 import app.ui.EditorScene;
@@ -11,6 +10,7 @@ import nativekit.scene.NodeId;
 import nativekit.scene.Scene;
 import nativekit.scene.Transform;
 import processkit.session.AssemblyRobot;
+import projectkit.scene.ProjectSceneId;
 import std.Int64;
 
 private class WirePieceView {

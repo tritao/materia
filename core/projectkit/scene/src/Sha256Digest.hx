@@ -1,4 +1,4 @@
-package app.project;
+package projectkit.scene;
 
 /** Checks for the lowercase hexadecimal SHA-256 digests used in project and script identities. */
 class Sha256Digest {

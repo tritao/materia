@@ -7,6 +7,7 @@ outputDir = "build"
 name = "project-source-tests"
 
 [dependencies]
+"projectkit.scene" = { workspace = true }
 app = { workspace = true }
 app-tests = { path = ".." }
 casting-shop = { workspace = true }

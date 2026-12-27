@@ -30,6 +30,7 @@ import processkit.foam.WireCutJob;
 import processkit.session.RobotMotionTrack;
 import projectkit.authoring.DocumentVariant;
 import projectkit.presentation.PresentationEdits;
+import projectkit.scene.SceneObjectData;
 import std.collections.ReadonlyArray;
 import std.json.Json;
 import std.json.JsonField;

@@ -19,6 +19,7 @@ platforms = ["linux"]
 "processkit.screwdriving" = { workspace = true }
 drawingkit = { workspace = true }
 "projectkit.presentation" = { workspace = true }
+"projectkit.scene" = { workspace = true }
 "archkit" = { workspace = true }
 "archkit-ifc" = { workspace = true }
 "cabinetrykit" = { workspace = true }

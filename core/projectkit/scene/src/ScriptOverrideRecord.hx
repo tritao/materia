@@ -1,4 +1,4 @@
-package app.project;
+package projectkit.scene;
 
 typedef ScriptOverrideRecord = {
   var targetId:String;

@@ -5,7 +5,6 @@ import app.cad.HxonSourceLinks.HxonSourceLocation;
 import app.editor.FastPreviewController;
 import app.editor.FastPreviewController.LatestWinsAsyncWorker;
 import app.project.ProjectEditCoordinator;
-import app.project.SceneObjectData;
 import app.ui.EditorScene;
 import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler;
@@ -28,6 +27,7 @@ import cadkit.sketch.FaceWorkplane;
 import cadkit.sketch.edit.DimensionInput;
 import haxeon.ui.editing.EditorDocument;
 import nativekit.scene.GeometryData;
+import projectkit.scene.SceneObjectData;
 import std.async.Scheduler;
 import std.expression.Value;
 

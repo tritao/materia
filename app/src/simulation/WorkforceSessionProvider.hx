@@ -1,6 +1,5 @@
 package app.simulation;
 
-import app.project.RepositoryFiles;
 import humankit.sim.HumanWorker;
 import humankit.sim.HumanWorkerSignals;
 import humankit.sim.HumanWorkforce;
@@ -11,6 +10,7 @@ import processkit.session.SessionController;
 import processkit.session.SessionMembers;
 import processkit.session.SessionOrder;
 import processkit.session.SessionProvider;
+import projectkit.scene.RepositoryFiles;
 
 /** Puts the scene's human workers into the session, each running its job among the cell's robots. */
 class WorkforceSessionProvider implements SessionProvider {

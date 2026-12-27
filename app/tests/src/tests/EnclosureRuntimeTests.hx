@@ -228,9 +228,9 @@ class EnclosureRuntimeTests {
     check(!guard.status().allowCut && guard.status().locked,
       "Native E-stop removes cutting permission and keeps the door locked");
     var fonts = haxeon.ui.FontCollection.create();
-    fonts.add(app.project.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
+    fonts.add(projectkit.scene.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     var editor = new app.Main.ReferenceEditorApp(fonts,
-      app.project.RepositoryFiles.resolve("build/enclosure-ui.json"),
+      projectkit.scene.RepositoryFiles.resolve("build/enclosure-ui.json"),
       null,
       null,
       null,

@@ -8,7 +8,6 @@ import app.bim.FramingInspector;
 import app.editor.HxonSchemaInspector;
 import app.editor.RibbonBar.RibbonTab;
 import app.project.SceneFileDialogs;
-import app.project.SceneObjectData;
 import app.ui.EditorScene;
 import bimkit.core.Wall;
 import framingkit.SteelFraming;
@@ -41,6 +40,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import projectkit.scene.SceneObjectData;
 import std.Observable;
 import std.document.Block;
 

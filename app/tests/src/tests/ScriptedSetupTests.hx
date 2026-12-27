@@ -158,7 +158,7 @@ class ScriptedSetupTests {
     var legacy = '{"format":"materia.scene","version":2,"objects":[],"sensors":null,"script":{'
       + '"reference":"${TwoRobotSetupScript.REFERENCE}","version":1,"overridesEnabled":true,'
       + '"overrides":[{"targetId":"$sensorTarget","property":"updateRate","value":44.0}]}}';
-    var migrated:app.project.ScriptOwnershipRecord = Present.of(SceneCodec.decodeScript(legacy));
+    var migrated:projectkit.scene.ScriptOwnershipRecord = Present.of(SceneCodec.decodeScript(legacy));
     check(migrated.overrideVersion == ScriptOwnership.OVERRIDE_VERSION && migrated.overrides[0].kind == "number",
       "legacy numeric overrides migrate to the versioned typed contract");
 

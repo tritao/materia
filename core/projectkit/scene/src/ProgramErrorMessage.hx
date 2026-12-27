@@ -1,4 +1,4 @@
-package app.project;
+package projectkit.scene;
 
 /** Operator-facing explanation; the original diagnostic remains available separately. */
 class ProgramErrorMessage {

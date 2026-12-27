@@ -1,4 +1,4 @@
-package app.cad;
+package projectkit.scene;
 
 import materia.project.SceneArtifact.SceneArtifactPart;
 import std.bytes.Bytes;

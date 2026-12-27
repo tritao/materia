@@ -160,7 +160,7 @@ class CobotArmLink extends MachineComponent {
             vertices.setDouble(i * 24 + 16, v.z);
           }
         }
-        var hull = cadkit.ConvexHullVertices.enclosingFromMesh(vertices, mesh.vertexCount, 0.001, 0.05).vertices;
+        var hull = spatialkit.ConvexHullVertices.enclosingFromMesh(vertices, mesh.vertexCount, 0.001, 0.05).vertices;
         if (index == 8) {
           for (i in 0...(hull.length / 3).toInt()) {
             var v = AssemblyFrames.transformPoint(serviceFrame, hull[i * 3], hull[i * 3 + 1], hull[i * 3 + 2]);

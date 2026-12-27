@@ -1,9 +1,6 @@
 package app.editor;
 
 import app.cad.CadDocumentSession;
-import app.project.RepositoryFiles;
-import app.project.SceneObjectData;
-import app.project.WorkerObjectData;
 import app.ui.EditorScene;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
@@ -16,6 +13,9 @@ import humankit.HumanBody;
 import humankit.job.HumanJobSpec;
 import humankit.job.HumanJobSpec.HumanJobStep;
 import materia.project.JsonText;
+import projectkit.scene.RepositoryFiles;
+import projectkit.scene.SceneObjectData;
+import projectkit.scene.WorkerObjectData;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;

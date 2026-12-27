@@ -9,7 +9,6 @@ import app.cad.SketchDraftCodec.SketchDraftRecord;
 import app.editor.ObjectKindRegistry;
 import app.editor.SelectionReference;
 import app.editor.SelectionReference.PickedFace;
-import app.project.SceneObjectData;
 import app.simulation.StockSimulationSession;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
@@ -24,6 +23,7 @@ import cadkit.sketch.ConstrainedSketch;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import nativekit.scene.PickResult;
 import nativekit.scene.SceneView;
+import projectkit.scene.SceneObjectData;
 
 /** Ray picking, hover, face/edge selection, CAD history rollback, and sketch-draft lifecycle for `EditorScene`. */
 class ScenePickingAndSketch {

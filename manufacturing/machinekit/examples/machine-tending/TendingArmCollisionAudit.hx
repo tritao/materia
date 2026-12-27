@@ -117,7 +117,7 @@ class TendingArmCollisionAudit {
       var mesh = top.shape.tessellate(0.01);
       world.add(tableBody,
         Transform3.identity(),
-        Convex(cadkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.001, 0.001).vertices));
+        Convex(spatialkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.001, 0.001).vertices));
       var proxy = Math.POSITIVE_INFINITY;
       for (distance in world.distances(1000)) proxy = Math.min(proxy, distance.distance);
       world.dispose();
@@ -201,7 +201,7 @@ class TendingArmCollisionAudit {
           && (facet == null || facet.hulls.length < 2)) {
           throw "Long arm needs routed collision pieces";
         }
-        var pieces = facet?.hulls ?? [cadkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices,
+        var pieces = facet?.hulls ?? [spatialkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices,
           mesh.vertexCount,
           0.001,
           0.05).vertices];

@@ -5,7 +5,6 @@ import app.cad.CadGeometryData;
 import app.cad.CadSceneGeometry;
 import app.editor.CosmeticThreadMesh;
 import app.editor.CosmeticThreadTexture;
-import app.project.SceneObjectData;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import app.ui.PerspectiveCamera;
@@ -22,6 +21,7 @@ import nativekit.scene.GeometryData;
 import nativekit.scene.GeometryData.GeometryStream;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
+import projectkit.scene.SceneObjectData;
 import std.bytes.Bytes;
 import std.reactive.Effect;
 

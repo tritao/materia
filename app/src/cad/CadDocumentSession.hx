@@ -79,14 +79,14 @@ class CadDocumentSession {
   /** Convex collision envelope of the published CAD result, in viewport metres
    * relative to its collision-bounds centre. Rebuilds derive it from the current
    * shape, rather than retaining geometry from an earlier document revision. */
-  public function collisionHull():cadkit.ConvexHullVertices.CollisionHullResult {
+  public function collisionHull():spatialkit.ConvexHullVertices.CollisionHullResult {
     ensureOpen();
     var bounds = collisionBounds;
     if (bounds == null) throw "CAD collision bounds are unavailable";
     var source = copyPublishedShape();
     defer source.close();
     var mesh = source.tessellate(0.5, 0.75);
-    var hull = cadkit.ConvexHullVertices.safeFromMesh(mesh.vertices, mesh.vertexCount, 0.5);
+    var hull = spatialkit.ConvexHullVertices.safeFromMesh(mesh.vertices, mesh.vertexCount, 0.5);
     var scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
     var centre = [bounds.center.x, bounds.center.y, bounds.center.z];
     var vertices = [for (i in 0...hull.vertices.length) hull.vertices[i] * scale - centre[i % 3]];

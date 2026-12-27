@@ -2,7 +2,6 @@ package app;
 
 import app.ProjectSourceTestSupport.check;
 import app.project.MateriaProjectRunner;
-import app.project.PreparedSceneCaches;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
@@ -24,6 +23,7 @@ import processkit.moonraker.MoonrakerStatus;
 import processkit.moonraker.PrinterLink;
 import processkit.moonraker.PrinterLink.PrinterPhase;
 import processkit.testing.FakeMoonrakerServer;
+import projectkit.scene.PreparedSceneCaches;
 import robotkit.device.DeviceBinding;
 import robotkit.device.DeviceLayout;
 import robotkit.model.JointType;

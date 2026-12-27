@@ -7,6 +7,7 @@ outputDir = "build"
 name = "app-usability-tests"
 
 [dependencies]
+"projectkit.scene" = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 app = { workspace = true }
 machinekit-extrusion = { workspace = true }

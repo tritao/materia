@@ -1,4 +1,4 @@
-package app.project;
+package projectkit.scene;
 
 import projectkit.authoring.DocumentVariant;
 import projectkit.authoring.ProjectModel.ProjectContent;

@@ -86,7 +86,7 @@ import std.bytes.Bytes;
       "Display changes leave document and physics revisions unchanged");
     scene.dispose();
     var generated:Map<String, nativekit.scene.GeometryData> = ["profile" => data];
-    var members:Array<app.project.SceneObjectData> = [for (i in 0...2) new app.project.SceneObjectData {
+    var members:Array<projectkit.scene.SceneObjectData> = [for (i in 0...2) new projectkit.scene.SceneObjectData {
       id = 'post$i', label = 'Post $i',
       type = "cad-preview", x = i * 0.1, y = 0.0, z = 0.0, width = 0.04, height = 0.8, depth = 0.04,
       collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.7, green = 0.7, blue = 0.7, visible = true,
@@ -105,7 +105,7 @@ import std.bytes.Bytes;
       CadGeometryData);
     generated.set("later", later);
     var first = members[0];
-    var next = new app.project.SceneObjectData {
+    var next = new projectkit.scene.SceneObjectData {
       id = "later",
       label = first.label,
       type = first.type,

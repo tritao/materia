@@ -5,7 +5,6 @@ import app.editor.HierarchyTreeView;
 import app.editor.SceneVisibility;
 import app.project.ProjectDocumentSession;
 import app.project.SceneCodec;
-import app.project.SceneObjectData;
 import app.ui.EditorScene;
 import app.ui.EditorSceneTree;
 import cadkit.modeling.AssemblyModel;
@@ -14,6 +13,7 @@ import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import materia.assembly.AssemblyFrames;
+import projectkit.scene.SceneObjectData;
 
 @:access(haxeon.ui.core.RenderNode)
 @:access(haxeon.ui.core.UiContext) class SceneVisibilityTests {

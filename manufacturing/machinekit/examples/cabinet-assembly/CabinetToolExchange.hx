@@ -164,7 +164,7 @@ class CabinetToolExchange implements std.Disposable {
       {id: prefix + o.id, pose: metric(state.worldPose(o.id)), hulls: hulls, refine: () -> {
         var cached = exact;
         if (cached == null) {
-          cached = [[for (v in cadkit.ConvexHullVertices.safeFromMesh(mesh.vertices, mesh.vertexCount,
+          cached = [[for (v in spatialkit.ConvexHullVertices.safeFromMesh(mesh.vertices, mesh.vertexCount,
             0.0005 / scene.metresPerUnit).vertices) v * scene.metresPerUnit]];
           exact = cached;
         }

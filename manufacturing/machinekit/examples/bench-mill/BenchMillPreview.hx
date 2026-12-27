@@ -820,7 +820,7 @@ class EnclosedMillChecks {
     for (id in cell.panelIds.concat(cell.doorIds)) {
       var occurrence = [for (o in definition.occurrences) if (o.id == id) o][0];
       var part = [for (p in scene.parts) if (p.id == occurrence.definition) p][0];
-      var hull = cadkit.ConvexHullVertices.enclosingFromMesh(part.vertices, part.vertexCount, 0.1, 0);
+      var hull = spatialkit.ConvexHullVertices.enclosingFromMesh(part.vertices, part.vertexCount, 0.1, 0);
       if (hull.warning != null || hull.errorRatio > 0.05) throw '$id has an inaccurate collision hull';
     }
     trace('Enclosed mill: bounds ${cell.envelope.low}..${cell.envelope.high}, opening ${cell.opening.x},${cell.opening.y},${cell.opening.z}, load ${cell.loadPosition}, G54 $offset');

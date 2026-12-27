@@ -199,7 +199,7 @@ class ReferenceRobot {
       for (mesh in link.collisions) {
         var vertices = readStream(directory, mesh, "vertices", mesh.vertexCount * 24);
         readStream(directory, mesh, "indices", mesh.indexCount * 4);
-        hulls.push(cadkit.ConvexHullVertices.enclosingFromMesh(vertices, mesh.vertexCount, 0.00001, 0).vertices);
+        hulls.push(spatialkit.ConvexHullVertices.enclosingFromMesh(vertices, mesh.vertexCount, 0.00001, 0).vertices);
       }
       if (hulls.length > 0) component.collisionHulls = hulls;
       definition.definitions.push(component);

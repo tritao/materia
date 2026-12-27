@@ -125,7 +125,7 @@ class TendingElectricSimScene {
         }
       } else {
         var rendered = [for (p in toolScene.parts) if (p.id == d.id) p][0];
-        hulls = [cadkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
+        hulls = [spatialkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
           rendered.vertexCount,
           0.001,
           0.151).vertices];
@@ -225,7 +225,7 @@ class TendingElectricSimScene {
           }
           var bytes = std.bytes.Bytes.alloc(points.length * 8);
           for (i in 0...points.length) bytes.setDouble(i * 8, points[i]);
-          var hull = cadkit.ConvexHullVertices.enclosingFromMesh(bytes, (points.length / 3).toInt(), 0.000001, 0);
+          var hull = spatialkit.ConvexHullVertices.enclosingFromMesh(bytes, (points.length / 3).toInt(), 0.000001, 0);
           var shape = new CollisionShape(Convex(hull.vertices));
           shape.name = name;
           compact.push(shape);

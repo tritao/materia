@@ -1,5 +1,7 @@
 package app.project;
 
+import projectkit.scene.DocumentSet;
+import projectkit.scene.PreparedProjectCache;
 #if wasm
 import std.bytes.Bytes;
 import haxeon.platform.resource.Resource;

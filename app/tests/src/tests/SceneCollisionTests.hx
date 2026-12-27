@@ -17,7 +17,7 @@ import nativekit.scene.Transform;
 @:access(app.ui.EditorScene) @:access(app.editor.ScenePresentation) @:access(app.Main.ReferenceEditorApp) @:access(app.ui.EditorPerspectiveViewport) class SceneCollisionTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
-  static function box(id:String, x:Float):app.project.SceneObjectData return new app.project.SceneObjectData {
+  static function box(id:String, x:Float):projectkit.scene.SceneObjectData return new projectkit.scene.SceneObjectData {
     id,
     label = id,
     type = "rectangle",

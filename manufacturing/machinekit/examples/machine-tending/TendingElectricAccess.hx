@@ -276,7 +276,7 @@ class TendingElectricAccess {
       for (o in ts.definition.occurrences) {
         var rendered = TendingElectricAccessSupport.find(tool, o.definition);
         var geometry = o.id.endsWith("blank-60")
-          ? collisionkit.CollisionGeometry.Convex(cadkit.ConvexHullVertices.fromMesh(rendered.vertices,
+          ? collisionkit.CollisionGeometry.Convex(spatialkit.ConvexHullVertices.fromMesh(rendered.vertices,
           rendered.vertexCount)) : TendingElectricAccessSupport.mesh(rendered);
         var object = world.add(toolBody, TendingElectricAccessSupport.cp(ts.worldPose(o.id)), geometry);
         names.set(object, "tool/" + o.id);
@@ -291,7 +291,7 @@ class TendingElectricAccess {
         }
         else {
           var rendered = TendingElectricAccessSupport.find(fixtureScene, o.definition);
-          pieces = d.collisionHulls == null ? [cadkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
+          pieces = d.collisionHulls == null ? [spatialkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
             rendered.vertexCount,
             0.001,
             0.001).vertices] : materia.assembly.AssemblyPhysical.collisionPieces(o.id, d, p);
@@ -318,7 +318,7 @@ class TendingElectricAccess {
           }
           else {
             var rendered = TendingElectricAccessSupport.find(armScene, o.definition);
-            pieces = d.collisionHulls == null ? [cadkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
+            pieces = d.collisionHulls == null ? [spatialkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
               rendered.vertexCount,
               0.001,
               0.001).vertices] : materia.assembly.AssemblyPhysical.collisionPieces(o.id, d, p);

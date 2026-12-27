@@ -3,6 +3,8 @@ package app.project;
 import app.blueprint.GeneratedAssemblyScene;
 import app.editor.ExampleCatalog.ExampleEntry;
 import app.project.ProjectLoadJob.WakingLoadControl;
+import projectkit.scene.ProjectLoadControl;
+import projectkit.scene.RepositoryFiles;
 
 /** Opening an example may acquire resources first, then use the ordinary project loader. */
 class ExampleLoadJob {

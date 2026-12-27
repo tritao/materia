@@ -1,6 +1,5 @@
-package app.project;
+package projectkit.scene;
 
-import app.cad.PortableCadGeometry;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.project.MeshMassProperties;
 import materia.project.SceneArtifact.SceneArtifactPart;
@@ -60,7 +59,7 @@ class ProjectScenePreparation {
       final physicsStarted = std.time.Clock.unixTime();
       final properties = MeshMassProperties.compute(component.vertices, component.indices);
       final materialId = component.materialId ?? "neutral";
-      final collision = cadkit.ConvexHullVertices.safeFromMesh(component.vertices, component.vertexCount,
+      final collision = spatialkit.ConvexHullVertices.safeFromMesh(component.vertices, component.vertexCount,
         0.0005 / scale);
       var physical:AssemblyPhysicalPart = {
         id: component.id,

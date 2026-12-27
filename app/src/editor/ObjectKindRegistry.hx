@@ -6,9 +6,9 @@ import app.cad.CadImportedModel;
 import app.cad.CadPartModel;
 import app.cad.CadPlateModel;
 import app.cad.CadSessionModel;
-import app.project.SceneObjectData;
 import app.ui.EditorScene;
 import haxeon.ui.properties.PropertyDescriptor;
+import projectkit.scene.SceneObjectData;
 import std.collections.ReadonlyArray;
 
 /** The single list of kinds known to the editor: its own, and those the workbenches of opened documents define. */

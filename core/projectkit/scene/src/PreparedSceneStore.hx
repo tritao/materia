@@ -1,4 +1,4 @@
-package app.project;
+package projectkit.scene;
 
 import std.bytes.Bytes;
 /** Disposable portable preparation blobs, addressed by a content-derived key. */

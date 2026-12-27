@@ -1,10 +1,10 @@
 package app.editor;
 
 import app.cad.CadSceneGeometry;
-import app.project.SceneObjectData;
 import app.ui.EditorScene.EditorSceneObject;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
 import nativekit.scene.GeometryData;
+import projectkit.scene.SceneObjectData;
 import std.async.Future;
 import std.async.Scheduler;
 

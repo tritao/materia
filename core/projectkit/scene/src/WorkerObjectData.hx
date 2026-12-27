@@ -1,4 +1,4 @@
-package app.project;
+package projectkit.scene;
 
 /** Authored worker content stored on a scene object. */
 typedef WorkerObjectData = {

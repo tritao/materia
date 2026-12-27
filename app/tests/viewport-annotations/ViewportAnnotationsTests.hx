@@ -45,7 +45,7 @@ class ViewportAnnotationsTests {
 
   static function run(events:EventPump):Int {
     var scene = new EditorScene([
-      new app.project.SceneObjectData {
+      new projectkit.scene.SceneObjectData {
         id = "occluder",
         label = "Enclosure",
         type = "rectangle",

@@ -2,11 +2,11 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.project.SceneCodec;
-import app.project.WorkerObjectData;
 import app.ui.EditorScene;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import projectkit.scene.WorkerObjectData;
 
 /** Document worker creation, inspection, persistence and undo. */
 class WorkerObjectTests {

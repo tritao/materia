@@ -176,7 +176,7 @@ import tests.UiQuery.PaintMark;
       "generated artifact retains surface finish");
   }
   static function componentFinishReset():Void {
-    final source = new app.project.SceneObjectData {
+    final source = new projectkit.scene.SceneObjectData {
       id = "project:bearing",
       label = "Bearing",
       type = "rectangle",
@@ -379,9 +379,9 @@ import tests.UiQuery.PaintMark;
       800,
       600) == null,
       "perspective line clipping rejects segments behind the camera");
-    final boxes:Array<app.project.SceneObjectData> = [];
+    final boxes:Array<projectkit.scene.SceneObjectData> = [];
     for (entry in [{id: "near", distance: 4.0}, {id: "far", distance: 6.0}]) {
-      boxes.push(new app.project.SceneObjectData {
+      boxes.push(new projectkit.scene.SceneObjectData {
         id = entry.id,
         label = entry.id,
         type = "rectangle",
@@ -436,7 +436,7 @@ import tests.UiQuery.PaintMark;
   }
 
   static function assemblyOccurrenceDragging():Void {
-    final scene = new EditorScene([new app.project.SceneObjectData {
+    final scene = new EditorScene([new projectkit.scene.SceneObjectData {
       id = "project:motor",
       label = "Motor",
       type = "rectangle",
@@ -1674,7 +1674,7 @@ import tests.UiQuery.PaintMark;
     geometry.setBounds(-0.1, -0.1, 0.0, 0.1, 0.1, 0.0);
     final generated = new Map<String, GeometryData>();
     generated.set("preview-mesh", geometry);
-    final data:Array<app.project.SceneObjectData> = [new app.project.SceneObjectData {
+    final data:Array<projectkit.scene.SceneObjectData> = [new projectkit.scene.SceneObjectData {
       id = "preview",
       label = "Preview",
       type = "cad-preview",

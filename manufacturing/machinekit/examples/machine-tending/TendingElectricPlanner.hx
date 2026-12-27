@@ -183,7 +183,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       var rendered = [for (p in tool.parts) if (p.id == o.definition) p][0];
       var vertices = [for (i in 0...rendered.vertexCount * 3) rendered.vertices.getDouble(i * 8) / 1000];
       var geometry:CollisionGeometry = o.id.endsWith("blank-60")
-        ? Convex([for (v in cadkit.ConvexHullVertices.fromMesh(rendered.vertices,
+        ? Convex([for (v in spatialkit.ConvexHullVertices.fromMesh(rendered.vertices,
         rendered.vertexCount)) v / 1000]) : Mesh(vertices,
         [for (i in 0...rendered.indexCount) rendered.indices.getInt32(i * 4)]);
       var local = AssemblyFrames.compose(flange.offset,

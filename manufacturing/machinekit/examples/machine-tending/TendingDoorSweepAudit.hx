@@ -60,7 +60,7 @@ class TendingDoorSweepAudit {
       }
       var id = world.add(fixed,
         Transform3.identity(),
-        Convex(cadkit.ConvexHullVertices.enclosingFromMesh(vertices, part.vertexCount * 2, 0.001, 0.151).vertices));
+        Convex(spatialkit.ConvexHullVertices.enclosingFromMesh(vertices, part.vertexCount * 2, 0.001, 0.151).vertices));
       names.set(id, "tool/" + o.id);
     }
     var shut = new AssemblyState(fixtures.definition, fixtures.record()),

@@ -1,4 +1,4 @@
-package app.project;
+package projectkit.scene;
 
 /** Identity of the compiled package that supplies a setup script. */
 typedef ScriptPackageIdentity = {

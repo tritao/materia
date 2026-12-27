@@ -3,6 +3,8 @@ package app.project;
 import app.blueprint.GeneratedAssemblyScene;
 import app.project.MateriaProjectRunner.ProjectExecutionRequirement;
 import materia.project.FileAccess;
+import projectkit.scene.PreparedSceneCaches;
+import projectkit.scene.ProjectLoadControl;
 import std.bytes.Bytes;
 
 /** Selects the artifact producer. Shared materialization never interprets source paths. */

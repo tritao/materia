@@ -1,5 +1,5 @@
 package tests;
-import app.project.ProgramErrorMessage;
+import projectkit.scene.ProgramErrorMessage;
 class ProgramErrorMessageTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;

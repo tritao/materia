@@ -1,7 +1,6 @@
 package app.simulation;
 
 import NativeKitSim;
-import app.project.ProjectSceneId;
 import cadbridge.AssemblySimulationBridge.AssemblySimulationSubtree;
 import cadbridge.AssemblyToolPartition;
 import cadbridge.AssemblyToolPartition.AssemblyToolPartitionResult;
@@ -18,6 +17,7 @@ import processkit.session.AssemblyRobot;
 import processkit.session.AssemblyRobot.AssemblyPart;
 import processkit.session.CellSignals.CellSignalInputOverride;
 import processkit.session.SessionMember;
+import projectkit.scene.ProjectSceneId;
 import robotkit.simulation.Simulation;
 
 class AssemblyToolRuntime {

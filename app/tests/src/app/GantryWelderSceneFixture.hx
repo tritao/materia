@@ -3,7 +3,6 @@ package app;
 import RobotArm.ArmBlock;
 import RobotArm.ArmTable;
 import app.blueprint.GeneratedAssemblyScene;
-import app.project.PreparedSceneCaches;
 import app.project.ProjectArtifactLoader;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Vector;
@@ -22,6 +21,7 @@ import machinekit.welding.WorkClamp;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
+import projectkit.scene.PreparedSceneCaches;
 
 /** Self-contained 5-axis XYZ+CA gantry welder fixture built in-process for app/MuJoCo tests. */
 class GantryWelderSceneFixture extends machinekit.gantry.Gantry {

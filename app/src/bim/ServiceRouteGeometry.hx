@@ -1,11 +1,11 @@
 package app.bim;
 
 import NativeKitScene;
-import app.project.SceneObjectData;
 import archkit.ServiceLayout.ServicePoint;
 import archkit.ServiceLayout.ServiceRoutes;
 import archkit.ServiceLayout.ServiceSegment;
 import nativekit.scene.GeometryData;
+import projectkit.scene.SceneObjectData;
 import std.bytes.Bytes;
 
 /** Shows the service routes of a building in the 3D view: a tube for each segment and a node at each point. */

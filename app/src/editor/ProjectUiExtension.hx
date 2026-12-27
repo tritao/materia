@@ -49,7 +49,7 @@ class ProjectUiExtension implements std.Disposable {
       case Ok(path): path;
       case Err(error): throw 'Project $projectPath: $error';
     };
-    final declaration = app.project.ProjectVariants.parse(readText(absolute)).uiExtension;
+    final declaration = projectkit.scene.ProjectVariants.parse(readText(absolute)).uiExtension;
     if (declaration == null) return null;
     if (declaration.kind != "haxeon-command"
       || declaration.protocol != "materia.project-ui.v1") {

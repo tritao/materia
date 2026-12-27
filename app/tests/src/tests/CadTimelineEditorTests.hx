@@ -24,7 +24,7 @@ class CadTimelineEditorTests {
     var recorded = machinekit.pendant.PendantCaseDocument.plate(machinekit.pendant.ReferencePendant.pendantCase());
     var graph = DocumentCodec.encode(recorded.document);
     recorded.document.close();
-    var scene = new EditorScene([new app.project.SceneObjectData {
+    var scene = new EditorScene([new projectkit.scene.SceneObjectData {
       id = "plate",
       label = "Face plate",
       type = "cad-part",

@@ -2,6 +2,7 @@ package app.project;
 
 import materia.project.FileAccess;
 import projectkit.authoring.ProjectModel.ProjectGenerator;
+import projectkit.scene.ProjectVariants;
 import std.fs.Files;
 
 /** Pins the reviewed manifest. Generator code and its dependencies still require a trusted project. */

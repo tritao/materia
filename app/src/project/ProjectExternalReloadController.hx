@@ -3,7 +3,7 @@ package app.project;
 import app.bim.ArchitectureSession;
 import app.blueprint.BlueprintAssemblySession;
 import app.blueprint.ProjectBlueprintController;
-import app.cad.HxonFileWatcher;
+import projectkit.scene.HxonFileWatcher;
 /**
  * External `.hxon` OS file-watcher management and disk hot-reload orchestration extracted from
  * `ProjectDocumentSession`.

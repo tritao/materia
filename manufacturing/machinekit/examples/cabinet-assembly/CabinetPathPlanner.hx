@@ -635,7 +635,7 @@ class CabinetPathPlanner {
       // Arm casings already use a single convex proxy. Other parts use a box;
       // authored contact compounds are available to local refinement.
       final hull = (part.id).startsWith("arm/")
-        ? cadkit.ConvexHullVertices.safeFromMesh(part.vertices, part.vertexCount,
+        ? spatialkit.ConvexHullVertices.safeFromMesh(part.vertices, part.vertexCount,
         0.0005 / scene.metresPerUnit) : {
           vertices: CabinetCollisionProxies.meshBox(part.vertices, part.vertexCount, 0.0005 / scene.metresPerUnit),
           warning: null,

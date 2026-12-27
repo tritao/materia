@@ -214,7 +214,7 @@ class TendingElectricSimCell implements std.Disposable {
       var pieces = materia.assembly.AssemblyPhysical.collisionPieces(o.id, d, part);
       if (d.collisionHulls == null) {
         var rendered = [for (p in fixturesScene.parts) if (p.id == o.definition) p][0];
-        pieces = [cadkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
+        pieces = [spatialkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
           rendered.vertexCount, 0.001, 0).vertices];
       }
       if (pieces.length == 0) continue;

@@ -12,6 +12,10 @@ import materia.project.JsonText;
 import materia.project.LaunchPaths;
 import materia.project.SceneArtifact;
 import processkit.session.RobotMotionTrack;
+import projectkit.scene.PreparedSceneCaches;
+import projectkit.scene.ProjectLoadControl;
+import projectkit.scene.ProjectVariants;
+import projectkit.scene.SceneObjectData;
 import std.Int64;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
@@ -378,7 +382,7 @@ class MateriaProjectRunner {
    * and scene navigation survive both portable export routes. */
   static function mergeProjectSettings(artifact:materia.project.SceneArtifact.SceneArtifactData,
       manifest:ProjectGenerator,
-      selected:Null<app.project.ProjectVariants.ProjectVariant>,
+      selected:Null<projectkit.scene.ProjectVariants.ProjectVariant>,
       motion:Null<JsonObject>):materia.project.SceneArtifact.SceneArtifactData {
     var parts = [for (id in manifest.dynamicParts) id];
     var tracksField = motion?.field("tracks");

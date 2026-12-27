@@ -1,5 +1,6 @@
 package app.project;
 
+import projectkit.scene.ProjectLoadControl;
 #if !wasm
 import materia.project.JsonText;
 import std.fs.Files;

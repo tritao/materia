@@ -2,11 +2,11 @@ package app;
 
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import app.project.ProjectVariants;
 import app.simulation.WireCutEnvironment;
 import cnckit.CncCompiler;
 import machinekit.testing.FoamCutterFixture;
 import machinekit.testing.FoamCutterJobsFixture;
+import projectkit.scene.ProjectVariants;
 import spatialkit.Vec3;
 import toolpathkit.motion.ToolpathMotion;
 import toolpathkit.motion.WireCutConfiguration;

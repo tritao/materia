@@ -40,7 +40,7 @@ import nativekit.scene.SceneView;
     return style;
   }
   static function sectionInspection(events:EventPump):Void {
-    var scene = new EditorScene([new app.project.SceneObjectData {
+    var scene = new EditorScene([new projectkit.scene.SceneObjectData {
       id = "part",
       label = "Part",
       type = "rectangle",
@@ -177,7 +177,7 @@ import nativekit.scene.SceneView;
 
   /** The checks on a runtime the caller started, so another entry can run them inside its own. */
   public static function run(events:EventPump):Void {
-    var scene = new EditorScene([new app.project.SceneObjectData {
+    var scene = new EditorScene([new projectkit.scene.SceneObjectData {
       id = "target",
       label = "Target",
       type = "rectangle",

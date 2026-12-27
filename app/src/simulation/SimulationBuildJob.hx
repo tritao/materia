@@ -1,10 +1,10 @@
 package app.simulation;
 
 import app.project.ProjectDocumentSession;
-import app.project.ProjectLoadControl;
 import app.project.ProjectLoadJob.WakingLoadControl;
 import app.ui.EditorScene;
 import haxeon.platform.event.EventPump;
+import projectkit.scene.ProjectLoadControl;
 import std.thread.Guarded;
 #if !wasm
 import std.thread.Thread;

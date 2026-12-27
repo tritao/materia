@@ -2,7 +2,6 @@ package app.editor;
 
 import app.editor.ExampleBrowser.ExampleFamily;
 import app.editor.ExampleCatalog.ExampleEntry;
-import app.project.RepositoryFiles;
 import haxeon.ui.Canvas;
 import haxeon.ui.Canvas.LineCap;
 import haxeon.ui.Canvas.LineJoin;
@@ -25,6 +24,7 @@ import haxeon.ui.widgets.ImageView.ImageFit;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.ScopedStyleSheet;
+import projectkit.scene.RepositoryFiles;
 
 /**
  * The picture at the top of an example's card: a pre-rendered screenshot of the example or of its family when one ships

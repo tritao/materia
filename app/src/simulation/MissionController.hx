@@ -1,7 +1,7 @@
 package app.simulation;
 
-import app.project.ProgramErrorMessage;
 import app.project.ProjectDocumentSession;
+import projectkit.scene.ProgramErrorMessage;
 import std.Observable;
 
 import materia.project.SceneArtifact.SceneArtifactMission;

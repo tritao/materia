@@ -1,12 +1,12 @@
 package cadbridge;
 
-import cadkit.ConvexHullVertices;
 import cadkit.modeling.AssemblyState;
 import machinekit.component.ComponentDetail;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffector.EndEffectorSolvedContext;
 import machinekit.robotics.EndEffectorFrames;
 import materia.assembly.AssemblyFrames;
+import spatialkit.ConvexHullVertices;
 import spatialkit.LengthUnit;
 import std.bytes.Bytes;
 

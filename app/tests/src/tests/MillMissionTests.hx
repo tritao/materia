@@ -4,11 +4,11 @@ import app.Present;
 import app.editor.MissionPanel;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectSourceLoader;
-import app.project.RepositoryFiles;
 import app.simulation.ApplicationSimulation;
 import app.simulation.CncSessionProvider;
 import app.simulation.MissionController;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import projectkit.scene.RepositoryFiles;
 import robotkit.world.RobotWorld;
 
 /** Execute the shared setup on both actual machine configurations, not a substitute axis fixture. */

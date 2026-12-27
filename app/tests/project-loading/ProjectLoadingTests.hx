@@ -1,12 +1,12 @@
 import app.Present;
 import app.cad.CadPreviewGeometry;
 import app.project.MateriaProjectRunner;
-import app.project.PreparedProjectCache;
-import app.project.ProjectLoadControl;
 import cadkit.cache.DiskStore;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
+import projectkit.scene.PreparedProjectCache;
+import projectkit.scene.ProjectLoadControl;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
 import std.text.StringBuilder;
@@ -534,7 +534,7 @@ class ProjectLoadingTests {
       }
       var artifact = SceneArtifact.decode(artifactBytes);
       var portable = new PreparedProjectCache(artifactHash.toString(),
-        app.project.PreparedSceneCaches.current()).read(artifact.parts);
+        projectkit.scene.PreparedSceneCaches.current()).read(artifact.parts);
       check(portable != null && portable.length == artifact.parts.length, "portable prepared data decodes");
       for (i in 0...artifact.parts.length) {
         var item = Present.of(portable)[i];
@@ -548,7 +548,7 @@ class ProjectLoadingTests {
       }
       var preparedPath = files(preparedDirectory, ".mtrp")[0];
       var memory = new MemoryPreparedStore();
-      var context:app.project.PreparedSceneCaches.PreparedSceneCacheContext = {
+      var context:projectkit.scene.PreparedSceneCaches.PreparedSceneCacheContext = {
         store: memory,
         buildIdentity: "fixture-build-a"
       };
@@ -571,7 +571,7 @@ class ProjectLoadingTests {
         "unavailable cache remains optional");
       var workerStore = new MemoryPreparedStore();
       var workerLoader = new app.project.ProjectArtifactLoader({store: workerStore, buildIdentity: "worker-fixture"});
-      var packed = app.project.PreparedSceneCodec.encode(Present.of(portable));
+      var packed = projectkit.scene.PreparedSceneCodec.encode(Present.of(portable));
       var workerControl = new ProjectLoadControl();
       var workerScene = workerLoader.load(artifactBytes, workerControl, packed, true);
       check(workerStore.writes == 1 && !hasPhase(workerControl,
@@ -726,7 +726,7 @@ class ProjectLoadingTests {
   }
 }
 
-private class MemoryPreparedStore implements app.project.PreparedSceneStore {
+private class MemoryPreparedStore implements projectkit.scene.PreparedSceneStore {
   var entries:Map<String, Bytes> = new Map();
   public var writes:Int = 0;
   public var unavailable:Bool = false;

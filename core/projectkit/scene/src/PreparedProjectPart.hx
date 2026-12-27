@@ -1,7 +1,7 @@
-package app.project;
+package projectkit.scene;
 
-import app.cad.PortableCadGeometry.PreparedCadGeometry;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
+import projectkit.scene.PortableCadGeometry.PreparedCadGeometry;
 
 typedef PreparedProjectPart = {
   var id:String;

@@ -16,6 +16,7 @@ name = "app-tests"
 "manufacturingkit.sheet" = { workspace = true }
 drawingkit = { workspace = true }
 "projectkit.presentation" = { workspace = true }
+"projectkit.scene" = { workspace = true }
 app = { workspace = true }
 machinekit-tooling = { workspace = true }
 provider-fixture = { path = "provider-fixture" }

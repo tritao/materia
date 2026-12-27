@@ -3,7 +3,7 @@ package app.editor;
 import app.blueprint.GeneratedAssemblyScene;
 import app.project.ExampleLoadJob;
 import app.project.MateriaProjectRunner;
-import app.project.RepositoryFiles;
+import projectkit.scene.RepositoryFiles;
 #if wasm
 import app.project.BrowserExamples;
 #end

@@ -1,6 +1,5 @@
 package app.simulation;
 
-import app.project.ProjectSceneId;
 import app.simulation.WireCuttingStock.WireStock;
 import app.simulation.WireCuttingStock.WireStockPose;
 import app.simulation.WireCuttingStock.WireStockSplit;
@@ -12,6 +11,7 @@ import nativekit.sim.SimObjectConfiguration;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import processkit.session.SimulatedTools.GripObject;
+import projectkit.scene.ProjectSceneId;
 import std.collections.ReadonlyArray;
 import stockkit.StockAxis;
 import stockkit.StockMaterialPrisms;

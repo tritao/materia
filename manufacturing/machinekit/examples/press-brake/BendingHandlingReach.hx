@@ -35,7 +35,7 @@ class BendingHandlingReach {
         var part = member.component.geometry();
         defer part.close();
         var mesh = part.shape.tessellate(0.1);
-        hulls.push(cadkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.1,
+        hulls.push(spatialkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.1,
           mesh.linearDeflection).vertices);
       }
       for (i in 0...hulls.length) {

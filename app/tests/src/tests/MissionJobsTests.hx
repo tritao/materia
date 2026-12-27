@@ -6,13 +6,13 @@ import app.blueprint.GeneratedAssemblyScene;
 import app.editor.ExampleCatalog;
 import app.editor.MissionPanel;
 import app.project.ProjectSourceLoader;
-import app.project.ProjectVariants;
 import app.project.SceneCodec;
 import cadkit.parametric.DocumentCodec;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;
 import materia.project.CanonicalJson;
+import projectkit.scene.ProjectVariants;
 
 @:access(app.Main.ReferenceEditorApp) class MissionJobsTests {
   static function check(value:Bool, message:String):Void {
@@ -37,7 +37,7 @@ import materia.project.CanonicalJson;
 
   static function run():Void {
     var manifest =
-      app.project.RepositoryFiles.resolve("manufacturing/machinekit/examples/robot-welder/materia.project.hxon");
+      projectkit.scene.RepositoryFiles.resolve("manufacturing/machinekit/examples/robot-welder/materia.project.hxon");
     var manifestText = std.fs.Files.readText(manifest).unwrap();
     var root = ProjectVariants.parse(manifestText);
     var jobs = root.variants;

@@ -3,7 +3,7 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import app.project.MateriaProjectRunner;
 import app.project.ProjectSourceLoader;
-import app.project.ProjectVariants;
+import projectkit.scene.ProjectVariants;
 import app.project.SceneCodec;
 import app.editor.ArchitectureDomain;
 import app.editor.DocumentTabBar;
@@ -39,7 +39,7 @@ import std.json.JsonValue;
   static function documentVariant(editor:ReferenceEditorApp, directory:String):Void {
     final base = directory + "/stack.hxon", wide = directory + "/tall.hxon";
     std.fs.Files.writeText(base,
-      std.fs.Files.readText(app.project.RepositoryFiles.resolve("aec/archkit/examples/stack.hxon"))
+      std.fs.Files.readText(projectkit.scene.RepositoryFiles.resolve("aec/archkit/examples/stack.hxon"))
       .unwrap()).unwrap();
     std.fs.Files.writeText(wide, 'variant "Tall" { base = "stack.hxon" set "c1" { height = 3400mm } }').unwrap();
     editor.documents.requestOpenPath(base);
@@ -60,7 +60,7 @@ import std.json.JsonValue;
   }
 
   static function run():Void {
-    var source = app.project.RepositoryFiles.resolve("app/tests/fixtures/project-variants/materia.project.hxon");
+    var source = projectkit.scene.RepositoryFiles.resolve("app/tests/fixtures/project-variants/materia.project.hxon");
     var sourceText = std.fs.Files.readText(source).unwrap();
     var root = ProjectVariants.parse(sourceText);
     check(root.variants.length == 4, "all fixture variants decode");
@@ -84,7 +84,7 @@ import std.json.JsonValue;
       null) == "preview",
       "projects without variants remain valid");
     var mill = ProjectVariants.parse(std.fs.Files
-      .readText(app.project.RepositoryFiles
+      .readText(projectkit.scene.RepositoryFiles
       .resolve("manufacturing/machinekit/examples/bench-mill/materia.project.hxon"))
       .unwrap());
     var millConfigs = mill.variants.filter(v -> v.kind == "configuration");
@@ -94,7 +94,7 @@ import std.json.JsonValue;
     check(!mill.variants.any(v -> v.kind == "demo"), "mill has no demo scene category");
     check(!mill.variants.any(v -> v.id == "enclosed"),
       "enclosed bench mill is outside the Small/VMC chooser");
-    var bench = ProjectVariants.parse(std.fs.Files.readText(app.project.RepositoryFiles
+    var bench = ProjectVariants.parse(std.fs.Files.readText(projectkit.scene.RepositoryFiles
       .resolve("manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxon")).unwrap());
     var benchVariants = bench.variants;
     check(benchVariants.length == 2 && benchVariants[0].id == "bench" && benchVariants[1].id == "enclosed",
@@ -103,9 +103,9 @@ import std.json.JsonValue;
     rejects(() -> ProjectVariants.selected(bench, "small"), "bench project cannot select the Small/VMC design");
 
     var fonts = haxeon.ui.FontCollection.create();
-    fonts.add(app.project.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
+    fonts.add(projectkit.scene.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     var dir =
-      app.project.RepositoryFiles.resolve("build/project-variants-" + std.random.Random.fromEntropy().int(100000000));
+      projectkit.scene.RepositoryFiles.resolve("build/project-variants-" + std.random.Random.fromEntropy().int(100000000));
     std.fs.Files.createDirectory(dir).unwrap();
     var editor = new ReferenceEditorApp(fonts, dir + "/workspace.json", null, null, null, null, null, null, true);
     var small = ProjectSourceLoader.load(source, null, null, "small");

@@ -2,9 +2,9 @@ package app.blueprint;
 
 import app.blueprint.RecipeProject.RecipeProjection;
 import app.cad.CadSceneGeometry;
-import app.project.SceneObjectData;
 import machinekit.authoring.LinkedPartSuppression;
 import nativekit.scene.GeometryData;
+import projectkit.scene.SceneObjectData;
 
 class RecipeScene {
   public static function objectId(id:String):String return "recipe:" + id;

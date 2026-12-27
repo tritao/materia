@@ -1,13 +1,13 @@
 package app;
 
 import app.blueprint.GeneratedAssemblyScene;
-import app.project.PreparedSceneCaches;
 import app.project.ProjectArtifactLoader;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
 import materia.project.SceneArtifact;
+import projectkit.scene.PreparedSceneCaches;
 
 /** Self-contained cobot scene fixture built directly from `machinekit.robotics.CobotArm`. */
 class CobotArmFixture {

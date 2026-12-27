@@ -1,9 +1,9 @@
 package app.editor;
 
-import app.project.SceneObjectData;
 import app.ui.EditorScene;
 import humankit.HumanTargetBox;
 import humankit.job.HumanJobTargets;
+import projectkit.scene.SceneObjectData;
 
 /** Resolves document object IDs to the boxes used by HumanKit jobs. */
 class WorkerSceneTargets implements HumanJobTargets {

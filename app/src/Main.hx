@@ -20,7 +20,7 @@ import app.ui.EditorStyles;
 import app.ui.EditorToolbarLayout;
 import app.ui.EditorWorkspaceLayout;
 import app.cad.HxonCodePanel;
-import app.cad.HxonFileWatcher;
+import projectkit.scene.HxonFileWatcher;
 import app.simulation.LaserProfileSessionProvider;
 import app.simulation.MachineControlModel;
 import app.simulation.MissionController;
@@ -28,7 +28,7 @@ import processkit.moonraker.PrinterLink;
 import app.simulation.PrinterMirror;
 import app.project.ProjectDocumentSession;
 import app.simulation.ProjectKinematicPreview;
-import app.project.ProjectLoadControl;
+import projectkit.scene.ProjectLoadControl;
 import app.project.ProjectManifestSnapshot;
 import app.project.ProjectSourceLoader;
 import app.project.ProjectVariantController;
@@ -1285,7 +1285,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** Stops a project build that is running for the Start page. */
   @:allow(app.editor.StartPanel) function cancelExampleLoad():Void EditorSessionManager.cancelExampleLoad(this);
 
-  @:allow(app.editor.StartPanel) function projectLoadingStatus():Null<app.project.ProjectLoadingStatus>
+  @:allow(app.editor.StartPanel) function projectLoadingStatus():Null<projectkit.scene.ProjectLoadingStatus>
     return EditorSessionManager.projectLoadingStatus(this);
 
   function projectLoadingFailure():Null<String> return startFailure ?? projectVariants.snapshot().error;

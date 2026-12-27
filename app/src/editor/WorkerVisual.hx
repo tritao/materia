@@ -1,11 +1,11 @@
 package app.editor;
 
-import app.project.RepositoryFiles;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.rig.HumanoidRig;
 import humankit.HumanCharacter;
 import nativekit.scene.NodeId;
 import nativekit.scene.Scene;
+import projectkit.scene.RepositoryFiles;
 
 /** Idle skinned character attached beneath an authored worker's transform. */
 class WorkerVisual {

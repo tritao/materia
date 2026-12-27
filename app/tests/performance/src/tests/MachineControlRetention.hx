@@ -29,7 +29,7 @@ import tests.HeadlessEditorProfile.Target;
     model.mateOnAxis("spindle/rotor-turn", "continuous", "base", "axis", "rotor", "axis", new AssemblyVector(0, 0, 1),
       0,
       {lower: null, upper: null, velocity: null, effort: null, detents: [0, Math.PI / 2, Math.PI]});
-    var data:Array<app.project.SceneObjectData> = [for (id in ids) new app.project.SceneObjectData {
+    var data:Array<projectkit.scene.SceneObjectData> = [for (id in ids) new projectkit.scene.SceneObjectData {
       id = "project:" + id, label = id, type = "rectangle", x = 0.0, y = 0.0, z = 0.0, width = 0.01, height = 0.01,
       depth = 0.01, collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.5, green = 0.5, blue = 0.5,
       visible = true

@@ -1,4 +1,4 @@
-package cadkit;
+package spatialkit;
 
 import std.bytes.Bytes;
 typedef CollisionHullResult = {vertices:Array<Float>, warning:Null<String>, errorRatio:Float};

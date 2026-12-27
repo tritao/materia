@@ -123,7 +123,7 @@ class ToolRuntimeTests {
     var centers = new Map<String, Array<Float>>();
     for (id in ids) centers.set(id, [0.0, 0.0, 0.0]);
     var generated = new GeneratedAssemblyScene {
-      objects = [for (id in ids) new app.project.SceneObjectData {
+      objects = [for (id in ids) new projectkit.scene.SceneObjectData {
         id = "project:" + id,
         label = id,
         type = "rectangle",

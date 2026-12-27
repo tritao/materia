@@ -1,7 +1,6 @@
 package app.editor;
 
 import app.cad.CadDocumentSession;
-import app.project.SceneObjectData;
 import app.simulation.StockSimulationSession;
 import app.ui.EditorScene;
 import haxeon.ui.properties.PropertyDescriptor;
@@ -9,6 +8,7 @@ import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import projectkit.scene.SceneObjectData;
 
 /**
   A block of stock cut by a machining program with StockKit. Its inspector

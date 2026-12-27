@@ -1,4 +1,4 @@
-package app.project;
+package projectkit.scene;
 
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.project.JsonText;
@@ -35,7 +35,7 @@ class PreparedSceneCodec {
       var hullCountOpt = entry.int("hullCount");
       if (hullCountOpt == null) throw "Invalid prepared hull count";
       var hullCount:Int = hullCountOpt;
-      if (hullCount < 12 || hullCount > cadkit.ConvexHullVertices.MAX_VERTICES * 3
+      if (hullCount < 12 || hullCount > spatialkit.ConvexHullVertices.MAX_VERTICES * 3
         || hullCount % 3 != 0) {
         throw "Invalid prepared hull count";
       }
@@ -77,7 +77,7 @@ class PreparedSceneCodec {
       finiteArray(physical.centerOfMass, 3);
       finiteArray(physical.inertia, 9);
       if (physical.collisionHull == null || physical.collisionHull.length % 3 != 0 || physical.collisionHull.length
-        > cadkit.ConvexHullVertices.MAX_VERTICES * 3) {
+        > spatialkit.ConvexHullVertices.MAX_VERTICES * 3) {
         throw "Invalid prepared collision hull";
       }
       finiteArray(physical.collisionHull, physical.collisionHull.length);

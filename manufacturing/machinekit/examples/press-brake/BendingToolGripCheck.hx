@@ -1,4 +1,3 @@
-import cadkit.ConvexHullVertices;
 import cadkit.sheetmetal.Sheet;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMargins;
@@ -18,6 +17,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materialkit.sheetmetal.SheetDiagnosis;
 import robotkit.collision.CollisionClearance;
+import spatialkit.ConvexHullVertices;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;

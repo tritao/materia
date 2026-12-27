@@ -1,4 +1,4 @@
-package app.project;
+package projectkit.scene;
 
 typedef ScriptOwnershipRecord = {
   var reference:String;

@@ -1,5 +1,4 @@
 import app.editor.SceneTreeReference;
-import app.project.SceneObjectData;
 import app.ui.EditorScene;
 import app.ui.EditorSceneTree;
 import cadkit.modeling.AssemblyModel;
@@ -10,6 +9,7 @@ import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.overlays.Menu;
+import projectkit.scene.SceneObjectData;
 
 class SceneTreeReferenceTests {
   static var checks = 0;

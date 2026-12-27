@@ -298,7 +298,7 @@ class CoreProjectSourceTests {
       flat.setDouble(index * 24 + 8, (index & 2) == 0 ? 0.0 : 1.0);
       flat.setDouble(index * 24 + 16, 0.0);
     }
-    var flatHull = cadkit.ConvexHullVertices.safeFromMesh(flat, 4, 0.5);
+    var flatHull = spatialkit.ConvexHullVertices.safeFromMesh(flat, 4, 0.5);
     check(flatHull.warning != null
       && flatHull.vertices.length == 24 && flatHull.vertices[2] == -0.25 && flatHull.vertices[14] == 0.25,
       "flat collision part uses a 0.5-unit thickened box with a warning");

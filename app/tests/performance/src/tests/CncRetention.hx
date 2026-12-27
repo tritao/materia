@@ -37,7 +37,7 @@ import tests.HeadlessEditorProfile.Target;
           jerk: {maximum: 100, source: "retention fixture assumption"}
         });
     }
-    var data:Array<app.project.SceneObjectData> = [for (id in ids) new app.project.SceneObjectData {
+    var data:Array<projectkit.scene.SceneObjectData> = [for (id in ids) new projectkit.scene.SceneObjectData {
       id = "project:" + id, label = id, type = "rectangle", x = 0.0, y = 0.0, z = 0.0,
       width = 0.01, height = 0.01, depth = 0.01, collisionEnabled = false, dynamicBody = false,
       mass = 0.001, red = 0.5, green = 0.5, blue = 0.5, visible = true

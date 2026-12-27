@@ -5,10 +5,10 @@ import BenchMillFrame;
 import FlexsplineHobber;
 import MillFramePreview;
 import app.project.SceneCodec;
-import app.project.SceneObjectData;
 import app.ui.EditorScene;
 import app.ui.EditorSceneTree;
 import machinekit.assembly.MachineAssembly;
+import projectkit.scene.SceneObjectData;
 
 /** Real generated membership through the editor, without tessellating machine geometry. */
 class MachineGroupTreeTests {

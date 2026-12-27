@@ -1,6 +1,5 @@
 package app.editor;
 
-import app.project.ProgramErrorMessage;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.CncSessionProvider;
@@ -32,6 +31,7 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
+import projectkit.scene.ProgramErrorMessage;
 import std.Diffable;
 import std.Equatable;
 import std.Observable;

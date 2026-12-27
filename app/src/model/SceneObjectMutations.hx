@@ -10,8 +10,6 @@ import app.editor.HumanWorkerKind;
 import app.editor.ObjectKindRegistry;
 import app.editor.SceneVisibility;
 import app.editor.WorkerVisual;
-import app.project.SceneObjectData;
-import app.project.WorkerObjectData;
 import app.simulation.PrintedPatternTextures;
 import app.simulation.PrintedPatternTextures.PatternTexture;
 import app.ui.EditorScene;
@@ -26,6 +24,8 @@ import nativekit.scene.Material;
 import nativekit.scene.MaterialData;
 import nativekit.scene.NodeId;
 import nativekit.scene.Transform;
+import projectkit.scene.SceneObjectData;
+import projectkit.scene.WorkerObjectData;
 import spatialkit.Millimetres;
 
 /** Object creation, imports, extrusion mounting, transforms, appearance, worker visuals, and generated refreshes for `EditorScene`. */

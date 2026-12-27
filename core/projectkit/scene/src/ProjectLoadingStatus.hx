@@ -1,4 +1,4 @@
-package app.project;
+package projectkit.scene;
 
 /** A snapshot shared by editor chrome, independent of the selected workspace tab. */
 typedef ProjectLoadingStatus = {

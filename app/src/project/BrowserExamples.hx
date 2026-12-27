@@ -1,5 +1,6 @@
 package app.project;
 
+import projectkit.scene.PreparedProjectCache;
 #if wasm
 import materia.project.FileAccess;
 import materia.project.JsonText;

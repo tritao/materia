@@ -176,6 +176,7 @@ projectkit = { path = "core/projectkit" }
 "projectkit.commands" = { path = "core/projectkit/commands" }
 "projectkit.drawing" = { path = "core/projectkit/drawing" }
 "projectkit.presentation" = { path = "core/projectkit/presentation" }
+"projectkit.scene" = { path = "core/projectkit/scene" }
 robotd = { path = "robotics/robotkit/robotd" }
 robotkit = { path = "robotics/robotkit" }
 robotkit-autonomy = { path = "robotics/robotkit/autonomy" }
@@ -222,7 +223,7 @@ layers = [
   # L1: Core shared data, 2D drawing/DXF, kinematics, scene & pure domain leaves
   ["terrainkit", "drawingkit", "projectkit", "projectkit.authoring", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit.gizmo", "sensorkit.laser"],
   # L2: OCCT-free engines, semantic cores & presentation/drawing adapters
-  ["manufacturing/*", "manufacturingkit.sheet", "robotics/*", "sensorkit.wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit.render", "projectkit.drawing", "projectkit.presentation", "processkit.moonraker"],
+  ["manufacturing/*", "manufacturingkit.sheet", "robotics/*", "sensorkit.wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit.render", "projectkit.drawing", "projectkit.presentation", "projectkit.scene", "processkit.moonraker"],
   # L3: Solid CAD kernel, native collision, runtime cores, headless AEC peers & L2 command packages
   ["aec/*", "collisionkit-native", "cadkit", "manufacturingkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
   # L4: CAD-backed & runtime-backed domain extensions

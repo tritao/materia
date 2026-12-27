@@ -20,7 +20,6 @@ import app.editor.StartPanel;
 import app.project.DesignProject;
 import app.project.DesignProject.DesignSelection;
 import app.project.DesignProject.ProjectStart;
-import app.project.PresentationCopies;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectLoadJob.ExampleLoadJob;
 import app.project.ProjectManifestSnapshot;
@@ -60,6 +59,7 @@ import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import projectkit.scene.PresentationCopies;
 import std.json.Json;
 
 /** Multi-tab document/project lifecycle, background jobs, workspace panels, commands, and modes for `ReferenceEditorApp`. */
@@ -677,7 +677,7 @@ class EditorSessionManager {
     app.invalidateView();
   }
 
-  public static function projectLoadingStatus(app:ReferenceEditorApp):Null<app.project.ProjectLoadingStatus> {
+  public static function projectLoadingStatus(app:ReferenceEditorApp):Null<projectkit.scene.ProjectLoadingStatus> {
     var entry = app.startLoading;
     if (entry == null) return app.projectVariants.loadingStatus();
     return {

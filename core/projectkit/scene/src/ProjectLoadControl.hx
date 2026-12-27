@@ -1,4 +1,4 @@
-package app.project;
+package projectkit.scene;
 
 import std.thread.Guarded;
 

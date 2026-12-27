@@ -3,7 +3,6 @@ package app.bim;
 import NativeKitScene;
 import app.cad.CadSceneGeometry;
 import app.cad.CadSceneGeometry.CenteredSceneMesh;
-import app.project.SceneObjectData;
 import app.ui.EditorScene;
 import app.workbench.ArchitectureWorkbenchAdapter;
 import app.workbench.WorkbenchRegistry;
@@ -27,6 +26,7 @@ import framingkit.geometry.JointGeometry;
 import framingkit.geometry.MachinedProfile;
 import framingkit.geometry.PurlinGeometry;
 import nativekit.scene.GeometryData;
+import projectkit.scene.SceneObjectData;
 
 class ArchitectureGeometry {
   static final wallContributions:Map<String, WallContribution> = [SteelFraming.ID => new SteelFraming()];

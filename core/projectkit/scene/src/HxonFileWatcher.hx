@@ -1,4 +1,4 @@
-package app.cad;
+package projectkit.scene;
 
 import std.fs.Files;
 import std.fs.Path;
