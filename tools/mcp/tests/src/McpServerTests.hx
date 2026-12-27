@@ -71,6 +71,7 @@ private class TextOutput implements Writer {
     "aec.check_house",
     "aec.budget",
     "aec.export_sheets",
+    "aec.export_ifc",
     "aec.export_package",
     "aec.site_check",
     "blueprint.check",
@@ -878,21 +879,39 @@ function jsonText(text:String):String return Json.print(Text(text));
   Expect.that(Files.readText('$mcpPkgDir/cut-list.csv').unwrap() != "");
   Expect.that(Files.readText('$mcpPkgDir/rules-pt.csv').unwrap() != "");
   Expect.that(Files.readText('$mcpPkgDir/index.md').unwrap().contains("drawings.pdf"));
+  final pdfWritten = written.filter(p -> p.endsWith(".pdf"));
   final svgWritten = written.filter(p -> p.endsWith(".svg"));
   final dxfWritten = written.filter(p -> p.endsWith(".dxf"));
+  final ifcWritten = written.filter(p -> p.endsWith(".ifc"));
+  Expect.equal(pdfWritten.length, sheetCount + 1);
   Expect.equal(svgWritten.length, sheetCount);
   Expect.equal(dxfWritten.length, sheetCount);
+  Expect.equal(ifcWritten.length, 1);
   Expect.that(Files.readText(svgWritten[0]).unwrap().startsWith("<svg"));
   Expect.that(Files.readText(dxfWritten[0]).unwrap().contains("AC1009"));
+  final pkgIfcText = Files.readText('$mcpPkgDir/model.ifc').unwrap();
+  Expect.that(pkgIfcText.contains("ISO-10303-21;") && pkgIfcText.contains("FILE_SCHEMA(('IFC4'))")
+    && pkgIfcText.contains("IFCBUILDINGSTOREY") && pkgIfcText.contains("IFCWALL") && pkgIfcText.contains("IFCROOF"));
 
-  // Selective `formats` subset (`["svg"]`) omits PDF and DXF cleanly while keeping registers.
+  // Selective `formats` subset (`["svg"]`) omits PDF, DXF, and IFC cleanly while keeping registers.
   final svgOnlyDir = '${directory.path}/svg-only-pkg';
   final svgOnlyRes = call(server, "aec.export_package",
     '{"path":${jsonText(t2Path)},"output_dir":${jsonText(svgOnlyDir)},"formats":["svg"]}');
   final svgOnlyWritten = [for (f in svgOnlyRes.field("files")?.asList() ?? []) f.asText() ?? ""];
   Expect.that(!svgOnlyWritten.exists(p -> p.endsWith(".pdf")));
   Expect.that(!svgOnlyWritten.exists(p -> p.endsWith(".dxf")));
+  Expect.that(!svgOnlyWritten.exists(p -> p.endsWith(".ifc")));
   Expect.equal(svgOnlyWritten.count(p -> p.endsWith(".svg")), sheetCount);
+
+  // Selective `formats` subset (`["ifc"]`) writes model.ifc without drawing sheets.
+  final ifcOnlyDir = '${directory.path}/ifc-only-pkg';
+  final ifcOnlyRes = call(server, "aec.export_package",
+    '{"path":${jsonText(t2Path)},"output_dir":${jsonText(ifcOnlyDir)},"formats":["ifc"]}');
+  final ifcOnlyWritten = [for (f in ifcOnlyRes.field("files")?.asList() ?? []) f.asText() ?? ""];
+  Expect.that(!ifcOnlyWritten.exists(p -> p.endsWith(".pdf")));
+  Expect.that(!ifcOnlyWritten.exists(p -> p.endsWith(".svg")));
+  Expect.that(!ifcOnlyWritten.exists(p -> p.endsWith(".dxf")));
+  Expect.equal(ifcOnlyWritten.count(p -> p.endsWith(".ifc")), 1);
 
   // Invalid format refuses cleanly.
   Expect.equal(refusal(server, "aec.export_package",
@@ -938,9 +957,48 @@ function jsonText(text:String):String return Json.print(Text(text));
   Expect.that(cliPkgRes.field("ok")?.asBool() == true);
   Expect.equal(cliPkgRes.field("sheet_count")?.asInteger()?.toInt() ?? 0, sheetCount);
   Expect.that(Files.read('$cliPkgDir/drawings.pdf').unwrap().getString(0, 7) == "%PDF-1.");
+  Expect.that(Files.readText('$cliPkgDir/model.ifc').unwrap().contains("FILE_SCHEMA(('IFC4'))"));
   Expect.that(Files.readText('$cliPkgDir/assembly-manual.html').unwrap().contains("<html"));
   Expect.that(Files.readText('$cliPkgDir/rules-pt.csv').unwrap() != "");
   Expect.that(Files.readText('$cliPkgDir/budget.md').unwrap().contains("0 unresolved"));
+
+  // 4. `aec.export_ifc` RPC (inline & file output) and `MateriaCli export --format ifc`.
+  final hipPath = repoFile("aec/framingkit/examples/housing-two-storey-hip.hxon");
+  Expect.equal(refusal(server, "aec.export_ifc", "{}"), "missing_input");
+
+  final inlineIfcRes = call(server, "aec.export_ifc", '{"path":${jsonText(hipPath)}}');
+  Expect.that(inlineIfcRes.field("output_path") == null || inlineIfcRes.field("output_path")?.asText() == null);
+  Expect.equal(inlineIfcRes.field("storey_count")?.asInteger()?.toInt() ?? 0, 2);
+  Expect.that((inlineIfcRes.field("wall_count")?.asInteger()?.toInt() ?? 0) > 0);
+  Expect.that((inlineIfcRes.field("opening_count")?.asInteger()?.toInt() ?? 0) > 0);
+  final inlineIfc = inlineIfcRes.field("ifc")?.asText() ?? "";
+  Expect.equal(inlineIfcRes.field("byte_length")?.asInteger()?.toInt() ?? 0, inlineIfc.byteLength());
+  Expect.that(inlineIfc.contains("ISO-10303-21;") && inlineIfc.contains("FILE_SCHEMA(('IFC4'))")
+    && inlineIfc.contains("IFCBUILDINGSTOREY") && inlineIfc.contains("IFCWALL") && inlineIfc.contains("IFCROOF"));
+
+  final rpcIfcPath = '${directory.path}/rpc-serra.ifc';
+  final fileIfcRes = call(server, "aec.export_ifc",
+    '{"path":${jsonText(hipPath)},"output_path":${jsonText(rpcIfcPath)}}');
+  Expect.that((fileIfcRes.field("output_path")?.asText() ?? "").endsWith("rpc-serra.ifc"));
+  Expect.that(fileIfcRes.field("ifc") == null || fileIfcRes.field("ifc")?.asText() == null);
+  Expect.equal(Files.readText(rpcIfcPath).unwrap(), inlineIfc);
+
+  // `MateriaCli` `export <house.hxon> --format ifc --out <out.ifc>` works end-to-end.
+  final cliIfcPath = '${directory.path}/cli-t2.ifc';
+  final cliIfcRes =
+    Json.parse(MateriaCli.execute(["export", t2Path, "--format", "ifc", "--out", cliIfcPath]).unwrap()).unwrap();
+  Expect.equal(cliIfcRes.field("format")?.asText() ?? "", "ifc");
+  Expect.equal(cliIfcRes.field("storey_count")?.asInteger()?.toInt() ?? 0, 1);
+  Expect.that((cliIfcRes.field("byte_length")?.asInteger()?.toInt() ?? 0) > 1000);
+  final cliIfcText = Files.readText(cliIfcPath).unwrap();
+  Expect.that(cliIfcText.contains("ISO-10303-21;") && cliIfcText.contains("FILE_SCHEMA(('IFC4'))")
+    && cliIfcText.contains("IFCBUILDINGSTOREY") && cliIfcText.contains("IFCWALL") && cliIfcText.contains("IFCROOF"));
+
+  // Implicit `.ifc` extension via `--out` also dispatches to IFC4 export.
+  final implicitIfcPath = '${directory.path}/implicit-t2.ifc';
+  final implicitIfcRes = Json.parse(MateriaCli.execute(["export", t2Path, "--out", implicitIfcPath]).unwrap()).unwrap();
+  Expect.equal(implicitIfcRes.field("format")?.asText() ?? "", "ifc");
+  Expect.equal(Files.readText(implicitIfcPath).unwrap(), cliIfcText);
 }
 
 @:test function pathConsistencyAndDirectCliWorkEndToEnd():Void {

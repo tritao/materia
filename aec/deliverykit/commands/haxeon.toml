@@ -9,6 +9,7 @@ name = "deliverykit.commands"
 haxeon-document = { workspace = true }
 haxeon-mcp = { workspace = true }
 archkit = { workspace = true }
+bimkit = { workspace = true }
 codes-pt = { workspace = true }
 deliverykit = { workspace = true }
 drawingkit = { workspace = true }

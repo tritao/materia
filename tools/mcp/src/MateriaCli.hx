@@ -92,7 +92,7 @@ class MateriaCli {
       "  export  <file> [--format <fmt>] [--out <dest>] [--param k=v ...] [--source <part|scene>] [--section]",
       "          [--section-axis 1] [--explode 0.0] [--sheet-flat] [--sheet <id>] [--overwrite]",
       "                                       Export ADR-006 machines (step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, bundle),",
-      "                                       parts (STEP, STL, flat DXF/SVG), 2D drawings (PDF/SVG/DXF), or AEC sheets",
+      "                                       parts (STEP, STL, flat DXF/SVG), 2D drawings (PDF/SVG/DXF), or AEC sheets/IFC/packages",
       "  serve   [--part ...] [--project ...] [--building ...] [--domains cad,project,blueprint]",
       "                                       Start the MCP stdio JSON-RPC server (default when no command given)"
     ].join("\n");

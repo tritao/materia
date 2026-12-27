@@ -6,6 +6,7 @@ import archkit.commands.ArchCommandService.PlanInput;
 import archkit.commands.ArchCommandService.ValidatePlanRequest;
 import deliverykit.AecDeliveryState;
 import deliverykit.commands.AecCommandHandler;
+import deliverykit.commands.AecCommandService.AecExportIfcRequest;
 import deliverykit.commands.AecCommandService.AecExportPackageRequest;
 import deliverykit.commands.AecCommandService.AecExportSheetsRequest;
 import deliverykit.commands.AecCommandService.AecSiteCheckRequest;
@@ -140,8 +141,9 @@ class BuildingCliHandler implements CliDocumentHandler {
 
   public function exportDocument(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
     final outPath = args.flags.get("out");
+    final rawFormat = (args.flags.get("format") ?? "").trim().toLowerCase();
     final packageFlag = args.flags.get("package");
-    final isPackage = packageFlag != null || (args.flags.get("format") ?? "").toLowerCase() == "package";
+    final isPackage = packageFlag != null || rawFormat == "package";
     if (isPackage) {
       final dest = (packageFlag != null && packageFlag != "true") ? packageFlag : outPath;
       if (dest == null || dest == "") {
@@ -156,11 +158,30 @@ class BuildingCliHandler implements CliDocumentHandler {
         formats)).mapErr(e -> e.toString());
       return Ok(Json.encode(res));
     }
+    final isIfc = rawFormat == "ifc" || (outPath != null && outPath.toLowerCase().endsWith(".ifc"));
+    if (isIfc) {
+      if (outPath == null || outPath == "") {
+        return Err("export --format ifc requires --out <destination.ifc>");
+      }
+      final aec = AecCommandHandler();
+      final res = try aec.exportIfc(AecExportIfcRequest(args.path, null, null, outPath))
+        .mapErr(e -> e.toString());
+      return Ok(Json.print(CliJson.obj([
+        JsonField("path", Text(res.output_path ?? outPath)),
+        JsonField("format", Text("ifc")),
+        JsonField("building_id", Text(res.building_id)),
+        JsonField("building_label", Text(res.building_label)),
+        JsonField("byte_length", Integer(res.byte_length)),
+        JsonField("storey_count", Integer(res.storey_count)),
+        JsonField("wall_count", Integer(res.wall_count)),
+        JsonField("opening_count", Integer(res.opening_count))
+      ])));
+    }
     if (outPath == null || outPath == "") return Err("export requires --out <destination>");
     final lowerOut = outPath.toLowerCase();
     final sheetId = args.flags.get("sheet");
     final fmt = if (lowerOut.endsWith(".pdf")) "pdf" else if (lowerOut.endsWith(".svg")) "svg"
-      else if (lowerOut.endsWith(".dxf")) "dxf" else (args.flags.get("format") ?? "pdf").toLowerCase();
+      else if (lowerOut.endsWith(".dxf")) "dxf" else (rawFormat != "" ? rawFormat : "pdf");
     final isFile = lowerOut.endsWith(".pdf") || lowerOut.endsWith(".svg") || lowerOut.endsWith(".dxf");
     final aec = AecCommandHandler();
     final res = try aec.exportSheets(AecExportSheetsRequest(args.path, null, null, isFile ? outPath : null,

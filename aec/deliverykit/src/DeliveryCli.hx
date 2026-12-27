@@ -3,6 +3,7 @@ package deliverykit;
 import archkit.DrawingSet;
 import archkit.Plan;
 import archkit.SheetExport;
+import bimkit.IfcExporter;
 import deliverykit.BuildingBudget.BuildingBudgetConfig;
 import deliverykit.BuildingBudget.BuildingBudgetRates;
 import deliverykit.HousingCost.HousingPrices;
@@ -320,6 +321,26 @@ class DeliveryCli {
     return Ok();
   }
 
+  static function exportIfc(args:Array<String>):Result<Void, String> {
+    if (args.length != 2 && args.length != 3)
+      return Err("Usage: --ifc building.hxon [output.ifc]");
+    final plan = try loadHouse(args[1]);
+    if (args.length == 2) {
+      print(try IfcExporter.exportBuilding(plan.building));
+      return Ok();
+    }
+    final destination = args[2];
+    final parent = Path.of(destination).parent();
+    if (parent != null) {
+      final dir:Path = parent;
+      if (!Files.metadata(dir).isOk())
+        try Files.createDirectory(dir).mapErr(e -> 'Cannot create ${dir.toString()}: ${e.describe()}');
+    }
+    try IfcExporter.saveBuilding(plan.building, destination);
+    println('Wrote IFC4 model to $destination');
+    return Ok();
+  }
+
   static function exportDxf(args:Array<String>):Result<Void, String> {
     if (args.length != 3 && args.length != 4)
       return Err("Usage: --dxf building.hxon output-dir-or-file.dxf [sheet-id-or-number]");
@@ -436,6 +457,9 @@ class DeliveryCli {
     }
     if (args.length > 0 && args[0] == "--dxf") {
       return exportDxf(args);
+    }
+    if (args.length > 0 && args[0] == "--ifc") {
+      return exportIfc(args);
     }
     if (args.length > 0 && args[0] == "--lock-kit") {
       return lockKit(args);

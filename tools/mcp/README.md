@@ -6,7 +6,7 @@ Offers the commands of these services to an MCP client over standard input and o
 | --- | --- | --- |
 | `project.*` | `projectkit.commands.ProjectCommandService` | `project.read_assembly_hxon`, `project.save` |
 | `arch.*` | `archkit.commands.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
-| `aec.*` | `deliverykit.commands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.export_package`, `aec.site_check` |
+| `aec.*` | `deliverykit.commands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.export_ifc`, `aec.export_package`, `aec.site_check` |
 | `blueprint.*` | `componentkit.commands.BlueprintCommandService` | `blueprint.check`, `blueprint.inspect`, `blueprint.export` |
 | `cad.*` | `cadkit.commands.CadCommandService`, `projectkit.commands.DrawingCommandService` | `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.validate_drawing` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `cadkit.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
@@ -42,7 +42,8 @@ The `aec.*` commands run headless AEC verification, budgeting, sheet export, and
 - `aec.check_house` (`path` or `source`, optional `source_path`): loads the building with structural framing enabled and runs `HouseCheck`, `ResolvedFraming`, `ServiceReview.clashes`, `ConnectionAudit`, and Portuguese building-code checks (`codes-pt`). Returns `building`, `framing`, `clashes`, `steel_audit`, `codes_pt`, `problems`, and `ok`.
 - `aec.budget` (`path` or `source`, optional `source_path`, optional `catalog_path`): computes the reconciled `BuildingBudget` (and residential team-vs-hired rate-sheet totals when present, plus optional `SupplyCatalog` / `SupplyPlan` pricing). Returns `grand_total_ex_vat`, `grand_total_inc_vat`, `team_total_inc_vat`, `hired_total_inc_vat`, `accounted_count`, `unresolved_count`, `reconciled`, and per-chapter `chapters`.
 - `aec.export_sheets` (`path` or `source`, `output_path` or `output_dir`, `format`: `"pdf" | "svg" | "dxf"`, optional `sheet_id`, optional `source_path`): auto-generates delivery sheets via `DrawingSet.createDeliverySet` when the building has no authored sheets, composes them with `Sheets.compose`, and writes a single sheet (`sheet_id` → `output_path`) or full set (multi-page PDF or per-sheet `.svg`/`.dxf` files in `output_dir`). Returns `format`, `sheet_count`, `sheet_ids`, `sheet_numbers`, and `files`.
-- `aec.export_package` (`path` or `source`, `output_dir`, optional `source_path`, optional `catalog_path`, optional `formats`): builds and saves a full `HousingPackage` delivery folder (`drawings.pdf`, per-sheet `.svg` and `.dxf` drawings, BOQ/budgets, steel cut lists, House Assembly Manual, schedules, `rules-pt.csv`, and `index.md`). Returns `revision`, `output_dir`, `sheet_count`, `files`, `total_cost_ex_vat`, `total_cost_inc_vat`, `team_total_inc_vat`, `hired_total_inc_vat`, `ok`, `problems`, and `summary`.
+- `aec.export_ifc` (`path` or `source`, optional `output_path`, optional `source_path`): exports a building to pure-data IFC4 STEP (`.ifc`, zero OCCT, Wasm-safe) via `bimkit.IfcExporter`. Writes atomically to `output_path` when supplied, or returns the IFC4 STEP text inline in `ifc`. Returns `building_id`, `building_label`, `output_path`, `byte_length`, `storey_count`, `wall_count`, `opening_count`, and `ifc`.
+- `aec.export_package` (`path` or `source`, `output_dir`, optional `source_path`, optional `catalog_path`, optional `formats`: subset of `"pdf" | "svg" | "dxf" | "ifc"`): builds and saves a full `HousingPackage` delivery folder (`drawings.pdf`, per-sheet `.pdf` PDF/A-2b, `.svg`, and `.dxf` drawings, pure-data IFC4 STEP `model.ifc`, BOQ/budgets, steel cut lists, House Assembly Manual, schedules, `rules-pt.csv`, and `index.md`). Returns `revision`, `output_dir`, `sheet_count`, `files`, `total_cost_ex_vat`, `total_cost_inc_vat`, `team_total_inc_vat`, `hired_total_inc_vat`, `ok`, `problems`, and `summary`.
 - `aec.site_check` (`path` or `source`, optional `source_path`): loads a multi-building `Site` `.hxon` document via `SiteDocument` and runs `SiteCheck` and `SiteBudget`. Returns `buildings` (`id`, `label`, `x`, `y`, `z`, `yaw`), `problems`, `ok`, `coverage_ratio`, `budget_inc_vat`, and `earthworks`.
 
 The `blueprint.*` commands run headless verification, inspection, and production artifact export directly on ADR-006 `ComponentAssembly` `.assembly.hxon` machines (auto-discovering sibling `.part.hxon` files, sub-assemblies, and `materia.lock.hxon` lockfiles, with optional `params` overrides):
@@ -104,11 +105,12 @@ haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect estate.site.hxon
 # Render a 4-view orthographic SVG preview
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render bracket.part.hxon --out preview.svg
 
-# Export ADR-006 machines (step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, bundle), parts, 2D drawings, AEC sheets, or full AEC delivery packages
+# Export ADR-006 machines (step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, bundle), parts, 2D drawings, AEC sheets/IFC, or full AEC delivery packages
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export machines/xyz-stage/xyz-stage.assembly.hxon --format step --out xyz-stage.step
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export machines/xyz-stage/xyz-stage.assembly.hxon --format bundle --out exports/xyz-stage
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export bracket.part.hxon --out bracket.step
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export bracket.drawing.hxon --out bracket-drawing.pdf
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export house.hxon --out sheets.pdf
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export house.hxon --format ifc --out house.ifc
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export house.hxon --package exports/house-package
 ```

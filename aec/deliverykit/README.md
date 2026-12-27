@@ -13,5 +13,5 @@ Cross-discipline AEC delivery, review, takeoff, costing, and procurement package
 - `HousingAccounting` — reconciles physical items, lots, bar cutting plans, and cost lines under the `supplykit.QuantityAccount` contract.
 - `HousingBoards`, `HousingFloor`, `HousingOpenings`, `HousingFitout` — trade cutting layouts, supplier lots, and fitout schedules.
 - `HouseCheck` — combined clash, steel connection audit, Portuguese code rules, and unified cost delta check.
-- `HousingPackage` — writes a revision-hashed review folder (drawings PDF, steel registers, assembly manual, board/floor/service schedules, code checks, budgets, costs).
+- `HousingPackage` — writes a revision-hashed review folder (combined & per-sheet PDF/A-2b drawings, vector SVG & CAD R12 DXF sheets, pure-data IFC4 STEP `model.ifc`, steel registers, assembly manual, board/floor/service schedules, code checks, budgets, costs).
 - `DeliveryCli` — CLI command runner used by `aec/framingkit/examples`.

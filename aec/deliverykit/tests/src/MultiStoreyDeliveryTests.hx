@@ -11,6 +11,7 @@ import deliverykit.HouseCheck;
 import deliverykit.HousingPackage;
 import drawingkit.SheetSvg;
 import framingkit.authoring.FramingPipeline;
+import std.bytes.Bytes;
 import std.fs.Files;
 import std.fs.TempDir;
 import std.test.Expect;
@@ -114,6 +115,7 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
     Expect.that(SheetSvg.render(page).isOk());
   }
   for (name in [
+    HousingPackage.ifcFileName,
     "assembly-manual.html",
     "kit-labels.html",
     "kit-list.csv",
@@ -170,6 +172,11 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   Expect.that(serraUpperDxf.contains("Primary bedroom") && serraUpperDxf.contains("Bedroom 2"));
   final serraRoofDxf = serraPkg.file("sheets/A151-roof-plan.dxf")?.text ?? "";
   Expect.that(serraRoofDxf.contains("hip 38%"));
+  final serraIfc = serraPkg.file(HousingPackage.ifcFileName)?.text ?? "";
+  Expect.that(serraIfc.contains("ISO-10303-21;") && serraIfc.contains("FILE_SCHEMA(('IFC4'))")
+    && serraIfc.contains("IFCBUILDINGSTOREY") && serraIfc.contains("IFCWALL") && serraIfc.contains("IFCROOF")
+    && serraIfc.contains("END-ISO-10303-21;"));
+  Expect.that(serraPkg.index.contains(HousingPackage.ifcFileName));
 
   // 2. Single-storey Casa Pátio T2 continues to build cleanly with unified BuildingBudget + Pataias pricing & sheets.
   final t2Plan = DeliveryCli.loadHouse(housingT2Path).unwrap();
@@ -181,6 +188,10 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
     Expect.that(f.name.startsWith("sheets/"));
     Expect.that(f.text.contains("AC1009") && f.text.contains("ENTITIES") && f.text.contains("0\nEOF\n"));
   }
+  final t2Ifc = t2Pkg.file(HousingPackage.ifcFileName)?.text ?? "";
+  Expect.that(t2Ifc.contains("ISO-10303-21;") && t2Ifc.contains("FILE_SCHEMA(('IFC4'))")
+    && t2Ifc.contains("IFCBUILDINGSTOREY") && t2Ifc.contains("IFCWALL") && t2Ifc.contains("IFCROOF")
+    && t2Ifc.contains("END-ISO-10303-21;"));
   Expect.that(t2Pkg.file("costs.csv") != null);
   Expect.that(t2Pkg.file("budget.csv") != null);
   Expect.that(t2Pkg.file("budget.md") != null);
@@ -200,10 +211,84 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
     Expect.that(f.name.startsWith("sheets/"));
     Expect.that(f.text.contains("AC1009") && f.text.contains("ENTITIES") && f.text.contains("0\nEOF\n"));
   }
+  final whIfc = whPkg.file(HousingPackage.ifcFileName)?.text ?? "";
+  Expect.that(whIfc.contains("ISO-10303-21;") && whIfc.contains("FILE_SCHEMA(('IFC4'))")
+    && whIfc.contains("IFCBUILDINGSTOREY") && whIfc.contains("IFCWALL") && whIfc.contains("IFCROOF")
+    && whIfc.contains("END-ISO-10303-21;"));
   Expect.that(whPkg.file("costs.csv") != null);
   Expect.that(whPkg.file("wall-boards.csv") != null);
   Expect.that((whPkg.file("budget.md")?.text ?? "").contains("0 unresolved"));
   Expect.that(whPkg.file("rooms.csv") != null);
+}
+
+@:test function housingPackageSaveWritesPdfA2bSvgDxfAndIfcOnHostAndWasm():Void {
+  WasmTestFs.ensure();
+  final dir = TempDir.create("delivery-pkg-").unwrap();
+  defer dir.dispose();
+
+  final plan = DeliveryCli.loadHouse(twoStoreyHipPath).unwrap();
+  final pkg = HousingPackage.build(plan, "R-FULL").unwrap();
+  final outDir = dir.path.join("serra-pkg").toString();
+  final written = HousingPackage.savePackage(pkg, outDir).unwrap();
+
+  final pdfFiles = written.filter(p -> p.endsWith(".pdf"));
+  final svgFiles = written.filter(p -> p.endsWith(".svg"));
+  final dxfFiles = written.filter(p -> p.endsWith(".dxf"));
+  final ifcFiles = written.filter(p -> p.endsWith(".ifc"));
+
+  Expect.equal(pdfFiles.length, pkg.sheets.length + 1);
+  Expect.equal(svgFiles.length, pkg.sheets.length);
+  Expect.equal(dxfFiles.length, pkg.sheets.length);
+  Expect.equal(ifcFiles.length, 1);
+
+  final combinedPdf = Files.read(dir.path.join("serra-pkg/drawings.pdf")).unwrap();
+  Expect.that(combinedPdf.length > 2048 && combinedPdf.getString(0, 8) == "%PDF-1.7");
+  Expect.that(bytesContainAscii(combinedPdf, "<pdfaid:part>2</pdfaid:part>"));
+
+  final groundPdf = Files.read(dir.path.join("serra-pkg/sheets/A101-ground-floor-plan.pdf")).unwrap();
+  Expect.that(groundPdf.length > 1024 && groundPdf.getString(0, 8) == "%PDF-1.7");
+  Expect.that(bytesContainAscii(groundPdf, "<pdfaid:conformance>B</pdfaid:conformance>"));
+
+  final inMemoryPdf = HousingPackage.renderDrawingsPdf(pkg).unwrap();
+  Expect.that(inMemoryPdf.length > 2048 && inMemoryPdf.getString(0, 8) == "%PDF-1.7");
+
+  final ifcText = Files.readText(dir.path.join("serra-pkg/model.ifc")).unwrap();
+  Expect.that(ifcText.contains("ISO-10303-21;") && ifcText.contains("FILE_SCHEMA(('IFC4'))")
+    && ifcText.contains("IFCBUILDINGSTOREY") && ifcText.contains("IFCWALL") && ifcText.contains("IFCROOF"));
+}
+
+function bytesContainAscii(haystack:Bytes, needle:String):Bool {
+  final target = Bytes.ofString(needle);
+  if (target.length == 0 || target.length > haystack.length) return false;
+  final limit = haystack.length - target.length + 1;
+  for (i in 0...limit) {
+    var matched = true;
+    for (j in 0...target.length) {
+      if (haystack.get(i + j) != target.get(j)) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return true;
+  }
+  return false;
+}
+
+@:test function deliveryCliIfcExportsValidIfc4Step():Void {
+  WasmTestFs.ensure();
+  final dir = TempDir.create("delivery-ifc-").unwrap();
+  defer dir.dispose();
+
+  final outFile = dir.path.join("nested/casa-serra.ifc");
+  DeliveryCli.dispatch(["--ifc", twoStoreyHipPath, outFile.toString()]).unwrap();
+  final ifcText = Files.readText(outFile).unwrap();
+  Expect.that(ifcText.contains("ISO-10303-21;") && ifcText.contains("FILE_SCHEMA(('IFC4'))")
+    && ifcText.contains("IFCBUILDINGSTOREY") && ifcText.contains("IFCWALL") && ifcText.contains("IFCROOF")
+    && ifcText.contains("END-ISO-10303-21;"));
+
+  // Bad argument count refuses cleanly.
+  Expect.that(DeliveryCli.dispatch(["--ifc"]).isErr());
+  Expect.that(DeliveryCli.dispatch(["--ifc", twoStoreyHipPath, outFile.toString(), "extra"]).isErr());
 }
 
 @:test function deliveryCliDxfExportsSingleSheetAndFullSet():Void {

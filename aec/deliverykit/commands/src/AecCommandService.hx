@@ -194,8 +194,33 @@ import std.rpc.ServiceDispatch;
   @:minLength(1) public final output_dir:String;
   /** Optional path to a `SupplyCatalog` `.hxon` file for catalog-backed pricing. */
   @:minLength(1) public final catalog_path:Null<String> = null;
-  /** Optional subset of drawing sheet formats to include (`"pdf"`, `"svg"`, `"dxf"`). Defaults to all three. */
+  /** Optional subset of handover formats to include (`"pdf"`, `"svg"`, `"dxf"`, `"ifc"`). Defaults to all four. */
   public final formats:Null<Array<String>> = null;
+}
+
+/** Parameters for `aec.export_ifc`. Provide either `path` or `source`, and optionally `output_path`. */
+@:wire struct AecExportIfcRequest {
+  /** Path to a building `.hxon` file (or variant). */
+  @:minLength(1) public final path:Null<String> = null;
+  /** Inline building `.hxon` source text. */
+  @:minLength(1) public final source:Null<String> = null;
+  /** Optional virtual file path used to resolve `import` directives when `source` is provided. */
+  @:minLength(1) public final source_path:Null<String> = null;
+  /** Optional destination `.ifc` file path. When omitted, returns the IFC4 STEP text inline in `ifc`. */
+  @:minLength(1) public final output_path:Null<String> = null;
+}
+
+/** Structured result returned by `aec.export_ifc`. */
+@:wire struct AecExportIfcResult {
+  public final building_id:String;
+  public final building_label:String;
+  public final output_path:Null<String>;
+  public final byte_length:Int;
+  public final storey_count:Int;
+  public final wall_count:Int;
+  public final opening_count:Int;
+  /** Inline IFC4 STEP text when `output_path` is omitted; null when written to disk. */
+  public final ifc:Null<String>;
 }
 
 /** Structured result returned by `aec.export_package`. */
@@ -297,8 +322,16 @@ interface AecCommandService {
   public function exportSheets(request:AecExportSheetsRequest):Result<AecExportSheetsResult, CommandError>;
 
   /**
-   * Build and save a complete building delivery package (PDF/SVG/DXF sheets, BOQ and budgets,
-   * steel cut lists, House Assembly Manual, schedules, and Portuguese code compliance summary).
+   * Export a building `.hxon` file or source to pure-data IFC4 STEP (`.ifc`, zero OCCT, Wasm-safe).
+   * Writes atomically to `output_path` when supplied, or returns the IFC4 STEP text inline in `ifc`.
+   */
+  @:name("aec.export_ifc")
+  public function exportIfc(request:AecExportIfcRequest):Result<AecExportIfcResult, CommandError>;
+
+  /**
+   * Build and save a complete building delivery package (PDF/A-2b, SVG, and DXF R12 sheets, pure-data
+   * IFC4 STEP `model.ifc`, BOQ and budgets, steel cut lists, House Assembly Manual, schedules, and
+   * Portuguese code compliance summary).
    */
   @:name("aec.export_package")
   public function exportPackage(request:AecExportPackageRequest):Result<AecExportPackageResult, CommandError>;

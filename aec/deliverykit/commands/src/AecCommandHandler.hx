@@ -5,6 +5,7 @@ import archkit.DrawingSet;
 import archkit.Plan;
 import archkit.ServiceReview;
 import archkit.Sheets;
+import bimkit.IfcExporter;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
 import deliverykit.BuildingBudget;
@@ -242,6 +243,39 @@ class AecCommandHandler implements AecCommandService {
     return Ok(AecExportSheetsResult(fmt, pages.length, sheetIds, sheetNumbers, files));
   }
 
+  public function exportIfc(request:AecExportIfcRequest):Result<AecExportIfcResult, CommandError> {
+    final plan = try loadPlan(request.path, request.source, request.source_path);
+    final building = plan.building;
+    final ifcText = try IfcExporter.exportBuilding(building)
+      .mapErr(msg -> CommandError("ifc_export_failed", msg));
+
+    var wallCount = 0;
+    var openingCount = 0;
+    for (level in building.storeys) {
+      wallCount += level.walls.length;
+      for (wall in level.walls) openingCount += wall.openings.length;
+      for (poly in level.polygons) {
+        for (part in poly.parts) {
+          if (!part.floor) wallCount++;
+          openingCount += part.openings.length;
+        }
+      }
+    }
+
+    final byteLength = ifcText.byteLength();
+    final outputPath = request.output_path;
+    if (outputPath != null) {
+      final resolved = HxonInput.absolutePath(outputPath);
+      try ensureParentDir(resolved);
+      try Files.writeAtomicText(resolved, ifcText)
+        .mapErr(e -> CommandError("export_failed", 'Cannot save IFC: ${e.describe()}'));
+      return Ok(AecExportIfcResult(building.id, building.label, resolved, byteLength, building.storeys.length,
+        wallCount, openingCount, null));
+    }
+    return Ok(AecExportIfcResult(building.id, building.label, null, byteLength, building.storeys.length,
+      wallCount, openingCount, ifcText));
+  }
+
   public function exportPackage(request:AecExportPackageRequest):Result<AecExportPackageResult, CommandError> {
     final plan = try loadPlan(request.path, request.source, request.source_path);
     final catalog = try loadCatalog(request.catalog_path);
@@ -249,22 +283,25 @@ class AecCommandHandler implements AecCommandService {
     var includePdf = true;
     var includeSvg = true;
     var includeDxf = true;
+    var includeIfc = true;
     final requestedFormats = request.formats;
     if (requestedFormats != null && requestedFormats.length > 0) {
       includePdf = false;
       includeSvg = false;
       includeDxf = false;
+      includeIfc = false;
       for (raw in requestedFormats) {
         switch raw.trim().toLowerCase() {
           case "pdf": includePdf = true;
           case "svg": includeSvg = true;
           case "dxf": includeDxf = true;
-          default: return Err(CommandError("invalid_format", 'Unsupported package sheet format "$raw"'));
+          case "ifc": includeIfc = true;
+          default: return Err(CommandError("invalid_format", 'Unsupported package format "$raw"'));
         }
       }
     }
 
-    final pkg = try HousingPackage.build(plan, "", catalog, includeSvg, includeDxf)
+    final pkg = try HousingPackage.build(plan, "", catalog, includeSvg, includeDxf, includeIfc)
       .mapErr(msg -> CommandError("package_failed", msg));
     final outDir = HxonInput.absolutePath(request.output_dir);
     final written = try HousingPackage.savePackage(pkg, outDir, includePdf)

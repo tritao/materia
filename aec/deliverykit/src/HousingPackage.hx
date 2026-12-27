@@ -7,6 +7,7 @@ import archkit.Plan;
 import archkit.RoomSchedule;
 import archkit.RoomSchedule.RoomQuery;
 import archkit.Sheets;
+import bimkit.IfcExporter;
 import codes.pt.Rule.RuleResult;
 import drawingkit.Sheet;
 import drawingkit.SheetDxf;
@@ -45,11 +46,15 @@ class HousingPackageResult {
 
 /** One review issue of a building. Every file is resolved from the same source, whose hash is the revision. */
 class HousingPackage {
+  /** Deterministic filename of the pure-data IFC4 STEP building model inside a package folder. */
+  public static inline final ifcFileName:String = "model.ifc";
+
   /**
-   * Resolves all sheets, DXF/SVG drawings, schedules, steel registers, budgets, and BOM in memory from `plan`.
+   * Resolves all sheets, DXF/SVG drawings, pure-data IFC4 model, schedules, steel registers, budgets, and BOM
+   * in memory from `plan`.
    */
   public static function build(plan:Plan, revision:String = "", ?catalog:SupplyCatalog, includeSvg:Bool = true,
-      includeDxf:Bool = true):Result<HousingPackageResult, String> {
+      includeDxf:Bool = true, includeIfc:Bool = true):Result<HousingPackageResult, String> {
     final rev = revision.trim() != "" ? revision.trim() : computeRevision(plan.binding.document.source);
     final sheeted = plan.binding.value.sheet.length > 0 ? plan : try DrawingSet.createDeliverySet(plan);
     final pages:Array<Sheet> = [];
@@ -72,23 +77,45 @@ class HousingPackage {
         sheetFiles.push(PackageFile('sheets/$svgName', 'Vector SVG for ${s.number} · ${s.header.labels[0]}', svg));
       }
     }
+    if (includeIfc) {
+      final ifc = try IfcExporter.exportBuilding(sheeted.building)
+        .mapErr(reason -> 'IFC4 export: $reason');
+      sheetFiles.push(PackageFile(ifcFileName, 'Pure-data IFC4 STEP building model (${sheeted.building.label})', ifc));
+    }
     final reg = try registers(sheeted, rev, catalog);
     final files = sheetFiles.concat(reg.files);
     final idx = index(sheeted, rev, files);
     return Ok(HousingPackageResult(rev, sheeted, pages, files, idx, reg.budget));
   }
 
-  /** Write a built `HousingPackageResult` to `directory` and return the list of written file paths. */
+  /** Render the combined multi-page PDF/A-2b document (`drawings.pdf`) in memory (host & Wasm-safe). */
+  public static function renderDrawingsPdf(pkg:HousingPackageResult):Result<Bytes, String>
+    return SheetPdf.render([for (p in pkg.sheets) p], pkg.plan.label);
+
+  /**
+   * Write a built `HousingPackageResult` to `directory` and return the list of written file paths.
+   * When `includePdf` is true (default), writes both the combined `drawings.pdf` and per-sheet
+   * `sheets/<number>-<slug>.pdf` PDF/A-2b files cleanly on host and Wasm.
+   */
   public static function savePackage(pkg:HousingPackageResult, directory:String,
       includePdf:Bool = true):Result<Array<String>, String> {
     final out = Path.of(directory);
     if (!Files.metadata(out).isOk())
       try Files.createDirectory(out).mapErr(e -> 'Cannot create $directory: ${e.describe()}');
     final written:Array<String> = [];
-    if (includePdf) {
+    if (includePdf && pkg.sheets.length > 0) {
       final pdfPath = out.join("drawings.pdf").toString();
       try SheetPdf.write([for (p in pkg.sheets) p], pdfPath);
       written.push(pdfPath);
+      final sheetsDir = out.join("sheets");
+      if (!Files.metadata(sheetsDir).isOk())
+        try Files.createDirectory(sheetsDir).mapErr(e -> 'Cannot create ${sheetsDir.toString()}: ${e.describe()}');
+      final stems = sheetFileStems(pkg.plan, pkg.sheets);
+      for (i in 0...pkg.sheets.length) {
+        final sheetPdfPath = sheetsDir.join('${stems[i]}.pdf').toString();
+        try SheetPdf.write([pkg.sheets[i]], sheetPdfPath);
+        written.push(sheetPdfPath);
+      }
     }
     for (f in pkg.files) {
       try save(out, f.name, f.text);
@@ -97,6 +124,20 @@ class HousingPackage {
     try save(out, "index.md", pkg.index);
     written.push(out.join("index.md").toString());
     return Ok(written);
+  }
+
+  static function sheetFileStems(plan:Plan, pages:ReadonlyArray<Sheet>):Array<String> {
+    final defs = plan.binding.value.sheet;
+    final usedNames:Map<String, Bool> = [];
+    final stems:Array<String> = [];
+    for (i in 0...pages.length) {
+      final page = pages[i];
+      final def = i < defs.length ? defs[i] : null;
+      final num = def?.number ?? "";
+      final title = def != null && def.header.labels.length > 0 ? def.header.labels[0] : "";
+      stems.push(uniqueSheetFileName(num, title, page.id, usedNames).removeSuffix(".dxf"));
+    }
+    return stems;
   }
 
   /** Returns a safe `<number>-<slug>.dxf` filename for a drawing sheet. */
@@ -288,7 +329,8 @@ class HousingPackage {
     lines.push("");
     lines.push("| File | Use |");
     lines.push("| --- | --- |");
-    lines.push("| drawings.pdf | All the sheets above |");
+    lines.push("| drawings.pdf | All the sheets above (combined PDF/A-2b) |");
+    lines.push("| sheets/*.pdf | Individual per-sheet PDF/A-2b drawings |");
     for (f in files) lines.push('| ${f.name} | ${f.use} |');
     return lines.join("\n") + "\n";
   }

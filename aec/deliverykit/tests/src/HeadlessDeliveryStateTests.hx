@@ -119,18 +119,23 @@ function loadT2InMemory():archkit.Plan {
     Expect.that(Files.readText(panelsPath).unwrap() != "");
   }
 
-  // HousingPackage builds both DXF and SVG sheets and writes a complete package folder.
+  // HousingPackage builds DXF, SVG, and pure-data IFC4 model, and writes full PDF/A-2b + IFC4 package on host & Wasm.
   final pkg = HousingPackage.build(plan, "R-HEADLESS").unwrap();
   final svgFiles = [for (f in pkg.files) if (f.name.endsWith(".svg")) f];
   final dxfFiles = [for (f in pkg.files) if (f.name.endsWith(".dxf")) f];
   Expect.equal(svgFiles.length, pkg.sheets.length);
   Expect.equal(dxfFiles.length, pkg.sheets.length);
+  final ifcFile = pkg.file(HousingPackage.ifcFileName);
+  Expect.that(ifcFile != null && ifcFile.text.contains("ISO-10303-21;") && ifcFile.text.contains("IFC4"));
   Expect.that(pkg.budget.grandTotalIncVat > 0.0);
 
   final pkgDir = dir.path.join("pkg").toString();
-  final includePdf = #if wasm false #else true #end;
-  final written = HousingPackage.savePackage(pkg, pkgDir, includePdf).unwrap();
-  if (includePdf) Expect.that(written.exists(p -> p.endsWith("drawings.pdf")));
+  final written = HousingPackage.savePackage(pkg, pkgDir, true).unwrap();
+  Expect.that(written.exists(p -> p.endsWith("drawings.pdf")));
+  Expect.equal(written.count(p -> p.endsWith(".pdf")), pkg.sheets.length + 1);
+  final pdfBytes = Files.read(dir.path.join("pkg/drawings.pdf")).unwrap();
+  Expect.that(pdfBytes.length > 1024 && pdfBytes.getString(0, 8) == "%PDF-1.7");
+  Expect.that(written.exists(p -> p.endsWith("model.ifc")));
   Expect.that(written.exists(p -> p.endsWith("assembly-manual.html")));
   Expect.that(written.exists(p -> p.endsWith("rules-pt.csv")));
   Expect.that(written.exists(p -> p.endsWith("budget.md")));
