@@ -49,7 +49,7 @@ class HxonSourceLinks {
     final from = range.from();
     final to = range.to();
     final imported = doc.files.length > 0 && block.file != doc.files[0];
-    final file = block.file.path != "" ? block.file.path : (imported ? "" : (fallbackPath ?? ""));
+    final file = if (block.file.path != "") block.file.path else if (imported) "" else (fallbackPath ?? "");
     final label = block.labels.length > 0 ? block.labels[0] : "";
     return HxonSourceLocation(block.id ?? fallbackId, block.kind, label, file, imported, from.line, from.column,
       to.line, to.column, range.start, range.end);
@@ -154,10 +154,9 @@ class HxonSourceLinks {
   /** Focus `loc` inside `codeState` against `source` (preserves unsaved drafts and formats imported notices). */
   public static function focusLocation(codeState:HxonCodeState, source:String, loc:HxonSourceLocation,
       ?importedNotice:String):Bool {
-    final notice = loc.imported
-      ? (importedNotice != null && importedNotice != "" ? importedNotice
-      : '#${loc.blockId} (${loc.kind}) is defined in imported file ${loc.fileName()}:${loc.line}:${loc.column}')
-      : "";
+    final notice = if (loc.imported)(if (importedNotice != null && importedNotice != "") importedNotice
+      else '#${loc.blockId} (${loc.kind}) is defined in imported file ${loc.fileName()}:${loc.line}:${loc.column}')
+      else "";
     return codeState.focusLineInSource(source, loc.line, loc.blockId, loc.file, loc.imported, loc.column, notice);
   }
 

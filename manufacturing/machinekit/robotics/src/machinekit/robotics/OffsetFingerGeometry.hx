@@ -29,20 +29,20 @@ class OffsetFingerGeometry {
     return [
       [x0 - extra, x0 + 20 + extra, MOUNT_Y, 20, z - halfHeight, z + halfHeight],
       [
-        left ? CENTRE_X - (sls ? 21 : 19) : x0 - extra,
-        left ? x0 + 20 + extra : CENTRE_X + (sls ? 21 : 19),
+        if (left) CENTRE_X - (if (sls) 21 else 19) else x0 - extra,
+        if (left) x0 + 20 + extra else CENTRE_X + (if (sls) 21 else 19),
         12,
         20,
         z - halfHeight,
         z + halfHeight
       ],
       [
-        left ? CENTRE_X - (sls ? 21 : 19) : CENTRE_X + 13,
-        left ? CENTRE_X - 13 : CENTRE_X + (sls ? 21 : 19),
+        if (left) CENTRE_X - (if (sls) 21 else 19) else CENTRE_X + 13,
+        if (left) CENTRE_X - 13 else CENTRE_X + (if (sls) 21 else 19),
         16,
         50,
-        left ? CENTRE_Z - (sls ? 22.2 : 20.2) : CENTRE_Z - 10,
-        left ? CENTRE_Z + 10 : CENTRE_Z + (sls ? 22.2 : 20.2)
+        if (left) CENTRE_Z - (if (sls) 22.2 else 20.2) else CENTRE_Z - 10,
+        if (left) CENTRE_Z + 10 else CENTRE_Z + (if (sls) 22.2 else 20.2)
       ],
       [left ? rootX : rootX - r, left ? rootX + r : rootX, 20, 20 + r, z - halfHeight, z + halfHeight]
     ];

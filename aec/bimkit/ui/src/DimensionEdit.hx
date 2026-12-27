@@ -40,7 +40,8 @@ class DimensionEdit implements Observable {
 
   public function distance():Float {
     final p = dimension.position;
-    return p == null ? dimension.length : midpoint ? p.length / 2 : p.distance(dimension.kind == "end", centre);
+    return if (p == null) dimension.length else if (midpoint) p.length / 2 else p.distance(dimension.kind == "end",
+      centre);
   }
 
   public private(set) var locked:Bool;

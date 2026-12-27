@@ -287,7 +287,7 @@ class WeldBeads implements SessionMember {
     function ring(j:Int):Float {
       final a = leg(j - 1);
       final b = leg(j);
-      return a > 0 && b > 0 ? (a + b) / 2 : a > 0 ? a : b;
+      return if (a > 0 && b > 0)(a + b) / 2 else if (a > 0) a else b;
     }
     final mesh = FlatMesh();
     function triangle(p:Array<Array<Float>>, normal:Array<Float>):Void mesh.triangle(p[0], p[1], p[2], normal);

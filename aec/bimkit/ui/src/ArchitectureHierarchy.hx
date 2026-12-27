@@ -127,7 +127,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
       for (kind in ["finish", "skirting", "ceiling"]) {
         final pieces = ids.filter(id -> id.contains(":derived:" + kind + "-"));
         if (pieces.length == 0) continue;
-        final name = kind == "finish" ? "Floor finish" : kind == "ceiling" ? "Ceiling" : "Skirting";
+        final name = if (kind == "finish") "Floor finish" else if (kind == "ceiling") "Ceiling" else "Skirting";
         if (pieces.length == 1) {
           attach(pieces[0], parent, name);
         }
@@ -266,7 +266,8 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
             attachDerived(opening.id, openingParent, suffixId -> switch suffixId {
               case "frame": "Frame";
               case "trim":
-                opening.lintelHeight == 0 ? "Sill" : opening.sillThickness == 0 ? "Lintel" : "Sill & lintel";
+                if (opening.lintelHeight == 0)
+                  "Sill" else if (opening.sillThickness == 0) "Lintel" else "Sill & lintel";
               default: null;
             });
           }
@@ -305,7 +306,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
           attachDerived(opening.id, openingParent, suffixId -> switch suffixId {
             case "frame": "Frame";
             case "trim":
-              opening.lintelHeight == 0 ? "Sill" : opening.sillThickness == 0 ? "Lintel" : "Sill & lintel";
+              if (opening.lintelHeight == 0) "Sill" else if (opening.sillThickness == 0) "Lintel" else "Sill & lintel";
             default: null;
           });
         }

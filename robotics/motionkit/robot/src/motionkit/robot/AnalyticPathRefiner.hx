@@ -170,7 +170,7 @@ class AnalyticPathRefiner {
         }
       }
     }
-    final orientationCount = orientation ? (tilt ? 3 : 1) : 0;
+    final orientationCount = if (orientation)(if (tilt) 3 else 1) else 0;
     final d = prescribedJoints.length + orientationCount;
     if (d == 0) {
       if (drives != null) {
@@ -188,9 +188,9 @@ class AnalyticPathRefiner {
       constrained = true;
       return;
     }
-    var route = [for (j in 0...d) [for (i in 0...n) j < prescribedJoints.length
-      ? external[j].evaluate(distances[i]).value : j == prescribedJoints.length ? roll.evaluate(distances[i]).value
-      : j == prescribedJoints.length + 1 ? swingX.evaluate(distances[i]).value : swingY.evaluate(distances[i]).value]];
+    var route = [for (j in 0...d) [for (i in 0...n) if (j < prescribedJoints.length) external[j].evaluate(distances[i])
+      .value else if (j == prescribedJoints.length) roll.evaluate(distances[i]).value else if (j
+      == prescribedJoints.length + 1) swingX.evaluate(distances[i]).value else swingY.evaluate(distances[i]).value]];
     final lower:Array<Float> = [], upper:Array<Float> = [], velocity:Array<Float> = [], acceleration:Array<Float> = [];
     for (j in prescribedJoints) {
       final limit = group.group.limitsOf(j);
@@ -258,7 +258,7 @@ class AnalyticPathRefiner {
     }
     // The ladder's interpolating curves meet every sample exactly. They are
     // the first linearization point and stay installed unless a fit passes.
-    var linearization = external.concat(orientation ? (tilt ? [roll, swingX, swingY] : [roll]) : []),
+    var linearization = external.concat(if (orientation)(if (tilt) [roll, swingX, swingY] else [roll]) else []),
       steps = 0,
       trust = 1.0;
     while (true) {

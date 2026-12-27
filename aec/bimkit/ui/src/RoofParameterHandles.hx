@@ -93,9 +93,8 @@ class RoofParameterHandles implements ViewportParameters implements std.Disposab
     for (g in handles) {
       final current = active != null && active.end.owner == g.end.owner && active.end.face == g.end.face
         && active.overhang == g.overhang;
-      final ink = (active != null
-        && current) ? (active.valid ? Color.rgba(0.06, 0.34, 0.8, 1) : Color.rgba(0.72, 0.12, 0.1, 1))
-        : dark;
+      final ink = if (active != null
+        && current)(if (active.valid) Color.rgba(0.06, 0.34, 0.8, 1) else Color.rgba(0.72, 0.12, 0.1, 1)) else dark;
       canvas.fillRoundedRect(Rect(g.x - 39, g.y - 12, 78, 24), 6, ink);
       final amount = active != null && current ? active.value : value(roof, g);
       final text = g.overhang ? "↔ " + amount + " mm" : "↕ " + amount + "%";
@@ -132,9 +131,9 @@ class RoofParameterHandles implements ViewportParameters implements std.Disposab
     if (amount == active.value) return;
     active.value = amount;
     active.valid = false;
-    final next:Result<Plan, String> = amount == active.initial ? Ok(active.base)
-      : active.overhang ? RoofEdit.setOverhang(active.base, active.id, active.end, amount)
-      : RoofEdit.setPitch(active.base, active.id, active.end, amount);
+    final next:Result<Plan, String> = if (amount == active.initial) Ok(active.base) else if (active.overhang)
+      RoofEdit.setOverhang(active.base, active.id, active.end, amount) else RoofEdit.setPitch(active.base, active.id,
+      active.end, amount);
     switch next {
       case Err(problem): state.reportPreviewError(problem);
       case Ok(candidate):

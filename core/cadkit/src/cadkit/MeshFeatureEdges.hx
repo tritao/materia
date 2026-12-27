@@ -277,7 +277,7 @@ class MeshFeatureEdges {
         final p1 = [strokes.getDouble(o + 24), strokes.getDouble(o + 32), strokes.getDouble(o + 40)];
         final first = across(beside[0], beside[1], p0, p1, list);
         final second = across(beside[1], beside[0], p0, p1, list);
-        step = first == 0.0 ? second : second == 0.0 ? first : Math.min(first, second);
+        step = if (first == 0.0) second else if (second == 0.0) first else Math.min(first, second);
       }
       result.push(step);
     }
@@ -288,7 +288,7 @@ class MeshFeatureEdges {
         final id = edgeIds.getInt32(i * 4);
         final known = byEdge.get(id);
         byEdge.set(id,
-          known == null ? result[i] : (known == 0.0 || result[i] == 0.0 ? 0.0 : Math.min(known, result[i])));
+          if (known == null) result[i] else if (known == 0.0 || result[i] == 0.0) 0.0 else Math.min(known, result[i]));
       }
       for (i in 0...count) {
         final shared = byEdge.get(edgeIds.getInt32(i * 4));

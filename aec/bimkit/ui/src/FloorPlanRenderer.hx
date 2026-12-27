@@ -721,7 +721,7 @@ class FloorPlanRenderer {
         case "centreOffset", "centreEnd": " C";
         default: " L";
       };
-      final label = hide ? "" : fmt.value(item.length) + (locked && span >= 42 ? suffix : "");
+      final label = if (hide) "" else fmt.value(item.length) + (if (locked && span >= 42) suffix else "");
       surface.dimension(canvas, fonts, span, label, locked ? t.success : t.accent, t.surfaceSunken, item.reverse, true);
       canvas.restore();
     }
@@ -743,7 +743,7 @@ class FloorPlanRenderer {
       final pin = WallDimensions.find(plan, level.id, wallId);
       final customOffset = pin == null ? 0.0 : pin.offset.amount;
       final ext = WallDimensions.exterior(plan, view.floorIndex, wall);
-      final sideSign = customOffset != 0 ? (customOffset > 0 ? 1 : -1) : (ext == 0 ? 1 : ext);
+      final sideSign = if (customOffset != 0)(if (customOffset > 0) 1 else -1) else if (ext == 0) 1 else ext;
       final margin = customOffset != 0 ? Math.abs(customOffset) * scale
         : Math.max(1.0, wall.assembly.thickness * scale / 2.0) + 22.0;
       final horizontal = !wall.vertical;
@@ -917,7 +917,7 @@ class FloorPlanRenderer {
     final lift = alongWall ? 26.0 : 0.0;
     final x = horizontal ? frame.x(low) : frame.x(across) - lift;
     final y = horizontal ? frame.y(across) - lift : frame.y(low);
-    final color = invalid ? t.danger : active ? t.accent : t.textSecondary;
+    final color = if (invalid) t.danger else if (active) t.accent else t.textSecondary;
     canvas.save();
     canvas.translate(x, y);
     if (!horizontal) canvas.rotate(-Math.PI / 2);
@@ -998,10 +998,9 @@ class FloorPlanRenderer {
             for (i in 1...part.path.length) path.lineTo(frame.x(part.path[i].x), frame.y(part.path[i].y));
             path.close();
             final picked = view.selectedId == "hxon:" + part.id || view.hotId == part.id;
-            canvas.fillTransient(path.build(), part.floor
-              ? Color.rgba(t.accent.red, t.accent.green, t.accent.blue,
-              picked ? 0.18 : 0.06).compositeOver(t.surfaceRaised)
-              : picked ? t.accent : t.textPrimary);
+            canvas.fillTransient(path.build(), if (part.floor) Color.rgba(t.accent.red, t.accent.green, t.accent.blue,
+              (if (picked) 0.18 else 0.06)).compositeOver(t.surfaceRaised) else if (picked) t.accent
+              else t.textPrimary);
           }
         }
         if (floor) {
@@ -1070,8 +1069,9 @@ class FloorPlanRenderer {
     final eastEdge = active == null ? frame.east : active.east();
     final south = active == null ? frame.south : active.y;
     final north = active == null ? frame.north : active.north();
-    final measured = !view.clearMode ? null : active != null ? plan.roomMeasure(level, active)
-      : level.spaces.length == 0 && enclosures.length == 1 ? plan.enclosureMeasure(level, enclosures[0]) : null;
+    final measured = if (!view.clearMode) null else if (active != null) plan.roomMeasure(level,
+      active) else if (level.spaces.length == 0 && enclosures.length == 1) plan.enclosureMeasure(level,
+      enclosures[0]) else null;
     final spans = measured?.clear;
     final opening = view.opening;
     if (tool == "Select" && opening != null && drag == null && entry == null)
@@ -1160,14 +1160,14 @@ class FloorPlanRenderer {
         case North: "north";
         case South: "south";
       };
-      final action = !entry.dimension.canLock() ? "" : entry.locked ? "L unlocks  ·  " : "L locks  ·  ";
+      final action = if (!entry.dimension.canLock()) "" else if (entry.locked) "L unlocks  ·  " else "L locks  ·  ";
       caption = (entry.dimension.canFlip() ? "Move " + side + "  ·  Space flips  ·  " : "")
         + action + "Enter applies  ·  Esc cancels";
       if (entry.dimension.position != null) {
         final end = entry.dimension.kind == "end";
-        final from = entry.dimension.horizontal ? (end ? "East" : "West") : (end ? "North" : "South");
-        caption = entry.midpoint ? "Keep centred  ·  M releases  ·  Enter applies  ·  Esc cancels"
-          : from + (entry.centre ? " to centre" : " to jamb") + (entry.locked ? "  ·  L unlock" : "  ·  L lock")
+        final from = if (entry.dimension.horizontal)(if (end) "East" else "West") else if (end) "North" else "South";
+        caption = if (entry.midpoint) "Keep centred  ·  M releases  ·  Enter applies  ·  Esc cancels" else from
+          + (if (entry.centre) " to centre" else " to jamb") + (if (entry.locked) "  ·  L unlock" else "  ·  L lock")
           + "  ·  M midpoint  ·  C reference  ·  Space flip  ·  Enter";
       }
       if (entry.problem != "") {
@@ -1182,8 +1182,8 @@ class FloorPlanRenderer {
       final action = switch drag.feature {
         case PolygonCorner(_): "Move corner";
         case StairHandle(grip): grip.caption(drag.target - drag.origin);
-        case WallBaseline(wall, finish): finish == null ? "Move wall"
-          : "Length " + (wall.length + (finish ? 1.0 : -1.0) * (drag.target - drag.origin)) + " mm";
+        case WallBaseline(wall, finish): if (finish == null) "Move wall" else "Length "
+          + (wall.length + (if (finish) 1.0 else -1.0) * (drag.target - drag.origin)) + " mm";
         case RoomEdge(_, _): drag.boundary ? "Move boundary" : "Resize room";
         case Aperture(_, _, finish): finish == null ? "Move opening" : "Resize opening";
       }
@@ -1249,27 +1249,24 @@ class FloorPlanRenderer {
         case "Join": "Click a marked seam to join matching walls";
         case "Merge": "Click a shared wall to join rooms";
         case "Remove": "Remove a room, column, beam, wall or opening";
-        case "Terrain": site == null ? "Create a flat site or import a survey"
-          : view.controls != null ? "Terrain − control · Orange above · Blue below · Grey outside or gap · Esc closes"
-          : view.drainEdit != null
-          ? (view.drainEdit.index < 0 ? "Click points to toggle outlets · Enter applies · Esc cancels"
-          : view.drainEdit.ids.length == 0 ? "Pick the upstream survey point · Esc cancels"
-          : view.drainEdit.next.length == 0 ? "No downhill continuation · Back to revise · Enter applies"
-          : "Pick a green square downhill · Enter applies · Esc cancels")
-          : view.editingEdges ? "Pick an edge · Orange vertical · Green batter · Purple retained · Esc exits"
-          : view.ringIndex >= 0 ? "Click corners · Click the first corner to close · Esc cancels"
-          : view.editingExclusion ? "Pick survey points around the gap · Click the first point to close · Esc cancels"
-          : view.lineIndex == -1 ? "Pick boundary points in order · Click the first point to close · Esc cancels"
-          : view.lineIndex >= 0 ? "Pick points along the breakline · Enter applies · Esc cancels"
-          : "Click to add a point  ·  Select a point to edit its coordinates in Inspector";
+        case "Terrain": if (site == null) "Create a flat site or import a survey" else if (view.controls != null)
+          "Terrain − control · Orange above · Blue below · Grey outside or gap · Esc closes" else if (view.drainEdit
+          != null)(if (view.drainEdit.index < 0) "Click points to toggle outlets · Enter applies · Esc cancels"
+          else if (view.drainEdit.ids.length == 0) "Pick the upstream survey point · Esc cancels"
+          else if (view.drainEdit.next.length == 0) "No downhill continuation · Back to revise · Enter applies"
+          else "Pick a green square downhill · Enter applies · Esc cancels") else if (view.editingEdges)
+          "Pick an edge · Orange vertical · Green batter · Purple retained · Esc exits" else if (view.ringIndex >= 0)
+          "Click corners · Click the first corner to close · Esc cancels" else if (view.editingExclusion)
+          "Pick survey points around the gap · Click the first point to close · Esc cancels"
+          else if (view.lineIndex == -1) "Pick boundary points in order · Click the first point to close · Esc cancels"
+          else if (view.lineIndex >= 0) "Pick points along the breakline · Enter applies · Esc cancels"
+          else "Click to add a point  ·  Select a point to edit its coordinates in Inspector";
         case "Balcony", "Terrace": "Click an exterior wall or door · Edit dimensions in Inspector";
-        case "Roof": roof == null ? "Choose a form above to cover this level"
-          : view.roofPlacement != ""
-          ? "Click the centre of the " + view.roofPlacement.toLowerCase() + " on one roof face"
-          : roof.spec.form == "flat" ? "Select the roof to edit parapets and edge overhangs in the Inspector"
-          : roof.spec.form != "hip" ? "Choose Hip to edit individual roof ends"
-          : roof.ends.length == 0 ? "No exposed ends on this footprint"
-          : "Click an end to toggle   ·   H  Hip   /   G  Gable";
+        case "Roof": if (roof == null) "Choose a form above to cover this level" else if (view.roofPlacement != "")
+          "Click the centre of the " + view.roofPlacement.toLowerCase() + " on one roof face"
+          else if (roof.spec.form == "flat") "Select the roof to edit parapets and edge overhangs in the Inspector"
+          else if (roof.spec.form != "hip") "Choose Hip to edit individual roof ends" else if (roof.ends.length == 0)
+          "No exposed ends on this footprint" else "Click an end to toggle   ·   H  Hip   /   G  Gable";
         default: "Click a wall to place the " + tool.toLowerCase();
       };
       final anchor = view.wallStart;
@@ -1293,8 +1290,8 @@ class FloorPlanRenderer {
         if (gx != null) surface.guide(canvas, frame.view, gx, true, width, height - 30, t.success);
         if (gy != null) surface.guide(canvas, frame.view, gy, false, width, height - 30, t.success);
         if (gx != null || gy != null) {
-          caption = (gx?.kind == Guide || gy?.kind == Guide ? "Guide" : (gx?.kind == Midpoint
-            || gy?.kind == Midpoint) ? "Midpoint" : "Align")
+          caption = (if (gx?.kind == Guide || gy?.kind == Guide) "Guide" else if (gx?.kind == Midpoint
+            || gy?.kind == Midpoint) "Midpoint" else "Align")
             + "  ·  " + caption;
         }
       }
@@ -1318,7 +1315,7 @@ class FloorPlanRenderer {
         final range = Math.floor(gap) == Math.ceil(gap) ? '${gap}' : Math.floor(gap) + "–" + Math.ceil(gap);
         caption = count + " × " + opening.width + " mm  ·  Gaps " + range + " mm including ends  ·  Click to place";
       } else {
-        caption = opening.problem != "" ? opening.problem : (mark == null ? "" : mark.label() + "  ·  ")
+        caption = if (opening.problem != "") opening.problem else (if (mark == null) "" else mark.label() + "  ·  ")
           + "Offset " + opening.along + " mm  ·  Width " + opening.width + " mm  ·  End " + opening.remaining() + " mm";
       }
     }
@@ -1407,7 +1404,8 @@ class FloorPlanRenderer {
         }
         if (reason != null || (active == null && pickedWall == null && opening == null && chain.length == 0)) {
           caption = reason
-            ?? (checks.count + (checks.count == 1 ? " warning" : " warnings") + " on this level  ·  Hover for details");
+            ?? (checks.count + (if (checks.count == 1) " warning" else " warnings")
+            + " on this level  ·  Hover for details");
           if (caption == "No clear entrance" && width >= 350) caption += "  ·  Add or clear a door";
           canvas.restore();
           overlays.badge(15, height - 14);
@@ -1533,7 +1531,7 @@ class FloorPlanRenderer {
     final pick = polygonPick;
     if (pick != null) {
       final invalid = drag != null && drag.problem != "";
-      final color = invalid ? t.danger : pick.label == "Grid" || pick.label == "" ? t.accent : t.success;
+      final color = if (invalid) t.danger else if (pick.label == "Grid" || pick.label == "") t.accent else t.success;
       final gx = pick.guideX;
       final gy = pick.guideY;
       if (gx != null) {

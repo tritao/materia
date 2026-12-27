@@ -282,8 +282,7 @@ class DocumentBuilder implements std.Disposable {
    * the name a thread or surface detail on that face takes.
    */
   public static function sweptFace(sweep:Feature, edge:String):String {
-    final source = (sweep is RevolveFeature) ? sweep.source
-      : (sweep is ExtrudeFeature) ? sweep.source : null;
+    final source = if (sweep is RevolveFeature) sweep.source else if (sweep is ExtrudeFeature) sweep.source else null;
     if (source == null || !(source is ProfileFeature))
       throw ParametricError("a swept face belongs to an extrude or revolve of a profile");
     return 'side(${Document.faceTag(source)}:e.$edge)';

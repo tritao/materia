@@ -61,6 +61,7 @@ class SketchCurveSpec {
 
   /** The whole circle or ellipse an arc, circle, ellipse or elliptic arc lies on. */
   public function carrier():SketchCurveSpec
-    return (kind == 1 || kind == 4 || kind == 6
-      || kind == 7) ? this : (kind == 5 ? ellipse(id, a, b, c, d, e, construction) : circle(id, a, b, c, construction));
+    return if (kind == 1 || kind == 4 || kind == 6
+      || kind == 7) this else if (kind == 5) ellipse(id, a, b, c, d, e, construction) else circle(id, a, b, c,
+      construction);
 }

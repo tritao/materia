@@ -70,8 +70,8 @@ class BuildingWarnings {
    * When `audit` is omitted and the building has connected steel framing, computes a fresh `ConnectionAudit`.
    */
   public static function framingWarnings(building:Building, ?audit:ConnectionAudit):Array<BuildingWarning> {
-    final resolvedAudit = audit ?? (ResolvedFraming.connected(building)
-      ? ConnectionAudit(ResolvedFraming(building)) : null);
+    final resolvedAudit = audit
+      ?? (if (ResolvedFraming.connected(building)) ConnectionAudit(ResolvedFraming(building)) else null);
     if (resolvedAudit == null) return [];
     final issues = resolvedAudit.findings.filter(f -> f.severity != "info");
     final groups = Map<String, {first:Int, count:Int}>();

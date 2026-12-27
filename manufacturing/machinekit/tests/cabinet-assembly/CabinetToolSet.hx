@@ -50,11 +50,11 @@ class CabinetToolSet implements ArmTool {
       && selected != "lifter") {
       throw "Unknown cabinet changer tool";
     }
-    this.available = available == null
-      ? (selected == "lifter" ? cabinetTools() : selected == "terminals" ? backplateTools() : [
+    this.available = if (available == null)
+      (if (selected == "lifter") cabinetTools() else if (selected == "terminals") backplateTools() else [
         "gripper",
         "driver"
-      ]) : available.copy();
+      ]) else available.copy();
   }
   public function build(flange:RobotFlange):EndEffector {
     final design = reference(flange, available);

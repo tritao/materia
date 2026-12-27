@@ -74,7 +74,8 @@ private class GougeSurfaceIndex {
       for (i in 1...3) {
         if (high[i] - low[i] > high[axis] - low[axis]) axis = i;
       }
-      indices.sort((a, b) -> centre(a, axis) < centre(b, axis) ? -1 : centre(a, axis) > centre(b, axis) ? 1 : 0);
+      indices.sort((a,
+        b) -> if (centre(a, axis) < centre(b, axis)) -1 else if (centre(a, axis) > centre(b, axis)) 1 else 0);
       final middle = (indices.length / 2).toInt();
       node.left = build(indices.slice(0, middle));
       node.right = build(indices.slice(middle));
@@ -85,8 +86,8 @@ private class GougeSurfaceIndex {
   function boundsDistance(node:DistanceNode, p:Array<Float>):Float {
     var total = 0.0;
     for (axis in 0...3) {
-      final d = p[axis] < node.low[axis] ? node.low[axis] - p[axis] : p[axis] > node.high[axis]
-        ? p[axis] - node.high[axis] : 0;
+      final d = if (p[axis] < node.low[axis]) node.low[axis] - p[axis] else if (p[axis] > node.high[axis]) p[axis]
+        - node.high[axis] else 0;
       total += d * d;
     }
     return total;

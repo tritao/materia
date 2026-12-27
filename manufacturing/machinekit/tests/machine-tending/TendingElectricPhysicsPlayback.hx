@@ -130,11 +130,11 @@ class TendingElectricPhysicsPlayback {
     }))) {
       throw "Locating check requires a clearance-first gripper side";
     }
-    var mode = smoke ? "withdrawal-smoke"
-      : placementSmoke ? "placement-smoke" : settlingCheck ? "seat-settling-check" : "four-part-cycle";
-    var reportFile = smoke
-      ? "electric-physics-withdrawal-smoke.json" : placementSmoke ? "electric-physics-placement-smoke.json"
-      : settlingCheck ? "electric-physics-seat-settling.json" : "electric-physics-playback.json";
+    var mode = if (smoke) "withdrawal-smoke" else if (placementSmoke) "placement-smoke" else if (settlingCheck)
+      "seat-settling-check" else "four-part-cycle";
+    var reportFile = if (smoke) "electric-physics-withdrawal-smoke.json" else if (placementSmoke)
+      "electric-physics-placement-smoke.json" else if (settlingCheck) "electric-physics-seat-settling.json"
+      else "electric-physics-playback.json";
     if (yawClampCheck) {
       mode = "seat-yaw-clamp-check";
       reportFile = "electric-physics-seat-yaw-clamp.json";
@@ -192,7 +192,7 @@ class TendingElectricPhysicsPlayback {
       placement,
       proposal.numbers("millLoadPosition"),
       backend,
-      smoke ? "a" : pickupSide != null ? (pickupSide == "a" ? "b" : "a") : traySide ?? locatingSide,
+      if (smoke) "a" else if (pickupSide != null)(if (pickupSide == "a") "b" else "a") else traySide ?? locatingSide,
       locatingSide != null);
     if (smoke) cell.progressPath = root + "electric-physics-withdrawal-progress.json";
     if (placementSmoke) cell.progressPath = root + "electric-physics-placement-progress.json";

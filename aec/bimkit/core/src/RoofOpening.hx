@@ -47,8 +47,8 @@ struct RoofOpening {
   public function right():Float return bounds(true, true);
   public function south():Float return bounds(false, false);
   public function north():Float return bounds(false, true);
-  public function area():Float return round ? Math.PI * (width / 2) * (width / 2) : outline.length == 0
-    ? width * 1.0 * depth : RoofPanels([outline]).area;
+  public function area():Float return if (round) Math.PI * (width / 2) * (width / 2) else if (outline.length == 0)
+    width * 1.0 * depth else RoofPanels([outline]).area;
   public function envelope():Array<RoofVertex> return clearance.length == 0 ? polygon() : clearance;
 
   static function side(a:RoofVertex, b:RoofVertex, u:Float, v:Float):Float

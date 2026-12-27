@@ -35,8 +35,8 @@ class NumericBranchIk implements AnalyticIk {
         for (fraction in [0.2, 0.8]) {
           final q = centre.copy();
           final limits = group.group.limitsOf(i);
-          q[i] = Math.isFinite(limits.lower) && Math.isFinite(limits.upper) && limits.lower < limits.upper
-            ? limits.lower + fraction * (limits.upper - limits.lower) : (fraction < 0.5 ? -Math.PI : Math.PI);
+          q[i] = if (Math.isFinite(limits.lower) && Math.isFinite(limits.upper) && limits.lower < limits.upper)
+            limits.lower + fraction * (limits.upper - limits.lower) else if (fraction < 0.5) -Math.PI else Math.PI;
           fixedSeeds.push(q);
         }
       }

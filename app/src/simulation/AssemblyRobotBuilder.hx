@@ -367,8 +367,8 @@ class AssemblyRobotBuilder {
           throw 'Gripper sensor "$sensorId" must be a joint switch in the robot assembly';
         }
       } else {
-        final kind = tool.kind == "screwdriver" ? robotkit.tool.ScrewdriverContract.SENSOR_KIND
-          : tool.kind == "torch" ? processkit.tool.WeldSensor.KIND : "tool_vacuum_kpa";
+        final kind = if (tool.kind == "screwdriver") robotkit.tool.ScrewdriverContract.SENSOR_KIND
+          else if (tool.kind == "torch") processkit.tool.WeldSensor.KIND else "tool_vacuum_kpa";
         final sensor = converted.model.addSensor(robotkit.model.Sensor(sensorId, kind, 0.0, sensorId));
         final mount = converted.model.addFrame(robotkit.model.Frame(sensorId + " mount",
           converted.model.links[carrier.link]));
@@ -646,10 +646,10 @@ class AssemblyRobotBuilder {
         continue;
       }
       final welder = tool.torch;
-      blueprint.addTool(welder != null ? processkit.tool.WeldChannels(tool.channel,
+      blueprint.addTool(if (welder != null) processkit.tool.WeldChannels(tool.channel,
         welder.wireSpeedChannel,
-        welder.voltageChannel) : tool.kind == "gripper"
-        ? robotkit.tool.GripperChannels(tool.channel) : robotkit.tool.SuctionChannels(tool.channel));
+        welder.voltageChannel) else if (tool.kind == "gripper") robotkit.tool.GripperChannels(tool.channel)
+        else robotkit.tool.SuctionChannels(tool.channel));
     }
     var heaterSetups:Array<robotkit.simulation.VirtualHeaters.HeaterSetup> = [];
     if (printJob != null && device != null) {
@@ -719,30 +719,30 @@ class AssemblyRobotBuilder {
     }
     // A mobile robot stands at its origin on the floor; its root link is framed there.
     final origin = session.mobileBase == null || floating != null ? null : session.mobileBase.origin;
-    final position = floating != null ? [
+    final position = if (floating != null) [
       floating.rootPose.x * physical.metresPerUnit,
       floating.rootPose.y * physical.metresPerUnit,
       floating.rootPose.z * physical.metresPerUnit
-    ] : origin == null ? [
+    ] else if (origin == null) [
       0.0,
       0.0,
       0.0
-    ] : [
+    ] else [
       origin.x,
       origin.y,
       0.0
     ];
-    final rotation = floating != null ? [
+    final rotation = if (floating != null) [
       floating.rootPose.qx,
       floating.rootPose.qy,
       floating.rootPose.qz,
       floating.rootPose.qw
-    ] : origin == null ? [
+    ] else if (origin == null) [
       0.0,
       0.0,
       0.0,
       1.0
-    ] : [
+    ] else [
       0.0,
       0.0,
       Math.sin(origin.yaw / 2),

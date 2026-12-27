@@ -89,7 +89,7 @@ class SimplePathTiming implements PathTimingBackend {
       times.push(profile.startTime + profile.accelerationTime + profile.cruiseTime);
       times.push(profile.startTime + profile.duration);
     }
-    times.sort(function(left:Float, right:Float):Int return left < right ? -1 : (left > right ? 1 : 0));
+    times.sort(function(left:Float, right:Float):Int return if (left < right) -1 else if (left > right) 1 else 0);
     final uniqueTimes:Array<Float> = [];
     for (value in times) {
       if (uniqueTimes.length == 0

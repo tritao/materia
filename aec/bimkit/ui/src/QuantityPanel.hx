@@ -103,10 +103,10 @@ class QuantityPanel {
     final materials = state.summary;
     final cabinets = state.mode == CABINETS;
     final named = Schedules.find(plan, state.active);
-    final columns = named == null ? (rooms != null ? state.roomColumns() : null) : Schedules.columns(named);
-    final filename = cabinets ? "Cabinet cut list.csv" : openings != null
-      ? (openings.query.type == "doors" ? "Doors.csv" : "Windows.csv")
-      : rooms == null ? "Quantities.csv" : (state.roomFinishes ? "Room finishes.csv" : "Rooms.csv");
+    final columns = if (named == null)(if (rooms != null) state.roomColumns() else null) else Schedules.columns(named);
+    final filename = if (cabinets) "Cabinet cut list.csv" else if (openings != null)
+      (if (openings.query.type == "doors") "Doors.csv" else "Windows.csv") else if (rooms == null) "Quantities.csv"
+      else if (state.roomFinishes) "Room finishes.csv" else "Rooms.csv";
     dialogs.chooseExport("Export schedule", filename, (path, error) -> {
       if (editor.sheets.exporting) return;
       if (error != null) state.status = error;
@@ -256,7 +256,8 @@ class QuantityPanel {
   }
 
   static function quantities(row:QuantityRow, columns:Null<Array<String>>):String {
-    final mass = row.complete ? number(row.knownKg) + " kg" : row.material == "" ? "Unlinked" : "Unknown density";
+    final mass = if (row.complete) number(row.knownKg)
+      + " kg" else if (row.material == "") "Unlinked" else "Unknown density";
     if (columns != null) {
       final values:Array<String> = [];
       for (column in columns) {
@@ -453,10 +454,10 @@ class QuantityPanel {
       state.confirming = false;
     }, boxStyle(), "Schedule name", placeholder: "Schedule name"))]);
     final controls = [Keyed("save", Button(named == null ? "Create" : "Update", null, () -> {
-      final change = cuts != null ? Schedules.saveOpenings(editor.plan, activeId, state.title, cuts.query)
-        : state.roomMode ? Schedules.saveRooms(editor.plan, activeId, state.title, state.roomQuery, state.roomFinishes)
-        : activeId == "" ? Schedules.create(editor.plan, state.title, state.query)
-        : Schedules.update(editor.plan, activeId, state.title, state.query);
+      final change = if (cuts != null) Schedules.saveOpenings(editor.plan, activeId, state.title,
+        cuts.query) else if (state.roomMode) Schedules.saveRooms(editor.plan, activeId, state.title, state.roomQuery,
+        state.roomFinishes) else if (activeId == "") Schedules.create(editor.plan, state.title,
+        state.query) else Schedules.update(editor.plan, activeId, state.title, state.query);
       commit(editor, scene, change, activeId == "");
     }, !pending && state.title.trim() != "" && (named == null || state.modified())))];
     if (named != null) {
@@ -823,8 +824,8 @@ class QuantityPanel {
     }
     actions.push(Keyed("csv", Button("Export CSV", null, () -> exportCsv(editor, files),
       files != null && !pending && !exporting
-      && (cabinets ? fitted : cuts != null ? cuts.count > 0 : rooms != null ? rooms.count > 0
-      : result != null && result.rows.length > 0))));
+      && (if (cabinets) fitted else if (cuts != null) cuts.count > 0 else if (rooms != null) rooms.count > 0 else result
+      != null && result.rows.length > 0))));
     pushLine(rows, "actions", actions);
     final activeId = state.active;
     final named = Schedules.find(plan, activeId);

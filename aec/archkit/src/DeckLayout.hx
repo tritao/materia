@@ -73,7 +73,7 @@ internal class DeckLayout {
       }
     }
     if (gap < 0) return Err('Negative deck wall gap on #$id');
-    final edge = v ? (positive ? w.right() : w.left()) : (positive ? w.top() : w.bottom());
+    final edge = if (v)(if (positive) w.right() else w.left()) else if (positive) w.top() else w.bottom();
     final origin = (v ? w.y : w.x) * 1.0 + along;
     function point(u:Float, r:Float):Corner {
       final a = origin + u;

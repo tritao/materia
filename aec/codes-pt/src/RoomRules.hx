@@ -166,7 +166,7 @@ class RoomRules {
 
   /** A basin with knee space may cover 200 mm of the circle and a raised toilet 100 mm, by 2.9.19. */
   static function block(item:{bounds:bimkit.core.FootprintPart, role:String}):FloorSpan {
-    final inset = item.role == "basin" ? 200.0 : item.role == "wc" ? 100.0 : 0.0, b = item.bounds;
+    final inset = if (item.role == "basin") 200.0 else if (item.role == "wc") 100.0 else 0.0, b = item.bounds;
     return FloorSpan(b.x + inset, b.east() - inset, b.y + inset, b.north() - inset);
   }
 
@@ -189,7 +189,7 @@ class RoomRules {
 
   function shape(level:Storey, room:Space, area:Float, floor:ClearFloor):Void {
     if (area < 15) {
-      final circle = area < 9.5 ? 2100 : area < 12 ? 2400 : 2700;
+      final circle = if (area < 9.5) 2100 else if (area < 12) 2400 else 2700;
       add(LegalText.rgeu, "69", "Forma do compartimento", room.label, floor.holds(circle) ? "cabe" : "não cabe",
         'círculo de ${mm(circle)}', floor.holds(circle));
       return;

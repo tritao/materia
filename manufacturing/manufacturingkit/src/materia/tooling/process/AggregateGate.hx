@@ -265,9 +265,9 @@ class AggregateGate {
           gap.measuredMm,
           minimum,
           gap.region,
-          gap.kind == WithinAssembly ? "Open access to bulk resin; narrow recess criterion "
-          + (limits.maximumAggregateSizeMm == null ? "unresolved" : '${limits.maximumAggregateSizeMm}')
-          + " mm; no spacing floor on an open assembly gap" : "Minimum finished-resin clearance");
+          if (gap.kind == WithinAssembly) "Open access to bulk resin; narrow recess criterion "
+          + (if (limits.maximumAggregateSizeMm == null) "unresolved" else '${limits.maximumAggregateSizeMm}')
+          + " mm; no spacing floor on an open assembly gap" else "Minimum finished-resin clearance");
         grouped.set(key, group);
       }
       group.minimumMeasuredMm = Math.min(group.minimumMeasuredMm, gap.measuredMm);
@@ -316,8 +316,8 @@ class AggregateGate {
         }
       }
       std.Comparison.sort(ids);
-      var status = failed.length
-        > 0 ? Fail : unsupported.length > 0 ? Unsupported : pending.length > 0 ? Pending : Pass;
+      var status = if (failed.length
+        > 0) Fail else if (unsupported.length > 0) Unsupported else if (pending.length > 0) Pending else Pass;
       if (kind != WithinAssembly && required(kind, limits) == null) status = Pending;
       if (kind == WithinAssembly && fill == null && rows.length > 0) status = Pending;
       checks.push(FillAnalysis.check(rule(kind),

@@ -57,7 +57,8 @@ class ClearDimension {
     // The span may stop at an interior partition well before the room extent.
     for (w in level.walls) {
       if (w.vertical == horizontal && w.independent()) {
-        final surface = horizontal ? (positive ? w.left() : w.right()) : (positive ? w.bottom() : w.top());
+        final surface = if (horizontal)(if (positive) w.left() else w.right()) else if (positive) w.bottom()
+          else w.top();
         if (at != surface || cross < (horizontal ? w.bottom() : w.left())
           || cross > (horizontal ? w.top() : w.right())) {
           continue;
@@ -85,7 +86,7 @@ class ClearDimension {
 
   /** The independent wall that defines this end of a clear section, when present. */
   public function wallAt(face:Face):Null<String>
-    return face == low.face ? low.wall : face == high.face ? high.wall : null;
+    return if (face == low.face) low.wall else if (face == high.face) high.wall else null;
 
   internal function compensate(previous:ClearDimension, mm:Float, apply:ApplyMotion):Result<Plan, String> {
     final movedLow = low.at != previous.low.at;

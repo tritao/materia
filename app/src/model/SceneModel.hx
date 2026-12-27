@@ -142,7 +142,7 @@ class SceneModel {
     var index = 0;
     while (data[index].id != owner.selectedId) index++;
     data.splice(index, 1);
-    final next = data.length == 0 ? "scene" : data[index < data.length ? index : data.length - 1].id;
+    final next = if (data.length == 0) "scene" else data[(if (index < data.length) index else data.length - 1)].id;
     return changeObjects(owner, "Delete object", data, next);
   }
 

@@ -263,7 +263,7 @@ class MaterialPanel implements Observable {
     final matches = catalog ? builtins.filter(m -> query == "" || m.name.toLowerCase().contains(query)
       || m.id.contains(query) || m.physical.spec.toLowerCase().contains(query)) : [];
     final shared = matches.length == 0 ? null : (matches.find(m -> m.id == selected) ?? matches[0]);
-    final id = shared != null ? shared.id : item == null ? "" : (item.header.id ?? "");
+    final id = if (shared != null) shared.id else if (item == null) "" else (item.header.id ?? "");
     final pending = editor.draft != editor.accepted;
     pushRow(rows, "top", [
       Keyed("back", Button("Assemblies", null, () -> leave(() -> open = false))),

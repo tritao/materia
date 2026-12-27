@@ -32,9 +32,9 @@ class FoamVariableCompensation {
     final trace = FoamKerfTrace(nominal, field, feed, root.signedArea, resolvedTolerance / 8, maxCalculations);
     final builder = VariableCompensationBuilder(nominal, trace, resolvedTolerance, maxSegments, maxCalculations);
     builder.spend(trace.cells);
-    final sync = syncPoints ?? (root.segments.length == tip.segments.length ? [
+    final sync = syncPoints ?? (if (root.segments.length == tip.segments.length) [
       for (i in 0...root.segments.length) ProfileSync(i, i)
-    ] : [ProfileSync(0, 0)]);
+    ] else [ProfileSync(0, 0)]);
     final left = builder.boundary(root, true);
     final right = builder.boundary(tip, false);
     final alignedA = FoamProfileAlignment(left,

@@ -114,7 +114,7 @@ class SfuFamilyChecks {
       final large = model.startsWith("SFU25");
       final screw = SfuDrawingScrew(model,
         500,
-        large ? 21 : model.startsWith("SFU16") ? 13 : 16);
+        if (large) 21 else if (model.startsWith("SFU16")) 13 else 16);
       final p = screw.geometry();
       check(p.valid() && p.solidCount() == 1, "Drawing screw solid " + model);
       check(screw.axialComplianceBetween(0, 500) > 0

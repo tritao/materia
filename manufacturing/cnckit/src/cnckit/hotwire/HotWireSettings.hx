@@ -53,7 +53,8 @@ class HotWireSettings {
       throw "Mach3 G4 P must match its seconds or milliseconds configuration";
     if (grblDwellMillis < 1 || grblDwellMillis > 255)
       throw "grblHAL dwell tick must match its 1-255 ms build setting";
-    this.letters = letters == null ? (flavour == Mach3 ? ["X", "Y", "Z", "A"] : ["X", "Y", "U", "V"]) : letters.copy();
+    this.letters = if (letters == null)(if (flavour == Mach3) ["X", "Y", "Z", "A"] else ["X", "Y", "U", "V"])
+      else letters.copy();
     final used = Map<String, Bool>();
     if (this.letters.length != 4) throw "Hot-wire controller needs four linear axis letters";
     for (letter in this.letters) {

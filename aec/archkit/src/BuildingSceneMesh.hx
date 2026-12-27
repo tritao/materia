@@ -224,9 +224,10 @@ class BuildingSceneMesh {
    */
   public static function terrain(site:Terrain, work:Null<Earthworks>, walls:Bool = false):CenteredTriangleMesh {
     final soil = walls ? null : work?.soil;
-    final faces = work == null ? site.faces : walls ? work.wallFaces : soil == null ? work.faces : soil.faces;
-    final vertices = work == null ? site.vertices : walls ? work.wallVertices : soil == null
-      ? work.vertices : soil.vertices;
+    final faces = if (work == null) site.faces else if (walls) work.wallFaces else if (soil == null) work.faces
+      else soil.faces;
+    final vertices = if (work == null) site.vertices else if (walls) work.wallVertices else if (soil == null)
+      work.vertices else soil.vertices;
     final bottom = work == null ? site.low.z : work.low;
     final top = work == null ? site.high.z : work.high;
     final lo = site.low;

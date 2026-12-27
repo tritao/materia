@@ -175,7 +175,8 @@ class CncStockController {
     final clock = std.time.Clock.unixTime();
     // Restart approaches are authored MoveL feeds, with no original G-code
     // provenance. Preserve that cutting mode while feeding back into the cut.
-    final kind = hasContinuation && at.op < 0 ? MoveKind.Cut : provenance == null ? null : kindBySource.get(provenance);
+    final kind = if (hasContinuation && at.op < 0) MoveKind.Cut else if (provenance == null) null
+      else kindBySource.get(provenance);
     final now = kind ?? MoveKind.Rapid;
     final nowProvenance = provenance ?? Provenance(0, 0, 0);
     if ((commandedKind == MoveKind.Rapid || commandedKind == MoveKind.Link || commandedKind == MoveKind.Retract)

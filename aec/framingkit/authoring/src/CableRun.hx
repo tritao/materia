@@ -50,7 +50,8 @@ struct CableRun {
       fields.push('${c.length.roundTo(1)}');
       rows.push(fields.join(","));
     }
-    rows.sort((a, b) -> a.startsWith("panel,") ? -1 : b.startsWith("panel,") ? 1 : std.Comparison.compare(a, b));
+    rows.sort((a, b) -> if (a.startsWith("panel,")) -1 else if (b.startsWith("panel,")) 1 else std.Comparison.compare(a,
+      b));
     return rows.join("\r\n") + "\r\n";
   }
 }

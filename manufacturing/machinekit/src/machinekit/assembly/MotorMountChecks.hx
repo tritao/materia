@@ -168,9 +168,9 @@ class MotorMountChecks {
     var flange:Null<MotorFlange> = null;
     for (joint in flat.definition.joints) {
       if (joint.type == "fixed") {
-        final other = joint.parent == plateId && joint.parentConnector == "motor" && joint.childConnector == "mountFace"
-          ? joint.child : (joint.child == plateId && joint.childConnector == "motor"
-          && joint.parentConnector == "mountFace") ? joint.parent : null;
+        final other = if (joint.parent == plateId && joint.parentConnector == "motor" && joint.childConnector
+          == "mountFace") joint.child else if (joint.child == plateId && joint.childConnector == "motor"
+          && joint.parentConnector == "mountFace") joint.parent else null;
         if (other != null) flange = flat.member(other).axisMotor()?.flange ?? flange;
       }
     }

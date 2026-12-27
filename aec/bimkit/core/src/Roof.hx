@@ -213,8 +213,8 @@ struct Roof {
         ends:Array<RoofEnd>
       }, String> {
     final slope = Math.abs(s.pitch) / 100;
-    final run = (s.form == "hip" ? Math.min(bounds.top - bounds.y, bounds.right - bounds.x)
-      : s.ridge == "x" ? bounds.top - bounds.y : bounds.right - bounds.x) + 2.0 * s.overhang;
+    final run = (if (s.form == "hip") Math.min(bounds.top - bounds.y, bounds.right - bounds.x) else if (s.ridge == "x")
+      bounds.top - bounds.y else bounds.right - bounds.x) + 2.0 * s.overhang;
     final slopes:Array<RoofEnd.SlopeSpec> = s.form == "hip" ? s.slopes ?? [] : [];
     for (edge in slopes) {
       if (edge.pitch <= 0) return Err("Edge pitch must be positive");

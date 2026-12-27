@@ -48,9 +48,8 @@ class HousingAccounting {
         final kg = member.length * family.kgPerMetre / 1000;
         final path = 'steel/shop/${part.storey}/${part.host}/${member.component.id}';
         final isWall = wallHosts.exists(part.storey + "/" + part.host);
-        final status = bars != null
-          ? (member.sheetPiece == null ? SupplyStatus.Included("shop-bars") : SupplyStatus.Supplied("PT03"))
-          : SupplyStatus.Supplied(isWall ? "PT02" : "PT03");
+        final status = if (bars != null)(if (member.sheetPiece == null) SupplyStatus.Included("shop-bars")
+          else SupplyStatus.Supplied("PT03")) else SupplyStatus.Supplied(if (isWall) "PT02" else "PT03");
         try account.add(AccountedItem(path, member.profile, MeasuredQuantity(kg, "kg", QuantityBasis.Net),
           status));
       }
@@ -79,7 +78,7 @@ class HousingAccounting {
       final qty = line.quantity(cost.measures);
       final basis = line.quantityBasis();
       final loss = line.isLossAllowance();
-      final appliesTo = loss ? (bars != null ? "steel/shop-bars" : "steel/shop") : "";
+      final appliesTo = if (loss)(if (bars != null) "steel/shop-bars" else "steel/shop") else "";
       final status = line.group == unselectedGroup || qty == 0
         ? SupplyStatus.NotSupplied
         : SupplyStatus.Supplied(line.id);

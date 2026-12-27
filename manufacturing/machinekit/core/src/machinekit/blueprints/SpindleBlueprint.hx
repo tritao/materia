@@ -172,10 +172,10 @@ class SpindleBlueprint {
     }
 
     // Power-scaled housing and mounting clamp dimensions.
-    final bodyDia = powerWVal < 1000.0 ? 65.0 : (powerWVal >= 3500.0 ? 100.0 : 80.0);
-    final bodyLen = powerWVal < 1000.0 ? 170.0 : (powerWVal < 2000.0 ? 205.0 : (powerWVal >= 3500.0
-      ? 260.0 : 230.0));
-    final clampH = powerWVal < 1000.0 ? 45.0 : (powerWVal < 2000.0 ? 55.0 : 65.0);
+    final bodyDia = if (powerWVal < 1000.0) 65.0 else if (powerWVal >= 3500.0) 100.0 else 80.0;
+    final bodyLen = if (powerWVal < 1000.0) 170.0 else if (powerWVal < 2000.0) 205.0 else if (powerWVal >= 3500.0) 260.0
+      else 230.0;
+    final clampH = if (powerWVal < 1000.0) 45.0 else if (powerWVal < 2000.0) 55.0 else 65.0;
     final clampW = bodyDia + 24.0;
     final clampPlateThick = 18.0;
     final noseLen = 22.0;
@@ -213,8 +213,8 @@ class SpindleBlueprint {
     final voltage = supplyVoltage(power);
     final current = ratedCurrent(power);
     final sealing = params.cooling == "water" ? "IP65" : "IP54";
-    final estMass = Mass.kg(powerWVal < 1000.0 ? 2.4 : (powerWVal < 2000.0 ? 4.2 : (powerWVal >= 3500.0
-      ? 8.5 : 5.6)));
+    final estMass =
+      Mass.kg(if (powerWVal < 1000.0) 2.4 else if (powerWVal < 2000.0) 4.2 else if (powerWVal >= 3500.0) 8.5 else 5.6);
     final sku = partNumber(params);
 
     final ports:Array<BlueprintPort> = [

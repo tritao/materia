@@ -146,8 +146,9 @@ class ProcessNativeTests {
     var area = 0.0;
     for (face in report.faces) {
       final b = face.region;
-      area += face.axis
-        == SectionAxis.X ? b.depth * b.height : face.axis == SectionAxis.Y ? b.width * b.height : b.width * b.depth;
+      area += if (face.axis
+        == SectionAxis.X) b.depth * b.height else if (face.axis == SectionAxis.Y) b.width * b.height
+        else b.width * b.depth;
     }
     check(Math.abs(source.shape.area() - area) < 1e-7, "exposed rectangles agree with independent BREP surface area");
     for (extra in [-1e-6, 0.01]) {

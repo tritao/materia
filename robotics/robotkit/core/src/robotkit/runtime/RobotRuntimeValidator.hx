@@ -616,10 +616,9 @@ class RobotRuntimeValidator {
     var pooledValues = 0;
     for (sensor in robot.sensors) {
       if (sensor != null) {
-        pooledValues += sensor.kind == "lidar" ? sensor.rayCount
-          : sensor.kind == "imu" ? 6 : sensor.kind == "joint_encoder"
-          ? robot.joints.length : (sensor.kind == "joint_switch"
-          || sensor.kind == "at_speed" || sensor.kind == "presence" || sensor.kind == "brake_released") ? 1 : 0;
+        pooledValues += if (sensor.kind == "lidar") sensor.rayCount else if (sensor.kind == "imu") 6
+          else if (sensor.kind == "joint_encoder") robot.joints.length else if (sensor.kind == "joint_switch"
+          || sensor.kind == "at_speed" || sensor.kind == "presence" || sensor.kind == "brake_released") 1 else 0;
       }
     }
     if (pooledValues > RobotKitRuntimeConstants.RK_SENSOR_VALUE_POOL) {

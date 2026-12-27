@@ -41,6 +41,6 @@ class JacobianLayout {
   public static function all(model:KinematicModel):JacobianLayout return JacobianLayout(model,
     [for (dof in 0...model.dofCount()) dof]);
 
-  public static function columnsFor(mode:RootMotion):Int return mode
-    == RootMotion.Planar ? 3 : mode == RootMotion.Floating ? 6 : 0;
+  public static function columnsFor(mode:RootMotion):Int return if (mode
+    == RootMotion.Planar) 3 else if (mode == RootMotion.Floating) 6 else 0;
 }

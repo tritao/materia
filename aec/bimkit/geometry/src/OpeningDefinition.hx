@@ -112,8 +112,8 @@ class OpeningDefinition {
       addInput("height", height);
       addInput("depth", wallDepth);
       final sched = blueprint.facet("archkit.opening-schedule");
-      final frameWidth = spec != null
-        ? spec.frame() : (sched == null ? null : readBpNumber(sched.fields, "frameWidth"));
+      final frameWidth = if (spec != null) spec.frame() else if (sched == null) null else readBpNumber(sched.fields,
+        "frameWidth");
       if (frameWidth != null && frameWidth > 0.0) addInput("frameThickness", frameWidth);
 
       graph.defineTypedParameter("overlap", 1.0, QuantityKind.Length, "mm");
@@ -254,12 +254,12 @@ class OpeningDefinition {
         case "cylinder":
           final rOpt = readBpLength(fields, ["radius"]);
           final dOpt = readBpLength(fields, ["diameter"]);
-          final radius = rOpt ?? (dOpt != null ? dOpt * 0.5 : null);
+          final radius = rOpt ?? (if (dOpt != null) dOpt * 0.5 else null);
           if (radius == null) return Err('Opening blueprint "$componentId" cylinder "${f.id}" missing radius');
           final fromVal = readBpLength(fields, ["from", "zMin"]) ?? 0.0;
           final toOpt = readBpLength(fields, ["to"]);
           final hOpt = readBpLength(fields, ["height", "length"]);
-          final toVal = toOpt ?? (hOpt != null ? fromVal + hOpt : null);
+          final toVal = toOpt ?? (if (hOpt != null) fromVal + hOpt else null);
           if (toVal == null) return Err('Opening blueprint "$componentId" cylinder "${f.id}" missing height/to');
           final ox = readBpLength(fields, ["x", "ox", "origin_x"]) ?? 0.0;
           final oy = readBpLength(fields, ["y", "oy", "origin_y"]) ?? 0.0;

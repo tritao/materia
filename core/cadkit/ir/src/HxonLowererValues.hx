@@ -76,7 +76,8 @@ class HxonLowererValues {
       if (rawVal == null && child.id != null) rawVal = params.get(child.id);
       if (rawVal == null) continue;
 
-      final fieldName = child.field("value") != null ? "value" : (child.field("number") != null ? "number" : "value");
+      final fieldName = if (child.field("value") != null) "value" else if (child.field("number") != null) "number"
+        else "value";
       var origDim = "";
       if (baseEval.hasBinding('$prefix.$fieldName')) {
         if (baseEval.resolve('$prefix.$fieldName') is Ok(Number(_, dim))) {

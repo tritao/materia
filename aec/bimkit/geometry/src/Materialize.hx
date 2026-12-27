@@ -61,9 +61,9 @@ class Materialize {
         final flat = p.horizontal;
         final points = [for (v in p.path) flat ? Vector(v.u - s.spec.x, v.z - s.spec.y)
           : Vector(v.u - (p.vertical ? s.spec.y : s.spec.x), v.z)];
-        final plane = flat ? Plane(Vector(0, 0, p.low), Vector.X(), Vector.Z())
-          : p.vertical ? Plane(Vector(p.low - s.spec.x, 0, 0), Vector.Y(), Vector.X())
-          : Plane(Vector(0, p.high - s.spec.y, 0), Vector.X(), Vector(0, -1, 0));
+        final plane = if (flat) Plane(Vector(0, 0, p.low), Vector.X(),
+          Vector.Z()) else if (p.vertical) Plane(Vector(p.low - s.spec.x, 0, 0), Vector.Y(),
+          Vector.X()) else Plane(Vector(0, p.high - s.spec.y, 0), Vector.X(), Vector(0, -1, 0));
         final profile = cad.add(cadkit.parametric.features.PolygonFeature(points, plane));
         cad.trackFeatureCreation(profile);
         final depth = p.high - p.low;

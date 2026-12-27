@@ -141,7 +141,7 @@ class ProjectRecipeController {
       case Err(reason): throw Exception(reason);
     }
     final registry = session.recipeRegistry
-      ?? (owner != null && parts != null ? ProjectFamilies.registry(owner, parsed, parts) : null);
+      ?? (if (owner != null && parts != null) ProjectFamilies.registry(owner, parsed, parts) else null);
     final recipe = switch RecipeDocument.loadRegistered(parsed, parts, registry, owner?.path) {
       case Ok(value): value;
       case Err(reason): throw Exception(reason);

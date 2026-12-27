@@ -581,11 +581,9 @@ class ModelCodecAndImportTests {
       "RK_COLLISION_SHAPE"),
       "compiler rejects a non-positive collision shape size");
     throws(() -> RobotModelCodec.encode(badShape), "codec rejects an invalid collision shape");
-    final unknownKindText = encodedText.contains('"1:Box"')
-      ? encodedText.replace('"1:Box"', '"99:Cone"')
-      : encodedText.contains('"2:Sphere"')
-      ? encodedText.replace('"2:Sphere"', '"99:Cone"')
-      : encodedText.replace('"4:Cylinder"', '"99:Cone"');
+    final unknownKindText = if (encodedText.contains('"1:Box"')) encodedText.replace('"1:Box"',
+      '"99:Cone"') else if (encodedText.contains('"2:Sphere"')) encodedText.replace('"2:Sphere"',
+      '"99:Cone"') else encodedText.replace('"4:Cylinder"', '"99:Cone"');
     check(unknownKindText != encodedText, "fixture has a collision shape to mutate");
     throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(unknownKindText)),
       "codec rejects unknown collision shape kinds");

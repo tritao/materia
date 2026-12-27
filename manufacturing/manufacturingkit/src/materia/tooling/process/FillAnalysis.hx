@@ -177,7 +177,8 @@ class FillAnalysis {
         rule: rule,
         affectedIds: ids.copy(),
         status: status,
-        severity: status == ToolingCheckStatus.Pass ? Info : status == ToolingCheckStatus.Pending ? Warning : Error,
+        severity: if (status == ToolingCheckStatus.Pass) Info else if (status == ToolingCheckStatus.Pending) Warning
+          else Error,
         message: message,
         evidence: evidence.copy()
       };

@@ -50,11 +50,11 @@ private struct SearchCell {
 class JunctionThickness {
   static inline final EPS = 1e-7;
 
-  static function lo(b:MoldBox, a:Int):Float return a == 0 ? b.x : a == 1 ? b.y : b.z;
+  static function lo(b:MoldBox, a:Int):Float return if (a == 0) b.x else if (a == 1) b.y else b.z;
 
-  static function size(b:MoldBox, a:Int):Float return a == 0 ? b.width : a == 1 ? b.depth : b.height;
+  static function size(b:MoldBox, a:Int):Float return if (a == 0) b.width else if (a == 1) b.depth else b.height;
 
-  static function point(p:ThicknessPoint, a:Int):Float return a == 0 ? p.x : a == 1 ? p.y : p.z;
+  static function point(p:ThicknessPoint, a:Int):Float return if (a == 0) p.x else if (a == 1) p.y else p.z;
 
   public static function boundary(sourceId:String,
       boxes:Array<MoldBox>, owners:Array<FillBoundary>):Array<ThicknessFace> {
@@ -119,7 +119,7 @@ class JunctionThickness {
               if (piece.ids.length == 0) piece.ids.push(sourceId);
               std.Comparison.sort(piece.ids);
               faces.push({
-                axis: axis == 0 ? X : axis == 1 ? Y : Z,
+                axis: if (axis == 0) X else if (axis == 1) Y else Z,
                 planeMm: plane,
                 sourceIds: piece.ids,
                 region: {
@@ -146,7 +146,7 @@ class JunctionThickness {
       final x = point(p, a);
       final low = lo(f.region, a);
       final high = low + size(f.region, a);
-      final d = x < low ? low - x : x > high ? x - high : 0;
+      final d = if (x < low) low - x else if (x > high) x - high else 0;
       squared += d * d;
     }
     return Math.sqrt(squared);

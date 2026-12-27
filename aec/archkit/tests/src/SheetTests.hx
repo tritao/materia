@@ -449,7 +449,7 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
         default:
       }
     }
-    Expect.equal(size, v == ticks ? 2.5 : v == arrowView ? 3.5 : 3.0);
+    Expect.equal(size, if (v == ticks) 2.5 else if (v == arrowView) 3.5 else 3.0);
     Expect.that((strokes > 0) == (v == ticks));
     Expect.that((heads > 0) == (v == arrowView));
     Expect.that((circles > 0) == (v == dotView));

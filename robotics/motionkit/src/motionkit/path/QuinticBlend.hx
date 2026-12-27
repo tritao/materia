@@ -14,7 +14,8 @@ class QuinticBlend implements PathPrimitive {
       if (row == null || row.length != 6) throw "Position proof needs six Bernstein ordinates per axis";
       for (value in row) flatActual.push(value);
     }
-    final reference = [for (axis in 0...3) for (point in controls) axis == 0 ? point.x : axis == 1 ? point.y : point.z];
+    final reference =
+      [for (axis in 0...3) for (point in controls) if (axis == 0) point.x else if (axis == 1) point.y else point.z];
     final proof = MotionKitNative.mk_quintic_path_deviation(flatActual, reference, distances, from, to);
     if (proof.status != TrajectoryCoreConstants.MK_OK) throw 'Quintic position proof failed: ${proof.status}';
     return proof.out_bound;
@@ -94,7 +95,8 @@ class QuinticBlend implements PathPrimitive {
       || !Math.isFinite(to) || from < 0.0 || to > 1.0 || from >= to) {
       throw "Invalid quintic-blend hull interval";
     }
-    final axes = [for (axis in 0...3) [for (point in controls) axis == 0 ? point.x : axis == 1 ? point.y : point.z]];
+    final axes =
+      [for (axis in 0...3) [for (point in controls) if (axis == 0) point.x else if (axis == 1) point.y else point.z]];
     final restricted = motionkit.math.QuinticPolynomial.slice(axes, from, to);
     return [for (i in 0...6) PathPoint(restricted[0][i], restricted[1][i], restricted[2][i])];
   }

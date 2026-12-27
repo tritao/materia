@@ -95,7 +95,8 @@ class NamingFeaturesSmoke {
       final b = d.add(PlaceFeature.offset(d.add(CylinderAlongFeature.upZ(4, 30)), 10, 10, -5));
       return d.add(BooleanFeature(a,
         b,
-        model == "fuse" ? BooleanOperation.Fuse : model == "cut" ? BooleanOperation.Cut : BooleanOperation.Common));
+        if (model == "fuse") BooleanOperation.Fuse else if (model == "cut") BooleanOperation.Cut
+        else BooleanOperation.Common));
     }
     if (model == "extrude rectangle") {
       return d.add(ExtrudeFeature.along(d.add(SketchFeature("rectangle", 20, 10)),
@@ -133,8 +134,8 @@ class NamingFeaturesSmoke {
     }
     if (model == "hole" || model == "counterbore" || model == "countersink" || model == "counterbore pattern") {
       final target = d.add(BlockFeature.corner(30, 30, 10));
-      var tool:Feature = model == "hole" ? d.add(HoleFeature.plain(target,
-        top, Vector.X(), "blind", 0, 0, 4, 3)) : model == "countersink" ? d.add(HoleFeature.countersink(target,
+      var tool:Feature = if (model == "hole") d.add(HoleFeature.plain(target,
+        top, Vector.X(), "blind", 0, 0, 4, 3)) else if (model == "countersink") d.add(HoleFeature.countersink(target,
         top,
         Vector.X(),
         "through-all",
@@ -143,7 +144,7 @@ class NamingFeaturesSmoke {
         4,
         1,
         8,
-        Math.PI / 2)) : d.add(HoleFeature.counterbore(target,
+        Math.PI / 2)) else d.add(HoleFeature.counterbore(target,
         top,
         Vector.X(),
         "through-all",

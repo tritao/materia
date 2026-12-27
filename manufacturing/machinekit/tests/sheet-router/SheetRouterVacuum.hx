@@ -224,9 +224,8 @@ class SheetRouterVacuum {
         warnings.push({
           line: line,
           component: index,
-          code: !resolved
-            ? "stock_resolution_insufficient" : components.length > 1
-            ? "freed_part_slipping" : "stock_hold_insufficient"
+          code: if (!resolved) "stock_resolution_insufficient" else if (components.length > 1) "freed_part_slipping"
+            else "stock_hold_insufficient"
         });
       }
     }

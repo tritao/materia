@@ -22,7 +22,7 @@ class GantrySwitches {
       sign:Int,
       direction:Array<Float>):Void {
     final spec = gantry.spec;
-    final drive = suffix == "X" ? spec.driveX : suffix == "Z" ? spec.driveZ : spec.driveY;
+    final drive = if (suffix == "X") spec.driveX else if (suffix == "Z") spec.driveZ else spec.driveY;
     final driveJoint = switch drive {
       case Screw(_):
         "screw" + suffix + "-turn";

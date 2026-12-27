@@ -158,8 +158,8 @@ class DrillTapErrorBudget {
       final r = rss(b.terms);
       final w = worst(b.terms);
       final limit = largest(b.terms);
-      final verdict = r <= b.limit
-        ? (w <= b.limit ? "meets it worst-case" : "meets it statistically") : 'limited by ${limit.name}';
+      final verdict = if (r <= b.limit)(if (w <= b.limit) "meets it worst-case" else "meets it statistically")
+        else 'limited by ${limit.name}';
       rows.push({
         target: b.target,
         limitMicrons: b.limit,

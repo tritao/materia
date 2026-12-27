@@ -91,7 +91,7 @@ class VelocityReference {
     for (i in 0...3) {
       final step = acceleration[i] * seconds;
       final error = target[i] - current[i];
-      current[i] += Math.abs(error) <= step ? error : (error > 0.0 ? step : -step);
+      current[i] += if (Math.abs(error) <= step) error else if (error > 0.0) step else -step;
     }
     return VelocityCommand(vx: current[0], vy: current[1], wz: current[2]);
   }

@@ -25,8 +25,7 @@ class AssemblyHierarchy {
       final object = "project:" + occurrence.id;
       if (!available.exists(object)) continue;
       ensureGroup("");
-      final path = occurrence.groupPath ?? (occurrence.includePath == null
-        ? "" : occurrence.includePath);
+      final path = occurrence.groupPath ?? (if (occurrence.includePath == null) "" else occurrence.includePath);
       ensureGroup(path);
       final groupChildren = children.get(key(path));
       groupChildren?.push(object);

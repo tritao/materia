@@ -149,15 +149,15 @@ internal class FurnitureLayout {
           if (effFace == "north" || effFace == "south") {
             final startCorner = rx + cornerInset(effFace, "west");
             final endCorner = rx + rw - cornerInset(effFace, "east");
-            fx = endOffset != null ? endCorner - (try Plan.mm(endOffset, key)) - w
-              : startCorner + (startOffset == null ? 0 : try Plan.mm(startOffset, key));
+            fx = if (endOffset != null) endCorner - (try Plan.mm(endOffset, key)) - w else startCorner
+              + (if (startOffset == null) 0 else try Plan.mm(startOffset, key));
             final inset = wallInset(effFace, fx, fx + w);
             fy = effFace == "north" ? ry + rd - inset - clearance - d : ry + inset + clearance;
           } else {
             final startCorner = ry + cornerInset(effFace, "south");
             final endCorner = ry + rd - cornerInset(effFace, "north");
-            fy = endOffset != null ? endCorner - (try Plan.mm(endOffset, key)) - d
-              : startCorner + (startOffset == null ? 0 : try Plan.mm(startOffset, key));
+            fy = if (endOffset != null) endCorner - (try Plan.mm(endOffset, key)) - d else startCorner
+              + (if (startOffset == null) 0 else try Plan.mm(startOffset, key));
             final inset = wallInset(effFace, fy, fy + d);
             fx = effFace == "east" ? rx + rw - inset - clearance - w : rx + inset + clearance;
           }

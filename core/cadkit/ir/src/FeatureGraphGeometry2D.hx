@@ -27,7 +27,7 @@ class FeatureGraphGeometry2D {
         x:Float,
         y:Float
       }> {
-    final effectiveSegs = segs < 8 ? 8 : (segs > 512 ? 512 : segs);
+    final effectiveSegs = if (segs < 8) 8 else if (segs > 512) 512 else segs;
     final out:Array<{x:Float, y:Float}> = [];
     final n = rawPts.length;
     for (i in 0...n) {
@@ -452,7 +452,7 @@ class FeatureGraphGeometry2D {
 
   public static function tessellateShape2D(shapeKind:String, fields:Map<String, Value>, allowXYOffset:Bool,
       segs:Int, owner:String):Result<Array<Pt2>, String> {
-    final effectiveSegs = segs < 8 ? 8 : (segs > 512 ? 512 : segs);
+    final effectiveSegs = if (segs < 8) 8 else if (segs > 512) 512 else segs;
     final cx = allowXYOffset
       ? FeatureGraphFieldReader.readLength(fields, ["cx", "x", "ox", "offset_x"], 0.0)
       : FeatureGraphFieldReader.readLength(fields, ["cx", "offset_x", "offset_r"], 0.0);

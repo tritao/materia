@@ -57,8 +57,8 @@ class Perimeter {
         else list.push(run);
       }
     }
-    runs.sort((a, b) -> a.a.x != b.a.x ? std.Comparison.compare(a.a.x, b.a.x)
-      : a.a.y != b.a.y ? std.Comparison.compare(a.a.y, b.a.y) : a.direction - b.direction);
+    runs.sort((a, b) -> if (a.a.x != b.a.x) std.Comparison.compare(a.a.x,
+      b.a.x) else if (a.a.y != b.a.y) std.Comparison.compare(a.a.y, b.a.y) else a.direction - b.direction);
     final loops:Array<Perimeter> = [];
     for (first in runs) {
       if (!first.used) {

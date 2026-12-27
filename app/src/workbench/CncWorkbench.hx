@@ -113,8 +113,8 @@ private class HobbingProcessReport implements MachineProcessReport {
     final telemetry = data.telemetry;
     telemetry.complete = player.completed;
     telemetry.failure = player.failure;
-    telemetry.status = player.failure != null
-      ? "Stopped" : player.handling != null ? player.handling.phase : player.completed ? "Cycle complete" : "Cutting";
+    telemetry.status = if (player.failure != null) "Stopped" else if (player.handling != null) player.handling.phase
+      else if (player.completed) "Cycle complete" else "Cutting";
     telemetry.seconds = player.elapsed;
     telemetry.syncArcsec = player.syncError * 648000 / Math.PI;
     telemetry.contacts = stock.collisions;

@@ -41,8 +41,8 @@ class HobberZBellowsPart extends WayCoverSection {
           hostHalfWidth: v.number("hostHalfWidth"),
           reversed: true
         });
-      return v.token("role") == "Fixed" ? base : v.token("role") == "Moving"
-        ? base + "-M" : base + "-S" + v.integer("level");
+      return if (v.token("role") == "Fixed") base else if (v.token("role") == "Moving") base + "-M" else base + "-S"
+        + v.integer("level");
     }).procured(_ -> Buy(null, null, null)).requiring(v -> WayCoverSection.recipeType().requirements(v).concat([
       ProcurementCodec.requirement("flangeMaxHeight", "mm", null, v.number("hostMax"), null)
     ])));
@@ -63,7 +63,8 @@ class HobberZBellowsPart extends WayCoverSection {
       case "Moving": Moving;
       case _: Fixed;
     };
-    super(row, choice, choice == Fixed ? p.fixedLevel() : choice == Moving ? p.movingLevel() : v.integer("level"),
+    super(row, choice,
+      if (choice == Fixed) p.fixedLevel() else if (choice == Moving) p.movingLevel() else v.integer("level"),
       p.width, p.height, p.stroke, p.space, shape);
     if (choice != Sleeve) setMaterial("steel"); // Conservative end-flange/attached-skin density; custom RFQ steel end plates.
     if (p.outerHigh(level) > shape.hostMax) throw "Z bellows flange trimming would cut its skin";

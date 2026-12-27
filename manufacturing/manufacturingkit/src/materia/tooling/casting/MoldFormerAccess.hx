@@ -172,8 +172,8 @@ class MoldFormerAccess {
     if (!supported(d, feature, direction)) throw "Unsupported source opening or withdrawal";
     final section = CastingDraftSections.derive(d.input.envelope, sectionFeature(d, feature, direction));
     final opening = F.compose(d.setup.sourceToMold, F.compose(section.pose, F.translation(0, 0, section.depth)));
-    final wallId = Math.abs(direction.x)
-      > 0.9 ? (direction.x > 0 ? "east" : "west") : (direction.y > 0 ? "north" : "south");
+    final wallId = if (Math.abs(direction.x)
+      > 0.9)(if (direction.x > 0) "east" else "west") else if (direction.y > 0) "north" else "south";
     var wallIndex = -1;
     for (i in 0...plan.panels.members.length) {
       if (plan.panels.members[i].panel.id == wallId) {

@@ -119,7 +119,8 @@ class RobotModel {
     if (own == null) own = joint[0].limits;
     final limits = own.copy();
     function tighten(current:Null<Float>,
-        bound:Null<Float>):Null<Float> return bound == null ? current : current == null ? bound : Math.min(current,
+        bound:Null<Float>):Null<Float> return if (bound == null) current else if (current == null) bound
+      else Math.min(current,
       bound);
     // Each joint reached so far, how far it moves per unit of joint `id`, and the efficiency of
     // the couplings between them.

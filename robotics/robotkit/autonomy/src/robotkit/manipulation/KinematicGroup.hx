@@ -171,7 +171,7 @@ class KinematicGroup {
     }
 
     final arm = [for (i in 0...drivers.length) if (!external[i]) drivers[i]];
-    this.swivel = swivel ?? (arm.length == 7 ? ArmSwivel.throughJoints(arm[1], arm[3], arm[5]) : null);
+    this.swivel = swivel ?? (if (arm.length == 7) ArmSwivel.throughJoints(arm[1], arm[3], arm[5]) else null);
     if (this.swivel != null) {
       final definition:ArmSwivel = this.swivel;
       for (link in [definition.shoulderLink, definition.elbowLink, definition.wristLink]) {
@@ -220,8 +220,8 @@ class KinematicGroup {
    * to reach any floor pose, which is right for deciding where to stand, not
    * for instantaneous motion of a differential drive.
    */
-  public function baseMotion():RootMotion return robot.floatingBase
-    ? RootMotion.Floating : profile.mobileBase != null ? RootMotion.Planar : RootMotion.Fixed;
+  public function baseMotion():RootMotion return if (robot.floatingBase) RootMotion.Floating
+    else if (profile.mobileBase != null) RootMotion.Planar else RootMotion.Fixed;
 
   /** Each thread's working data for the groups it evaluated most recently, the latest first. */
   static final threadData = ThreadLocal<Array<KinematicGroupData>>();

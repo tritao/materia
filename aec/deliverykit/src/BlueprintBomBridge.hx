@@ -185,9 +185,8 @@ class BlueprintBomBridge {
       for (i in 0...supplyFacets.length) {
         final facet = supplyFacets[i];
         final explicitId = facetText(facet, "id");
-        final itemPath = supplyFacets.length == 1
-          ? (explicitId != null ? nodePath + "/" + explicitId : nodePath)
-          : nodePath + "/" + (explicitId ?? ('item-${i + 1}'));
+        final itemPath = if (supplyFacets.length == 1)(if (explicitId != null) nodePath + "/"
+          + explicitId else nodePath) else nodePath + "/" + (explicitId ?? ('item-${i + 1}'));
         try addFacetItem(account, bp, facet, itemPath, opts);
       }
     } else if (!isSubAssembly) {

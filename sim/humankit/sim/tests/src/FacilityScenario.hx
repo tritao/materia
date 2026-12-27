@@ -108,9 +108,9 @@ class FacilityScenario {
     final partBox:HumanTargetBox = {center: slotPoint, halfExtents: [0.04, 0.04, 0.04], yaw: 0.0};
     final fetch = FacilityJobs.fetch(facility, "rack", "part");
     // A facility that describes its surface and item lets the job find where to set the part down itself.
-    final job = describe == Explicit ? fetch.deliver("table",
-      placePoint, surfaces[0], surfaces[1], partBox) : describe == Modelled
-      ? fetch.deliver("table") : fetch.deliver("table",
+    final job = if (describe == Explicit) fetch.deliver("table",
+      placePoint, surfaces[0], surfaces[1],
+      partBox) else if (describe == Modelled) fetch.deliver("table") else fetch.deliver("table",
       placePoint);
     final actions = job.orderedActions();
     worker.bindPick(cast(actions[1], humankit.action.Pick), part, slotPoint);

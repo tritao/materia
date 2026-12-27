@@ -60,7 +60,7 @@ class StartPanel {
     final contentWidth = Math.max(1.0, width - 48.0);
     final cardWidth = Math.min(CARD_WIDTH, contentWidth);
     // Four, two or one on a row, so that no card is left alone under three others.
-    final actionColumns = actionCardsFit(4, contentWidth) ? 4 : actionCardsFit(2, contentWidth) ? 2 : 1;
+    final actionColumns = if (actionCardsFit(4, contentWidth)) 4 else if (actionCardsFit(2, contentWidth)) 2 else 1;
     var actionWidth = Math.min(ACTION_CARD_WIDTH,
       Math.floor((contentWidth - CARD_GAP * (actionColumns - 1)) / actionColumns));
     rows.push(Keyed("new-heading", app.sectionHeading("NEW FILE")));

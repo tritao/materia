@@ -235,8 +235,9 @@ struct BaseAnchor {
         final joist = m.role == "joist", lattice = m.lattice;
         if (!joist && m.role != "rim-track" && !(lattice && m.role == "top-track")) continue;
         final station = joist ? v - item.base : u - item.along;
-        final transverse = joist ? u - m.centerX() : v - (lattice ? item.offset : m.centerZ());
-        if (Math.abs(transverse) > (lattice ? item.depth : joist ? item.width : item.height) / 2 - 12) continue;
+        final transverse = if (joist) u - m.centerX() else v - (if (lattice) item.offset else m.centerZ());
+        if (Math.abs(transverse) > (if (lattice) item.depth else if (joist) item.width else item.height) / 2 - 12)
+          continue;
         final end = joist ? 60 : 15;
         if (station < end || station > m.length - end) continue;
         if (lattice && floor.schedule.exists(e -> e.member.panel == m.panel && e.member.role == "stud"

@@ -101,7 +101,7 @@ class OpeningAlignment {
   }
 
   public static function inset(feature:String, width:Int):Float
-    return feature == "start" ? 0.0 : feature == "end" ? width : width / 2;
+    return if (feature == "start") 0.0 else if (feature == "end") width else width / 2;
 
   static function origin(wall:Wall):Float return wall.vertical ? wall.y : wall.x;
 

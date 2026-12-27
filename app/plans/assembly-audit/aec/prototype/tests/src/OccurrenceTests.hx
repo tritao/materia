@@ -206,7 +206,7 @@ function rows(csv:String):Array<Array<String>> return [for (line in csv.trim().s
         // The box cannot tell an open flange from a web, so compare the web side with the generator's own outline.
         final web = AssemblyFrames.transformVector(pose, 0, 0, -size[2] / 2);
         final side = section.outline(size[2], c.depth)[0][0];
-        Expect.that(close(section.horizontal ? web.z : w.vertical ? web.y : web.x, side));
+        Expect.that(close(if (section.horizontal) web.z else if (w.vertical) web.y else web.x, side));
         checked++;
       }
     }

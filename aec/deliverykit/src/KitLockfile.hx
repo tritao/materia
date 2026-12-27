@@ -241,8 +241,8 @@ class KitLockfile {
           : Math.min(box.width, box.depth) * 1.0;
         final rawHeight = raw != null ? (try Plan.mm(raw.height, box.id, true)) * 1.0 : box.height * 1.0;
         final isDistribution = box.spaces > 0;
-        final circuits = isDistribution
-          ? (circuitCount > 0 ? clampInt(circuitCount, 1, 72) : clampInt(Math.floor(box.spaces / 2), 1, 72)) : 0;
+        final circuits = if (isDistribution)(if (circuitCount > 0) clampInt(circuitCount, 1,
+          72) else clampInt(Math.floor(box.spaces / 2), 1, 72)) else 0;
         final outlets = isDistribution ? 0 : clampInt(telecomOutlets, 0, 48);
         final inputs:Map<String, Value> = [
           "kind" => Text(isDistribution ? "distribution" : "ited_ati"),
@@ -278,7 +278,7 @@ class KitLockfile {
         final inputs:Map<String, Value> = [
           "kind" => Text(outdoor ? "outdoor" : "indoor"),
           "capacityBtu" => Number(capacityBtu, ""),
-          "width" => Number(outdoor ? 820.0 : (capacityBtu >= 12000 ? 850.0 : 800.0), "length"),
+          "width" => Number(if (outdoor) 820.0 else if (capacityBtu >= 12000) 850.0 else 800.0, "length"),
           "height" => Number(outdoor ? 600.0 : 295.0, "length"),
           "depth" => Number(outdoor ? 330.0 : 215.0, "length"),
           "mountingHeight" => Number(mountingHeight, "length"),
@@ -316,7 +316,7 @@ class KitLockfile {
           if (cabKind != null) {
             final isWall = cabKind == "wall_unit";
             final isTall = cabKind == "tall";
-            final minWidth = cabKind == "hob_base" ? 600.0 : (cabKind == "sink_base" ? 450.0 : 300.0);
+            final minWidth = if (cabKind == "hob_base") 600.0 else if (cabKind == "sink_base") 450.0 else 300.0;
             final inputs:Map<String, Value> = [
               "kind" => Text(cabKind),
               "width" => Number(clampFloat(item.bounds.width * 1.0, minWidth, 1200.0), "length"),
@@ -398,9 +398,9 @@ class KitLockfile {
     return Ok(pins);
   }
 
-  static function clampFloat(v:Float, lo:Float, hi:Float):Float return v < lo ? lo : (v > hi ? hi : v);
+  static function clampFloat(v:Float, lo:Float, hi:Float):Float return if (v < lo) lo else if (v > hi) hi else v;
 
-  static function clampInt(v:Int, lo:Int, hi:Int):Int return v < lo ? lo : (v > hi ? hi : v);
+  static function clampInt(v:Int, lo:Int, hi:Int):Int return if (v < lo) lo else if (v > hi) hi else v;
 
   static function isHvacLabel(text:String):Bool {
     final s = text.trim().toLowerCase();

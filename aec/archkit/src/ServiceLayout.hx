@@ -151,14 +151,12 @@ private class ServicePoints {
       return Err('Service point #$id level conflicts with its parent level #${owned.parentLevel}');
     final effLevel = p.level ?? owned.parentLevel;
     final effWall = p.wall ?? owned.parentWall;
-    final effSpace = p.space ?? (p.from == null && p.fixture == null ? owned.parentSpace : null);
+    final effSpace = p.space ?? (if (p.from == null && p.fixture == null) owned.parentSpace else null);
     try check(p, id, effWall, effSpace);
     final from = p.from;
-    final resolved = try (from != null ? offset(p, id, from)
-      : p.face != "" ? onSpaceFace(p, id, effSpace ?? "")
-      : effWall != null ? onWall(p, id, effWall, effSpace)
-      : effSpace != null ? inSpace(p, id, effSpace)
-      : onGrid(p, id, effLevel));
+    final resolved = try (if (from != null) offset(p, id, from) else if (p.face != "") onSpaceFace(p, id,
+      effSpace ?? "") else if (effWall != null) onWall(p, id, effWall, effSpace) else if (effSpace != null) inSpace(p,
+      id, effSpace) else onGrid(p, id, effLevel));
     final result = resolved.point;
     if (effLevel != null && effLevel != result.level)
       return Err('Service point #$id is on level #${result.level}, not #$effLevel');

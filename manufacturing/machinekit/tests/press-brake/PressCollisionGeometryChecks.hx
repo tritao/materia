@@ -75,7 +75,7 @@ class PressCollisionGeometryChecks {
     var result = Math.POSITIVE_INFINITY;
     for (piece in body.pieces()) {
       for (point in piece.vertices())
-        result = Math.min(result, axis == 0 ? point.x : axis == 1 ? point.y : point.z);
+        result = Math.min(result, if (axis == 0) point.x else if (axis == 1) point.y else point.z);
     }
     return result;
   }

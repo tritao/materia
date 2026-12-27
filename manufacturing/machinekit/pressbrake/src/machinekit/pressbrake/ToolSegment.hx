@@ -98,8 +98,9 @@ class ToolSegment extends MachineComponent {
       var profile = v.token("profile");
       if (profile.startsWith("reference-")) profile = profile.removePrefix("reference-");
       final horn = v.token("horn");
-      final end = horn == "None" ? ""
-        : '-${horn == "Left" ? "L" : "R"}${Dimension.format(v.number("reliefLength"))}x${Dimension.format(v.number("remainingHeight"))}';
+      final hornSide = horn == "Left" ? "L" : "R";
+      final end = if (horn == "None") ""
+        else '-$hornSide${Dimension.format(v.number("reliefLength"))}x${Dimension.format(v.number("remainingHeight"))}';
       return 'TOOL-${profile.toUpperCase()}-L${Dimension.format(v.number("length"))}$end';
     }).procured(_ -> NotSupplied));
   }

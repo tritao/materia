@@ -56,8 +56,8 @@ class MachineControlModel {
           step: linear ? 0.1 : 1.0,
           factor: factor,
           detents: joint.limits.detents == null ? [] : [for (d in joint.limits.detents) d * factor],
-          follows: coupled.exists(joint.id)
-            ? coupled.get(joint.id) : session.assemblyJointIsDependent(joint.id) ? "closure" : null
+          follows: if (coupled.exists(joint.id)) coupled.get(joint.id)
+            else if (session.assemblyJointIsDependent(joint.id)) "closure" else null
         });
       }
     }

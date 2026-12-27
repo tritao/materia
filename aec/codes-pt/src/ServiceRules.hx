@@ -59,7 +59,8 @@ class ServiceRules {
       }
     }
     result.push(RuleResult("Corrente admissível do cabo", subject, '${RuleResult.number(carried, 1)} A $where',
-      'pelo menos ${c.type.breaker} A', c.type.breaker <= carried ? Pass : c.type.breaker <= alone ? Review : Fail,
+      'pelo menos ${c.type.breaker} A',
+      if (c.type.breaker <= carried) Pass else if (c.type.breaker <= alone) Review else Fail,
       LegalText.rtiebt, "quadros 52-C1 e 52-E1"));
   }
 
@@ -84,7 +85,7 @@ class ServiceRules {
   static final factors = [1.0, 0.8, 0.7, 0.65, 0.6, 0.57, 0.54, 0.52, 0.5];
 
   static function grouping(circuits:Int):Float
-    return circuits <= factors.length ? factors[circuits - 1] : circuits <= 12 ? 0.45 : 0.38;
+    return if (circuits <= factors.length) factors[circuits - 1] else if (circuits <= 12) 0.45 else 0.38;
 
   static function rooms(result:Array<RuleResult>, plan:Plan, wires:Array<ServiceSegment>):Void {
     for (level in plan.levels) {

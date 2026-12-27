@@ -26,7 +26,7 @@ struct NoteAnchor {
     final id = PlanDrawing.element(level, x, y, tolerance);
     if (id != null) {
       final wall = level.walls.find(w -> w.id == id);
-      final along = wall == null ? 0 : wall.vertical ? y - wall.y : x - wall.x;
+      final along = if (wall == null) 0 else if (wall.vertical) y - wall.y else x - wall.x;
       final hit = attached(level, id, along);
       if (hit != null) return hit;
     }
@@ -90,8 +90,8 @@ struct PlanNote {
     if (parent == null || parent.kind != "level") return Err("Missing storey");
     if (text.trim() == "") return Err("Enter note text first");
     final id = Authoring.allocator(plan)();
-    final extra = tip == null ? "" : tip.target == "" ? ' leader = true tipX = ${tip.x}mm tipY = ${tip.y}mm'
-      : ' target = ${Json.print(Text(tip.target))} along = ${tip.along}mm';
+    final extra = if (tip == null) "" else if (tip.target == "") ' leader = true tipX = ${tip.x}mm tipY = ${tip.y}mm'
+      else ' target = ${Json.print(Text(tip.target))} along = ${tip.along}mm';
     final bend = tip != null && elbow ? " elbow = true" : "";
     final source = 'note ${Json.print(Text(text.trim()))} #$id { x = ${x}mm y = ${y}mm$extra$bend }';
     return Plan.resolve(try plan.binding.restructure([Insert(parent, source)]), plan.idHighWater);

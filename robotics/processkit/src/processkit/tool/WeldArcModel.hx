@@ -171,8 +171,8 @@ class WeldArcModel {
     }
     if (fault != WeldFault.None) arc = false;
     final current = arc ? currentFor(input.wireSpeed) : 0.0;
-    final voltage = arc ? arcVoltage(input.voltageSet, arcLength) : input.supplyReady && !touching
-      ? SENSE_VOLTAGE : 0.0;
+    final voltage = if (arc) arcVoltage(input.voltageSet,
+      arcLength) else if (input.supplyReady && !touching) SENSE_VOLTAGE else 0.0;
     reading = WeldReading(arc:,
       currentA: current,
       voltageV: voltage,

@@ -160,7 +160,7 @@ class Stair {
   static function layout(s:StairSpec, n:Int, covered:Int):Array<StairStrip> {
     final vertical = s.direction == "north" || s.direction == "south";
     final sign = s.direction == "north" || s.direction == "east" ? 1 : -1;
-    final turn = s.winders == 0 ? 1 : s.winders * (s.layout.startsWith("u-") ? 2 : 1);
+    final turn = if (s.winders == 0) 1 else s.winders * (if (s.layout.startsWith("u-")) 2 else 1);
     final split = s.layout == "straight" ? n : Math.ceil((n + 1 - turn) / 2);
     final first = StairStrip(span(s, 0, s.run), vertical, sign, 0, split - 1, covered);
     if (split == n) return [first];
@@ -241,7 +241,7 @@ class Stair {
     }
     if (s.winders != 0 && (s.layout == "straight" || s.winders < 2 || s.winders > 4))
       return Err("Use 2 to 4 winders per quarter turn, or 0 for a landing");
-    final turn = s.winders == 0 ? 1 : s.winders * (s.layout.startsWith("u-") ? 2 : 1);
+    final turn = if (s.winders == 0) 1 else s.winders * (if (s.layout.startsWith("u-")) 2 else 1);
     if (s.layout != "straight" && n < turn + 3) return Err("Add risers to leave a tread on both sides of the turn");
     if (s.stringerWidth < 0 || s.stringerWidth * 2.0 >= s.width || s.treadThickness <= 0
       || (s.stringerWidth > 0 && s.treadThickness >= rise / n)) {
@@ -382,7 +382,8 @@ class Stair {
       var first = true;
       function add(side:String, a:Int, b:Int, w:Int, h:Int):Void {
         if (w <= 0 || h <= 0) return;
-        final key = first ? slab.id : slab.id + "-" + spec.id + (index == 0 ? "" : "-" + index) + "-" + side;
+        final key = if (first) slab.id else slab.id + "-" + spec.id + (if (index == 0) "" else "-" + index) + "-"
+          + side;
         first = false;
         panels.push(Slab(key, slab.space, slab.thickness, FootprintPart(p.id, a, b, w, h)));
       }

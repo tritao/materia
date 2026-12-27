@@ -109,8 +109,8 @@ class Gearbox extends MachineComponent {
       true).numbered(v -> 'GEARBOX-${Dimension.format(v.number("ratio"))}-${Dimension.format(v.number("efficiency"))}-'
       + '${Dimension.format(v.number("diameter"))}x${Dimension.format(v.number("length"))}-B${Dimension.format(v.number("bore"))}-'
       + v.token("basis").toUpperCase()
-      + (v.token("material") == "aluminium 6061" ? "" : v.token("material") == "steel" ? "-STL"
-      : "-" + materialkit.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()))
+      + (if (v.token("material") == "aluminium 6061") "" else if (v.token("material") == "steel") "-STL" else "-"
+      + materialkit.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()))
       .procured(_ -> Buy(null, null, null)).requiringInputs(["ratio", "diameter", "length", "bore"], ["efficiency"]));
   }
   override public function componentType():Null<ComponentType> return isExactly(Gearbox) ? recipeType() : null;
@@ -124,7 +124,7 @@ class Gearbox extends MachineComponent {
     inputInertia).setToken("inertiaBasis",
     inertiaAssumed ? "assumed" : "stated").setNumber("outputStiffness",
     outputStiffness).setToken("stiffnessBasis",
-    outputStiffness == 0 ? "unspecified" : stiffnessAssumed ? "assumed" : "stated").setToken("material",
+    if (outputStiffness == 0) "unspecified" else if (stiffnessAssumed) "assumed" else "stated").setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
   /**

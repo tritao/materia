@@ -79,7 +79,8 @@ class HobberFootChecks {
           MineralCastBed.FOOT_ROOF - MineralCastBed.FOOT_PLATE_THICKNESS - 28.5
         ]) {
           final alongX = i == 2;
-          final edge = alongX ? machine.bed.body.parameterNumber("width") / 2 + 40 : (p.y < 0 ? -440.0 : 440.0);
+          final edge = if (alongX) machine.bed.body.parameterNumber("width") / 2 + 40 else if (p.y < 0)
+            -440.0 else 440.0;
           final start = alongX ? p.x : p.y;
           final low = Math.min(start - 40, edge);
           final high = Math.max(start + 40, edge);
@@ -102,7 +103,7 @@ class HobberFootChecks {
         }
         for (j in 0...16) {
           final dx = i == 2 ? 15.0 * j : 0.0;
-          final dy = i == 2 ? 0.0 : (i == 0 ? -15.0 * j : 15.0 * j);
+          final dy = if (i == 2) 0.0 else if (i == 0) -15.0 * j else 15.0 * j;
           final placed = cache.posed(plate,
             F.translation(p.x + dx, p.y + dy, MineralCastBed.FOOT_ROOF - MineralCastBed.FOOT_PLATE_THICKNESS - 20));
           check(volumeInBody(placed) < 0.001, "plate side extraction clear " + i + ":" + j);

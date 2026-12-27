@@ -211,7 +211,7 @@ class AssemblyMateJoints {
     final ax = Math.abs(axis[0]);
     final ay = Math.abs(axis[1]);
     final az = Math.abs(axis[2]);
-    final hint = ax <= ay && ax <= az ? [1.0, 0.0, 0.0] : ay <= az ? [0.0, 1.0, 0.0] : [0.0, 0.0, 1.0];
+    final hint = if (ax <= ay && ax <= az) [1.0, 0.0, 0.0] else if (ay <= az) [0.0, 1.0, 0.0] else [0.0, 0.0, 1.0];
     final along = hint[0] * axis[0] + hint[1] * axis[1] + hint[2] * axis[2];
     var x = [hint[0] - along * axis[0], hint[1] - along * axis[1], hint[2] - along * axis[2]];
     final length = Math.sqrt(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]);

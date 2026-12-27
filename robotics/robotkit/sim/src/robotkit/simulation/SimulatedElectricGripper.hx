@@ -67,7 +67,7 @@ class SimulatedElectricGripper implements SimulationStepObserver implements std.
     simulation.driveProcessJoint(robot,
       joint,
       commanded,
-      step == Math.abs(delta) ? 0 : delta < 0 ? -maxSpeed : maxSpeed,
+      if (step == Math.abs(delta)) 0 else if (delta < 0) -maxSpeed else maxSpeed,
       effort);
   }
   /** Command-ramp completion is an admission condition, never evidence of possession. */
@@ -80,7 +80,8 @@ class SimulatedElectricGripper implements SimulationStepObserver implements std.
     for (contact in contacts) {
       if (contact.active && contact.wrenchValid && contact.distance >= -0.0001
         && contact.force.norm() > 0.1 && contact.otherKind == RobotContactOtherKind.Object) {
-        final pad:Null<Array<Int>> = contact.linkIndex == jaws[0] ? left : contact.linkIndex == jaws[1] ? right : null;
+        final pad:Null<Array<Int>> = if (contact.linkIndex == jaws[0]) left else if (contact.linkIndex == jaws[1]) right
+          else null;
         if (pad != null && !pad.contains(contact.otherObject)) pad.push(contact.otherObject);
       }
     }

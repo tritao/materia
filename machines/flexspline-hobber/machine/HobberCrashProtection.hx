@@ -33,11 +33,11 @@ class HobberCrashProtection {
       default: "blockZLeft";
     };
     final moving = HobberJointLoads.movingMass(machine, first);
-    final gravity = id == "Z" ? moving * g : id == "Y" ? moving * g * Math.sin(Math.PI / 12) : 0.0;
+    final gravity = if (id == "Z") moving * g else if (id == "Y") moving * g * Math.sin(Math.PI / 12) else 0.0;
     final duty = machinekit.sizing.LinearDriveSizing.demand({
       massKg: moving, motors: 1, metresPerRadian: q, efficiency: nut.efficiency(), rotaryInertiaKgM2: 0.4e-4,
       acceleration: 0.5, velocity: 0.2,
-      strokeM: id == "Y" ? 0.03 : id == "X" ? 0.095 : 0.2, cuttingForceN: HobberJointLoads.CUTTING_FORCE,
+      strokeM: if (id == "Y") 0.03 else if (id == "X") 0.095 else 0.2, cuttingForceN: HobberJointLoads.CUTTING_FORCE,
       dragForceN: 100, gravityForceN: gravity,
       rotaryDragNm: 0.1, reserve: 1.5
     }, motor.rating);
@@ -46,7 +46,8 @@ class HobberCrashProtection {
       id: id, limit: CrashProtection.limit(duty.peakNm, perNm, motor.rating),
       motorPeakThrust: motor.rating.peakTorque * perNm, gravityN: gravity,
       movingKg: moving,
-      note: id == "Z" ? "gravity along the screw" : id == "Y" ? "gravity component along the tilted screw" : ""
+      note: if (id == "Z") "gravity along the screw" else if (id == "Y") "gravity component along the tilted screw"
+        else ""
     };
   }
 

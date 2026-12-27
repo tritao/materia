@@ -67,8 +67,8 @@ class DefinitionInput implements Observable {
       default:
         ParameterKind.validate(kind);
     };
-    this.unit = isNumericKind(this.kind) ? UnitConversion.validateUnit(this.kind,
-      unit) : (this.kind == TypedProperty.TypeInteger ? "count" : "1");
+    this.unit = if (isNumericKind(this.kind)) UnitConversion.validateUnit(this.kind,
+      unit) else if (this.kind == TypedProperty.TypeInteger) "count" else "1";
     if (this.kind == TypedProperty.TypeToken) {
       if (allowedValues == null
         || allowedValues.length == 0) {

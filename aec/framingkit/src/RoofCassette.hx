@@ -114,7 +114,7 @@ class RoofCassette extends RoofFace {
     }
     final inset = bearings.find(b -> !b.high)?.row ?? 0.0;
     final web = SteelPreset.DEFAULT.web;
-    final last = bearings.find(b -> b.high)?.row ?? (width - web - (neighbor == 0 ? 0 : joint.setback));
+    final last = bearings.find(b -> b.high)?.row ?? (width - web - (if (neighbor == 0) 0 else joint.setback));
     for (bearing in bearings) {
       if (Math.abs(bearing.row - (bearing.high ? last : inset)) > 0.001)
         throw Exception('Misaligned support walls on $id');

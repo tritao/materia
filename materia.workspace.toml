@@ -62,6 +62,7 @@ enable = [
   "constructor-params",
   "redundant-new",
   "prefer-final",
+  "no-nested-ternary",
 ]
 
 [dependencies]
@@ -358,6 +359,10 @@ prefer-final = [
   "manufacturing/camkit/src/camkit/CamSheetProfiles.hx",
   "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
   "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
+]
+no-nested-ternary = [
+  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
 ]
 # Validation evidence records the hashes of the single files listed for these rules.
 import-order = [

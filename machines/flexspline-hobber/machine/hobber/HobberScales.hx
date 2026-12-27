@@ -119,8 +119,8 @@ class HobberScales {
       seatBar: worldBox(mount, [b.minX, b.maxX, b.minY, b.maxY, b.minZ, b.maxZ])
     };
   });
-  public static function member(id:String, head:Bool = false):String return id == "Y"
-    ? "Ymodule/" + (head ? "scaleHead" : "scaleHousing") : id + (head ? "scaleHead" : "scale");
+  public static function member(id:String, head:Bool = false):String return if (id == "Y") "Ymodule/"
+    + (if (head) "scaleHead" else "scaleHousing") else id + (if (head) "scaleHead" else "scale");
   public static function z(skeleton:HobberSkeleton):HobberScaleAxis return axis(skeleton, "Z");
   public static function all(skeleton:HobberSkeleton):Array<HobberScaleAxis> return [
     x(skeleton),

@@ -45,8 +45,8 @@ class GantryDrives {
     final actuator = drive.actuator("sizing", "joint", spec.supplyVoltage.volts(), 0.5);
     final peak = actuator.peakTorque;
     if (peak == null) throw "Servo needs peak torque";
-    final family = spec.supplyVoltage.volts() >= 450
-      ? "GENERIC-400V-SERVO-AMP" : spec.supplyVoltage.volts() >= 200 ? "GENERIC-AC-SERVO-AMP" : "GENERIC-LV-SERVO-AMP";
+    final family = if (spec.supplyVoltage.volts() >= 450) "GENERIC-400V-SERVO-AMP"
+      else if (spec.supplyVoltage.volts() >= 200) "GENERIC-AC-SERVO-AMP" else "GENERIC-LV-SERVO-AMP";
     return MotorDriver(family, machinekit.power.PhaseRmsCurrent(peak / winding.torqueConstant));
   }
 

@@ -362,8 +362,7 @@ class HumanWorker implements std.Disposable {
       }
       for (binding in bindings) {
         if (binding.action == current) {
-          final grip = (current is Pick) ? current.grip : (current is Place)
-            ? current.grip : false;
+          final grip = if (current is Pick) current.grip else if (current is Place) current.grip else false;
           if (current != lastAction) {
             lastGrip = (current is Place);
             if ((current is Pick)) {
@@ -385,7 +384,7 @@ class HumanWorker implements std.Disposable {
               hand: binding.hand,
               both: binding.both,
               kind: grip ? HOLD : PIN,
-              carrier: grip ? (binding.both ? twoHandPose() : handPlacement(binding.hand)) : null,
+              carrier: if (grip)(if (binding.both) twoHandPose() else handPlacement(binding.hand)) else null,
               touch: grip ? body.gripPoint(binding.hand) : null
             });
             if (!grip) {

@@ -140,8 +140,8 @@ class HobberDesignChecks {
       for (m in members) {
         if ((m.component is machinekit.motion.LinearRailBlock)) {
           final blockRest = m.id.removePrefix("block");
-          final axis = m.id.startsWith("Ymodule/") ? "Y" : blockRest == ""
-            ? "" : blockRest.slice(blockRest.startIndex(),
+          final axis = if (m.id.startsWith("Ymodule/")) "Y" else if (blockRest == "") ""
+            else blockRest.slice(blockRest.startIndex(),
             blockRest.indexAfter(blockRest.startIndex()));
           final railId = HobberDrives.railMember(axis, m.id.contains("Left") ? "Left" : "Right");
           final rail = cast(members.filter(p -> p.id == railId)[0].component, machinekit.motion.LinearRail);

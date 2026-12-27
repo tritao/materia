@@ -96,9 +96,9 @@ class FormerManufacturing {
     final stock = FormerConstruction.solidStock(recipe.former.stocks, bounds.height, bounds.width, bounds.depth);
     if (stock != null) {
       final cutter = FormerConstruction.cutter(recipe.former, former.draftDegrees, former.volume.id);
-      final build = cutter == null ? Unsupported("No declared cutter matches source draft "
-        + former.draftDegrees + " degrees") : cutter.fluteLengthMm + 1e-7
-        < bounds.height ? Unsupported("Declared cutter cannot reach the former height") : Solid(stock,
+      final build = if (cutter == null) Unsupported("No declared cutter matches source draft "
+        + former.draftDegrees + " degrees") else if (cutter.fluteLengthMm + 1e-7
+        < bounds.height) Unsupported("Declared cutter cannot reach the former height") else Solid(stock,
         Math.max(0, stock.measuredThickness - bounds.height),
         cutter);
       return {

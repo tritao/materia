@@ -67,8 +67,9 @@ class SourcingPlan {
       }
       final selectedId = selections.get(identity);
       final selected:Null<SupplierOffer> = selectedId != null ? copy(requireOffer(selectedId)) : null;
-      final status = selected == null ? "unselected" : !selected.compatibilityVerified ? "review_required"
-        : !selected.inStock ? "unavailable" : selected.unitPriceMinor == null ? "price_missing" : "selected";
+      final status = if (selected == null) "unselected" else if (!selected.compatibilityVerified) "review_required"
+        else if (!selected.inStock) "unavailable" else if (selected.unitPriceMinor == null) "price_missing"
+        else "selected";
       var cost:Null<Int> = null;
       if (selected != null && selected.unitPriceMinor != null) {
         final estimate:Float = 1.0 * item.quantity.value * selected.unitPriceMinor;

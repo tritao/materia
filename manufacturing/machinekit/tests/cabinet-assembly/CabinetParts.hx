@@ -15,8 +15,8 @@ class CabinetParts extends MachineComponent {
   public function new(public final kind:String, designation:String, public final width:Float, public final depth:Float,
       public final height:Float,
       ?holes:Array<{x:Float, y:Float}>, ?additionalBores:Array<CollisionBore>) {
-    super(designation, designation, kind == "module" ? "plastic" : (kind == "enclosure" || kind == "cover")
-      ? "painted steel" : "aluminium 6061", true);
+    super(designation, designation, if (kind == "module") "plastic" else if (kind == "enclosure"
+      || kind == "cover") "painted steel" else "aluminium 6061", true);
     this.holes = holes == null ? [] : [for (hole in holes) {x: hole.x, y: hole.y}];
     bores = [for (hole in this.holes) CollisionBore(hole.x, hole.y, 1.7)];
     if (additionalBores != null) {

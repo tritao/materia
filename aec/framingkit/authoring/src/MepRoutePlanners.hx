@@ -220,11 +220,10 @@ internal class MepRoutePlanners {
     final probe = MepRoutingGeometry.wallAt(wall, source.wallAlong, source.wallSide, -20.0);
     final box = router.plan.building.serviceBoxes.find(b -> b.level == storey.id
       && b.holds(probe.x, probe.y, b.z + 10));
-    final minA = box != null ? (wall.vertical ? (box.y - wall.y + margin) : (box.x - wall.x + margin))
-      : Math.max(80.0, source.wallAlong - 200.0);
-    final maxA = box != null ? (wall.vertical ? (box.y + box.depth - wall.y - margin)
-      : (box.x + box.width - wall.x - margin))
-      : Math.min(wall.length - 80.0, source.wallAlong + 200.0);
+    final minA = if (box != null)(if (wall.vertical)(box.y - wall.y + margin) else (box.x - wall.x + margin))
+      else Math.max(80.0, source.wallAlong - 200.0);
+    final maxA = if (box != null)(if (wall.vertical)(box.y + box.depth - wall.y - margin)
+      else (box.x + box.width - wall.x - margin)) else Math.min(wall.length - 80.0, source.wallAlong + 200.0);
     final leftCount = Math.floor((totalUpward - 1) / 2.0);
     final rightCount = totalUpward - 1 - leftCount;
     final minCenterGap = maxDia / 2.0 + 25.0;
@@ -745,7 +744,7 @@ internal class MepRoutePlanners {
       // Fan out orthogonally inside cabinet zone so star conduits leave in non-collinear directions.
       final exitXY = MepRoutingGeometry.wallAt(wall, alongShift, source.wallSide, source.wallOffset);
       if (Math.abs(alongShift - source.wallAlong) > 0.5) {
-        final zStagger = total > 3 ? (index % 2 == 0 ? 0.0 : lanePitch) : 0.0;
+        final zStagger = if (total > 3)(if (index % 2 == 0) 0.0 else lanePitch) else 0.0;
         if (zStagger > 0) cur = MepRoutingGeometry.appendPt(cur, Pt3(cur.x, cur.y, cur.z + zStagger), path);
         cur = MepRoutingGeometry.appendPt(cur, Pt3(exitXY.x, exitXY.y, cur.z), path);
       }
@@ -797,7 +796,7 @@ internal class MepRoutePlanners {
       return Err('Pipe #${pipe.id} spans levels #${from.storey.id} and #${to.storey.id}');
 
     final isGravity = pipe.system == "waste" || pipe.system == "condensate" || pipe.system == "rain";
-    final minSlope = pipe.minSlopePercent ?? (isGravity ? 1.0 : 0.0);
+    final minSlope = pipe.minSlopePercent ?? (if (isGravity) 1.0 else 0.0);
     if (isGravity || minSlope > 0) return routeGravityPipe(router, pipe, from, to, minSlope);
     return routePressurizedPipe(router, pipe, from, to);
   }

@@ -73,8 +73,8 @@ class RobotMotionTrack {
         if (jointId == null || jointId == "") throw "Invalid robot motion header";
       }
       final jointField = item.field("joint");
-      final joint:Null<Int> = jointField == null || jointField == JsonValue.Null
-        ? (jointId != null ? 0 : null) : item.int("joint");
+      final joint:Null<Int> = if (jointField == null
+        || jointField == JsonValue.Null)(if (jointId != null) 0 else null) else item.int("joint");
       final loop = item.bool("loop");
       final rawKeys = item.array("keys");
       if (robotId == null || robotId == "" || joint == null || joint < 0 || joint >= 64 || loop == null

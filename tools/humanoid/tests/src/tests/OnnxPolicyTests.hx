@@ -95,7 +95,7 @@ class OnnxPolicyTests {
       action = nextAction;
       h = nextH;
       c = nextC;
-      final expected = step == 0 ? first : step == 99 ? last : null;
+      final expected = if (step == 0) first else if (step == 99) last else null;
       if (expected != null) {
         for (i in 0...12) {
           if (!near(action[i],

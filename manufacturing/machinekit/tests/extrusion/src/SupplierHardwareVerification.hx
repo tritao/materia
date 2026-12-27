@@ -16,8 +16,8 @@ class SupplierHardwareVerification {
         Files.readText("build/extrusion-supplier-research/" + info.cacheName + ".stp").unwrap());
       final raw = hardware.geometry();
       if (raw.solidCount() != 1) throw "Supplier hardware source must contain one solid";
-      final sourceVolume = id == SupplierHardware.NUT ? 279.067827841599 : id == SupplierHardware.CAP20
-        ? 822.873446777195 : 1637.715780835747;
+      final sourceVolume = if (id == SupplierHardware.NUT) 279.067827841599 else if (id == SupplierHardware.CAP20)
+        822.873446777195 else 1637.715780835747;
       if (Math.abs(raw.volume() - sourceVolume) > 1e-6) throw "Source hardware volume changed";
       if (hardware.kind == "nut") {
         final drill = PartRecordings.evaluate(b -> b.cylinderZ(1.64, -5, 1));
@@ -67,8 +67,8 @@ class SupplierHardwareVerification {
           final placed = raw.placed(ExtrusionMount.location(pose));
           final common = stock.intersect(placed);
           final overlap = common.volume();
-          final expected = id == SupplierHardware.NUT ? 0.858832891675 : id == SupplierHardware.CAP20
-            ? 2.68911723745 : 7.21112047382;
+          final expected = if (id == SupplierHardware.NUT) 0.858832891675 else if (id == SupplierHardware.CAP20)
+            2.68911723745 else 7.21112047382;
           if (Math.abs(overlap - expected) > 1e-6) throw "Nominal press/spring overlap changed";
           if (hardware.kind == "nut") {
             final localContact = common.placed(ExtrusionMount.location(AssemblyFrames.inverse(pose)));

@@ -52,7 +52,7 @@ class QuantityExport {
           default: throw Exception('Unknown schedule column "$key"');
         });
       }
-      values.push(row.material == "" ? "Unlinked" : row.complete ? "OK" : "Unknown density");
+      values.push(if (row.material == "") "Unlinked" else if (row.complete) "OK" else "Unknown density");
       lines.push(values.join(","));
     }
     return lines.join("\r\n") + "\r\n";

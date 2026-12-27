@@ -597,7 +597,7 @@ class MotorMount extends MachineComponent {
     }
     final thread = Float.parse(s.thread == "" ? "" : s.thread.slice(s.thread.indexAfter(s.thread.startIndex())).trim())
       .unwrapOr(Float.NaN);
-    final root = s.threadRootRadius ?? (thread == 6 ? 2.5 : thread == 5 ? 2.1 : 1.65);
+    final root = s.threadRootRadius ?? (if (thread == 6) 2.5 else if (thread == 5) 2.1 else 1.65);
     for (k => bolt in s.motorBolts) {
       tools.push(b.cylinderAlong(Vector(bolt.x, h + bolt.y, 0), up, root, -1, s.flange + 1));
       labels.push('bolt ${k + 1}');

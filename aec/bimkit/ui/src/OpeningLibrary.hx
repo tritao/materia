@@ -91,7 +91,7 @@ class OpeningLibrary implements std.Observable {
     final library = OpeningTypes.library(plan);
     final items = library.entries;
     final selected = library.find(active);
-    final item = selected ?? (items.length == 0 ? null : items[0]);
+    final item = selected ?? (if (items.length == 0) null else items[0]);
     final pending = editor.draft != editor.accepted;
     final rows:Array<Keyed> = [];
     final stack = LayoutStyle {padding = Insets(10, 10, 10, 10), childGap = 8, width = LayoutAxis.grow()};

@@ -320,7 +320,8 @@ class FlexsplineHobberBudget {
         leadGrid);
       if (mode != "lead-ends") {
         final label = mode.removePrefix("lead-");
-        final ids = label == "baseline" ? [] : label == "combined" ? [for (source in sources) source.id] : [label];
+        final ids = if (label == "baseline") [] else if (label == "combined") [for (source in sources) source.id]
+          else [label];
         final lead = endJob.run(ids);
         std.fs.Files.writeText(output + "/lead-" + label + ".json",
           materia.project.CanonicalJson.write(measurement(lead))).unwrap();
@@ -521,7 +522,7 @@ class FlexsplineHobberBudget {
       useCross,
       faceEndpoints);
     function runCut(ids:Array<String>):GearMeasurement {
-      final label = ids.length == 0 ? "baseline" : ids.length == 1 ? ids[0] : "combined";
+      final label = if (ids.length == 0) "baseline" else if (ids.length == 1) ids[0] else "combined";
       final measured = job.run(ids);
       std.fs.Files.writeText(output + "/" + label + ".json",
         materia.project.CanonicalJson.write(measurement(measured))).unwrap();
@@ -529,7 +530,7 @@ class FlexsplineHobberBudget {
       return measured;
     }
     if (mode != "all") {
-      runCut(mode == "baseline" ? [] : mode == "combined" ? [for (source in sources) source.id] : [mode]);
+      runCut(if (mode == "baseline") [] else if (mode == "combined") [for (source in sources) source.id] else [mode]);
       return;
     }
     final budget = ErrorBudget([for (source in sources) BudgetSource(id: source.id, part: source.part,

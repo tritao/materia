@@ -667,8 +667,9 @@ class WeldPathPlanner {
     return Chained(q: null, reason:, collision: collided);
   }
 
-  static function styleName(style:Int):String return style
-    == WeldCorner.AROUND ? "around the corner" : style == WeldCorner.ARC ? "along the wire's arc" : "by rotation";
+  static function styleName(style:Int):String return if (style
+    == WeldCorner.AROUND) "around the corner" else if (style == WeldCorner.ARC) "along the wire's arc"
+    else "by rotation";
 
   static function describeHit(hit:robotkit.manipulation.ClearanceViolation):String return '${hit.a} is ${Math.fround(hit.distance * 10000.0) / 10.0} mm from ${hit.b} (needs ${Math.fround(hit.required * 10000.0) / 10.0} mm)';
 

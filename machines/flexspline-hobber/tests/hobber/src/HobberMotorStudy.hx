@@ -233,7 +233,8 @@ class HobberMotorStudy {
       final modes = [for (m in dynamics.modes) m.name + " " + r(m.f, 0) + " Hz"];
       final loadedModes = [for (m in dynamics.modes) m.name + " "
         + r(m.f * Math.sqrt(dynamics.modalMass / (dynamics.modalMass + adapterMass / 3)), 0) + " Hz"];
-      lines.push((side == 0 ? "Top installed" : side < 0 ? "Beside inward (+work X)" : "Beside outward (-work X)")
+      lines.push((if (side == 0) "Top installed" else if (side < 0) "Beside inward (+work X)"
+        else "Beside outward (-work X)")
         + ': head ${r(mass)} kg, COM relative output face (${r(x, 1)}, ${r(y, 1)}, ${r(z, 1)}) mm; A gravity torque ${r(torque)} N m, eRob tilt incl 100 N cut ${r(tilt)} N m; '
         + 'modes ${modes.join(", ")}${side == 0 ? " (existing analytic model)" : " (rigid-interface upper bounds under the same-cradle model; extra joint unqualified); if one third of adapter mass participates: " + loadedModes.join(", ")}; '
         + 'minimum ${r(minimum, 3)} mm, ${r(overlap, 3)} mm3 maximum sampled overlap, $nearest at $witness, $sampled states; '

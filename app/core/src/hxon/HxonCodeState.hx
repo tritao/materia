@@ -181,8 +181,9 @@ class HxonCodeState implements Observable {
       focusRange = null;
       final name = fileNameOf(file);
       final tag = blockId == null || blockId == "" ? "Block" : '#$blockId';
-      focusNotice = notice != null && notice != "" ? notice
-        : '$tag is defined in imported file ${name == "" ? file : name}:$line:${focusColumn}';
+      final displayFile = name == "" ? file : name;
+      focusNotice = if (notice != null && notice != "") notice
+        else '$tag is defined in imported file $displayFile:$line:${focusColumn}';
       return true;
     }
     var targetLine = line;

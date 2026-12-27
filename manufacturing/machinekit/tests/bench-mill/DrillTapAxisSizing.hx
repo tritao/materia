@@ -102,7 +102,7 @@ class DrillTapAxisSizing {
       final f = p.get(fixed);
       final g = p.get(floating);
       if (f == null || g == null) throw 'Drill-tap drive supports $fixed / $floating are not placed';
-      return Math.abs(axis == "x" ? f.x - g.x : axis == "y" ? f.y - g.y : f.z - g.z);
+      return Math.abs(if (axis == "x") f.x - g.x else if (axis == "y") f.y - g.y else f.z - g.z);
     }
     return {
       x: between("xyStage/fixedBearingX", "xyStage/floatingBearingX", "x"),
@@ -116,7 +116,7 @@ class DrillTapAxisSizing {
       counterbalanced:Bool = false):AxisDriveScreen {
     final mass = MillAxisSizing.movingMass(a, root);
     final rows:Array<ScrewCandidate> = [];
-    final gravity = vertical ? (counterbalanced ? COUNTERBALANCE_FRICTION : mass * G) : 0.0;
+    final gravity = if (vertical)(if (counterbalanced) COUNTERBALANCE_FRICTION else mass * G) else 0.0;
     for (model in SfsFamilyData.models()) {
       final nut = SfsFamilyData.nut(model);
       final s = screw(model, span);

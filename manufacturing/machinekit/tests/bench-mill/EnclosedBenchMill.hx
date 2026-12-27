@@ -220,9 +220,10 @@ class EnclosedBenchMill extends MachineAssembly {
       AssemblyFrames.translation(cabinetX, cabinetY, cabinetZ + 10),
       "chipTray");
     for (axis in ["X", "Y", "Z"]) {
+      final axisIndex = if (axis == "X") 1 else if (axis == "Y") 2 else 3;
       connectPorts('cnc-$axis-drive',
         "cncController",
-        'axis${axis == "X" ? 1 : axis == "Y" ? 2 : 3}',
+        'axis$axisIndex',
         'mill/motor${axis}Driver',
         "bus");
     }

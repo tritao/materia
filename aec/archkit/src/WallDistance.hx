@@ -11,7 +11,7 @@ class WallDistance {
   static function axis(w:Wall):Int return w.vertical ? w.x : w.y;
 
   static function face(w:Wall, side:String):Float
-    return w.vertical ? (side == "low" ? w.left() : w.right()) : (side == "low" ? w.bottom() : w.top());
+    return if (w.vertical)(if (side == "low") w.left() else w.right()) else if (side == "low") w.bottom() else w.top();
 
   public static function parallel(a:Wall, b:Wall):Bool
     return a.independent() && b.independent() && a.vertical == b.vertical && axis(a) != axis(b);

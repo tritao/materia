@@ -53,7 +53,7 @@ class HobberBSpindle extends HobberUnit {
     fixedPart("outboard", OutboardSupport(), supportPose, "outboardCarrier",
       F.alongY(-(-100), centre + 30, heights.hobCentreZ, 0, 1, 0));
     for (role in ["sleeve", "gland", "cap"]) {
-      fixedPart("outboard" + (role == "sleeve" ? "Sleeve" : role == "gland" ? "Gland" : "Cap"),
+      fixedPart("outboard" + (if (role == "sleeve") "Sleeve" else if (role == "gland") "Gland" else "Cap"),
         OutboardBearingPart(ComponentValues().setToken("role", role)),
         supportPose, role == "gland" ? "outboardSleeve" : "outboard");
     }

@@ -26,7 +26,7 @@ class PartLengthDraft implements std.Observable implements cadkit.ui.PartFeature
       case "extrude", "pad", "pocket": "amount";
       default: throw Exception("Unsupported feature");
     };
-    label = field == "radius" ? "Radius" : field == "distance" ? "Distance" : "Depth";
+    label = if (field == "radius") "Radius" else if (field == "distance") "Distance" else "Depth";
     var amount = 0.0;
     var reverse = false;
     var reversible = false;

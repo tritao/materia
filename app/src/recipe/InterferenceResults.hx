@@ -19,8 +19,8 @@ class InterferenceResults {
 
   public static function summary(report:InterferenceReport):String {
     final found = report.interfering.length;
-    var text = found == 0 ? (report.complete() ? "No interference" : "No interference found")
-      : found + (found == 1 ? " interfering pair" : " interfering pairs");
+    var text = if (found == 0)(if (report.complete()) "No interference" else "No interference found") else found
+      + (if (found == 1) " interfering pair" else " interfering pairs");
     text += " · " + report.checkedPairs + (report.checkedPairs == 1 ? " pair checked" : " pairs checked");
     if (report.allowed.length > 0) text += " · " + report.allowed.length + " within allowance";
     if (!report.complete()) {

@@ -69,8 +69,8 @@ class SubmissionTexts {
   }
 
   static function owner(r:RuleResult):String
-    return r.law.title == Rule.LegalText.rtiebt.title ? "electrical" : r.law.title == Rule.LegalText.ited.title
-      ? "telecom" : "architecture";
+    return if (r.law.title == Rule.LegalText.rtiebt.title) "electrical"
+      else if (r.law.title == Rule.LegalText.ited.title) "telecom" else "architecture";
 
   /** Circuits carry their code before their name. */
   internal function subject(r:RuleResult):String {

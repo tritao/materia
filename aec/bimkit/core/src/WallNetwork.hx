@@ -16,7 +16,7 @@ struct WallContact {
   public function through():Bool return along > 0 && along < wall.length;
 
   public function key():String
-    return wall.id + (along == 0 ? ":start" : through() ? ":through" : ":end");
+    return wall.id + (if (along == 0) ":start" else if (through()) ":through" else ":end");
 }
 
 class WallJunction {
@@ -124,8 +124,8 @@ class WallNetwork {
     }
     for (w in ordered) {
       final run = runs.get(w.id);
-      run?.sort((a, b) -> w.vertical ? (a.y < b.y ? -1 : a.y > b.y ? 1 : 0)
-        : (a.x < b.x ? -1 : a.x > b.x ? 1 : 0));
+      run?.sort((a, b) -> if (w.vertical)(if (a.y < b.y) -1 else if (a.y > b.y) 1 else 0) else if (a.x < b.x)
+        -1 else if (a.x > b.x) 1 else 0);
     }
   }
 

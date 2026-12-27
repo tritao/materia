@@ -225,8 +225,8 @@ struct RoofTrim {
             final b = path[i];
             if (b.u <= a.u || a.z == b.z) continue;
             for (lower in [true, false]) {
-              final wall = along ? (lower ? footprint.south() : footprint.north())
-                : (lower ? footprint.west() : footprint.east());
+              final wall = if (along)(if (lower) footprint.south() else footprint.north()) else if (lower)
+                footprint.west() else footprint.east();
               final l = lower ? a.u : Math.max(a.u, wall);
               final h = lower ? Math.min(b.u, wall) : b.u;
               if (h <= l) continue;

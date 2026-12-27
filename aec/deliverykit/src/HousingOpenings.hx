@@ -10,8 +10,8 @@ class HousingOpenings {
   public static function glassM2(o:Opening):Float {
     if (o.kind != "window") return 0;
     final rail = o.hinged() || o.sliding() ? o.frame() / 2 : o.frame();
-    final span = o.hinged() ? o.sashWidth() : o.sliding() ? o.clearWidth() / 2 : o.width;
-    final height = o.hinged() ? o.sashHeight() : o.sliding() ? o.height - 2 * o.frame() : o.height;
+    final span = if (o.hinged()) o.sashWidth() else if (o.sliding()) o.clearWidth() / 2 else o.width;
+    final height = if (o.hinged()) o.sashHeight() else if (o.sliding()) o.height - 2 * o.frame() else o.height;
     return (span - (o.mullions + 2) * rail) * (height - (o.transoms + 2) * rail) * (o.sliding() ? 2 : 1) / 1e6;
   }
 
@@ -31,7 +31,7 @@ class HousingOpenings {
           final depth = o.depthIn(w.assembly.thickness);
           final win = o.kind == "window";
           final door = plan.door(o.id);
-          final price = win ? "PT22" : w.neighbor == "" ? "PT23" : "PT38";
+          final price = if (win) "PT22" else if (w.neighbor == "") "PT23" else "PT38";
           final fields = [
             price,
             o.kind,

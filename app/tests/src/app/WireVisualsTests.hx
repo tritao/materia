@@ -310,7 +310,8 @@ class WireVisualsTests {
       mesh: {positions: positions, indices: indices}
     };
     final target = {
-      positions: [for (i in 0...positions.length) i % 3 == 0 ? (positions[i] < 0.075 ? 0.012 : 0.138) : positions[i]],
+      positions: [for (i in 0...positions.length) if (i % 3 == 0)(if (positions[i] < 0.075) 0.012 else 0.138)
+        else positions[i]],
       indices: indices.copy()
     };
     final piece = WireStock(source, {position: [0.3, 0.2, 0.5], rotation: [0, 0, 0, 1]}, 0.001, target);

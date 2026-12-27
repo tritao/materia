@@ -20,7 +20,7 @@ struct Parapet {
     function direction(a:Int, b:Int):String {
       final p = v[a];
       final q = v[b];
-      return p.x == q.x ? (p.y < q.y ? "east" : "west") : (p.x < q.x ? "south" : "north");
+      return if (p.x == q.x)(if (p.y < q.y) "east" else "west") else if (p.x < q.x) "south" else "north";
     }
     final result:Array<ParapetEdge> = [];
     for (side in ["south", "east", "north", "west"]) {
@@ -69,7 +69,7 @@ struct Parapet {
       function inset(other:Null<ParapetEdge>, start:Bool):Float {
         if (other == null) return 0;
         final turn = (start ? -1 : 1) * (dx * (other.b.y - other.a.y) - dy * (other.b.x - other.a.x));
-        return turn > 0 ? (dx == 0 ? t : 0) : (dx == 0 ? 0 : -t);
+        return if (turn > 0)(if (dx == 0) t else 0) else if (dx == 0) 0 else -t;
       }
       final first = inset(active.find(k -> k.b == a), true);
       final last = length - inset(active.find(k -> k.a == b), false);

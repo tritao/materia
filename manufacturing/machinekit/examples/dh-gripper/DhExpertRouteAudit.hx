@@ -70,9 +70,10 @@ class DhExpertRouteAudit {
     final directory = DhGripperPreview.directory() + "/build/expert";
     final viseAccess = std.process.Environment.arguments().contains("--vise-access");
     final currentAccess = viseAccess || std.process.Environment.arguments().contains("--current-access");
-    final sourceReport = DhGripperPreview.directory() + "/../../tests/machine-tending/build/" + (viseAccess
-      ? "electric-expert-vise" : currentAccess ? "electric-expert-access" : "electric-access") + "/report.json";
-    final armDirectory = viseAccess ? "robot-source-vise" : currentAccess ? "robot-source-current" : "robot-source";
+    final sourceReport = DhGripperPreview.directory() + "/../../tests/machine-tending/build/" + (if (viseAccess)
+      "electric-expert-vise" else if (currentAccess) "electric-expert-access" else "electric-access") + "/report.json";
+    final armDirectory = if (viseAccess) "robot-source-vise" else if (currentAccess) "robot-source-current"
+      else "robot-source";
     final text = std.fs.Files.readText(sourceReport).unwrap();
     final report = cadkit.parametric.DocumentCodec.parseJsonObject(text);
     final rows = report.array("results");
@@ -271,8 +272,8 @@ class DhExpertRouteAudit {
     for (s in services) s.shape.close();
     for (a in armParts) a.shape.close();
     if (count == 0) throw "No solved tending poses to audit";
-    std.fs.Files.writeText(directory + (viseAccess ? "/vise-tending-pose-audit.json"
-      : currentAccess ? "/current-tending-pose-audit.json" : "/tending-pose-audit.json"),
+    std.fs.Files.writeText(directory + (if (viseAccess) "/vise-tending-pose-audit.json" else if (currentAccess)
+      "/current-tending-pose-audit.json" else "/tending-pose-audit.json"),
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "CAD service checks at saved solved poses; bounds separation beyond 5 mm, exact CAD for closer pairs; no full-motion or flexible-cable certificate",
         approvedOnly: std.process.Environment.arguments().contains("--approved-only"),

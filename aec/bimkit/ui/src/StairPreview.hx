@@ -31,10 +31,9 @@ class StairPreview {
       final group = s.group(p);
       final glass = group == ":derived:glass";
       final metal = group == ":derived:rail" && s.spec.railing.railMaterial != "timber";
-      final base = glass ? Color.rgba(0.30, 0.70, 0.83, 0.34)
-        : metal
-        ? (s.spec.railing.railMaterial == "steel" ? Color.rgba(0.19, 0.27, 0.36, 1) : Color.rgba(0.7, 0.76, 0.8, 1))
-        : group == "" ? Color.rgba(0.84, 0.63, 0.41, 1) : Color.rgba(0.61, 0.38, 0.21, 1);
+      final base = if (glass) Color.rgba(0.30, 0.70, 0.83, 0.34) else if (metal)
+        (if (s.spec.railing.railMaterial == "steel") Color.rgba(0.19, 0.27, 0.36, 1) else Color.rgba(0.7, 0.76, 0.8, 1))
+        else if (group == "") Color.rgba(0.84, 0.63, 0.41, 1) else Color.rgba(0.61, 0.38, 0.21, 1);
       function face(points:Array<AxonPoint>, shade:Float):Void {
         var depth = 0.0;
         for (pt in points) depth += pt.depth;
@@ -45,7 +44,7 @@ class StairPreview {
         });
       }
       function ring(d:Float):Array<AxonPoint> return [for (v in p.path)
-        p.horizontal ? project(v.u, v.z, d) : p.vertical ? project(d, v.u, v.z) : project(v.u, d, v.z)];
+        if (p.horizontal) project(v.u, v.z, d) else if (p.vertical) project(d, v.u, v.z) else project(v.u, d, v.z)];
       final a = ring(p.low);
       final b = ring(p.high);
       face(a, 0.79);

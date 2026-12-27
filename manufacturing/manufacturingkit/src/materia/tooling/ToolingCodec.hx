@@ -810,7 +810,8 @@ class ToolingCodec {
   }
 
   static function nullableNumber(o:JsonObject, key:String, mustBePositive:Bool):Null<Float>
-    return CastingRecordCodec.jsonField(o, key) == null ? null : (mustBePositive ? positive(o, key) : number(o, key));
+    return if (CastingRecordCodec.jsonField(o, key) == null) null else if (mustBePositive) positive(o,
+      key) else number(o, key);
 
   static function evidence(o:JsonObject, key:String):Array<String> {
     final result:Array<String> = [];

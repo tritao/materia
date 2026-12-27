@@ -176,7 +176,7 @@ class CamContour {
     if (result.length == 0) throw "CAD face has no boundaries";
     result.sort((a, b) -> {
       final first = Math.abs(a.signedArea), second = Math.abs(b.signedArea);
-      return first > second ? -1 : (first < second ? 1 : 0);
+      return if (first > second) -1 else if (first < second) 1 else 0;
     });
     return result;
   }

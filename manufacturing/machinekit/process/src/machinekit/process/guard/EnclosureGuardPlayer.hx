@@ -341,44 +341,48 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
   }
   function publishObservation(snapshot:RobotSnapshot):Void {
     final currentOutput = output;
-    final message = currentOutput != null && currentOutput.fault != None ? switch currentOutput.fault {
-      case SafetyChain:
-        "Guard stopped: check the E-stop and access boundary.";
-      case InvalidFeedback:
-        "Guard stopped: door feedback is missing or inconsistent.";
-      case GuardLost:
-        "Guard stopped: closed or locked confirmation was lost.";
-      case StandstillLost:
-        "Guard stopped: motion was detected during access.";
-      case Timeout:
-        "Guard stopped: motion or lock confirmation timed out.";
-      case _:
-        "Guard stopped: release conflicting requests and reset the guard.";
-    }
-      : switch logic.phase {
-      case Secured:
-        cutting != null && cutting.guardedState().idle
-          ? "Idle. Door controls available; no cutting program runs." : cutting != null && cutting.guardedState().failed
-          ? "Cut stopped. Reset the simulation before retrying." : cutting != null && cutting.guardedState().interrupted
-          ? "Door secured. Reset the simulation before restarting the interrupted cut." : (cutting != null
-          && cutting.guardedState().completed) ? "Cut completed. Door closed and locked." : (cutting != null
-          && cutting.guardedState().started)
-          ? "Cut running. Door closed and locked." : "Door closed and locked. Ready for Start cut.";
-      case Stopping:
-        input.locked ? "Stopping the machine. Door stays locked until spindle and axes stop."
-          : "Waiting for spindle and axis standstill. Door motion and cutting are disabled.";
-      case Unlocking:
-        "Waiting for unlocked confirmation.";
-      case Opening:
-        "Opening door. Cutting is disabled.";
-      case Open:
-        "Door open. Cutting is disabled.";
-      case Closing:
-        "Closing door. Cutting is disabled.";
-      case Locking:
-        "Waiting for locked confirmation.";
-      case _:
-        "Waiting for door feedback.";
+    final message = if (currentOutput != null && currentOutput.fault != None) {
+      switch currentOutput.fault {
+        case SafetyChain:
+          "Guard stopped: check the E-stop and access boundary.";
+        case InvalidFeedback:
+          "Guard stopped: door feedback is missing or inconsistent.";
+        case GuardLost:
+          "Guard stopped: closed or locked confirmation was lost.";
+        case StandstillLost:
+          "Guard stopped: motion was detected during access.";
+        case Timeout:
+          "Guard stopped: motion or lock confirmation timed out.";
+        case _:
+          "Guard stopped: release conflicting requests and reset the guard.";
+      }
+    } else {
+      switch logic.phase {
+        case Secured:
+          (if (cutting != null && cutting.guardedState().idle) "Idle. Door controls available; no cutting program runs."
+            else if (cutting != null && cutting.guardedState().failed)
+            "Cut stopped. Reset the simulation before retrying."
+            else if (cutting != null && cutting.guardedState().interrupted)
+            "Door secured. Reset the simulation before restarting the interrupted cut." else if (cutting != null
+            && cutting.guardedState().completed) "Cut completed. Door closed and locked." else if (cutting != null
+            && cutting.guardedState().started) "Cut running. Door closed and locked."
+            else "Door closed and locked. Ready for Start cut.");
+        case Stopping:
+          (if (input.locked) "Stopping the machine. Door stays locked until spindle and axes stop."
+            else "Waiting for spindle and axis standstill. Door motion and cutting are disabled.");
+        case Unlocking:
+          "Waiting for unlocked confirmation.";
+        case Opening:
+          "Opening door. Cutting is disabled.";
+        case Open:
+          "Door open. Cutting is disabled.";
+        case Closing:
+          "Closing door. Cutting is disabled.";
+        case Locking:
+          "Waiting for locked confirmation.";
+        case _:
+          "Waiting for door feedback.";
+      }
     };
     final next = makeObservation(message, snapshot.positions.get(doorIndex) + offset,
       snapshot.velocities.get(doorIndex));

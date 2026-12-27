@@ -142,7 +142,7 @@ class DrawingSurface implements Disposable {
     if (text == "" || span < 28) return;
     final gap = Math.min(span - (chain ? 4 : 12), 14 + text.codePointCount() * 8);
     canvas.fillRect(Rect((span - gap) / 2, -9, gap, 18), paper);
-    label(canvas, fonts, text, span / 2, 0, gap, ink, span >= 52 ? 13 : span >= 42 ? 11 : 10);
+    label(canvas, fonts, text, span / 2, 0, gap, ink, if (span >= 52) 13 else if (span >= 42) 11 else 10);
   }
 
   public function dispose():Void {

@@ -175,8 +175,8 @@ class ConnectionAudit {
             || pin.secondHost != joint.secondHost || pin.jointOffset != joint.jointOffset
             || pin.dy != 0 || pin.dz != joint.dz || pin.front != joint.front || pin.back != joint.back
             || Math.abs(pin.x - joint.x) + Math.abs(pin.y - joint.y) + Math.abs(pin.z - joint.z) > 0.001) {
-            issue("error", pin.id.contains("/fastener/opening/") ? "OPENING_MISMATCH" : pin.secondHost == ""
-              ? "PANEL_MISMATCH" : "WALL_MISMATCH", w.id, "", pin.id,
+            issue("error", if (pin.id.contains("/fastener/opening/")) "OPENING_MISMATCH" else if (pin.secondHost == "")
+              "PANEL_MISMATCH" else "WALL_MISMATCH", w.id, "", pin.id,
               "Check end studs, web contact, fixing position and axis.");
             continue;
           }
@@ -592,19 +592,20 @@ class ConnectionAudit {
         final joist = m.role == "joist";
         final floor = joist || m.role == "rim-track";
         final h = item.width / 2 + b.z;
-        final x = m.braceRise != 0 ? item.along + (m.braceRun() * op.station + m.braceRise * h) / m.length : joist
-          ? m.centerX() + b.y : item.along + op.station;
-        final y = m.role == "opening-header" ? item.offset + op.station - m.length / 2 : m.role == "block-clip"
-          ? op.station - m.length / 2 : joist ? item.base + op.station : (floor ? m.centerZ() : item.offset) + b.y;
-        final z = m.braceRise != 0 ? item.base + (m.braceRise * op.station - m.braceRun() * h) / m.length
-          : (floor ? item.depth / 2 : m.centerZ()) + b.z;
+        final x = if (m.braceRise != 0) item.along + (m.braceRun() * op.station + m.braceRise * h) / m.length
+          else if (joist) m.centerX() + b.y else item.along + op.station;
+        final y = if (m.role == "opening-header") item.offset + op.station
+          - m.length / 2 else if (m.role == "block-clip") op.station - m.length / 2 else if (joist) item.base
+          + op.station else (if (floor) m.centerZ() else item.offset) + b.y;
+        final z = if (m.braceRise != 0) item.base + (m.braceRise * op.station - m.braceRun() * h) / m.length
+          else (if (floor) item.depth / 2 else m.centerZ()) + b.z;
         final stud = m.role == "stud";
         final rake = m.trackSlope != 0 && op.kind == FlangeDimple;
         final line = m.strap;
-        final px = line != null ? line.along(op.station) : (stud || m.role == "block-clip"
-          || m.role == "opening-header") ? m.centerX() + b.x : rake ? m.flangeX(op.station) : x;
-        final pz = line != null ? line.height(op.station) : stud ? item.base + op.station : rake
-          ? m.flangeZ(op.station) : z;
+        final px = if (line != null) line.along(op.station) else if (stud || m.role == "block-clip"
+          || m.role == "opening-header") m.centerX() + b.x else if (rake) m.flangeX(op.station) else x;
+        final pz = if (line != null) line.height(op.station) else if (stud) item.base
+          + op.station else if (rake) m.flangeZ(op.station) else z;
         final point = world(px, y, pz);
         final tip = world(px + b.dx, y + b.dy, pz + b.dz);
         final axis = {x: tip.x - point.x, y: tip.y - point.y, z: tip.z - point.z};
@@ -658,7 +659,7 @@ class ConnectionAudit {
         final depth = nestedDepth > 0 ? nestedDepth : m.component.depth;
         final gap = nestedDepth > 0 ? (nestedDepth - m.component.depth) / 2 - gauge
           : FlangeConnections.spacer(h.node.entry, h.op.station, gauge, edge);
-        final recess = inner ? 0.0 : (floor == m.flipped ? -side : side) * gauge / 2;
+        final recess = if (inner) 0.0 else (if (floor == m.flipped) -side else side) * gauge / 2;
         if (rivet == null || !rivet.recessed || spacer < 0 || (nestedDepth == 0 && spacer == 0)
           || Math.abs(rivet.front - gauge) > 0.001
           || b == null || h.op.kind != FlangeDimple || h.op.mate == "" || !targets.contains(host + "/" + h.op.mate)

@@ -262,7 +262,7 @@ class DocumentElements {
       throw ParametricError("cannot restore element: "
         + element.id.value);
     }
-    final insertion = index < 0 ? 0 : (index > doc.elements.length ? doc.elements.length : index);
+    final insertion = if (index < 0) 0 else if (index > doc.elements.length) doc.elements.length else index;
     doc.elements.insert(element.id.value, insertion, element);
     doc.datumChanged(element);
   }

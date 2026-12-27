@@ -351,7 +351,8 @@ class SceneObjectMutations {
     final id = s.allocateId("step");
     final fileName = std.fs.Path.of(path).name();
     final pair = fileName.splitOnceLast(".");
-    final sourceName = supplier != null ? supplier.name : pair == null || pair.before == "" ? fileName : pair.before;
+    final sourceName = if (supplier != null) supplier.name else if (pair == null
+      || pair.before == "") fileName else pair.before;
     data.push(SceneObjectData {
       id,
       label = sourceName,

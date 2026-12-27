@@ -66,8 +66,8 @@ class BoxAlgebra {
     final remaining = boxes.copy();
     final out:Array<Array<Box3>> = [];
     remaining.sort((a,
-      b) -> a.z != b.z ? std.Comparison.compare(a.z, b.z) : a.y != b.y ? std.Comparison.compare(a.y,
-      b.y) : std.Comparison.compare(a.x,
+      b) -> if (a.z != b.z) std.Comparison.compare(a.z, b.z) else if (a.y != b.y) std.Comparison.compare(a.y,
+      b.y) else std.Comparison.compare(a.x,
       b.x));
     function connected(a:Box3, b:Box3):Bool {
       final x = Math.min(a.x + a.width,

@@ -398,7 +398,7 @@ class FreeSpacePlannerTests {
     // the query early, and one blocked edge must not discard another edge.
     for (i in 0...257) {
       final a = i % 3 == 2 ? [-0.8, 0.0] : [-0.8, 0.6];
-      final b = i % 3 == 0 ? [-0.8, -0.6] : i % 3 == 1 ? [0.8, 0.6] : [0.8, 0.0];
+      final b = if (i % 3 == 0) [-0.8, -0.6] else if (i % 3 == 1) [0.8, 0.6] else [0.8, 0.0];
       edges = edges.concat(a).concat(b);
     }
     final checked = scene.space.edgesClear(edges, 257);
@@ -722,8 +722,8 @@ class FreeSpacePlannerTests {
       final b = description.bodies[d];
       final p = b.pose;
       final index = all.indexOf(d);
-      final follows = index < 0
-        ? -1 : index < space.bodies.bodies.length ? index : space.bodies.followed[index - space.bodies.bodies.length];
+      final follows = if (index < 0) -1 else if (index < space.bodies.bodies.length) index
+        else space.bodies.followed[index - space.bodies.bodies.length];
       out.append('${b.group} ${b.fixed ? 1 : 0} ${p.x} ${p.y} ${p.z} ${p.qx} ${p.qy} ${p.qz} ${p.qw} $follows ${index < 0 ? 0 : description.bodyRadius(d)}\n');
     }
     out.append('objects ${description.objects.length}\n');

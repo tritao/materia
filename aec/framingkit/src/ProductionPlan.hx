@@ -217,12 +217,12 @@ class ProductionPlan {
       stockHolds += batch.oversize.length;
       for (piece in batch.pieces) shipping.push(piece);
     }
-    shipping.sort((a, b) -> a.span != b.span ? std.Comparison.compare(b.span, a.span)
-      : a.kg != b.kg ? std.Comparison.compare(b.kg, a.kg) : std.Comparison.compare(a.key, b.key));
+    shipping.sort((a, b) -> if (a.span != b.span) std.Comparison.compare(b.span,
+      a.span) else if (a.kg != b.kg) std.Comparison.compare(b.kg, a.kg) else std.Comparison.compare(a.key, b.key));
     for (piece in shipping) {
       if (piece.span > limits.deck || piece.kg > limits.payload) {
-        piece.dispatch = piece.span > limits.deck
-          ? (piece.kg > limits.payload ? "HOLD_BOTH" : "HOLD_LENGTH") : "HOLD_MASS";
+        piece.dispatch = if (piece.span > limits.deck)(if (piece.kg > limits.payload) "HOLD_BOTH" else "HOLD_LENGTH")
+          else "HOLD_MASS";
         held.push(piece);
         continue;
       }

@@ -143,9 +143,9 @@ class SensorPanel {
       ownership:Null<ScriptOwnership>, editableSensors:Bool, machineNote:String):View {
     final sensors = app.sensors;
     final canAdd = ownership == null && assembly == null && editableSensors;
-    function addHelp(help:String):String return assembly != null ? machineNote
-      : ownership != null ? "Sensors of this scene are defined by its script"
-      : !editableSensors ? "Remote robot configuration is read-only" : help;
+    function addHelp(help:String):String return if (assembly != null) machineNote else if (ownership != null)
+      "Sensors of this scene are defined by its script" else if (!editableSensors)
+      "Remote robot configuration is read-only" else help;
     function addButton(key:String, label:String, kind:String, help:String):Keyed {
       final btn = Button(label, null, () -> sensors.add(kind), canAdd, null, null, null, IconName.Plus);
       return Keyed(key, Tooltip(btn, Text(addHelp(help)), placement: TooltipPlacement.Below));
@@ -344,11 +344,12 @@ class SensorPanel {
 
     final content:Array<Keyed> = [
       Keyed("heading", app.sectionHeading("SENSORS")),
-      Keyed("apply-state", Text(outdated ? "Pending changes · rebuild required"
-        : simulation.isActive() ? "Configuration applied" : "No active simulation · Play builds one", null,
+      Keyed("apply-state", Text(if (outdated) "Pending changes · rebuild required" else if (simulation.isActive())
+        "Configuration applied" else "No active simulation · Play builds one", null,
         app.appearance.theme.tokens.textSecondary, TextStyleOverride.text(Length.px(12.0)))),
       Keyed("simulation-mode",
-        Text("Mode: " + (simulation.isActive() ? (simulation.isRunning() ? "Running" : "Paused") : "Design"))),
+        Text("Mode: "
+        + (if (simulation.isActive())(if (simulation.isRunning()) "Running" else "Paused") else "Design"))),
       Keyed("ownership", ownership == null ? Text("Origin: document") : ReferenceEditorApp.textLines([
         "Origin: script",
         ownership.reference,

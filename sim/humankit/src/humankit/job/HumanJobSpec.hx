@@ -234,8 +234,8 @@ class HumanJobSpec {
         final box = targets.box(id);
         if (box == null) warnings.push('step $index: unknown object "$id"');
         else if (action == "pick" || action == "place" || action == "press") {
-          var z = box.center[2] + (action
-            == "pick" ? box.halfExtents[2] + 0.01 : action == "place" ? box.halfExtents[2] : 0.0);
+          var z = box.center[2] + (if (action
+            == "pick") box.halfExtents[2] + 0.01 else if (action == "place") box.halfExtents[2] else 0.0);
           if (action == "place") {
             final chosenHand = step.hand ?? "right";
             final heldId = heldByHand.get(chosenHand == "both" ? "left" : chosenHand);

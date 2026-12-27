@@ -17,7 +17,7 @@ class SizeInput implements Observable {
   /** What the plan reads: whole millimetres, or the text as typed when it is not a size, which the plan refuses. */
   public function digits():String {
     final size = mm();
-    return size == 0 ? "" : size < 0 ? text.trim() : '${size}';
+    return if (size == 0) "" else if (size < 0) text.trim() else '${size}';
   }
 
   /** What to show beside the field: a converted size, or how to write one. Blank when the text says it all. */

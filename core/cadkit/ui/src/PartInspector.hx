@@ -52,8 +52,8 @@ class PartInspector {
     final revision = project.revision;
     final focus = project.focusedStep;
     final shown = project.shownIndex;
-    final currentId = focus != null ? focus.id
-      : shown >= 0 && shown < project.timeline.length ? project.timeline[shown].id : null;
+    final currentId = if (focus != null) focus.id else if (shown >= 0 && shown < project.timeline.length)
+      project.timeline[shown].id else null;
 
     // Scene nodes are in preorder. Inherit visibility through nested sketch constraints.
     final included = Map<String, Bool>();
@@ -112,7 +112,7 @@ class PartInspector {
         includeField = (b, name, _) -> includedDimension(hxon, b, name) != null,
         descriptorIdFor = (b, name, _) -> "part." + (nodeIds.get(hxon.blockPath(b)) ?? b.id ?? "") + "." + name,
         categoryFor = (b, _, _) -> nodeCategories.get(hxon.blockPath(b))
-        ?? (b.labels.length > 0 && b.labels[0] != "" ? b.labels[0] : b.kind + " #" + (b.id ?? "")),
+        ?? (if (b.labels.length > 0 && b.labels[0] != "") b.labels[0] else b.kind + " #" + (b.id ?? "")),
         unitFor = (b, name, _) -> includedDimension(hxon, b, name) == Units.ANGLE ? "deg" : "mm",
         valueFor = (b, name, _, resolved, _) -> switch resolved {
       case Number(amount, dim) if (dim == Units.ANGLE): PropertyValue.Float(amount * 180 / Math.PI);

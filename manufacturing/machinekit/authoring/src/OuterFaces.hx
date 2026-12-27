@@ -7,8 +7,8 @@ typedef OuterPlane = {position:Float, sign:Int}
 
 /** A stable support is identified by its world axis and outward sign, never by a mesh index. */
 class OuterFaces {
-  static function component(v:CadKit.Vec3, axis:Int):Float return axis == 0 ? v.get_x() : axis == 1
-    ? v.get_y() : v.get_z();
+  static function component(v:CadKit.Vec3,
+      axis:Int):Float return if (axis == 0) v.get_x() else if (axis == 1) v.get_y() else v.get_z();
 
   public static function at(shape:Shape, index:Int, axis:Int):Null<OuterPlane> {
     final faces = shape.faces();

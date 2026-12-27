@@ -340,7 +340,7 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
           toolsById.set(tid, t);
           tools.push(t);
         case "operation":
-          final opId = child.id ?? (child.labels.length > 0 ? child.labels[0].trim() : "");
+          final opId = child.id ?? (if (child.labels.length > 0) child.labels[0].trim() else "");
           if (opId == "") return Err("operation block requires a label or #id");
           if (seenOps.exists(opId)) return Err('Duplicate operation "$opId"');
           seenOps.set(opId, true);

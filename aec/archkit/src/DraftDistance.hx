@@ -8,7 +8,7 @@ class DraftDistance {
   }
 
   static function magnitude(text:String):Int {
-    final unit = text.endsWith("mm") ? "mm" : text.endsWith("m") ? "m" : "";
+    final unit = if (text.endsWith("mm")) "mm" else if (text.endsWith("m")) "m" else "";
     final value = text.removeSuffix(unit);
     final digits = unit == "m" ? 3 : 0;
     var decimal = false;

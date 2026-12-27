@@ -1355,7 +1355,7 @@ class WireOffcutPhysics {
         sorted.sort((u, v) -> {
           final a = (u.minX + u.maxX) * splitDirX + (u.minY + u.maxY) * splitDirY;
           final b = (v.minX + v.maxX) * splitDirX + (v.minY + v.maxY) * splitDirY;
-          return a < b ? -1 : a > b ? 1 : 0;
+          return if (a < b) -1 else if (a > b) 1 else 0;
         });
         final mid = sorted.length >> 1;
         left = sorted.slice(0, mid);
@@ -1370,7 +1370,7 @@ class WireOffcutPhysics {
         final sorted = cluster.copy();
         sorted.sort((u, v) -> {
           final a = u.minX + u.maxX, b = v.minX + v.maxX;
-          return a < b ? -1 : a > b ? 1 : 0;
+          return if (a < b) -1 else if (a > b) 1 else 0;
         });
         final mid = sorted.length >> 1;
         left = sorted.slice(0, mid);
@@ -1385,7 +1385,7 @@ class WireOffcutPhysics {
         final sorted = cluster.copy();
         sorted.sort((u, v) -> {
           final a = u.minY + u.maxY, b = v.minY + v.maxY;
-          return a < b ? -1 : a > b ? 1 : 0;
+          return if (a < b) -1 else if (a > b) 1 else 0;
         });
         final mid = sorted.length >> 1;
         left = sorted.slice(0, mid);
@@ -1400,7 +1400,7 @@ class WireOffcutPhysics {
         final sorted = cluster.copy();
         sorted.sort((u, v) -> {
           final a = u.minZ + u.maxZ, b = v.minZ + v.maxZ;
-          return a < b ? -1 : a > b ? 1 : 0;
+          return if (a < b) -1 else if (a > b) 1 else 0;
         });
         final mid = sorted.length >> 1;
         left = sorted.slice(0, mid);

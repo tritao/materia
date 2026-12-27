@@ -52,8 +52,8 @@ class HobberTrayProposalPreview {
     final inner = [for (l in loops) if (area(l) < 0) l][0];
     final parts:Array<SceneArtifactPart> = [];
     function add(id:String, name:String, body:Part, color:Array<Float>):Void {
-      final material = id == "tray-proposal" ? "compact-laminate" : id.startsWith("anchor-")
-        ? "stainless-sheet" : id.startsWith("compression-") ? "machined-steel" : "rubber";
+      final material = if (id == "tray-proposal") "compact-laminate" else if (id.startsWith("anchor-"))
+        "stainless-sheet" else if (id.startsWith("compression-")) "machined-steel" else "rubber";
       final rendered = AssemblyPreview.part(id, name, body, material, null, null);
       parts.push({
         id: rendered.id,

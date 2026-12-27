@@ -625,9 +625,9 @@ class DeliveryCli {
       return Ok();
     }
     final building = plan.building;
-    print(detail ? framingkit.RaftDetail.svg(framingkit.ResolvedFraming(building), wall ?? "") : takeoff
-      ? framingkit.WallSheathing.takeoff(building) : machining
-      ? framingkit.SteelFraming.machiningSchedule(building) : framingkit.SteelFraming.cutList(building));
+    print(if (detail) framingkit.RaftDetail.svg(framingkit.ResolvedFraming(building),
+      wall ?? "") else if (takeoff) framingkit.WallSheathing.takeoff(building) else if (machining)
+      framingkit.SteelFraming.machiningSchedule(building) else framingkit.SteelFraming.cutList(building));
     return Ok();
   }
 

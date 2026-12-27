@@ -735,7 +735,7 @@ internal class MepRoutingGeometry {
     final violations:Array<SlopeViolation> = [];
     for (r in router.runs) {
       final isGravity = r.system == "waste" || r.system == "condensate" || r.system == "rain";
-      final minSlope = router.requiredSlopeByRun.get(r.id) ?? (isGravity ? 1.0 : 0.0);
+      final minSlope = router.requiredSlopeByRun.get(r.id) ?? (if (isGravity) 1.0 else 0.0);
       if (!isGravity && minSlope <= 0) continue;
       for (i in 1...r.points.length) {
         final a = r.points[i - 1];

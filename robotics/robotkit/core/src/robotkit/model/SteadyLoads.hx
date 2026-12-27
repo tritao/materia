@@ -24,6 +24,6 @@ class SteadyLoads {
   public function copy():SteadyLoads return SteadyLoads(railDrag, gravity);
 
   /** The friction a sliding joint's rails add, in N: its own dry friction, or the assumed rail drag. */
-  public function friction(joint:Joint):Float return joint.frictionLoss
-    > 0.0 ? joint.frictionLoss : joint.type == JointType.Prismatic ? railDrag : 0.0;
+  public function friction(joint:Joint):Float return if (joint.frictionLoss
+    > 0.0) joint.frictionLoss else if (joint.type == JointType.Prismatic) railDrag else 0.0;
 }

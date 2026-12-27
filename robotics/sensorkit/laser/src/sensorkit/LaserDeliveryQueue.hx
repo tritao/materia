@@ -27,8 +27,8 @@ class LaserDeliveryQueue<T> {
       throw "Laser delivery capture is replayed or out of order";
     if (pending.length >= capacity) throw "Laser delivery queue overflow";
     pending.push(LaserDeliverySample(profile, context));
-    pending.sort((a, b) -> a.profile.deliveryTime < b.profile.deliveryTime ? -1 : a.profile.deliveryTime
-      > b.profile.deliveryTime ? 1 : a.profile.sequence - b.profile.sequence);
+    pending.sort((a, b) -> if (a.profile.deliveryTime < b.profile.deliveryTime) -1 else if (a.profile.deliveryTime
+      > b.profile.deliveryTime) 1 else a.profile.sequence - b.profile.sequence);
     sequence = profile.sequence;
     captureTime = profile.captureTime;
   }

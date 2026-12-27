@@ -43,7 +43,7 @@ class MotionLimits {
   }
 
   static function clamp(value:Float, magnitude:Float):Float {
-    return value > magnitude ? magnitude : (value < -magnitude ? -magnitude : value);
+    return if (value > magnitude) magnitude else if (value < -magnitude) -magnitude else value;
   }
 
   static function approach(from:Float, to:Float, amount:Float):Float {

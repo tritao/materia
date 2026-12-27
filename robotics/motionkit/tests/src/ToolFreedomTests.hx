@@ -328,17 +328,19 @@ class ToolFreedomTests extends MotionKitTestSupport {
         i < 3 ? JointType.Prismatic : JointType.Revolute,
         parent,
         child));
-      joint.axis = i == 0 ? [0.0, 1.0, 0.0] : i == 1 ? [1.0, 0.0, 0.0] : i == 2 ? [0.0, 0.0, -1.0] : i == 3 ? [
-        0.0,
-        0.0,
-        1.0
-      ] : [
-        1.0,
-        0.0,
-        0.0
-      ];
-      joint.limits.lower = i < 3 ? 0 : i == 3 ? -Math.PI : -Math.PI / 2;
-      joint.limits.upper = i == 0 ? 1 : i == 1 ? 1.2 : i == 2 ? 0.6 : i == 3 ? Math.PI : Math.PI / 2;
+      joint.axis = if (i == 0) [0.0, 1.0, 0.0] else if (i == 1) [1.0, 0.0, 0.0] else if (i == 2) [0.0, 0.0,
+        -1.0] else if (i == 3) [
+          0.0,
+          0.0,
+          1.0
+        ] else [
+          1.0,
+          0.0,
+          0.0
+        ];
+      joint.limits.lower = if (i < 3) 0 else if (i == 3) -Math.PI else -Math.PI / 2;
+      joint.limits.upper = if (i == 0) 1 else if (i == 1) 1.2 else if (i == 2) 0.6 else if (i == 3) Math.PI
+        else Math.PI / 2;
       if (i == 3) {
         joint.parentFramePosition = [0.0, -0.367, 1.4025];
         joint.parentFrameRotation = [Math.cos(Math.PI / 8), Math.sin(Math.PI / 8), 0.0, 0.0];
@@ -444,7 +446,8 @@ class ToolFreedomTests extends MotionKitTestSupport {
         rotation ? JointType.Revolute : JointType.Prismatic,
         parent,
         child));
-      joint.axis = rotation ? [0.0, 0.0, 1.0] : [for (k in 0...3) k == (coordinate < 0 ? 0 : coordinate) ? 1.0 : 0.0];
+      joint.axis = if (rotation) [0.0, 0.0,
+        1.0] else [for (k in 0...3)(if (k == (if (coordinate < 0) 0 else coordinate)) 1.0 else 0.0)];
       joint.limits.lower = rotation ? -0.2 : -1.0;
       joint.limits.upper = rotation ? 0.2 : 1.0;
       parent = child;

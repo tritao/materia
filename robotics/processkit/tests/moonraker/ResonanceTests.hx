@@ -30,12 +30,13 @@ class ResonanceTests {
       var refused = false;
       try KlipperResonance.measure("x",
         spectrum(kind == 1 ? 100 : 57),
-        kind == 2 ? spectrum(57) : kind == 5 ? decay(57, -0.085) : kind == 6 ? decay(57, 0.085).replace("9810",
-        "nan") : decay(57,
+        if (kind == 2) spectrum(57) else if (kind == 5) decay(57, -0.085) else if (kind == 6) decay(57,
+        0.085).replace("9810",
+        "nan") else decay(57,
         0.085,
         kind == 0),
         0,
-        kind == 3 ? 0.04 : kind == 4 ? 0.3 : 0.2,
+        if (kind == 3) 0.04 else if (kind == 4) 0.3 else 0.2,
         "spectrum",
         "decay") catch (_:Exception) refused = true;
       check(refused,

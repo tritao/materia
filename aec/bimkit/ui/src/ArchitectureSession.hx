@@ -548,9 +548,9 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     editingParcel = false;
     editingExclusion = exclusion;
     lineIndex = index;
-    lineDraft = site == null ? [] : index == -1 ? site.boundary.copy()
-      : exclusion ? (index >= 0 && index < site.exclusions.length ? site.exclusions[index].copy() : [])
-      : index >= 0 && index < site.breaklines.length ? site.breaklines[index].copy() : [];
+    lineDraft = if (site == null) [] else if (index == -1) site.boundary.copy() else if (exclusion)
+      (if (index >= 0 && index < site.exclusions.length) site.exclusions[index].copy() else [])
+      else if (index >= 0 && index < site.breaklines.length) site.breaklines[index].copy() else [];
     surveyPoint = "";
     status = "";
   }
@@ -577,8 +577,8 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     }
     if (site == null || lineIndex < -1) return;
     if (!remove && lineDraft.length < (editingExclusion || lineIndex == -1 ? 3 : 2)) {
-      status = editingExclusion ? "Choose at least three exclusion points" : lineIndex == -1
-        ? "Choose at least three boundary points" : "Choose at least two breakline points";
+      status = if (editingExclusion) "Choose at least three exclusion points" else if (lineIndex == -1)
+        "Choose at least three boundary points" else "Choose at least two breakline points";
       return;
     }
     create(archkit.Survey.setPath(plan, lineIndex, remove ? [] : [for (i in lineDraft) site.points[i].id],

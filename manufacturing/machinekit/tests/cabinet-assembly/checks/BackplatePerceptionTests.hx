@@ -35,8 +35,9 @@ class BackplatePerceptionTests {
         final acquired = fault == "stale" ? now - Int64.ofInt(50000001) : now;
         {
           member: member, frame: SensorFrame("camera", "pose_estimate", fault == "frame" ? "wrong" : "camera",
-            Int64.ofInt(1), acquired, [], now, "", null, null, fault == "clock" ? "wrong" : fault == "target-clock"
-            ? "other-planning" : "cabinet-planning", fault == "target-clock" ? "other-planning" : "cabinet-planning"),
+            Int64.ofInt(1), acquired, [], now, "", null, null,
+            if (fault == "clock") "wrong" else if (fault == "target-clock") "other-planning" else "cabinet-planning",
+            fault == "target-clock" ? "other-planning" : "cabinet-planning"),
           frameTmember: assembly.owner.worldPose(member), confidence: 1.0,
           positionErrorM: fault == "uncertain" ? 0.001 : 0.000005, angleErrorRad: 0.000005
         };

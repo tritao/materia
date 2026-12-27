@@ -261,8 +261,8 @@ class HobberAccuracyBudget {
           "Hob accuracy grade AA (DIN 3968) or a ground carbide hob");
       }
       if (list.length > before) {
-        list[list.length - 1].family = u.quantity == "radialRunout" ? "hob chain radial runout" : u.quantity
-          == "axialRunout" ? "hob chain axial runout" : "hob profile error";
+        list[list.length - 1].family = if (u.quantity == "radialRunout") "hob chain radial runout" else if (u.quantity
+          == "axialRunout") "hob chain axial runout" else "hob profile error";
       }
     }
   }
@@ -597,7 +597,7 @@ class HobberAccuracyBudget {
     final rows = families(result);
     rows.sort((a, b) -> {
       final fa = share(a, result.limitTarget).fraction, fb = share(b, result.limitTarget).fraction;
-      return fa > fb ? -1 : fa < fb ? 1 : 0;
+      return if (fa > fb) -1 else if (fa < fb) 1 else 0;
     });
     return rows;
   }

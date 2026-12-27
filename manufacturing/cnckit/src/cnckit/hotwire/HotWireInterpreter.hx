@@ -207,7 +207,7 @@ class HotWireInterpreter {
         final word = entry;
         if (word == null) continue;
         final value = word.value * state.unit;
-        next[index] = state.absolute ? value + (machine ? 0 : offset[index]) : next[index] + value;
+        next[index] = if (state.absolute) value + (if (machine) 0 else offset[index]) else next[index] + value;
         if (!Math.isFinite(next[index])) fail(block, "Tower coordinate overflow", word);
       }
       var moved = false;

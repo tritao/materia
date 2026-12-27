@@ -301,7 +301,7 @@ private class Candidates {
         best = point.id;
       }
     }
-    return best ?? (fixed == pointId ? null : fixed);
+    return best ?? (if (fixed == pointId) null else fixed);
   }
 
   static inline final HOLDS_TOLERANCE:Float = 1e-6;

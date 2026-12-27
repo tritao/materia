@@ -73,7 +73,7 @@ class BlueprintCatalogSource implements CatalogSource {
       }
       rows.push(Keyed("results:" + state.query, CatalogBrowserWidgets.resultsList(results)));
     }
-    final active = found.find(d -> d.id == state.selectedId) ?? (found.length > 0 ? found[0] : null);
+    final active = found.find(d -> d.id == state.selectedId) ?? (if (found.length > 0) found[0] else null);
     if (active != null) {
       final detail = active.label + "\nID: " + active.id
         + (active.version != "" ? "\nVersion: " + active.version : "");

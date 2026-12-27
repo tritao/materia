@@ -194,8 +194,8 @@ class ManufacturingAudit {
       }
     }
     // Prefer larger runs, then shorter stock. A target cannot itself be replaced.
-    families.sort((a, b) -> a.parts.length != b.parts.length ? b.parts.length - a.parts.length
-      : a.length != b.length ? std.Comparison.compare(a.length, b.length) : std.Comparison.compare(a.pattern,
+    families.sort((a, b) -> if (a.parts.length != b.parts.length) b.parts.length - a.parts.length
+      else if (a.length != b.length) std.Comparison.compare(a.length, b.length) else std.Comparison.compare(a.pattern,
       b.pattern));
     final retained:Map<String, Array<PartFamily>> = [];
     for (i in 0...families.length) {

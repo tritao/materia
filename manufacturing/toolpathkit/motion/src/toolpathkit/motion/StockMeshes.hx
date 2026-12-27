@@ -25,7 +25,7 @@ class StockMeshes implements std.Disposable {
     // Size preview chunks to the stock's tile count so small workpieces remesh only
     // the local tiles a cut touches while large sheets stay bounded in part count.
     final tiles = stock.tilesX() * stock.tilesY();
-    final chunkTiles = tiles <= 256 ? 1 : tiles <= 1024 ? 2 : 4;
+    final chunkTiles = if (tiles <= 256) 1 else if (tiles <= 1024) 2 else 4;
     preview = StockPreviewWorker(stock, coloring, chunkTiles);
   }
 

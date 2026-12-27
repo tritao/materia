@@ -32,11 +32,11 @@ class MoldCores {
   }
 
   public static function removal(core:CastingMoldCore):materia.tooling
-    .casting.CastingMoldPlan.CoreRemoval return core.support.kind
-    != materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge
-    ? receiverId(core) == "bed" ? materia.tooling.casting.CastingMoldPlan.CoreRemoval.BreakoutThroughBed
-    : materia.tooling.casting.CastingMoldPlan.CoreRemoval.BreakoutThroughPanel
-    : materia.tooling.casting.CastingMoldPlan.CoreRemoval.BreakoutThroughFill;
+    .casting.CastingMoldPlan.CoreRemoval return if (core.support.kind
+    != materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge)
+    (if (receiverId(core) == "bed") materia.tooling.casting.CastingMoldPlan.CoreRemoval.BreakoutThroughBed
+    else materia.tooling.casting.CastingMoldPlan.CoreRemoval.BreakoutThroughPanel)
+    else materia.tooling.casting.CastingMoldPlan.CoreRemoval.BreakoutThroughFill;
 
   public static function physical(core:CastingMoldCore):CastingRegion {
     final foot = core.support.foot;

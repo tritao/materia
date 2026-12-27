@@ -107,17 +107,17 @@ class SlotHardwareChecks {
           // Coarse search is only for a static clearance candidate, never a seating proof.
           for (i in 0...21) {
             final depth = i * 0.25;
-            final normal = face == 0 ? Vector.X() : face == 1 ? Vector.Y() : face == 2 ? Vector(-1, 0,
-              0) : Vector(0,
+            final normal = if (face == 0) Vector.X() else if (face == 1) Vector.Y() else if (face == 2) Vector(-1, 0,
+              0) else Vector(0,
               -1,
               0);
             final tangent = (face == 0 || face == 2) ? Vector.Y() : Vector.X();
-            final origin = face == 0 ? Vector(dims[0] / 2 - depth, offset, 20) : face == 1 ? Vector(offset,
+            final origin = if (face == 0) Vector(dims[0] / 2 - depth, offset, 20) else if (face == 1) Vector(offset,
               dims[1] / 2 - depth,
-              20) : face == 2 ? Vector(
+              20) else if (face == 2) Vector(
               -dims[0] / 2 + depth,
               offset,
-              20) : Vector(offset,
+              20) else Vector(offset,
               -dims[1] / 2 + depth,
               20);
             final placed = envelope.placed(Location(Plane(origin, tangent, normal)));

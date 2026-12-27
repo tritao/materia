@@ -337,5 +337,5 @@ class BendSequencer {
     }
     failures.push(candidate);
   }
-  static function compareInt(a:Int, b:Int):Int return a < b ? -1 : a > b ? 1 : 0;
+  static function compareInt(a:Int, b:Int):Int return if (a < b) -1 else if (a > b) 1 else 0;
 }

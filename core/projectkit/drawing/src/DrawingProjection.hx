@@ -187,7 +187,7 @@ private class DrawingOcclusionNode {
       final splitX = hiX - loX >= hiY - loY;
       values.sort((a, b) -> {
         final first = splitX ? a.centreX : a.centreY, second = splitX ? b.centreX : b.centreY;
-        return first < second ? -1 : first > second ? 1 : 0;
+        return if (first < second) -1 else if (first > second) 1 else 0;
       });
       final middle = (values.length / 2).toInt();
       left = DrawingOcclusionNode(values.slice(0, middle));
@@ -265,8 +265,8 @@ class DrawingProjection {
       });
     }
     if (includeSection) {
-      final axis = sectionAxis < 0 ? 0 : (sectionAxis > 2 ? 2 : sectionAxis);
-      final normal = axis == 0 ? [1.0, 0.0, 0.0] : (axis == 1 ? [0.0, -1.0, 0.0] : [0.0, 0.0, 1.0]);
+      final axis = if (sectionAxis < 0) 0 else if (sectionAxis > 2) 2 else sectionAxis;
+      final normal = if (axis == 0) [1.0, 0.0, 0.0] else if (axis == 1) [0.0, -1.0, 0.0] else [0.0, 0.0, 1.0];
       final up = axis == 2 ? [0.0, 1.0, 0.0] : [0.0, 0.0, 1.0];
       specs.push({
         id: "Section A-A",
@@ -1258,7 +1258,7 @@ class DrawingProjection {
           final sx = uxX * Math.cos(start) + uyX * Math.sin(start);
           final sy = uxY * Math.cos(start) + uyY * Math.sin(start);
           final startDeg = Math.atan2(sy, sx) * 180.0 / Math.PI;
-          final sweepDeg = full ? 360.0 : (cross2d >= 0.0 ? 270.0 : -270.0);
+          final sweepDeg = if (full) 360.0 else if (cross2d >= 0.0) 270.0 else -270.0;
           arcs.push({
             cx: p0.x,
             cy: p0.y,

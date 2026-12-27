@@ -36,7 +36,7 @@ class RoofEdit {
 
   /** The pitch that `form` accepts, as close to `pitch` as it allows: flat has none, and only mono may fall either way. */
   public static function pitchFor(form:String, pitch:Int):Int
-    return form == "flat" ? 0 : pitch == 0 ? 30 : form == "mono" ? pitch : (Math.abs(pitch)).toInt();
+    return if (form == "flat") 0 else if (pitch == 0) 30 else if (form == "mono") pitch else (Math.abs(pitch)).toInt();
 
   /** Changes the form alone, with the pitch that the new form needs. */
   public static function setForm(plan:Plan, id:String, form:String):Result<Plan, String> {

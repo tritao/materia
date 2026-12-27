@@ -187,7 +187,8 @@ class KinematicsContractTests extends MotionKitTestSupport {
         j < 3 ? JointType.Prismatic : JointType.Revolute,
         parent,
         child));
-      joint.axis = j < 3 ? [for (k in 0...3) k == j ? 1.0 : 0.0] : j == 3 ? [0.0, 0, 1] : [1.0, 0, 0];
+      joint.axis = if (j < 3) [for (k in 0...3)(if (k == j) 1.0 else 0.0)] else if (j == 3) [0.0, 0, 1] else [1.0, 0,
+        0];
       joint.limits.lower = -4;
       joint.limits.upper = 4;
       parent = child;

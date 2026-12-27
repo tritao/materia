@@ -71,7 +71,7 @@ class Pedestal extends MachineComponent {
     final column:Float = columnDiameter ?? flange.flangeDiameter;
     if (!(column >= flange.boltCircleDiameter + flangeScrew.spec.headDiameter))
       throw "Pedestal column must be wider than the flange bolt circle plus a screw head";
-    final floorScrew = column <= 60 ? "M8" : column <= 120 ? "M10" : "M12";
+    final floorScrew = if (column <= 60) "M8" else if (column <= 120) "M10" else "M12";
     final floorPart = SocketHeadCapScrew.metric(floorScrew, 10);
     final head = floorPart.spec.headDiameter;
     final resolvedDetail:PedestalDetail = detail ?? emptyDetail();

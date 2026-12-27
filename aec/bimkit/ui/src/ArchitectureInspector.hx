@@ -551,7 +551,7 @@ class ArchitectureInspector {
         default: prettyName;
       };
     }
-    if (shared) return prettyName + (inherited ? (field == null ? " (type)" : " (override)") : "");
+    if (shared) return prettyName + (if (inherited)(if (field == null) " (type)" else " (override)") else "");
     if (opening && name == "mark") return "Mark (" + plan.openingTag(id) + ")";
     if (field == null) return prettyName + (inherited ? " (type)" : " (default)");
     if (readOnly && state.draft == state.accepted) return prettyName + " (fx)";
@@ -618,7 +618,7 @@ class ArchitectureInspector {
         case Ok(found): found;
         case Err(reason): throw Exception('Could not read $name of #$id: $reason');
       };
-      final suffix = inherited ? (field == null ? " (type)" : " (override)") : "";
+      final suffix = if (inherited)(if (field == null) " (type)" else " (override)") else "";
       return ComponentInspector.scalar(contract, parameter, key, OpeningFields.label(name) + suffix,
         fieldCategory(b, name, definition), state.draft != state.accepted || (inherited && field == null), value -> {
           if (state.plan != plan || state.revision() != revision || state.draft != state.accepted)
@@ -642,7 +642,7 @@ class ArchitectureInspector {
     },
       stepFor = (b, name, spec) -> {
       if (spec.type == "quantity:length")
-        return name == "steelBraceGauge" ? 0.1 : name == "steelBraceWidth" ? 1.0 : 10.0;
+        return if (name == "steelBraceGauge") 0.1 else if (name == "steelBraceWidth") 1.0 else 10.0;
       if (spec.type == "Float" && TerrainInspector.isEarthwork(b.kind, name)) return 0.1;
       return null;
     },
@@ -713,14 +713,14 @@ class ArchitectureInspector {
       room:String, level:bimkit.core.Storey, field:String):Void {
     final ceiling = field == "ceilingAssembly";
     final skirting = field == "skirtingAssembly";
-    final category = skirting ? "Skirting" : ceiling ? "Suspended ceiling" : "Floor finish";
-    final key = (skirting ? "skirting." : ceiling ? "ceiling." : "finish.") + room;
-    final parts = (skirting ? plan.building.skirtings : ceiling
-      ? plan.building.roomCeilings : plan.building.floorFinishes).get(room);
+    final category = if (skirting) "Skirting" else if (ceiling) "Suspended ceiling" else "Floor finish";
+    final key = (if (skirting) "skirting." else if (ceiling) "ceiling." else "finish.") + room;
+    final parts = (if (skirting) plan.building.skirtings else if (ceiling) plan.building.roomCeilings
+      else plan.building.floorFinishes).get(room);
     final assigned = parts == null ? null : parts[0].assembly;
     final current = assigned?.id ?? "none";
     // A room shows all three pickers at once, so each says which surface it sets.
-    final label = skirting ? "Skirting assembly" : ceiling ? "Ceiling assembly" : "Floor assembly";
+    final label = if (skirting) "Skirting assembly" else if (ceiling) "Ceiling assembly" else "Floor assembly";
     final block = plan.binding.document.byId(room);
     if (block != null) {
       final thicknesses = Map<String, Float>();
@@ -745,7 +745,7 @@ class ArchitectureInspector {
       policy.descriptorIdFor = (_, _, _) -> key;
       policy.categoryFor = (_, _, _) -> category;
       policy.labelFor = (_, _, _, _, isFormula) -> label + (isFormula ? " (fx)" : "");
-      policy.noneLabelFor = (_, _, _) -> skirting ? "No skirting" : ceiling ? "No ceiling" : "No finish";
+      policy.noneLabelFor = (_, _, _) -> if (skirting) "No skirting" else if (ceiling) "No ceiling" else "No finish";
       policy.referenceFilter = (_, _, _, candidate) -> thicknesses.exists(candidate.id ?? "");
       policy.referenceLabelFor = (_, _, _, candidate) -> (candidate.labels.length > 0 ? candidate.labels[0] : "")
         + " · " + (thicknesses.get(candidate.id ?? "") ?? 0.0) + " mm";
@@ -759,8 +759,8 @@ class ArchitectureInspector {
       for (p in parts) volume += p.volume();
       if (ceiling || skirting) {
         final floor = plan.building.floorFinishes.get(room);
-        final clear = skirting
-          ? parts[0].height : parts[0].bottom - level.elevation - (floor == null ? 0 : floor[0].height);
+        final clear = if (skirting) parts[0].height else parts[0].bottom - level.elevation
+          - (if (floor == null) 0 else floor[0].height);
         final height = PropertyDescriptorOptions {category,
           unit = "mm",
           step = 10,
@@ -855,8 +855,8 @@ class ArchitectureInspector {
         part.volume);
     }
     for (part in r.trim) {
-      final group = r.owner(part) != id ? "Roof openings" : (part.runs.length > 0
-        || part.label == "Downpipe") ? "Roof drainage" : "Roof edges";
+      final group = if (r.owner(part) != id) "Roof openings" else if (part.runs.length > 0
+        || part.label == "Downpipe") "Roof drainage" else "Roof edges";
       reading(result, part.id + ".volume", part.label + " volume",
         Math.fround(part.volume() / 1000) / 1000000 + " m³", group);
       if (part.runs.length > 0) {
@@ -912,8 +912,9 @@ class ArchitectureInspector {
               : archkit.RoofEdit.setPitch(state.plan, id, end, n)) ? Applied : Rejected(state.message);
           };
           final key = "roof." + id + "." + end.owner + "." + end.face + (length ? ".overhang" : ".pitch");
-          final label = end.face + " #" + end.owner + (computed ? " (fx)" : custom == null ? " (auto)" : "");
-          final amount = custom ?? (length ? r.spec.overhang : r.spec.pitch);
+          final label = end.face + " #" + end.owner
+            + (if (computed) " (fx)" else if (custom == null) " (auto)" else "");
+          final amount = custom ?? (if (length) r.spec.overhang else r.spec.pitch);
           result.push(PropertyDescriptor(key, label, PropertyType.Text, () -> PropertyValue.Text('${amount}'),
             (_, _) -> {}, options));
         }
@@ -1030,7 +1031,7 @@ class ArchitectureInspector {
         case Tee: "T-join";
         case Cross: "Cross";
       };
-      final label = i == 0 ? "Start" : i == nodes.length - 1 ? "End" : "Join " + i;
+      final label = if (i == 0) "Start" else if (i == nodes.length - 1) "End" else "Join " + i;
       detail("node" + i, label, kind + " " + node.x + "," + node.y + " mm");
     }
     final neighbors = network.neighbors(id);
@@ -1186,8 +1187,8 @@ class ArchitectureInspector {
             final cut = r.openings.find(o -> o.id == id);
             if (cut != null) {
               final joined = cut.outline.length > 0;
-              reading(result, id + ".join", "Roof connection", joined
-                ? (d.form == "gable" ? "Two valleys" : "Straight intersection") : "Box · rear wall",
+              reading(result, id + ".join", "Roof connection",
+                if (joined)(if (d.form == "gable") "Two valleys" else "Straight intersection") else "Box · rear wall",
                 "Dormer measurements");
               final host = switch bimkit.core.RoofOpening.plane(r.surface, d.x, d.y) {
                 case Ok(found): found;
@@ -1306,7 +1307,7 @@ class ArchitectureInspector {
           final depthLock = archkit.DimensionLock.has(plan, room.id, false);
           if (widthLock || depthLock) {
             reading(result, room.id + ".locks", "Locked",
-              widthLock && depthLock ? "Width and depth" : widthLock ? "Width" : "Depth");
+              if (widthLock && depthLock) "Width and depth" else if (widthLock) "Width" else "Depth");
           }
           reading(result, room.id + ".perimeter", "Inside perimeter", measure.perimeterM + " m");
           inspect(room.id);

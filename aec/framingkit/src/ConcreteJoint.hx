@@ -54,7 +54,8 @@ struct ConcreteJoint {
             final width = Math.min(b.spec.width, v ? c.width : c.depth);
             if (width < 200 || c.width < 200 || c.depth < 200 || b.bottom < c.bottom + drill)
               throw Exception('Insufficient column or beam contact on #$key');
-            final face = v ? (c.y < b.south ? b.south : b.south + b.span) : (c.x < b.left ? b.left : b.left + b.span);
+            final face = if (v)(if (c.y < b.south) b.south else b.south + b.span) else if (c.x < b.left) b.left
+              else b.left + b.span;
             var index = 0;
             for (sign in [-1, 1]) {
               for (z in [b.bottom + 70, b.bottom + b.spec.depth - 130]) {

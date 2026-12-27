@@ -47,7 +47,7 @@ class RuledSolid {
         index: i, cost: cost
       };
     }];
-    candidates.sort((x, y) -> x.cost < y.cost ? -1 : (x.cost > y.cost ? 1 : x.index - y.index));
+    candidates.sort((x, y) -> if (x.cost < y.cost) -1 else if (x.cost > y.cost) 1 else x.index - y.index);
     var best:Null<RulednessReport> = null;
     var attempts = 0;
     var invalid = "";

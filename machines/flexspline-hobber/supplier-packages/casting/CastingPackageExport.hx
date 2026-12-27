@@ -88,7 +88,7 @@ class CastingPackageExport {
 
   /** Section of the as-cast body, world coordinates, arcs sampled. */
   static function section(body:cadkit.modeling.Part, name:String, axis:String, offset:Float):Any {
-    final direction = axis == "x" ? {x: 1.0, y: 0.0, z: 0.0} : axis == "y" ? {x: 0.0, y: 1.0, z: 0.0} : {
+    final direction = if (axis == "x") {x: 1.0, y: 0.0, z: 0.0} else if (axis == "y") {x: 0.0, y: 1.0, z: 0.0} else {
       x: 0.0,
       y: 0.0,
       z: 1.0

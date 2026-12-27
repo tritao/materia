@@ -186,7 +186,8 @@ class KinematicPreview implements Observable implements std.Disposable {
       case WaitInput(channel, Equals(value), _):
         'Geometry waits for $channel = $value; no physical observation';
       case _:
-        completed ? "Geometry preview complete" : playing ? "Planning/replaying geometry" : "Geometry paused";
+        if (completed)
+          "Geometry preview complete" else if (playing) "Planning/replaying geometry" else "Geometry paused";
     }
   }
 

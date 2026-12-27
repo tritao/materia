@@ -152,7 +152,7 @@ class MachinedPackageExport {
     final dims = [for (i in 0...3) hi[i] - lo[i]];
     // Old axis o0 (longest) becomes X, o1 Y, o2 Z; an odd permutation flips Z so the move stays a rotation.
     final order = [0, 1, 2];
-    order.sort((a, b) -> dims[a] > dims[b] + 1e-9 ? -1 : dims[b] > dims[a] + 1e-9 ? 1 : a - b);
+    order.sort((a, b) -> if (dims[a] > dims[b] + 1e-9) -1 else if (dims[b] > dims[a] + 1e-9) 1 else a - b);
     final images:Array<Array<Float>> = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
     images[order[0]][0] = 1;
     images[order[1]][1] = 1;

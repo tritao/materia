@@ -23,7 +23,7 @@ class Locations {
       throw "invalid polar pattern";
     }
     final full = Math.abs(Math.abs(sweep) - 2 * Math.PI) < 1e-10;
-    final divisor = full ? count : (count > 1 ? count - 1 : 1);
+    final divisor = if (full) count else if (count > 1) count - 1 else 1;
     final result:Array<Location> = [];
     for (i in 0...count) {
       final a = start + sweep * i / divisor;

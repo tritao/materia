@@ -16,8 +16,9 @@ class CollisionBounds {
   public function corners():Array<Float> {
     final c = centre;
     final h = halfExtents;
-    return [for (i in 0...8) for (a in 0...3)(a
-      == 0 ? c.x : a == 1 ? c.y : c.z) + ((i & (1 << a)) == 0 ? -1 : 1) * (a == 0 ? h.x : a == 1 ? h.y : h.z)];
+    return [for (i in 0...8) for (a in 0...3)(if (a
+      == 0) c.x else if (a == 1) c.y else c.z)
+      + (if ((i & (1 << a)) == 0) -1 else 1) * (if (a == 0) h.x else if (a == 1) h.y else h.z)];
   }
 
   /** How far a shape reaches from its own origin; infinite for height fields and half-spaces. */

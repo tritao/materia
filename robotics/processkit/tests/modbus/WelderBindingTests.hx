@@ -26,8 +26,8 @@ class WelderBindingTests {
       supply,
       supply.poll);
     final values:Array<ProcessEventValue> = [Digital(false), Analog(8.0), Analog(24.0)];
-    final read = function(channel:String):ProcessEventValue return values[channel
-      == "torch" ? 0 : channel == "wire" ? 1 : 2];
+    final read = function(channel:String):ProcessEventValue return values[if (channel
+      == "torch") 0 else if (channel == "wire") 1 else 2];
     binding.update(0.0, read);
     binding.update(0.01, read);
     if (supply.arcs.length != 1 || supply.wires.length != 1 || supply.voltages.length != 1

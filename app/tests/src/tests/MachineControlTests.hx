@@ -652,7 +652,7 @@ import projectkit.scene.SceneObjectData;
         check(session.document.history.undoCount == history + 1, "spindle pane gesture records one edit: " + test.id);
         final axis = MachineControlModel.axes(session).filter(a -> a.id == test.id)[0];
         near(axis.value,
-          rotary ? 47 : test.id == "spindle/drawbar-release" ? 3.6 : 5.2,
+          if (rotary) 47 else if (test.id == "spindle/drawbar-release") 3.6 else 5.2,
           "spindle pane changes its own joint");
         for (i in 0...test.parts.length) {
           final after = nativePose(session.scene, "spindle/" + test.parts[i]);

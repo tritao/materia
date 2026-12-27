@@ -54,7 +54,7 @@ class LeadScrewThread {
     if (!Math.isFinite(calculatedLead)) throw "Lead screw thread lead is too large";
     this.raceRootDiameter = raceRootDiameter;
     lead = calculatedLead;
-    final familyCode = family == MetricTrapezoidal ? "TR" : family == Acme ? "ACME" : "BALL";
+    final familyCode = if (family == MetricTrapezoidal) "TR" else if (family == Acme) "ACME" else "BALL";
     final handCode = hand == RightHand ? "RH" : "LH";
     designation = '${familyCode}-D${Dimension.format(screwDiameter)}-P${Dimension.format(pitch)}-S$starts-$handCode';
   }
@@ -113,7 +113,7 @@ class LeadScrewThread {
       return root;
     }
     if (family == Acme) return screwDiameter - pitch;
-    final clearance = pitch <= 5 ? 0.25 : pitch <= 12 ? 0.5 : 1.0;
+    final clearance = if (pitch <= 5) 0.25 else if (pitch <= 12) 0.5 else 1.0;
     return screwDiameter - pitch - 2 * clearance;
   }
 

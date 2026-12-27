@@ -145,7 +145,7 @@ class WallSheathing {
 
       final cuts = exterior ? exteriorCuts : interiorCuts;
       // Room walls extend to the outer face of the peer. Stop the inner lining at its core.
-      final trim = exterior ? 0.0 : wall.independent() ? -width : core;
+      final trim = if (exterior) 0.0 else if (wall.independent()) -width else core;
       final left = startWrap > 0 ? startWrap + trim : 0.0;
       final right = wall.span() - (endWrap > 0 ? endWrap + trim : 0.0);
       final joints = joints(wall, layer, junctions);
@@ -179,7 +179,7 @@ class WallSheathing {
           final count = full + (remainder > 0.000001 ? 1 : 0);
           final balance = full > 0 && remainder > 0.000001 && remainder < 300;
           for (panel in 0...count) {
-            final panelWidth = panel == count - 1 ? end - start : balance ? length / count : 1200;
+            final panelWidth = if (panel == count - 1) end - start else if (balance) length / count else 1200;
             final id = PieceIdentity.boardComponentId(layer.id, start, bottom, panelWidth, top - bottom);
             final component = WallComponent(id, layer.material + " " + layer.face, start, bottom,
               panelWidth, top - bottom, layer.thickness, offset:);
@@ -272,9 +272,8 @@ class WallSheathing {
         final height = Math.max(low, high);
         if (height < 0.000001 || y - x < 0.000001) continue;
         final rise = high - low;
-        final id = fieldPiece && layer != null
-          ? PieceIdentity.boardComponentId(layer.id, x, c.base, y - x, height, rise)
-          : index == 0 ? c.id : c.id + "/x" + PieceIdentity.coord(x);
+        final id = if (fieldPiece && layer != null) PieceIdentity.boardComponentId(layer.id, x, c.base, y - x, height,
+          rise) else if (index == 0) c.id else c.id + "/x" + PieceIdentity.coord(x);
         index++;
         final part = c.with(id:, along: x, width: y - x, height:);
         out.push(piece.with(component: part, rise:));
@@ -375,7 +374,7 @@ class WallSheathing {
       final totals:Map<String, Int> = [];
       for (pin in pins) {
         final spec = 'Rivet ${pin.spec().diameter} mm grip ${round(pin.grip())} mm'
-          + (pin.spacer > 0 ? ' flush with ${round(pin.spacer)} mm spacer' : pin.recessed ? " flush" : "")
+          + (if (pin.spacer > 0) ' flush with ${round(pin.spacer)} mm spacer' else if (pin.recessed) " flush" else "")
           + (pin.junctionShim > 0
           ? ' with ${round(pin.junctionShim)} mm junction spacer OD ${round(2*pin.spec().headRadius)} mm' : "");
         totals.set(spec, (totals.get(spec) ?? 0) + 1);
@@ -438,8 +437,8 @@ class WallSheathing {
       for (key in keys) {
         final item = quantities.get(key);
         final system = stock ? SteelPreset.catalog().find(p -> key == "Steel," + p.profile) : null;
-        final extra = system == null
-          ? (stock ? ",," : "") : ',${system.sku()},${round(system.stockKg(item.length * 1000))}';
+        final extra = if (system == null)(if (stock) ",," else "")
+          else ',${system.sku()},${round(system.stockKg(item.length * 1000))}';
         csv.append('${SteelFraming.quote(storey)},${SteelFraming.quote(host)},$key,${item.count},'
           + '${round(item.length)},${round(item.area)},${round(item.volume)}$extra\n');
       }

@@ -201,8 +201,8 @@ class Threads {
       try {
         final span = extent(face);
         final axis = face.faceAxis();
-        final end = attribute.length == null ? (attribute.direction
-          == 1 ? span.maximum : span.minimum) : attribute.start + attribute.direction * attribute.length;
+        final end = if (attribute.length == null)(if (attribute.direction
+          == 1) span.maximum else span.minimum) else attribute.start + attribute.direction * attribute.length;
         final minimum = Math.max(span.minimum, Math.min(attribute.start, end));
         final maximum = Math.min(span.maximum, Math.max(attribute.start, end));
         if (maximum > minimum + 1e-8) {

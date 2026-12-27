@@ -451,7 +451,7 @@ class WeldPlanningTests {
           final status = selectedProgram.progress(compiled,
             motionkit.robot.ManipulatorProgress(compiled.blocks.indexOf(block), block.opIndices[index], halfway));
           near(status.seamDistance,
-            section == 0 ? 0 : section == 1 ? halfway : problem.seamLength,
+            if (section == 0) 0 else if (section == 1) halfway else problem.seamLength,
             1e-12,
             "selected progress counts deposition while excluding approach, burnback and retreat travel");
           final begin = timed.evaluate(0);
@@ -770,7 +770,7 @@ class WeldPlanningTests {
       final child = model.addLink(Link(id + "-link"));
       final rotary = id == "c" || id == "a";
       final joint = model.addJoint(Joint(id, rotary ? JointType.Revolute : JointType.Prismatic, parent, child));
-      joint.axis = id == "x" || id == "a" ? [1.0, 0, 0] : id == "y" ? [0.0, 1, 0] : [0.0, 0, 1];
+      joint.axis = if (id == "x" || id == "a") [1.0, 0, 0] else if (id == "y") [0.0, 1, 0] else [0.0, 0, 1];
       joint.limits.lower = -3.0;
       joint.limits.upper = 3.0;
       joint.limits.velocity = rotary ? 2.0 : 0.1;

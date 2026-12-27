@@ -651,8 +651,8 @@ class SteppedShaft extends MachineComponent {
       outline.to(piece.name, piece.r, i == pieces.length - 1 ? totalLength - outputChamfer : piece.z1);
       if (i == pieces.length - 1) break;
       final after = pieces[i + 1];
-      final step = after.cut ? after.name + ".start" : piece.cut
-        ? piece.name + ".end" : 'shoulder-${shoulderIndex(piece.z1) + 1}';
+      final step = if (after.cut) after.name + ".start" else if (piece.cut) piece.name
+        + ".end" else 'shoulder-${shoulderIndex(piece.z1) + 1}';
       var fillet = 0.0;
       if (!piece.cut && !after.cut) {
         for (shoulder in shoulders) {

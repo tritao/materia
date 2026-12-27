@@ -110,8 +110,10 @@ class RoutedHose extends MachineComponent {
       if (!(extent > 0)) throw "Routed hose has a zero-length segment";
       length += extent;
     }
+    final serviceLabel = if (serviceKind == Vacuum) "vacuum"
+      else if (serviceKind == Pneumatic) "air" else "screw delivery";
     super(designation,
-      'Routed ${serviceKind == Vacuum ? "vacuum" : serviceKind == Pneumatic ? "air" : "screw delivery"} hose, ${Math.round(length)} mm cut',
+      'Routed $serviceLabel hose, ${Math.round(length)} mm cut',
       material,
       codeOnly);
     this.route = copied;
@@ -226,8 +228,9 @@ class RoutedHose extends MachineComponent {
       ComponentRecipeSupport.scalar("massPerMetreKg", 0.01),
       ComponentRecipeSupport.choice("service", ["Vacuum", "Pneumatic", "ScrewFeed"], "Vacuum")
     ], v -> {
-      final service = v.token("service") == "Vacuum" ? machinekit.component.PortKind.Vacuum : v.token("service")
-        == "Pneumatic" ? machinekit.component.PortKind.Pneumatic : machinekit.component.PortKind.ScrewFeed;
+      final service = if (v.token("service") == "Vacuum") machinekit.component.PortKind.Vacuum
+        else if (v.token("service")
+        == "Pneumatic") machinekit.component.PortKind.Pneumatic else machinekit.component.PortKind.ScrewFeed;
       // Stock sets the tube and part number; only the route and service are the cut's own.
       return v.token("stock") != CUSTOM ? stock(v.token("stock"),
         ComponentRecipeSupport.route(v.token("route")), service) : RoutedHose(v.token("designation"),

@@ -41,8 +41,8 @@ class PlanFrame {
     final cam = camera ?? DrawingCamera();
     // Fit both storeys without changing the active storey's dimension witnesses.
     final active = basis ?? level;
-    final bounds = reference != null ? PlanDrawing.bounds([active, reference], columns)
-      : basis != null || (columns != null && columns.length > 0) ? PlanDrawing.bounds([active], columns) : extent;
+    final bounds = if (reference != null) PlanDrawing.bounds([active, reference], columns) else if (basis != null
+      || (columns != null && columns.length > 0)) PlanDrawing.bounds([active], columns) else extent;
     // Allow either swing direction without moving the camera on a flip.
     // Use the existing fit margin first, leaving 12 pixels around the leaf.
     final allowance = 42 / DrawingCamera.fitScale(bounds.east - bounds.west, bounds.north - bounds.south, width, height,
@@ -192,7 +192,8 @@ class FloorPlanEdit implements Observable {
       x:Float, y:Float, step:Int = 100, ?roomId:String):FloorPlanEdit {
     final across = finish == null;
     final start = wall.vertical ? wall.y : wall.x;
-    final origin = across ? (wall.vertical ? wall.x : wall.y) : start + (finish == true ? wall.length : 0);
+    final origin = if (across)(if (wall.vertical) wall.x else wall.y) else start
+      + (if (finish == true) wall.length else 0);
     return FloorPlanEdit(base, frame, WallBaseline(wall, finish), x, y, step, wall.vertical == across, origin,
       false, roomId);
   }

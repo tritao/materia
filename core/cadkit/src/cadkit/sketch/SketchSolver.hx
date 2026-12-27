@@ -282,7 +282,8 @@ class SketchSolver {
         SolveDiagnostic(status, false, currentNorm, dof, iterations, badIds, message, report)));
     }
     final redundant = report.redundantOwners();
-    final status = redundant.length > 0 ? "redundant" : (dof == 0 ? "fully-constrained" : "under-constrained");
+    final status = if (redundant.length > 0) "redundant" else if (dof == 0) "fully-constrained"
+      else "under-constrained";
     var message = status == "redundant"
       ? "solution converged with locally redundant constraints" : "solution converged";
     if (degenerate)

@@ -154,8 +154,8 @@ class MotedisCatalogPanel {
   }
 
   static function downloadName(download:MotedisDownload):String {
-    final format = download.format == "application/zip" ? "CAD (ZIP)" : download.format == "application/pdf"
-      ? "Drawing (PDF)" : download.format.startsWith("image/") ? "Image" : "Technical download";
+    final format = if (download.format == "application/zip") "CAD (ZIP)" else if (download.format == "application/pdf")
+      "Drawing (PDF)" else if (download.format.startsWith("image/")) "Image" else "Technical download";
     return format + " · " + download.size;
   }
 

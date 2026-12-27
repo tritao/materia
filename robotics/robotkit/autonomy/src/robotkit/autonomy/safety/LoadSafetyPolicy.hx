@@ -75,7 +75,7 @@ class LoadSafetyPolicy implements Safety {
     if (speedScale < 0.999) restrictions.push(SpeedLimited(violation == null ? effective.maxLinearSpeed : 0.0));
     if (violation != null) restrictions.push(StopRequired(violation));
 
-    final phase = violation != null ? ProtectiveStop : (restrictions.length == 0 ? Normal : Restricted);
+    final phase = if (violation != null) ProtectiveStop else if (restrictions.length == 0) Normal else Restricted;
     final stopping = StoppingEnvelope(movingSpeed,
       configuration.reactionTimeSeconds, effective.maxLinearAcceleration);
     currentState = SafetyState(phase,

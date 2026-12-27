@@ -308,8 +308,8 @@ class FramingAuthoring implements FramingExtension {
       final pt = detail.point;
       final sys = usedSys.get(id) ?? "";
       final dia = usedDia.get(id) ?? 20.0;
-      final effCircuit = pt.circuit != "" ? pt.circuit
-        : (pt.device != "board" && pt.device != "spare" ? (usedCircuit.get(id) ?? "") : "");
+      final effCircuit = if (pt.circuit != "") pt.circuit else if (pt.device != "board" && pt.device != "spare")
+        (usedCircuit.get(id) ?? "") else "";
       final elev = levelElev.get(pt.level) ?? 0;
       final wallId = detail.wallId;
       if (wallId != null) {

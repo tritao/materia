@@ -601,9 +601,9 @@ class InsertFixturePlanner {
     for (hole in availableHoles(insert)) {
       final thread = hole.thread;
       if (thread == null) continue;
-      final reason = hole.counterbore != null
-        ? "A separate counterbore sealing cap must be specified." : (thread.profile != Metric || thread.hand != Right
-        || thread.starts != 1) ? "Select protection hardware for this non-standard set-screw thread." : null;
+      final reason = if (hole.counterbore != null) "A separate counterbore sealing cap must be specified."
+        else if (thread.profile != Metric || thread.hand != Right
+        || thread.starts != 1) "Select protection hardware for this non-standard set-screw thread." else null;
       if (reason != null) {
         result.push({
           rule: "tooling.fixture.hole-protection." + insert.id + "." + hole.id,

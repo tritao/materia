@@ -90,7 +90,7 @@ class HobbingErrorTests {
       spec.pitchRadius());
     final knots = [1.0, 0.23, -1, 0.17, 0.23, 0.0, ideal.duration];
     final source = HobbingErrorSource.measuredSync("test runtime",
-      t -> t < 0.17 ? t * 0.0001 : t < 0.23 ? 0.000017 - (t - 0.17) * 0.0002 : 0.000005,
+      t -> if (t < 0.17) t * 0.0001 else if (t < 0.23) 0.000017 - (t - 0.17) * 0.0002 else 0.000005,
       "piecewise linear measured residual with exact knots");
     final stock = stockkit.ring.RingStock.fromGearBlank(spec, 0.6, 0.1, 0.2);
     stock.setThreads(4);

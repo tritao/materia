@@ -8,7 +8,7 @@ class HgReferenceAudit {
     final rows:Array<std.json.JsonValue> = [];
     for (size in [15, 20, 25, 30, 35, 45]) {
       for (prefix in ["HGR", "HGH", "HGW"]) {
-        final model = prefix + size + (prefix == "HGR" ? "R" : prefix == "HGH" ? "CA" : "CC");
+        final model = prefix + size + (if (prefix == "HGR") "R" else if (prefix == "HGH") "CA" else "CC");
         final path = machinekit.catalog.SupplierLibraries.asset(cache, machinekit.motion.HgReferenceData.hash(model));
         final raw = Shape.importStep(path);
         final b = raw.bounds();

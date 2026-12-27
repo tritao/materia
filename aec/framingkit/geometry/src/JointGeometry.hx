@@ -12,7 +12,7 @@ class JointGeometry {
     final stock = Part.cylinderSpan(radius, -half, half);
     defer stock.close();
     final plane = Plane(origin, axis == "x" ? Vector.Y() : Vector.X(),
-      axis == "z" ? Vector.Z() : axis == "x" ? Vector.X() : Vector.Y());
+      if (axis == "z") Vector.Z() else if (axis == "x") Vector.X() else Vector.Y());
     return stock.placed(plane.location());
   }
 
@@ -24,10 +24,9 @@ class JointGeometry {
 
   public static function drilled(box:ConcreteBox, pins:Array<ConcreteJoint>, ?beam:bimkit.core.Beam,
       ?anchors:Array<framingkit.FrameBearing>):Part {
-    final stock = box.path != null ? Part.prism([for (v in box.path) Vector(v.x - box.west, v.y - box.south, 0)], 0,
-      box.top - box.bottom)
-      : beam == null ? Part.box(box.east - box.west, box.north - box.south, box.top - box.bottom, Min, Min, Min)
-      : AnchorGeometry.drilledBeam(beam, anchors ?? []);
+    final stock = if (box.path != null) Part.prism([for (v in box.path) Vector(v.x - box.west, v.y - box.south, 0)], 0,
+      box.top - box.bottom) else if (beam == null) Part.box(box.east - box.west, box.north - box.south,
+      box.top - box.bottom, Min, Min, Min) else AnchorGeometry.drilledBeam(beam, anchors ?? []);
     defer stock.close();
     final tools:Array<Part> = [];
     defer close(tools);

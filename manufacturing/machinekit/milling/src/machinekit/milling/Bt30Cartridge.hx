@@ -51,7 +51,8 @@ class Bt30Cartridge extends MachineComponent {
     }
     for (p in [[-37.5, 0.0], [37.5, 0.0], [0.0, -37.5], [0.0, 37.5]]) {
       tools.push(post(2.1, 231, 243, p[0], p[1]));
-      labels.push("reaction tap " + (p[0] < 0 ? "left" : p[0] > 0 ? "right" : p[1] < 0 ? "front" : "back"));
+      labels.push("reaction tap "
+        + (if (p[0] < 0) "left" else if (p[0] > 0) "right" else if (p[1] < 0) "front" else "back"));
     }
     return b.label(b.cutAll(body, tools, labels), "Rotor bore, flange bolts and reaction taps");
   }

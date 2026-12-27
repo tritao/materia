@@ -108,7 +108,7 @@ class DrillTapHousingCut {
     final alongZ = goal.rays(0, 0, gz.countU, gz.countV, Z), cut = stock.rays(0, 0, gz.countU, gz.countV, Z);
     function reach(ray:Array<stockkit.StockInterval>, c:Float):Float {
       var best = Math.POSITIVE_INFINITY;
-      for (p in ray) best = Math.min(best, c < p.lo ? p.lo - c : c > p.hi ? c - p.hi : 0.0);
+      for (p in ray) best = Math.min(best, if (c < p.lo) p.lo - c else if (c > p.hi) c - p.hi else 0.0);
       return best;
     }
     for (j in 0...gz.countV) {
@@ -344,7 +344,7 @@ class DrillTapHousingCut {
             // Rays along u at v = cv + offset r, and along v at u = cu + offset r.
             for (along in [0, 1]) {
               final fixed = (along == 0 ? cv : cu) + offset * radius / 1000;
-              final axis:StockAxis = along == 0 ? X : (front ? Y : Z);
+              final axis:StockAxis = if (along == 0) X else if (front) Y else Z;
               final ray = rayAt(stock, lattice, axis, front, fixed, level);
               if (ray == null) continue;
               final centre = along == 0 ? cu : cv;

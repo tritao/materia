@@ -83,8 +83,8 @@ class ConnectionOverlay {
     function marker(id:String, problem:Bool, last:Bool):Void {
       final hole = audit.fixingPoint(id);
       final obj = scene.sceneObject(sceneId(id));
-      final p = hole != null ? camera.project(hole.x / 1000, hole.y / 1000, hole.z / 1000, width, height)
-        : obj != null ? camera.project(obj.x, obj.y, obj.z, width, height) : null;
+      final p = if (hole != null) camera.project(hole.x / 1000, hole.y / 1000, hole.z / 1000, width,
+        height) else if (obj != null) camera.project(obj.x, obj.y, obj.z, width, height) else null;
       if (p == null) return;
       final path = PathBuilder();
       final x = p.x;

@@ -90,8 +90,8 @@ class PathTimeShapingTests extends MotionKitTestSupport {
       var expected = 0.0;
       for (k in 0...delays.length) {
         final sourceTime = Int64.toFloat(Int64.sub(tick, motionkit.trajectory.Trajectory.nanoseconds(delays[k]))) / 1e9;
-        final position = sourceTime <= 0 ? 0.0
-          : sourceTime >= raw.trajectory.durationSeconds() ? 30.0 : raw.trajectory.evaluate(sourceTime).positions[0];
+        final position = if (sourceTime <= 0) 0.0 else if (sourceTime >= raw.trajectory.durationSeconds()) 30.0
+          else raw.trajectory.evaluate(sourceTime).positions[0];
         expected += impulses.amplitudes[k] * position;
       }
       near(shaped.trajectory.evaluate(time).positions[0],

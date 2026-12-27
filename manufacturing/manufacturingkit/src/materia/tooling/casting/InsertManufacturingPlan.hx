@@ -420,8 +420,8 @@ class InsertManufacturingPlan {
     holes.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (hole in holes) {
       final route = spec.holeRoutes.filter(choice -> choice.holeId == hole.id);
-      final stage = route.length == 0 ? InsertInspectionStage.Undecided : route[0].route
-        == InsertHoleRoute.BeforeCasting ? InsertInspectionStage.BeforeCasting : InsertInspectionStage.AfterCasting;
+      final stage = if (route.length == 0) InsertInspectionStage.Undecided else if (route[0].route
+        == InsertHoleRoute.BeforeCasting) InsertInspectionStage.BeforeCasting else InsertInspectionStage.AfterCasting;
       add(InsertInspectionKind.HolePosition, [hole.id], stage);
       if (hole.thread != null) add(InsertInspectionKind.ThreadGauge, [hole.id], stage);
     }

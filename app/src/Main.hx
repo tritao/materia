@@ -784,14 +784,14 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       viewport.setLightingPreset(lightingPreset);
       PresentationViewportController.configure(this);
     }
-    for (line in scene.part != null ? [
+    for (line in if (scene.part != null) [
       "Part ready",
       "Double-click a dimension, type a value and press Enter to apply it. Escape cancels."
-    ] : demo ? [
+    ] else if (demo) [
       "Demo scene ready",
       "Select a box; edit position or visibility",
       "Middle-drag to orbit; Shift+middle to pan; right-drag + WASD to fly; scroll to zoom"
-    ] : [
+    ] else [
       "Scene ready",
       "Use Add to create an object"
     ]) {

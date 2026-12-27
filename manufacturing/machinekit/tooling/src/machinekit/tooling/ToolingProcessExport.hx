@@ -148,9 +148,9 @@ class ToolingProcessExport {
       final required = materia.tooling.process.AggregateGate.required(gap.kind, report.limits);
       final group = report.groups.filter(group -> group.kind == gap.kind
         && ToolingCodec.canonical(group.featurePair) == ToolingCodec.canonical(gap.featurePair))[0];
-      final status = gap.kind == materia.tooling.process.AggregateGate.AggregateGapKind.WithinAssembly
-        ? group.status : required == null ? ToolingCheckStatus.Pending
-        : gap.measuredMm < required - 1e-7 ? ToolingCheckStatus.Fail : ToolingCheckStatus.Pass;
+      final status = if (gap.kind == materia.tooling.process.AggregateGate.AggregateGapKind.WithinAssembly) group.status
+        else if (required == null) ToolingCheckStatus.Pending else if (gap.measuredMm < required - 1e-7)
+        ToolingCheckStatus.Fail else ToolingCheckStatus.Pass;
       var row = [
         p.document.input.id,
         gap.id,

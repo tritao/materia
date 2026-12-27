@@ -184,8 +184,8 @@ class CabinetPathPlanner {
     if (activeScrew == null) throw "Cabinet motion needs its current payload identity owner";
     final robot = ikRobot();
     final declared = metricFrame(robot.toolMountTtcp);
-    final tcpToFlange = flangeTtcp != null ? flangeTtcp.inverse() : flangeTarget
-      ? Transform3.identity() : declared.inverse();
+    final tcpToFlange = if (flangeTtcp != null) flangeTtcp.inverse() else if (flangeTarget) Transform3.identity()
+      else declared.inverse();
     var prepared:Null<Array<Array<Float>>> = null;
     var preparedRevision = revision;
     return playback(speeds, activeScrew, target -> {
@@ -486,8 +486,8 @@ class CabinetPathPlanner {
         var obstacle = current.space.invalid(last);
         if (obstacle == null) obstacle = current.space.invalid([for (i in 0...6)(first[i] + last[i]) * 0.5]);
         failure = "Joint path clearance could not be certified"
-          + (obstacle == null ? (violation == null ? "" : ": " + current.names.get(violation.a) + " / "
-          + current.names.get(violation.b) + " (bounded swept clearance)") : ": " + obstacle);
+          + (if (obstacle == null)(if (violation == null) "" else ": " + current.names.get(violation.a) + " / "
+          + current.names.get(violation.b) + " (bounded swept clearance)") else ": " + obstacle);
       }
       if (queryDepth == 0) closeCollisionSpace();
       if (valid) {

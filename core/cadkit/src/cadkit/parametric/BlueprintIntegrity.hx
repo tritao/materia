@@ -286,7 +286,7 @@ class BlueprintIntegrity {
       final toOcc = parseOccurrenceId(mate.to);
       final mateKey = mate.id ?? (toOcc ?? mate.label);
       if (mateKey.trim() == "") continue;
-      final mateLabel = mate.id ?? (mate.label.trim() != "" ? mate.label.trim() : '${mate.from}->${mate.to}');
+      final mateLabel = mate.id ?? (if (mate.label.trim() != "") mate.label.trim() else '${mate.from}->${mate.to}');
       final unitSuffix = mate.kind.trim().toLowerCase() == "prismatic" ? "mm" : "deg";
 
       jointsSwept++;
@@ -508,7 +508,7 @@ class BlueprintIntegrity {
 
       final normalizedKind = mate.kind.trim().toLowerCase();
       final isFixed = isFixedMateKind(normalizedKind);
-      final mateId = mate.id ?? (mate.label.trim() != "" ? mate.label.trim() : '${mate.from}->${mate.to}');
+      final mateId = mate.id ?? (if (mate.label.trim() != "") mate.label.trim() else '${mate.from}->${mate.to}');
       final gap = partA.distance(partB);
       final isTouching = gap <= contactTolerance;
 

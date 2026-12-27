@@ -174,7 +174,8 @@ class CastingStrategies {
           id: o.target, normal: CastingCavities.bodyFaceNormal(document.input.envelope, o.target)
         }];
         function coordinate(v:{x:Float,
-          y:Float, z:Float}):Float return rule.preferredAxis == X ? v.x : rule.preferredAxis == Y ? v.y : v.z;
+          y:Float, z:Float}):Float return if (rule.preferredAxis == X) v.x else if (rule.preferredAxis == Y) v.y
+          else v.z;
         var best = 0.0;
         for (candidate in normals) best = Math.max(best, Math.abs(coordinate(candidate.normal)));
         if (strategy == ReusableFormer && rule.useEPSAboveBoardThickness) {

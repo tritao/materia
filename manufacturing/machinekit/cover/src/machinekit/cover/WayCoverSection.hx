@@ -45,11 +45,11 @@ class WayCoverSection extends MachineComponent {
     if (role == Moving && level != plan.movingLevel()) throw 'The moving flange carries skin ${plan.movingLevel()}';
     if (role == Sleeve && (level < 1 || level >= plan.levels)) throw "A loose skin is neither the first nor the last";
     super(purchaseNumber(row, width, height, stroke, space,
-      plan.shape) + (role == Fixed ? "" : role == Moving ? "-M" : '-S$level'),
+      plan.shape) + (if (role == Fixed) "" else if (role == Moving) "-M" else '-S$level'),
       row.description + ", " + Dimension.format(width) + " x " + Dimension.format(height) + " opening, "
       + Dimension.format(stroke) + " mm stroke"
       + (plan.shape.open ? ", box cover" : "")
-      + (role == Fixed ? "" : role == Moving ? " (moving flange and skin)" : ' (skin $level)'),
+      + (if (role == Fixed) "" else if (role == Moving) " (moving flange and skin)" else ' (skin $level)'),
       row.material,
       true);
     this.plan = plan;
@@ -277,8 +277,9 @@ class WayCoverSection extends MachineComponent {
           default: Fixed;
         };
         // The defaults describe the fixed flange; the other roles name the skin they are.
-        return WayCoverSection(row, role, role == Fixed ? plan.fixedLevel() : role == Moving
-          ? plan.movingLevel() : v.integer("level"), v.number("width"), v.number("height"),
+        return WayCoverSection(row, role,
+          if (role == Fixed) plan.fixedLevel() else if (role == Moving) plan.movingLevel() else v.integer("level"),
+          v.number("width"), v.number("height"),
           v.number("stroke"), v.number("space"), shape);
       },
         true).numbered(v -> {
@@ -290,8 +291,8 @@ class WayCoverSection extends MachineComponent {
         hostHalfWidth: 0,
         reversed: v.token("nesting") == "GrowsToFixed"
       });
-      return v.token("role") == "Fixed" ? base : v.token("role") == "Moving"
-        ? base + "-M" : base + "-S" + v.integer("level");
+      return if (v.token("role") == "Fixed") base else if (v.token("role") == "Moving") base + "-M" else base + "-S"
+        + v.integer("level");
     }).procured(_ -> Buy(null, null, null)).requiring(v -> selectionRequirements(v.token("row"), v.number("width"),
       v.number("height"), v.number("stroke"), v.number("space"),
       v.token("section") == "Box", v.token("nesting") == "GrowsToFixed")));

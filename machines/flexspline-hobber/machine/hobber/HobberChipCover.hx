@@ -63,8 +63,8 @@ class HobberChipCover extends MachineComponent {
     addConnector("mount", Mount, F.axial(0, 0, 0));
   }
   static function routeFor(role:String):ManufacturingRoute {
-    final bends = (role.startsWith("Xleft")
-      || role.startsWith("Xright")) ? 3 : role == "Xfront" ? 1 : role == "Xskirt" ? 16 : 3;
+    final bends = if (role.startsWith("Xleft")
+      || role.startsWith("Xright")) 3 else if (role == "Xfront") 1 else if (role == "Xskirt") 16 else 3;
     return role == "Xrear" ? ManufacturingRoute.cutPlate() : ManufacturingRoute.foldedSheet(2, bends, 2);
   }
   override public function componentType():Null<ComponentType> return recipeType();

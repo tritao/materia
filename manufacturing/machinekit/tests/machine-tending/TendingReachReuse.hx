@@ -99,7 +99,7 @@ class TendingReachReuse {
     return {
       positions: positions,
       reused: false,
-      failure: plan.waypoints == null ? plan.failure : positions == null ? "uncertified planner edge" : null
+      failure: if (plan.waypoints == null) plan.failure else if (positions == null) "uncertified planner edge" else null
     };
   }
 }

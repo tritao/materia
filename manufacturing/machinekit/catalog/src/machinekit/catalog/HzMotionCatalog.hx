@@ -68,8 +68,8 @@ class HzMotionCatalog {
   public static function models():Array<String> return [for (p in HzMotionData.parts()) p.model];
   public static function revisions():Array<String> return [revision(), "hzmotion-pdf-2025-04-09-v1"];
   public static function get(model:String, ?revision:String):HzMotionSpec {
-    final parts = revision == null || revision == HzMotionCatalog.revision()
-      ? HzMotionData.parts() : revision == "hzmotion-pdf-2025-04-09-v1" ? HzMotionData.legacyParts() : [];
+    final parts = if (revision == null || revision == HzMotionCatalog.revision()) HzMotionData.parts()
+      else if (revision == "hzmotion-pdf-2025-04-09-v1") HzMotionData.legacyParts() else [];
     for (p in parts) {
       if (p.model == model) return p;
     }

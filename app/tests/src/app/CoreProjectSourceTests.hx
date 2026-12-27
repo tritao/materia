@@ -80,7 +80,7 @@ class CoreProjectSourceTests {
     final box = simulationHarness.spawnBox([0.0, 0.0, 1.25], [0.1, 0.1, 0.1], true, 1.0);
     for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
     final height = simulationHarness.objectPose(box).position[2];
-    check(enabled ? height > 0.5 : (backend == 1 ? height < 0.25 : height < -1.0),
+    check(if (enabled) height > 0.5 else if (backend == 1) height < 0.25 else height < -1.0,
       'link collision ${enabled ? "on" : "off"} on backend $backend: $height');
     simulationHarness.dispose();
   }
@@ -108,7 +108,7 @@ class CoreProjectSourceTests {
     final box = simulationHarness.spawnBox([0.0, 0.0, 1.25], [0.1, 0.1, 0.1], true, 1.0);
     for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
     final height = simulationHarness.objectPose(box).position[2];
-    check(enabled ? height > 0.5 : (backend == 1 ? height < 0.25 : height < -1.0),
+    check(if (enabled) height > 0.5 else if (backend == 1) height < 0.25 else height < -1.0,
       'hull link collision ${enabled ? "on" : "off"} on backend $backend: $height');
     simulationHarness.dispose();
   }
@@ -176,7 +176,8 @@ class CoreProjectSourceTests {
         final box = simulationHarness.spawnBox([0.0, 0.0, top + 0.5], [0.05, 0.05, 0.05], true, 1.0);
         for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
         final height = simulationHarness.objectPose(box).position[2];
-        check(enabled ? height > 0.8 : (backend == ApplicationSimulation.MUJOCO ? height < 0.25 : height < 0.0),
+        check(if (enabled) height > 0.8 else if (backend == ApplicationSimulation.MUJOCO) height < 0.25 else height
+          < 0.0,
           'MachineKit part collision ${enabled ? "on" : "off"} on backend $backend: $height');
         simulationHarness.dispose();
       }

@@ -408,8 +408,8 @@ class AecWebConfigurator {
 
     final targetSheet = findTargetSheet(sheeted, sheetId, sheetNumber);
     if (targetSheet == null) {
-      final wanted = sheetId != null && sheetId.trim() != "" ? '#${sheetId.trim()}'
-        : (sheetNumber != null && sheetNumber.trim() != "" ? sheetNumber.trim() : "default");
+      final wanted = if (sheetId != null && sheetId.trim() != "") '#${sheetId.trim()}'
+        else if (sheetNumber != null && sheetNumber.trim() != "") sheetNumber.trim() else "default";
       return errorJson('Sheet "$wanted" not found in drawing set');
     }
 

@@ -137,14 +137,15 @@ class DhDualToolPreview {
     near(DhGripperPreview.RETURN_MM, 40, "Return support return lead");
     // Cable tips A (-108,0,-73), B (-14,108,60). Saddles stop 10 mm
     // before those tips, leaving clearance for the supplier connector backshell.
-    final body:cadkit.parametric.Feature = side == 0 ? (cap ? b.boxBetween(-128, -118, -8, 8, -72.8, -65) : b.unionAll([
-      b.boxBetween(-128, -118, -44, -26, -81, 25),
-      b.boxBetween(-128, -118, -44, 8, -81, -76),
-      b.boxBetween(-128, -118, -8, 8, -81, -73)
-    ])) : (cap ? b.boxBetween(-22, -6, 118, 128, 60.2, 68) : b.unionAll([
-      b.boxBetween(-22, 96, 118, 128, 43, 50),
-      b.boxBetween(-22, -6, 118, 128, 50, 60)
-    ]));
+    final body:cadkit.parametric.Feature = if (side == 0)(if (cap) b.boxBetween(-128, -118, -8, 8, -72.8,
+      -65) else b.unionAll([
+        b.boxBetween(-128, -118, -44, -26, -81, 25),
+        b.boxBetween(-128, -118, -44, 8, -81, -76),
+        b.boxBetween(-128, -118, -8, 8, -81, -73)
+      ])) else if (cap) b.boxBetween(-22, -6, 118, 128, 60.2, 68) else b.unionAll([
+        b.boxBetween(-22, 96, 118, 128, 43, 50),
+        b.boxBetween(-22, -6, 118, 128, 50, 60)
+      ]);
     final tools:Array<cadkit.parametric.Feature> = [side == 0 ? b.cylinderAlong(Vector(-129, 0, -73), Vector.X(),
       3.3, 0, 12) : b.cylinderAlong(Vector(-14, 0, 60), Vector.Y(), 3.3, 117, 129)];
     for (radial in [-6.0, 6.0]) {

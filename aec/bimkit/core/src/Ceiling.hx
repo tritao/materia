@@ -7,5 +7,5 @@ struct Ceiling {
   public final lining:String;
   public final insulation:Int;
   public final direction:String;
-  public function board():Float return lining == "gypsum" ? 12.5 : lining == "mgo" ? 12.0 : 0.0;
+  public function board():Float return if (lining == "gypsum") 12.5 else if (lining == "mgo") 12.0 else 0.0;
 }

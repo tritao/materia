@@ -64,7 +64,7 @@ class Drainage {
       final dx = start.x - p.x;
       final dy = start.y - p.y;
       final d = dx * dx + dy * dy;
-      final rank = !end.outlet ? 0 : channel || end.assigned ? 2 : 1;
+      final rank = if (!end.outlet) 0 else if (channel || end.assigned) 2 else 1;
       if (d < 1e-8) return path;
       if (rank > priority || (rank == priority && d < distance)) {
         best = path;

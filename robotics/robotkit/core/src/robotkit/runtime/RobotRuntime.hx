@@ -884,10 +884,9 @@ class RobotRuntime implements std.Disposable {
         }
       case _:
     }
-    final resolvedValues = valuesOwned ?? (values.length == 0 ? ImmutableFloatArray.EMPTY
-      : (values.length == 1 && values[0] == 0.0 ? ImmutableFloatArray.DIGITAL_ZERO
-      : (values.length == 1 && values[0] == 1.0 ? ImmutableFloatArray.DIGITAL_ONE
-      : null)));
+    final resolvedValues = valuesOwned ?? (if (values.length == 0) ImmutableFloatArray.EMPTY
+      else if (values.length == 1 && values[0] == 0.0) ImmutableFloatArray.DIGITAL_ZERO
+      else if (values.length == 1 && values[0] == 1.0) ImmutableFloatArray.DIGITAL_ONE else null);
     final frame = SensorFrame(config.id,
       config.kind,
       config.frameId,

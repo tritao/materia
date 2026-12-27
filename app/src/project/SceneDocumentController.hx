@@ -348,10 +348,9 @@ class SceneDocumentController implements Observable {
   function choose(save:Bool, accepted:(String) -> Void):Void {
     choosing = true;
     changed();
-    final suggestion = !save || session.path != null ? session.path
-      : session.architecture != null ? "Untitled.hxon"
-      : session.scene.part != null ? "Untitled.part.hxon"
-      : session.blueprintAssembly != null ? "Untitled.assembly.hxon" : null;
+    final suggestion = if (!save || session.path != null) session.path else if (session.architecture != null)
+      "Untitled.hxon" else if (session.scene.part != null) "Untitled.part.hxon"
+      else if (session.blueprintAssembly != null) "Untitled.assembly.hxon" else null;
     try choosePath(save, suggestion, (path, message) -> {
       choosing = false;
       if (message != null) {

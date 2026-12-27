@@ -414,7 +414,7 @@ class PlanCheckOptions {
           }
           velocities[axis] = velocity;
           accelerations[axis] = acceleration;
-          final direction = velocity > 1e-9 ? 1.0 : velocity < -1e-9 ? -1.0 : 0.0;
+          final direction = if (velocity > 1e-9) 1.0 else if (velocity < -1e-9) -1.0 else 0.0;
           if (direction != 0.0) {
             if (firstDirection[axis] == 0.0) firstDirection[axis] = direction;
             if (lastSeen[axis] != 0.0 && lastSeen[axis] != direction) reversed[axis] = true;
@@ -433,9 +433,11 @@ class PlanCheckOptions {
         for (slot in 0...motorCount) {
           final actuator = slotActuators[slot];
           final speed = speeds[slot];
-          final torque = torques[slot] + (speed > 1e-12 ? drags[slot] : speed < -1e-12 ? -drags[slot] : 0.0);
+          final torque = torques[slot]
+            + (if (speed > 1e-12) drags[slot] else if (speed < -1e-12) -drags[slot] else 0.0);
           final available = options.margin * actuator.torqueCurve().torqueAt(speed);
-          final ratio = Math.abs(torque) > 1e-12 ? (available > 0.0 ? Math.abs(torque) / available : 1e9) : 0.0;
+          final ratio = if (Math.abs(torque) > 1e-12)(if (available > 0.0) Math.abs(torque) / available else 1e9)
+            else 0.0;
           squares[slot] += torque * torque * weight;
           slotOver[slot] = ratio > 1.0 + 1e-6;
           if (ratio > worstRatio[slot]) {

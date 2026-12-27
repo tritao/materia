@@ -177,7 +177,8 @@ class TendingElectricAccess {
         stations.push({
           id: tray.id + "-" + name,
           pose: slot.frame,
-          blank: tray.id == "infeedTray" ? "infeed/blank-" + name : fillOutfeed ? "outfeed/blank-" + name : null,
+          blank: if (tray.id == "infeedTray") "infeed/blank-" + name else if (fillOutfeed) "outfeed/blank-"
+            + name else null,
           vise: false
         });
       }
@@ -401,14 +402,14 @@ class TendingElectricAccess {
           final b = names.get(distance.b);
           if (a == null || b == null) continue;
           final active = "tool/" + side + "-blank-60";
-          final other = a == active ? b : b == active ? a : "";
+          final other = if (a == active) b else if (b == active) a else "";
           final intentional = contact && other != ""
             && (station.vise ? viseContacts.contains(other) : other.startsWith("cell/" + station.id.substr(0,
             station.id.lastIndexOf("-", station.id.lastIndexOf("-") - 1)) + "/seat-"));
           if (intentional && distance.distance >= -0.02) continue;
-          final member = a.startsWith("tool/" + side + "-") ? a.substr(("tool/" + side + "-").length)
-            : b.startsWith("tool/" + side + "-") ? b.substr(("tool/" + side + "-").length) : "";
-          final fixture = a.startsWith("cell/") ? a : b.startsWith("cell/") ? b : "";
+          final member = if (a.startsWith("tool/" + side + "-")) a.substr(("tool/" + side + "-").length)
+            else if (b.startsWith("tool/" + side + "-")) b.substr(("tool/" + side + "-").length) else "";
+          final fixture = if (a.startsWith("cell/")) a else if (b.startsWith("cell/")) b else "";
           final selectedFixture = station.vise
             ? fixture.startsWith("cell/mill/mill/vise/") : fixture.startsWith("cell/" + station.id.split("-")[0] + "/");
           final closeMember = (switch member {

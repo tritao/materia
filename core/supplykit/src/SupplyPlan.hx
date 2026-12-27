@@ -229,10 +229,8 @@ class SupplyPlan {
       }
     }
     for (missing in uncoveredItems) {
-      final unit = missing.key.endsWith("_m") ? "m"
-        : missing.key.endsWith("_m2") ? "m²"
-        : missing.key.endsWith("_m3") ? "m³"
-        : missing.key.endsWith("_kg") ? "kg" : "unit";
+      final unit = if (missing.key.endsWith("_m")) "m" else if (missing.key.endsWith("_m2")) "m²"
+        else if (missing.key.endsWith("_m3")) "m³" else if (missing.key.endsWith("_kg")) "kg" else "unit";
       try account.add(AccountedItem('uncovered/${missing.key}', missing.key,
         MeasuredQuantity(missing.count, unit, QuantityBasis.Net), SupplyStatus.Unresolved));
     }

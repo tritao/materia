@@ -1179,12 +1179,12 @@ class FastPreviewModel {
         case "cylinder":
           final rOpt = readBpLength(fields, ["radius"]);
           final dOpt = readBpLength(fields, ["diameter"]);
-          final radius = rOpt ?? (dOpt != null ? dOpt * 0.5 : null);
+          final radius = rOpt ?? (if (dOpt != null) dOpt * 0.5 else null);
           if (radius == null || radius <= 0.0) return Err('Cylinder "${f.id}" missing positive radius');
           final fromVal = readBpLength(fields, ["from", "zMin"]) ?? 0.0;
           final toOpt = readBpLength(fields, ["to"]);
           final hOpt = readBpLength(fields, ["height", "length"]);
-          final toVal = toOpt ?? (hOpt != null ? fromVal + hOpt : null);
+          final toVal = toOpt ?? (if (hOpt != null) fromVal + hOpt else null);
           if (toVal == null) return Err('Cylinder "${f.id}" missing height/to');
           final cx = readBpLength(fields, ["x", "ox", "origin_x"]) ?? 0.0;
           final cy = readBpLength(fields, ["y", "oy", "origin_y"]) ?? 0.0;

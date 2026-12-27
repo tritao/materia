@@ -52,14 +52,14 @@ class CobotArm extends MachineAssembly {
     for (i in 0...6) {
       final d = reference.d[i] - (i == 5 ? toolFlange.thickness : 0);
       final linkId = 'link${i + 1}';
-      final link:MachineComponent = i == 0 || i == 3 || i == 4 ? CobotWristLink(drawing(linkId),
+      final link:MachineComponent = if (i == 0 || i == 3 || i == 4) CobotWristLink(drawing(linkId),
         d,
         reference.alpha[i],
         modules[i],
-        modules[i + 1]) : i == 5 ? CobotToolLink(drawing(linkId),
+        modules[i + 1]) else if (i == 5) CobotToolLink(drawing(linkId),
         reference.d[i],
         modules[i],
-        toolFlange) : CobotArmLink(drawing(linkId),
+        toolFlange) else CobotArmLink(drawing(linkId),
         reference.a[i],
         d,
         modules[i],
@@ -86,13 +86,14 @@ class CobotArm extends MachineAssembly {
         addMate("tool-flange", "fixed", linkId, "end", "toolFlange", "back");
       }
       {
-        final rotorId = i == 0 ? "shoulderRotor" : i < 3 ? 'armRotor${i + 1}' : 'wristRotor${i + 1}';
+        final rotorId = if (i == 0) "shoulderRotor" else if (i < 3) 'armRotor${i + 1}' else 'wristRotor${i + 1}';
         addComponent(rotorId, CobotWristRotor(drawing(rotorId), modules[i], i == 5 ? CobotToolLink.CLOCKING : 0));
         addMate('$rotorId-mount', "fixed", linkId, "start", rotorId, "face");
       }
       for (side in (i == 5 ? ["input"] : ["input", "output"])) {
         for (bolt in 1...CobotWristMount.COUNT + 1) {
-          final id = (i == 0 ? "shoulderBolt" : i < 3 ? 'armBolt${i + 1}' : 'wristBolt${i + 1}') + '-${side}-$bolt';
+          final id = (if (i == 0) "shoulderBolt" else if (i < 3) 'armBolt${i + 1}' else 'wristBolt${i + 1}')
+            + '-${side}-$bolt';
           addComponent(id, SocketHeadCapScrew.metric("M4", CobotWristLink.HUB_DEPTH + CobotWristMount.ENGAGEMENT));
           addMate('$id-mount', "fixed", linkId, '${side}Bolt$bolt', id, "head");
         }

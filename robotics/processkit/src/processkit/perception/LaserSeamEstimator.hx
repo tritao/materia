@@ -199,8 +199,8 @@ class LaserSeamEstimator {
         if (na * na >= threshold * squared) insertNeighbour(left, other, squared, count);
         else if (nb * nb >= threshold * squared) insertNeighbour(right, other, squared, count);
       }
-      final family = left.length == 0 ? (right.length == 0 ? -1 : 1) : (right.length == 0
-        || left[0].distance <= right[0].distance) ? 0 : 1;
+      final family = if (left.length == 0)(if (right.length == 0) -1 else 1) else if (right.length == 0
+        || left[0].distance <= right[0].distance) 0 else 1;
       labels[index] = family;
       neighbours.push(family < 0 ? [] : [for (value in family == 0 ? left : right) value.index]);
     }
@@ -254,7 +254,7 @@ class LaserSeamEstimator {
       if (group.length >= limits.minFaceSamples) {
         group.sort((a, b) -> {
           final left = -normal.v * a.u + normal.u * a.v, right = -normal.v * b.u + normal.u * b.v;
-          return left < right ? -1 : left > right ? 1 : 0;
+          return if (left < right) -1 else if (left > right) 1 else 0;
         });
         result.push(group);
       }

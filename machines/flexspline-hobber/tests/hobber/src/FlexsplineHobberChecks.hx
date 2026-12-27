@@ -506,10 +506,10 @@ class FlexsplineHobberChecks {
       rows: rows,
       sufficientEffectiveSupportNPerMm: required,
       sufficientNominalFor03RangeNPerMm: required / 0.3,
-      acceptance: !forceValidated
-        ? "provisional: force-study acceptance or measured force data pending" : !rows.any(r -> !r.passes)
-        ? "wall allocation passed, dependent on assumed support/contact and force bounds"
-        : "open: sufficient stiffness requirement; justify design or measure stiffness",
+      acceptance: if (!forceValidated) "provisional: force-study acceptance or measured force data pending"
+        else if (!rows.any(r -> !r.passes))
+        "wall allocation passed, dependent on assumed support/contact and force bounds"
+        else "open: sufficient stiffness requirement; justify design or measure stiffness",
       scope: "wall-only quasistatic mean/variation bounds; full HB11 combined-source budget and physical reference inspection remain open"
     }));
     check(rows.length == 3, "three stiffness sensitivity factors reported");

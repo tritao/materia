@@ -97,7 +97,7 @@ class ExtrusionMount {
       spec:ExtrusionSlotMate):Part {
     final placement = ExtrusionMount.placement(member, accessory, spec);
     final half = Math.max(member.section.series.grid, member.section.series.undercut);
-    final station = spec.end == null ? spec.distance : spec.end == 0 ? 0 : member.length;
+    final station = if (spec.end == null) spec.distance else if (spec.end == 0) 0 else member.length;
     final start = Math.max(0, station - half);
     final end = Math.min(member.length, station + half);
     return Solids.building([], owned -> {

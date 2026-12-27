@@ -18,7 +18,7 @@ class GantrySupports {
       parent:String,
       face:AssemblyFrame,
       ?clearanceDiameter:Float):MachineComponent {
-    final motor = gantry.spec.motorPart(id.endsWith("Z") ? "z" : id.startsWith("motorY") ? "y" : "x");
+    final motor = gantry.spec.motorPart(if (id.endsWith("Z")) "z" else if (id.startsWith("motorY")) "y" else "x");
     final mount = AxisMotor.of(motor);
     final plateSize = Math.max(mount.face + 12, clearanceDiameter == null ? 0 : clearanceDiameter + 10);
     final plate = GantryPlate(gantry.drawing(id + "Plate"),

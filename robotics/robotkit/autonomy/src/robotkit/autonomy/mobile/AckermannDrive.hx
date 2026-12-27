@@ -32,7 +32,7 @@ class AckermannDrive implements DriveModel {
     }
     final maxYawRate = Math.abs(twist.linear) * Math.tan(maxSteeringAngle) / wheelBase;
     return Twist2(twist.linear,
-      twist.angular > maxYawRate ? maxYawRate : (twist.angular < -maxYawRate ? -maxYawRate : twist.angular));
+      if (twist.angular > maxYawRate) maxYawRate else if (twist.angular < -maxYawRate) -maxYawRate else twist.angular);
   }
 
   public function maxCurvature():Float return Math.tan(maxSteeringAngle) / wheelBase;

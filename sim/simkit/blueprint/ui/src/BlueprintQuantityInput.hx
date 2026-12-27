@@ -309,12 +309,10 @@ class BlueprintQuantityInput {
     final dim = dimensionOfParam(param);
     final unit = unitSuffix(param, system);
     final suffix = unit == "" ? "" : (" " + unit);
-    final minText = hints.minimum == null ? null
-      : (dim != null ? formatQuantity(hints.minimum, dim, system, param.spec.unit, false)
-      : formatNumber(hints.minimum));
-    final maxText = hints.maximum == null ? null
-      : (dim != null ? formatQuantity(hints.maximum, dim, system, param.spec.unit, false)
-      : formatNumber(hints.maximum));
+    final minText = if (hints.minimum == null) null else if (dim != null) formatQuantity(hints.minimum, dim, system,
+      param.spec.unit, false) else formatNumber(hints.minimum);
+    final maxText = if (hints.maximum == null) null else if (dim != null) formatQuantity(hints.maximum, dim, system,
+      param.spec.unit, false) else formatNumber(hints.maximum);
     if (minText != null && maxText != null) return '$minText..$maxText$suffix';
     if (minText != null) return 'min $minText$suffix';
     return 'max ${maxText ?? "0"}$suffix';

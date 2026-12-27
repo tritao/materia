@@ -45,11 +45,10 @@ class MachinedProfile {
           Vector.Y(), 2 * m.component.depth));
         continue;
       }
-      final center = (m.role == "block-clip"
-        || m.role == "opening-header") ? Vector(b.x, op.station - m.length / 2, b.z)
-        : m.role == "stud" ? Vector(b.x, b.y, op.station - m.length / 2)
-        : m.role == "joist" ? Vector(b.y, op.station - m.length / 2, b.z)
-        : Vector(op.station - m.length / 2, b.y, b.z);
+      final center = if (m.role == "block-clip"
+        || m.role == "opening-header") Vector(b.x, op.station - m.length / 2, b.z) else if (m.role == "stud")
+        Vector(b.x, b.y, op.station - m.length / 2) else if (m.role == "joist") Vector(b.y, op.station - m.length / 2,
+        b.z) else Vector(op.station - m.length / 2, b.y, b.z);
       final axis = Vector(b.dx, b.dy, b.dz);
       if (m.braceRise != 0) {
         final origin = Vector(m.component.depth / 2 + b.y - 2, op.station, m.component.width / 2 + b.z);

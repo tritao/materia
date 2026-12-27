@@ -712,14 +712,14 @@ import std.Int64;
       _,
       _) -> {
         selectionStarts.push(robot.snapshot().positions.get(0));
-        final first = count == 3 ? 0 : count == 2 ? 3 : 5;
+        final first = if (count == 3) 0 else if (count == 2) 3 else 5;
         final normal = normals[3 - count];
         return processkit.perception.ContactRegistrationSequence.ContactRegistrationStage(normal,
           normal.dot(points[first]),
           [for (index in first...first + count) ContactProbeRequest(Transform3.from(points[index], Quat.identity()),
           Vec3(0, 0, -1),
           0.1)],
-          count == 2 ? [0.03] : count == 1 && explicitReturn ? [0.02] : null);
+          if (count == 2) [0.03] else if (count == 1 && explicitReturn) [0.02] else null);
       });
     final registration = ContactRegistrationRunner(probe, sequence);
     final initial = robot.snapshot().positions.get(0);

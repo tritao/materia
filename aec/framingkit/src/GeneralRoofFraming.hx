@@ -440,8 +440,8 @@ class GeneralRoofFraming {
       if (list == null || list.length < 2) continue;
       // Prefer a ridge beam as the hub when hips/valleys converge at a ridge end.
       list.sort((a, b) -> {
-        final pa = a.role == RidgeBeam ? 0 : a.role == ValleyRafter ? 1 : 2;
-        final pb = b.role == RidgeBeam ? 0 : b.role == ValleyRafter ? 1 : 2;
+        final pa = if (a.role == RidgeBeam) 0 else if (a.role == ValleyRafter) 1 else 2;
+        final pb = if (b.role == RidgeBeam) 0 else if (b.role == ValleyRafter) 1 else 2;
         return pa != pb ? pa - pb : std.Comparison.compare(a.id, b.id);
       });
       final hub = list[0];

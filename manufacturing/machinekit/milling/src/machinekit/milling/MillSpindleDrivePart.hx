@@ -98,7 +98,7 @@ class MillSpindleDrivePart extends MachineComponent {
   public function holeDiameter():Float return mounting().holeDiameter;
   public function screwSize():String {
     final d = holeDiameter();
-    return d < 5 ? "M4" : d < 6 ? "M5" : d < 7 ? "M6" : d < 10 ? "M8" : "M12";
+    return if (d < 5) "M4" else if (d < 6) "M5" else if (d < 7) "M6" else if (d < 10) "M8" else "M12";
   }
   public function motorPulley():TimingPulley return TimingPulley(HTD5M,
     motorTeeth(),

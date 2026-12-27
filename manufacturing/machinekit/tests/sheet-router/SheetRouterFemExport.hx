@@ -91,7 +91,7 @@ class SheetRouterFemExport {
       final result:Array<JsonValue> = [];
       for (member in machine.components()) {
         if ((member.component is machinekit.motion.LinearRailBlock)) {
-          final axis = member.id.startsWith("blockX") ? "x" : member.id.startsWith("blockY") ? "y" : "z";
+          final axis = if (member.id.startsWith("blockX")) "x" else if (member.id.startsWith("blockY")) "y" else "z";
           result.push(DocumentCodec.toJsonValue({
             id: member.id,
             axis: axis,

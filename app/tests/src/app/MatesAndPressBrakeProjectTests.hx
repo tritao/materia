@@ -215,9 +215,10 @@ class MatesAndPressBrakeProjectTests {
     return std.json.Json.print(std.json.JsonValue.List([for (entry in records) {
       final record = Present.of(entry.asObject());
       final index = record.int("index");
-      std.json.JsonValue.Object(std.json.JsonObject.of([for (field in record) field.name == "index"
-        ? std.json.JsonField("index",
-        std.json.JsonValue.Integer(std.Int64.ofInt(index == a ? b : index == b ? a : Present.of(index)))) : field]));
+      std.json.JsonValue.Object(std.json.JsonObject
+        .of([for (field in record) if (field.name == "index") std.json.JsonField("index",
+        std.json.JsonValue.Integer(std.Int64.ofInt(if (index == a) b else if (index == b) a else Present.of(index))))
+        else field]));
     }]));
   }
 

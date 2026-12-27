@@ -186,7 +186,7 @@ class PartComponent {
           final block = current.findBlock(blockKey);
           final hasValueField = block != null && block.field("value") != null;
           final hasNumberField = block != null && block.field("number") != null;
-          final fieldName = hasValueField ? "value" : (hasNumberField ? "number" : "value");
+          final fieldName = if (hasValueField) "value" else if (hasNumberField) "number" else "value";
           var dimension:Null<String> = null;
           if (hasValueField || hasNumberField) {
             if (current.model.resolve(blockPath + "." + fieldName) is Ok(Number(_, dim))) {

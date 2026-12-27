@@ -154,15 +154,10 @@ class BuildingSceneStyle {
   /** Display descriptor for one stair geometry group (`""`, `":derived:glass"`, `":derived:timber"`, `":derived:rail"`). */
   public static function stairGroupSpec(stair:Stair, group:String):BuildingElementSpec {
     final finish = stair.spec.railing.railMaterial;
-    final label = group == "" ? "stair"
-      : group == ":derived:glass" ? "glass panels"
-      : group == ":derived:timber" ? "timber balusters"
-      : finish + " railing";
-    final color = group == "" ? 0xbb8651
-      : group == ":derived:glass" ? 0x9bcfd9
-      : (group == ":derived:timber" || finish == "timber") ? 0x905738
-      : finish == "steel" ? 0x455664
-      : 0xbec9d1;
+    final label = if (group == "") "stair" else if (group == ":derived:glass") "glass panels"
+      else if (group == ":derived:timber") "timber balusters" else finish + " railing";
+    final color = if (group == "") 0xbb8651 else if (group == ":derived:glass") 0x9bcfd9 else if (group
+      == ":derived:timber" || finish == "timber") 0x905738 else if (finish == "steel") 0x455664 else 0xbec9d1;
     final appearance = if (group == ":derived:rail" && finish == "steel") MachinedSteel
       else if (group == ":derived:rail" && finish == "aluminium") Aluminium
       else None;
@@ -182,9 +177,8 @@ class BuildingSceneStyle {
         BUCKET_INFILL, None, 0));
     }
     if (opening.lintelHeight > 0 || opening.sillThickness > 0) {
-      final trimLabel = opening.lintelHeight == 0 ? "sill"
-        : opening.sillThickness == 0 ? "lintel"
-        : "sill and lintel";
+      final trimLabel = if (opening.lintelHeight == 0) "sill" else if (opening.sillThickness == 0) "lintel"
+        else "sill and lintel";
       out.push(BuildingOpeningPartSpec(opening.id + ":derived:trim", label + " / " + trimLabel,
         OpeningFields.tint(opening.materials?.trim, 0xaaa79f), BUCKET_TRIM, None, 0));
     }
@@ -213,9 +207,8 @@ class BuildingSceneStyle {
     if (deck != null) {
       final glass = part.id.contains(":derived:guard-glass-");
       final frame = deck.framed() && part.id.contains(":derived:guard-");
-      final color = glass ? 0x9bcfd9
-        : frame ? 0x455664
-        : assemblyFinishRgb(part.assembly, true, part.id == deck.id ? 0xb6b8b8 : 0xd4d0c8);
+      final color = if (glass) 0x9bcfd9 else if (frame) 0x455664 else assemblyFinishRgb(part.assembly, true,
+        (if (part.id == deck.id) 0xb6b8b8 else 0xd4d0c8));
       return BuildingElementSpec(part.id, level.label + " / " + part.label, color, true,
         glass ? WindowGlass : None);
     }

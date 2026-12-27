@@ -213,8 +213,8 @@ class TendingReachCollision {
       final to = entry[edge + 1];
       for (sample in 0...17) {
         final fraction = 1.0 - sample / 16.0;
-        final q = sample == 0 ? to.copy() : sample == 16
-          ? from.copy() : [for (joint in 0...from.length) from[joint] + fraction * (to[joint] - from[joint])];
+        final q = if (sample == 0) to.copy() else if (sample == 16) from.copy()
+          else [for (joint in 0...from.length) from[joint] + fraction * (to[joint] - from[joint])];
         if (!TendingReachGeometry.withinMargins(arm, q)) continue;
         final poses = arm.linkPoses(q, links);
         var outside = true;

@@ -135,9 +135,8 @@ class SupportedSfu20AxisChecks {
       final required = SupplierJson.texts(source, "required_inputs");
       for (name in required) {
         requested.setNumber(name,
-          name == "length"
-          ? (selection.id == "screw" ? 600 : 450) : name == "raceRootDiameter" ? 16 : name == "baseThreadDepth"
-          ? 12 : 10);
+          if (name == "length")(if (selection.id == "screw") 600 else 450) else if (name == "raceRootDiameter") 16
+          else if (name == "baseThreadDepth") 12 else 10);
       }
       final bound = library.create("vallder", selection.sku, requested);
       final component = byId.get(selection.id);

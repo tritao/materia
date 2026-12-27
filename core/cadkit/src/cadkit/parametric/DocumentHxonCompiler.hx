@@ -430,14 +430,13 @@ class DocumentHxonCompiler {
               };
             }];
             if (attachment != null || projections.length > 0) cadDoc.recompute();
-            final plane = attachment != null
-              ? cadkit.sketch.FaceWorkplane.resolve(attachment.source.currentShape()
+            final plane = if (attachment != null) cadkit.sketch.FaceWorkplane.resolve(attachment.source.currentShape()
               ?? throw ParametricError("Sketch support has no solid"), attachment.recipe, attachment.x, 0, false,
-              EvaluationContext(cadDoc))
-              : data.datum_plane != null
-              ? offsetPlane(datumPlaneByRef(data.datum_plane, 'constrained "$path" datum_plane'),
-              data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
-              : resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit);
+              EvaluationContext(cadDoc)) else if (data.datum_plane != null)
+              offsetPlane(datumPlaneByRef(data.datum_plane, 'constrained "$path" datum_plane'),
+              data.x.value / mmPerUnit, data.y.value / mmPerUnit,
+              data.z.value / mmPerUnit) else resolvePlane(data.plane, data.x.value / mmPerUnit,
+              data.y.value / mmPerUnit, data.z.value / mmPerUnit);
             final feat = cadDoc.add(HxonSketch.build(data, plane, part.length_unit, projections, attachment, node));
             if (projections.length > 0) projectedSketches.push(feat);
             {

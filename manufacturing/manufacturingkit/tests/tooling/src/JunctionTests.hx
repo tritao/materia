@@ -70,8 +70,8 @@ class JunctionTests {
       "internal cavity has six owned exposed faces");
     var faceArea = 0.0;
     for (face in junction.faces) {
-      faceArea += face.axis == X ? face.region.depth * face.region.height
-        : face.axis == Y ? face.region.width * face.region.height : face.region.width * face.region.depth;
+      faceArea += if (face.axis == X) face.region.depth * face.region.height else if (face.axis == Y)
+        face.region.width * face.region.height else face.region.width * face.region.depth;
     }
     near(faceArea, 392, 1e-7, "cross surface excludes artificial internal partitions");
     final coarse = JunctionThickness.analyze("body", "source", cross, [],

@@ -464,7 +464,11 @@ class HobberFrameChecks {
   }
 
   /** The joint's positive direction in the work frame, per axis. */
-  static function jointDirection(id:String):Array<Float> return id == "X" ? [1.0, 0, 0] : id == "Y" ? [0.0, -1, 0] : [
+  static function jointDirection(id:String):Array<Float> return if (id == "X") [1.0, 0, 0] else if (id == "Y") [
+    0.0,
+    -1,
+    0
+  ] else [
     0.0,
     0,
     1
@@ -731,7 +735,7 @@ class HobberFrameChecks {
         z:Float
       }> = [];
     for (m in machine.components()) {
-      final weight = ids.contains(m.id) ? 1.0 : m.id == "motorCradle" ? 1.0 / 3 : 0.0;
+      final weight = if (ids.contains(m.id)) 1.0 else if (m.id == "motorCradle") 1.0 / 3 else 0.0;
       if (weight == 0) continue;
       final props = m.component.massProperties(),
         at = F.transformPoint(F.compose(back, requirePose(poses, m.id)), props.centreOfMass.x, props.centreOfMass.y,
@@ -945,11 +949,12 @@ class HobberFrameChecks {
       final highV = 1.2 * v;
       final inside = !(highV < 100 || lowV > 300);
       lines.push('  mode ${i + 1} (${r(f)} Hz): tooth-pass reaches it at ${r(n)} rpm = ${r(v)} m/min (hob Ø${r(diameter, 1)}, ${gashes} gashes); window ${r(lowV)}..${r(highV)} m/min against the used range 100..300 m/min (${r(nLow)}..${r(nTop)} rpm): '
-        + (inside ? "INSIDE the range" : highV < 100 ? "below the range" : "above the range"));
+        + (if (inside) "INSIDE the range" else if (highV < 100) "below the range" else "above the range"));
       if (inside) hit.push(i + 1);
     }
-    lines.push('Z saddle conclusion: ' + (hit.length == 0 ? "no saddle mode lies in the used speed range."
-      : 'saddle mode ${hit.join(", ")} lie${hit.length == 1 ? "s" : ""} in the 100..300 m/min range as an upper bound (the head on the eRob bearing is softer, so the true modes are lower and may sit '
+    final verbSuffix = hit.length == 1 ? "s" : "";
+    lines.push('Z saddle conclusion: ' + (if (hit.length == 0) "no saddle mode lies in the used speed range."
+      else 'saddle mode ${hit.join(", ")} lie$verbSuffix in the 100..300 m/min range as an upper bound (the head on the eRob bearing is softer, so the true modes are lower and may sit '
       + 'in other windows). Proposal, not implemented: avoid the speed windows above when finishing; or stiffen the plate where the seat tilts (box the plate with ribs along the block rows on the swivel side, a steel stiffener under the eRob pocket) '
       + 'and re-run fem/saddle_fem.py; a thicker plate needs the swivel seat or the block planes moved (decision).'));
     return lines;
@@ -1251,9 +1256,9 @@ class HobberFrameChecks {
       final mass = entry.movingMassKg;
       final demand = machinekit.sizing.LinearDriveSizing.demand({
         massKg: mass, motors: 1, metresPerRadian: q, efficiency: nut.efficiency(), rotaryInertiaKgM2: 0.4e-4,
-        acceleration: 0.5, velocity: 0.2, strokeM: id == "Y" ? 0.03 : id == "X" ? 0.095 : 0.2,
+        acceleration: 0.5, velocity: 0.2, strokeM: if (id == "Y") 0.03 else if (id == "X") 0.095 else 0.2,
         cuttingForceN: 100, dragForceN: 100,
-        gravityForceN: id == "Z" ? mass * 9.80665 : id == "Y" ? mass * 9.80665 * Math.sin(Math.PI / 12) : 0,
+        gravityForceN: if (id == "Z") mass * 9.80665 else if (id == "Y") mass * 9.80665 * Math.sin(Math.PI / 12) else 0,
         rotaryDragNm: 0.1, reserve: 1.5
       }, motor.rating);
       final line =

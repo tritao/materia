@@ -193,8 +193,8 @@ class SheetMetalAndAssemblyJourney {
     final shown = editor.require(UiDriver.MODEL_VIEW, AccessibilityRole.Image).viewportBounds();
     final ray = view.camera.screenRay(shown.width / 2, shown.height / 2, shown.width, shown.height);
     final acrossX = Math.abs(ray.directionX) > Math.abs(ray.directionY);
-    final x = acrossX ? (ray.directionX < 0 ? box.maxX : box.minX) : (box.minX + box.maxX) / 2;
-    final y = acrossX ? (box.minY + box.maxY) / 2 : (ray.directionY < 0 ? box.maxY : box.minY);
+    final x = if (acrossX)(if (ray.directionX < 0) box.maxX else box.minX) else (box.minX + box.maxX) / 2;
+    final y = if (acrossX)(box.minY + box.maxY) / 2 else if (ray.directionY < 0) box.maxY else box.minY;
     // The scene is in metres.
     final at = view.camera.project(x / 1000, y / 1000, (box.minZ + box.maxZ) / 2000, shown.width, shown.height)
       ?? throw "The sheet is behind the view";

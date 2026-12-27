@@ -37,7 +37,7 @@ struct Beam {
     if (a.id == b.id || (a.x == b.x && a.y == b.y)) return Err("Choose two distinct column centres");
     if (a.x != b.x && a.y != b.y) return Err('Beam #${s.id} needs columns aligned along X or Y');
     final vertical = a.x == b.x;
-    final first = (vertical ? a.y < b.y : a.x < b.x) ? a : b;
+    final first = if ((if (vertical) a.y < b.y else a.x < b.x)) a else b;
     final last = first == a ? b : a;
     final low = vertical ? first.south() + first.depth : first.left() + first.width;
     final high = vertical ? last.south() : last.left();

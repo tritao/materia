@@ -215,7 +215,7 @@ class PurePartComponent {
       final blockKey = block.id ?? HxonPath.blockPath(block);
       final hasValue = block.field("value") != null;
       final hasNumber = block.field("number") != null;
-      final fieldName = hasValue ? "value" : (hasNumber ? "number" : "value");
+      final fieldName = if (hasValue) "value" else if (hasNumber) "number" else "value";
 
       var inputType = "Any";
       var defaultValue:Null<Value> = null;
@@ -477,7 +477,7 @@ class PurePartComponent {
       final ax = Math.abs(z[0]);
       final ay = Math.abs(z[1]);
       final az = Math.abs(z[2]);
-      final seed = ax <= ay && ax <= az ? [1.0, 0.0, 0.0] : (ay <= az ? [0.0, 1.0, 0.0] : [0.0, 0.0, 1.0]);
+      final seed = if (ax <= ay && ax <= az) [1.0, 0.0, 0.0] else if (ay <= az) [0.0, 1.0, 0.0] else [0.0, 0.0, 1.0];
       final d = dot3(seed, z);
       final proj = [seed[0] - z[0] * d, seed[1] - z[1] * d, seed[2] - z[2] * d];
       final len = len3(proj);

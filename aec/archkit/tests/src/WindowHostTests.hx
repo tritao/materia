@@ -19,7 +19,7 @@ function checkHosts(plan:Plan, depth:Int, width:Int, pinned:Bool):Void {
     final id = "d" + i;
     final host = plan.levels[0].walls.find(w -> w.id == "c" + i) ?? throw Exception("Missing host " + id);
     final wall = host.assembly.thickness;
-    Expect.equal(wall, i == 1 ? depth : i == 2 ? 250 : 400);
+    Expect.equal(wall, if (i == 1) depth else if (i == 2) 250 else 400);
     final opening = host.openings[0];
     Expect.equal(opening.id, id);
     Expect.equal(opening.width, pinned && i == 2 ? 1600 : width);

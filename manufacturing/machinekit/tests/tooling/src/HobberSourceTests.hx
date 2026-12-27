@@ -106,10 +106,9 @@ import materia.casting.CastingPatterns;
   }
 
   static function foundationIntent():Void {
-    final selections = std.process.Environment.arguments().contains("--column-only")
-      ? [HobberMoldSetup.HobberMoldCasting.Column]
-      : std.process.Environment.arguments().contains("--plinth-only")
-      ? [HobberMoldSetup.HobberMoldCasting.Plinth] : [
+    final selections = if (std.process.Environment.arguments().contains("--column-only"))
+      [HobberMoldSetup.HobberMoldCasting.Column] else if (std.process.Environment.arguments().contains("--plinth-only"))
+      [HobberMoldSetup.HobberMoldCasting.Plinth] else [
         HobberMoldSetup.HobberMoldCasting.Plinth,
         HobberMoldSetup.HobberMoldCasting.Column
       ];
@@ -137,9 +136,9 @@ import materia.casting.CastingPatterns;
       check(points.length == 4 && lifting.length == (kind == Plinth ? 4 : 2),
         "Four source lifting threads; the column shares two continuous plates");
       for (point in points.filter(point -> point.id == "liftLeft" || point.id == "liftRight")) {
-        final expectedX = kind == Plinth
-          ? -150 - HobberSkeleton.reference().xNominal().bedCentre : (point.id == "liftLeft" ? -160.0 : 160.0);
-        final expectedY = kind == Plinth ? (point.id == "liftLeft" ? -310.0 : 310.0) : -40.0;
+        final expectedX = if (kind == Plinth) -150
+          - HobberSkeleton.reference().xNominal().bedCentre else if (point.id == "liftLeft") -160.0 else 160.0;
+        final expectedY = if (kind == Plinth)(if (point.id == "liftLeft") -310.0 else 310.0) else -40.0;
         check(Math.abs(point.x - expectedX) + Math.abs(point.y - expectedY) < 1e-7,
           "Original lifting service X/Y centre does not move: " + point.id);
       }

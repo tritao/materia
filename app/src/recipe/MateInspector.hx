@@ -49,8 +49,8 @@ class MateInspector {
       case Turn(_, _): "Turn";
     }];
     final parent = source.placementParent(id);
-    final summary = parent != null ? 'Rigidly attached to #$parent' : motions.length == 0 ? "Fully constrained by mates"
-      : "Free under mates (" + motions.length + ") · " + motions.join(", ");
+    final summary = if (parent != null) 'Rigidly attached to #$parent' else if (motions.length == 0)
+      "Fully constrained by mates" else "Free under mates (" + motions.length + ") · " + motions.join(", ");
     rows.push(Keyed("mate-freedom", Text(summary)));
     final handles:Array<String> = [];
     final formulas:Array<String> = [];

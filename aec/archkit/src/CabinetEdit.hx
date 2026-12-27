@@ -38,8 +38,9 @@ class CabinetEdit {
     final end = wall.length - wall.endTrim;
     if (first + span > end) {
       final most = Math.floor((end - first) / PlanDrawing.CABINET_WIDTH);
-      return Err(most < 1 ? "This wall is too short for a cabinet"
-        : 'This wall has room for $most ${most == 1 ? "cabinet" : "cabinets"}, not $count');
+      final noun = most == 1 ? "cabinet" : "cabinets";
+      return Err(if (most < 1) "This wall is too short for a cabinet"
+        else 'This wall has room for $most $noun, not $count');
     }
     final low = wall.openings.filter(o -> o.sill < CABINET_HEIGHT);
     final starts = [first].concat([for (o in low) o.along + o.width]);

@@ -72,7 +72,7 @@ class RecipeContract {
   internal function withFamily(alias:String, recipe:ComponentType):Result<RecipeContract, String> {
     if (!mixed || recipes.exists(alias)) return Err("This recipe contract cannot add " + alias);
     final previous = resolveRecipe;
-    return extend(alias, recipe, id -> id == recipe.id ? recipe : previous == null ? null : previous(id));
+    return extend(alias, recipe, id -> if (id == recipe.id) recipe else if (previous == null) null else previous(id));
   }
 
   function extend(alias:String, recipe:ComponentType,

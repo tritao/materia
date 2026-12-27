@@ -250,9 +250,9 @@ class CastingMoldCad {
     final bonds:Array<String> = [];
     for (core in p.cores) {
       if (core.support.breakoutAfterLift) {
-        final id = core.support.foot != null
-          ? materia.tooling.ToolingIds.derive("", core.id, "-foot") : core.support.kind
-          == materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge ? MoldCores.carrierId(core) : null;
+        final id = if (core.support.foot != null) materia.tooling.ToolingIds.derive("", core.id,
+          "-foot") else if (core.support.kind
+          == materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge) MoldCores.carrierId(core) else null;
         if (id != null && !bonds.contains(id)) bonds.push(id);
       }
     }

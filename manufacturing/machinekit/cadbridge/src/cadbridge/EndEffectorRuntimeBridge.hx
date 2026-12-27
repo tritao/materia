@@ -244,7 +244,7 @@ class EndEffectorRuntimeBridge {
           throw "Pressure sensor flange link ID does not match the robot blueprint";
         }
         final linkId = flangeLinkId
-          ?? (mappedLinkId != null ? mappedLinkId : flangeLinkIndex == 0 ? "base_link" : null);
+          ?? (if (mappedLinkId != null) mappedLinkId else if (flangeLinkIndex == 0) "base_link" else null);
         if (linkId == null) throw "Robot blueprint has no flange link identity";
         final sensor = RobotRuntimeSensorBlueprint(sensorId,
           "tool_vacuum_kpa",

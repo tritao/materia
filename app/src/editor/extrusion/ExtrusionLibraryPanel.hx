@@ -234,15 +234,14 @@ class ExtrusionLibraryPanel {
           app.invalidateView();
         }, lock)));
     }
-    final insertReason = lock ?? (selected == null ? "Select a part first."
-      : !browser.canInsert() ? "Enter a positive cut length first."
-      : previewError != null && !browser.previewPending
-      ? "This part could not be built. See the message below." : null);
+    final insertReason = lock ?? (if (selected == null) "Select a part first." else if (!browser.canInsert())
+      "Enter a positive cut length first." else if (previewError != null && !browser.previewPending)
+      "This part could not be built. See the message below." else null);
     actions.push(Keyed("insert",
       guardedButton("Insert part", () -> perform(app, false), insertReason, ButtonVariant.Primary)));
     final repeats = browser.lastLabel();
     actions.push(Keyed("repeat", guardedButton("Repeat last", () -> perform(app, true),
-      lock ?? (repeats == null ? "Insert a part first." : null))));
+      lock ?? (if (repeats == null) "Insert a part first." else null))));
     if (repeats != null) {
       actions.push(Keyed("repeat-label",
         note("Repeat last inserts: " + repeats, tokens.textSecondary, 11)));
@@ -512,16 +511,16 @@ class ExtrusionLibraryPanel {
           browser.error = '$failure';
           app.invalidateView();
         }
-      }, !valid ? "Correct the frame dimensions first."
-        : problems.length > 0 ? "Move or detach the attachments listed above first."
-        : unchanged ? "The frame already has these dimensions." : lockReason(app),
+      }, if (!valid) "Correct the frame dimensions first." else if (problems.length > 0)
+        "Move or detach the attachments listed above first." else if (unchanged)
+        "The frame already has these dimensions." else lockReason(app),
         ButtonVariant.Primary)));
       rows.push(Keyed("attachment-note",
         Text("Incompatible attachments must be moved along their slot or detached before applying. Resizing is one undoable edit.")));
     }
     rows.push(Keyed("create", guardedButton("Create frame…", () -> createFrameProject(app),
-      !valid ? "Correct the frame dimensions first."
-      : app.simulation.isActive() ? HierarchyPanel.SIMULATION_LOCK_HINT : fileReason(app),
+      if (!valid) "Correct the frame dimensions first." else if (app.simulation.isActive())
+      HierarchyPanel.SIMULATION_LOCK_HINT else fileReason(app),
       current == null ? ButtonVariant.Primary : ButtonVariant.Secondary, "Create new frame project…")));
     if (!app.project.TabSessionController.isEmptyUntitledTab(app)) {
       rows.push(Keyed("create-note",
@@ -595,8 +594,8 @@ class ExtrusionLibraryPanel {
     final cap = browser.mountExistingId != "" ? browser.accessory().kind == "cap" : selected != null
       && selected.kind == "cap";
     final rows:Array<Keyed> = [Keyed("heading", app.sectionHeading(cap ? "MOUNT TO END" : "MOUNT TO SLOT"))];
-    rows.push(Keyed("part", Text(browser.mountExistingId != "" ? browser.accessory().description
-      : selected == null ? "Choose a slot accessory" : ExtrusionBrowser.label(selected))));
+    rows.push(Keyed("part", Text(if (browser.mountExistingId != "") browser.accessory().description
+      else if (selected == null) "Choose a slot accessory" else ExtrusionBrowser.label(selected))));
     rows.push(Keyed("back", actionButton("Cancel / choose another part", () -> {
       final viewport = app.perspectiveViewport;
       viewport?.cancelExtrusionPick();
@@ -615,8 +614,8 @@ class ExtrusionLibraryPanel {
         app.scene.selectedId) catch (failure:Exception) browser.error = '$failure';
       app.invalidateView();
     })));
-    rows.push(Keyed("pick-slot", guardedButton(browser.picking ? "Picking… (Esc cancels)"
-      : cap ? "Pick profile end in viewport" : "Pick profile slot in viewport", () -> {
+    rows.push(Keyed("pick-slot", guardedButton(if (browser.picking) "Picking… (Esc cancels)" else if (cap)
+      "Pick profile end in viewport" else "Pick profile slot in viewport", () -> {
         final viewport = app.perspectiveViewport;
         if (viewport == null || !app.canEditObjects()) return;
         viewport.beginExtrusionPick((id, point) -> {
@@ -710,8 +709,8 @@ class ExtrusionLibraryPanel {
       final viewport = app.perspectiveViewport;
       viewport?.cancelExtrusionPick();
       perform(app, false);
-    }, lock ?? (browser.picking ? "Finish picking in the 3D view first."
-      : !valid ? "The part does not fit there. See the message above." : null), ButtonVariant.Primary)));
+    }, lock ?? (if (browser.picking) "Finish picking in the 3D view first." else if (!valid)
+      "The part does not fit there. See the message above." else null), ButtonVariant.Primary)));
     if (lock != null) rows.push(Keyed("locked", lockView(app, context, lock)));
     rows.push(Keyed("note",
       Text("The accessory follows its profile.\nConfirm adds one undoable assembly mate.", null,

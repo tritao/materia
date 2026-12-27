@@ -253,16 +253,17 @@ struct OrthographicView implements Stateful<OrthographicState> {
       final layer = face.layer;
       final material = layer?.definition;
       final rgb = material == null ? 0 : materialkit.MaterialProperties.rgb(material);
-      final color = material != null ? Color.rgba(((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255,
-        (rgb & 255) / 255, 1) : switch face.kind {
-          case Floor: (face.layer != null
-            && face.layerIndex % 2 == 1) ? Color.rgba(0.75, 0.84, 0.85, 1) : Color.rgba(0.52, 0.66, 0.69, 1);
-          case WallBody: exterior ? Color.rgba(0.83, 0.81, 0.75, 1)
-            : face.layerIndex % 2 == 1 ? Color.rgba(0.68, 0.72, 0.76, 1) : t.textSecondary;
+      final color = if (material != null) Color.rgba(((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255,
+        (rgb & 255) / 255, 1) else switch face.kind {
+          case Floor: (if (face.layer != null
+            && face.layerIndex % 2 == 1) Color.rgba(0.75, 0.84, 0.85, 1) else Color.rgba(0.52, 0.66, 0.69, 1));
+          case WallBody: (if (exterior) Color.rgba(0.83, 0.81, 0.75,
+            1) else if (face.layerIndex % 2 == 1) Color.rgba(0.68, 0.72, 0.76, 1) else t.textSecondary);
           case Window: Color.rgba(0.48, 0.70, 0.79, 1);
           case Door: Color.rgba(0.63, 0.40, 0.23, 1);
           case Flight, Post: Color.rgba(0.71, 0.46, 0.25, 1);
-          case Cover: face.layerIndex % 2 == 0 ? Color.rgba(0.29, 0.37, 0.46, 1) : Color.rgba(0.72, 0.79, 0.84, 1);
+          case Cover: (if (face.layerIndex % 2 == 0) Color.rgba(0.29, 0.37, 0.46, 1) else Color.rgba(0.72, 0.79, 0.84,
+            1));
           case Girder: Color.rgba(0.33, 0.47, 0.55, 1);
         };
       final outline = face.outline;

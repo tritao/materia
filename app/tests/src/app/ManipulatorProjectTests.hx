@@ -392,8 +392,8 @@ class ManipulatorProjectTests {
           var supported = false;
           // Reserve open-loop holding displacement in addition to the contact compliance.
           final supportDepth = currentHandling.pressDepth + 0.002 + holdDisplacement;
-          final carton = contact.carriedObject != 0 ? contact.carriedObject : (contact.linkIndex == 0
-            && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object) ? contact.otherObject : 0;
+          final carton = if (contact.carriedObject != 0) contact.carriedObject else if (contact.linkIndex == 0
+            && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object) contact.otherObject else 0;
           final onFixedRoot = contact.carriedObject == 0
             || (contact.otherKind == robotkit.runtime.RobotContactOtherKind.RobotLink && contact.otherLink == 0);
           if (carton != 0 && onFixedRoot && contact.distance >= -supportDepth && Math.abs(contact.normal.z) >= 0.99) {

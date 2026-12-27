@@ -644,7 +644,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   var mass = 0.0;
   for (part in roof.trim) {
     mass += part.volume()
-      * (part.layer.material == "Brick" ? 1800 : part.layer.material == "Steel" ? 7850 : 7140) / 1e9;
+      * (if (part.layer.material == "Brick") 1800 else if (part.layer.material == "Steel") 7850 else 7140) / 1e9;
   }
   Expect.that(Math.abs(q.total.knownKg - mass) < 0.00001);
   Expect.equal(archkit.MaterialLibrary.users(p, "a3"), 3);

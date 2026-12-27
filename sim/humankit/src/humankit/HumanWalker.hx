@@ -70,8 +70,8 @@ class HumanWalker {
     final left = HumanTurn.measure(character.asset, character.rig, character.asset.clipIndex("turn90_l"));
     final right = HumanTurn.measure(character.asset, character.rig, character.asset.clipIndex("turn90_r"));
     // Each is used for the direction it turns, whatever its name says.
-    turnLeft = left != null && left.angle > 0.0 ? left : right != null && right.angle > 0.0 ? right : null;
-    turnRight = right != null && right.angle < 0.0 ? right : left != null && left.angle < 0.0 ? left : null;
+    turnLeft = if (left != null && left.angle > 0.0) left else if (right != null && right.angle > 0.0) right else null;
+    turnRight = if (right != null && right.angle < 0.0) right else if (left != null && left.angle < 0.0) left else null;
     this.idleClip = idle;
     character.player.play(idle, 0.0);
   }
@@ -204,7 +204,7 @@ class HumanWalker {
   public function stanceShare():Float {
     final weight = character.player.fadeWeight();
     final playing = character.player.currentClip();
-    return playing == idleClip ? weight : (character.player.fading() ? 1.0 - weight : 0.0);
+    return if (playing == idleClip) weight else if (character.player.fading()) 1.0 - weight else 0.0;
   }
 
   /** Whether the character stands still with its walk faded out: not walking, not turning, not mid-crossfade. */

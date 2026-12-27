@@ -474,7 +474,7 @@ class WeldSeams {
     final n = y.p0.add(y.p1);
     if (Math.abs(m.x - n.x) > 1e-6) return m.x < n.x ? -1 : 1;
     if (Math.abs(m.y - n.y) > 1e-6) return m.y < n.y ? -1 : 1;
-    return m.z < n.z ? -1 : (m.z > n.z ? 1 : 0);
+    return if (m.z < n.z) -1 else if (m.z > n.z) 1 else 0;
   }
 
   /** The sign of an edge's first significant component, to give flat seams a direction that does not depend on the edge. */

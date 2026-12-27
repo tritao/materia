@@ -151,8 +151,8 @@ class HumanJobBuilder {
     return result;
   }
 
-  static function limbs(hand:String):Array<HumanLimb> return hand == "both" ? [ArmL,
-    ArmR] : hand == "left" ? [ArmL] : [ArmR];
+  static function limbs(hand:String):Array<HumanLimb> return if (hand == "both") [ArmL,
+    ArmR] else if (hand == "left") [ArmL] else [ArmR];
 
   /** Nearest point outside the oriented footprint, half a metre clear. */
   static function stopAt(box:HumanTargetBox, body:HumanBody):Array<Float> {

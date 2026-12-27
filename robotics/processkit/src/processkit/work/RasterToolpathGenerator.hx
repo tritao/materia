@@ -154,7 +154,7 @@ class RasterToolpathGenerator {
     }
     sorted.sort((left, right) -> {
       if (left[0] != right[0]) return left[0] < right[0] ? -1 : 1;
-      return left[1] < right[1] ? -1 : (left[1] > right[1] ? 1 : 0);
+      return if (left[1] < right[1]) -1 else if (left[1] > right[1]) 1 else 0;
     });
     final result:Array<Array<Float>> = [];
     for (interval in sorted) {

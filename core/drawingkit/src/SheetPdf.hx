@@ -350,7 +350,7 @@ class SheetPdf {
             final ry = toY(oy + y + h);
             final rw = w * PT_PER_MM;
             final rh = h * PT_PER_MM;
-            final op = fillCol != null && strokeCol != null ? "B" : fillCol != null ? "f" : "S";
+            final op = if (fillCol != null && strokeCol != null) "B" else if (fillCol != null) "f" else "S";
             out.append('${pdfNum(rx)} ${pdfNum(ry)} ${pdfNum(rw)} ${pdfNum(rh)} re $op');
             out.append(wrap ? " Q\n" : "\n");
 
@@ -379,7 +379,7 @@ class SheetPdf {
             for (i in 1...points.length) {
               out.append('${pdfNum(toX(ox + points[i].x))} ${pdfNum(toY(oy + points[i].y))} l ');
             }
-            final op = fillCol != null && strokeCol != null ? "B" : fillCol != null ? "f" : "S";
+            final op = if (fillCol != null && strokeCol != null) "B" else if (fillCol != null) "f" else "S";
             out.append('h $op');
             out.append(wrap ? " Q\n" : "\n");
 
@@ -398,7 +398,7 @@ class SheetPdf {
               applyStrokeStyle(strokeCol, stroke, style);
             }
             appendCirclePath(toX(ox + cx), toY(oy + cy), r * PT_PER_MM);
-            final op = fillCol != null && strokeCol != null ? "B" : fillCol != null ? "f" : "S";
+            final op = if (fillCol != null && strokeCol != null) "B" else if (fillCol != null) "f" else "S";
             out.append(op);
             out.append(wrap ? " Q\n" : "\n");
 

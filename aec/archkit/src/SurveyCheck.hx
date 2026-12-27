@@ -67,7 +67,7 @@ class SurveyCheck {
     return value == null ? "—" : value.roundTo(1) + " mm";
 
   public static function difference(value:Null<Float>):String
-    return value == null ? "No surface" : (Math.fround(value * 10) > 0 ? "+" : "") + mm(value);
+    return if (value == null) "No surface" else (if (Math.fround(value * 10) > 0) "+" else "") + mm(value);
 
   public function summary():String {
     final coverage = covered + "/" + samples.length + " covered";

@@ -93,7 +93,7 @@ class PlannerTests extends MotionKitTestSupport {
       PathPoint(1e6 + 10, 2.4, 1.7));
     final lineControls = [for (axis in 0...3) [for (k in 0...6) {
       final p = line.pointAt(line.length() * (k / 5.0));
-      axis == 0 ? p.x + 1e-5 : axis == 1 ? p.y - 2e-5 : p.z + 1e-5;
+      if (axis == 0) p.x + 1e-5 else if (axis == 1) p.y - 2e-5 else p.z + 1e-5;
     }]];
     final lineBound = line.positionErrorBound(lineControls, 0, line.length());
     check(lineBound >= Math.sqrt(6e-10) && lineBound < Math.sqrt(6e-10) + 1e-6,
@@ -1281,8 +1281,8 @@ class PlannerTests extends MotionKitTestSupport {
       for (amplitude in each.impulses.amplitudes) total += amplitude;
       near(total, 1.0, 'the $kind amplitudes add up to one', 1e-12);
       final residual = each.impulses.residual(50.0, 0.1);
-      check(residual <= (kind == motionkit.trajectory.InputShaper.InputShaperKind.EI
-        ? 0.0501 : kind == motionkit.trajectory.InputShaper.InputShaperKind.MZV ? 0.03 : 1e-9),
+      check(residual <= (if (kind == motionkit.trajectory.InputShaper.InputShaperKind.EI) 0.0501
+        else if (kind == motionkit.trajectory.InputShaper.InputShaperKind.MZV) 0.03 else 1e-9),
         'the $kind shaper leaves $residual of its own mode');
       if (kind == motionkit.trajectory.InputShaper.InputShaperKind.MZV) {
         check(each.impulses.residual(45.0, 0.1) < 0.1

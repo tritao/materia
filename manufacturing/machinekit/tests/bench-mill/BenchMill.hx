@@ -929,7 +929,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     }
     supportScrew(id + "-lead", near.support, far.support);
     final driver = motorId + "Driver";
-    final index = spec.id == "x" ? 1 : spec.id == "y" ? 2 : 3;
+    final index = if (spec.id == "x") 1 else if (spec.id == "y") 2 else 3;
     withGroup("Electrical", () -> attach(driver,
       MotorDriver("GENERIC-400V-SERVO-AMP", machinekit.power.PhaseRmsCurrent(20)),
       AssemblyFrames.translation(-190 + index * 65, base.depth / 2 - 30, 0),
@@ -1288,9 +1288,10 @@ class MillMotorPlate extends MachineComponent {
   public final flange:Null<MotorFlange>;
   public function new(drawing:String, public final width:Float, public final thickness:Float, final bore:Float,
       ?flange:MotorFlange) {
-    super('MILL-MOTOR-PLATE-$width-$thickness-$bore', flange == null ? "Mill motor mounting plate"
-      : flange.holeDiameter == 5.5 ? "Mill motor mounting plate with M5 tapped holes"
-      : "Mill motor mounting plate with M6 tapped holes", "steel", true);
+    super('MILL-MOTOR-PLATE-$width-$thickness-$bore',
+      if (flange == null) "Mill motor mounting plate" else if (flange.holeDiameter == 5.5)
+      "Mill motor mounting plate with M5 tapped holes" else "Mill motor mounting plate with M6 tapped holes", "steel",
+      true);
     this.flange = flange;
     declareDrawingNumber(drawing);
     addFacet(machinekit.component.ProcurementIntent(machinekit.component.Procurement.Make("CNC machining")));
@@ -1367,7 +1368,8 @@ class MillMotorPlate extends MachineComponent {
 
   /** The thread the motor's flange bolts take, from its clearance holes. */
   function tapSize():String {
-    final size = flange == null ? null : flange.holeDiameter == 5.5 ? "M5" : flange.holeDiameter == 6.6 ? "M6" : null;
+    final size = if (flange == null) null else if (flange.holeDiameter == 5.5) "M5" else if (flange.holeDiameter == 6.6)
+      "M6" else null;
     if (size == null) throw "Axis motor flange has no reviewed tapped hole";
     return size;
   }

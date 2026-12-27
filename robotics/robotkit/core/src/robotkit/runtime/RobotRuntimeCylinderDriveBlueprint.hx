@@ -43,8 +43,8 @@ class RobotRuntimeCylinderDriveBlueprint {
     this.stroke = cylinder.stroke;
     final hydraulic = cylinder.hydraulic();
     final pneumatic = cylinder.pneumatic();
-    this.control = hydraulic != null ? FlowLimited : (pneumatic != null
-      && pneumatic.loadHolding) ? PressureHeld : PressureEffort;
+    this.control = if (hydraulic != null) FlowLimited else if (pneumatic != null
+      && pneumatic.loadHolding) PressureHeld else PressureEffort;
     this.approachSpeed = hydraulic?.approachSpeed ?? cylinder.ratedSpeed;
     this.workingSpeed = hydraulic?.workingSpeed ?? cylinder.ratedSpeed;
     this.returnSpeed = cylinder.returningSpeed();

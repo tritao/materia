@@ -257,7 +257,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   }
 
   public function setSectionAxis(axis:Int):Void {
-    final clamped = axis < 0 ? 0 : (axis > 2 ? 2 : axis);
+    final clamped = if (axis < 0) 0 else if (axis > 2) 2 else axis;
     if (sectionAxis == clamped) return;
     pushUndo();
     sectionAxis = clamped;

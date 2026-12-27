@@ -37,7 +37,7 @@ class RoomNumbering {
       final level = plan.levels[i];
       if (query.level != "" && query.level != level.id) continue;
       final floor = i - ground;
-      final prefix = floor < 0 ? "B" + (-floor) + "-" : floor == 0 ? "G" : '${floor}';
+      final prefix = if (floor < 0) "B" + (-floor) + "-" else if (floor == 0) "G" else '${floor}';
       var next = 1;
       for (room in level.spaces) {
         if (query.use != "" && query.use != room.use) continue;

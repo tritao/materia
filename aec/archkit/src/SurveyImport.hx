@@ -198,7 +198,7 @@ class SurveyImport implements std.Observable {
         line++;
         final s = raw.trim();
         if (s == "" || s.startsWith("#")) continue;
-        final row = s.contains(",") ? s.split(",") : s.contains(";") ? s.split(";") : words(s);
+        final row = if (s.contains(",")) s.split(",") else if (s.contains(";")) s.split(";") else words(s);
         if (data.columns.length == 0) {
           if (row.length < 3 || row.length > 64) return Err("Expected 3 to 64 survey columns");
           final names = [for (v in row) v.trim().toLowerCase()];

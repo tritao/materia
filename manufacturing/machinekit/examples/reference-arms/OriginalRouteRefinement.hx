@@ -78,7 +78,7 @@ class OriginalRouteRefinement {
     }
     nodes.sort((a, b) -> {
       final delta = distance(start, a) + distance(a, end) - distance(start, b) - distance(b, end);
-      return delta < 0 ? -1 : delta > 0 ? 1 : 0;
+      return if (delta < 0) -1 else if (delta > 0) 1 else 0;
     });
     final fromStart:Array<Array<Float>> = [];
     final toEnd:Array<Array<Float>> = [];

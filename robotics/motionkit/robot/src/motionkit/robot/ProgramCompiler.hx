@@ -298,7 +298,7 @@ class ProgramCompiler {
       startTolerances.acceleration);
     final rawMap = solver.affineMap();
     final toolMap = rawMap != null && rawMap.coordinates == AffineCoordinates.ToolPoint ? rawMap : null;
-    this.timing = timing ?? (toolMap == null ? ToppraPathTiming() : AffinePathTiming(1e-6,
+    this.timing = timing ?? (if (toolMap == null) ToppraPathTiming() else AffinePathTiming(1e-6,
       toolMap));
     this.maxJointJump = maxJointJump;
     if (perJointMaxJump != null

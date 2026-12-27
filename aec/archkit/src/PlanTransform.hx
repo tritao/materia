@@ -112,7 +112,8 @@ class PlanTransform {
         layoutError = "Move the outer objects farther apart to make room";
         return;
       }
-      order.sort((a, b) -> a.low < b.low ? -1 : a.low > b.low ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+      order.sort((a,
+        b) -> if (a.low < b.low) -1 else if (a.low > b.low) 1 else if (a.id < b.id) -1 else if (a.id > b.id) 1 else 0);
       if (order[order.length - 1].high != high) {
         layoutError = "Choose separate outer objects";
         return;
@@ -506,7 +507,7 @@ class PlanTransform {
       if (copy && w.span != "") put(id, "span", quote(WallIdentity.remap(w.span, copies)));
       if (!orient) continue;
       if (w.span != "") return Err("Cannot reorient a wall with a partial span override");
-      final target = swap ? (side == "west" ? "east" : "north") : side;
+      final target = if (swap)(if (side == "west") "east" else "north") else side;
       if (target != w.face) put(id, "face", quote(target));
       final resolved = level.walls.find(item -> item.id == id);
       if (resolved != null) {

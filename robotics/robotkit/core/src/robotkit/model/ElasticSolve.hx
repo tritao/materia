@@ -130,8 +130,9 @@ class ElasticSolve {
       }
     }
     final size = count + rigid.length;
-    final system = [for (i in 0...size) [for (j in 0...size)(i < count
-      && j < count) ? stiffness[i][j] : i < count ? rigid[j - count][i] : j < count ? rigid[i - count][j] : 0.0]];
+    final system = [for (i in 0...size) [for (j in 0...size) if (i < count
+      && j < count) stiffness[i][j] else if (i < count) rigid[j - count][i] else if (j < count) rigid[i - count][j]
+      else 0.0]];
     final inverse = DriveCompliance.invert(system);
     compliance = [for (i in 0...loads.length) [for (j in 0...loads.length) inverse[i][j]]];
     backlash = [for (_ in loads) 0.0];

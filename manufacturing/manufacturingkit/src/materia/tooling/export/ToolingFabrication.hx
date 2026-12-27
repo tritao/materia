@@ -163,8 +163,8 @@ class ToolingFabrication {
     final eps = p.cores.length > 0;
     checks.push(ToolingLoads.check("fabrication.materials.compatibility",
       [p.document.recipe.id],
-      (eps || s.adhesiveContainsEPS != false) && s.solvent == StyreneBearing ? Fail : (s.solvent == Unknown
-      || s.compatibilityEvidence.length == 0) ? Pending : Pass,
+      if ((eps || s.adhesiveContainsEPS != false) && s.solvent == StyreneBearing) Fail else if (s.solvent == Unknown
+      || s.compatibilityEvidence.length == 0) Pending else Pass,
       "Styrene-bearing resin is incompatible with EPS; the actual resin/EPS/adhesive/release combination requires chemical and observed cure-temperature compatibility evidence. When EPS is present, its declared stock limit is "
       + p.document.recipe.core.maximumTemperatureC + " C.",
       s.compatibilityEvidence));

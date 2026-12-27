@@ -380,8 +380,8 @@ class CamSheetNester {
       }
     }
     instances.sort((a,
-      b) -> a.area != b.area ? (a.area > b.area ? -1 : 1) : a.tie != b.tie
-      ? (a.tie < b.tie ? -1 : 1) : std.Comparison.compare(a.id,
+      b) -> if (a.area != b.area)(if (a.area > b.area) -1 else 1) else if (a.tie != b.tie)(if (a.tie < b.tie) -1 else 1)
+      else std.Comparison.compare(a.id,
       b.id));
     final margin = Math.ceil(options.edgeMargin / SheetPolygon.QUANTUM) * SheetPolygon.QUANTUM;
     final spacing = options.toolDiameter + options.gap;

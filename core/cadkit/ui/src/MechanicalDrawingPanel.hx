@@ -166,7 +166,8 @@ class MechanicalDrawingPanel {
     final scheduler = host.files?.host?.scheduler;
     final sheetResult = drawing.syncForDock(true, scene, activeBp, scheduler, () -> host.invalidateView())
       ?? Err("Open a .part.hxon part or .assembly.hxon assembly to generate a 2D engineering drawing.");
-    final statusMsg = exports.label != "" ? exports.label : (drawing.projecting ? "Updating 2D projection…" : "");
+    final statusMsg = if (exports.label != "") exports.label else if (drawing.projecting) "Updating 2D projection…"
+      else "";
     final hint = switch drawing.activeTool {
       case Select: "Drag views to arrange · Scroll to zoom · Middle-drag to pan";
       case Balloon: "Click on a view to place a numbered BOM callout balloon · Esc to cancel";

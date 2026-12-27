@@ -93,7 +93,7 @@ class OpeningTypes {
     if (width <= 0 || height <= 0 || sill < 0) return Err("Use positive dimensions and a nonnegative sill");
     final edits:Array<{field:std.document.Field, value:Value}> = [];
     for (name in dimensions(block.kind == "doorType" ? "door" : "window")) {
-      final mm = name == "width" ? width : name == "height" ? height : sill;
+      final mm = if (name == "width") width else if (name == "height") height else sill;
       final field = block.field(name);
       if (field == null) return Err("Missing dimension " + name);
       switch plan.binding.model.resolve(Plan.path(block) + "." + name) {

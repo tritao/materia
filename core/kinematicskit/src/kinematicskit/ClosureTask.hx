@@ -42,8 +42,8 @@ class ClosureTask implements KinematicTask {
     if (!(positionTolerance > 0.0) || !(angularTolerance > 0.0)) throw "Closure task tolerances must be positive";
     kind = model.closureKind[closure];
     final value = model.closureValue[closure];
-    alignedSign = (kind == ClosureKind.Angle
-      && Math.abs(Math.sin(value)) < ALIGNED_ANGLE) ? (Math.cos(value) > 0 ? 1.0 : -1.0) : 0.0;
+    alignedSign = if (kind == ClosureKind.Angle
+      && Math.abs(Math.sin(value)) < ALIGNED_ANGLE)(if (Math.cos(value) > 0) 1.0 else -1.0) else 0.0;
     rows = alignedSign != 0 ? 2 : switch kind {
       case ClosureKind.Fixed:
         6;

@@ -141,8 +141,8 @@ class SketchAnnotationPainter implements std.Disposable {
           addHit(item.constraintId, rect, true);
         } else {
           final rect = pill(canvas, item.label, at.x, at.y,
-            item.inactive ? INACTIVE_COLOR : item.reference ? REFERENCE_COLOR : DIMENSION_COLOR,
-            item.inactive ? "off" : item.reference ? "ref" : "dim",
+            if (item.inactive) INACTIVE_COLOR else if (item.reference) REFERENCE_COLOR else DIMENSION_COLOR,
+            if (item.inactive) "off" else if (item.reference) "ref" else "dim",
             selected != null && selected.contains(item.constraintId), true);
           addHit(item.constraintId, rect, true);
         }

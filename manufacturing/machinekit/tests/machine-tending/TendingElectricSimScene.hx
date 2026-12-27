@@ -168,8 +168,8 @@ class TendingElectricSimScene {
         final part = [for (p in physical.parts) if (p.id == occurrence.definition) p][0];
         if (id.endsWith("pgc-140-50")) return 1.0;
         // Explicit simulation mass estimates; imported reference visuals declare zero mass.
-        return part.volume * ((id.contains("finger")
-          || id == "adapter") ? 2700 : id.contains("jaw-") ? 7800 : 1100) * 1e-9;
+        return part.volume * (if (id.contains("finger")
+          || id == "adapter") 2700 else if (id.contains("jaw-")) 7800 else 1100) * 1e-9;
       });
     for (link in tool.model.links) {
       for (shape in link.collisionShapes) {

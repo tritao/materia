@@ -152,7 +152,7 @@ class HobberAndSketchJourney {
       block(part, 30, 30, 20);
       if (index < 4) machine.addMemberConnector(part, "next", AssemblyFrames.translation(0, 0, 20));
       if (index == 4 || index == 3) machine.addMemberConnector(part, "spin", AssemblyFrames.translation(0, 0, 20));
-      final from = index == 0 ? "column" : index == 5 ? "table" : "next";
+      final from = if (index == 0) "column" else if (index == 5) "table" else "next";
       final limits:AssemblyJointLimits = turns ? {
         lower: -1e6,
         upper: 1e6,
@@ -353,8 +353,8 @@ class HobberAndSketchJourney {
     final shown = editor.require(UiDriver.MODEL_VIEW, AccessibilityRole.Image).viewportBounds();
     final towards = camera.viewDirection();
     final acrossX = Math.abs(towards[0]) > Math.abs(towards[1]);
-    final x = acrossX ? (towards[0] > 0 ? box.maxX : box.minX) : (box.minX + box.maxX) / 2;
-    final y = acrossX ? (box.minY + box.maxY) / 2 : (towards[1] > 0 ? box.maxY : box.minY);
+    final x = if (acrossX)(if (towards[0] > 0) box.maxX else box.minX) else (box.minX + box.maxX) / 2;
+    final y = if (acrossX)(box.minY + box.maxY) / 2 else if (towards[1] > 0) box.maxY else box.minY;
     // The scene is in metres.
     final at = camera.project(x / 1000, y / 1000, (box.minZ + box.maxZ) / 2000, shown.width, shown.height)
       ?? throw "The sheet is behind the view";

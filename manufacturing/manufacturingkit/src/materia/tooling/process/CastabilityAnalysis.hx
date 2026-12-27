@@ -373,8 +373,9 @@ class CastabilityAnalysis {
         ?parameter:String,
         ?value:Float,
         minimum:Bool = true):Void {
-      final status = threshold
-        == null ? Pending : (minimum ? measured + 1e-7 >= threshold : measured <= threshold + 1e-7) ? Pass : Fail;
+      final status = if (threshold
+        == null) Pending else if ((if (minimum) measured + 1e-7 >= threshold else measured <= threshold + 1e-7)) Pass
+        else Fail;
       checks.push(FillAnalysis.check(rule, [id], status, message, []));
       if (status != Pass) {
         final proposal:CastabilityProposal = {

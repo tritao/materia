@@ -146,7 +146,7 @@ class AssemblyPlan {
       final panel = piece.part.entry.member.panel;
       final long = piece.span > limits.span;
       final heavy = piece.kg > limits.mass;
-      final handling = long ? (heavy ? "LONG_HEAVY" : "LONG") : heavy ? "HEAVY" : "GROUP";
+      final handling = if (long)(if (heavy) "LONG_HEAVY" else "LONG") else if (heavy) "HEAVY" else "GROUP";
       final stockHold = stockHolds.exists(piece.key);
       var kit = !stockHold && handling == "GROUP" && !piece.dispatch.startsWith("HOLD")
         ? host.kits.find(k -> !k.stockHold && k.panel == panel && k.dispatch == piece.dispatch && k.handling == "GROUP"

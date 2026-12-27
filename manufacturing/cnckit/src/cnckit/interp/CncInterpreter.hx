@@ -163,7 +163,7 @@ class CncInterpreter {
         fail(line, gWords[0].column, "G64 requires P tolerance");
         return;
       }
-      lineBlend = blendP.value * (unitChange == 20 ? 0.0254 : unitChange == 21 ? 0.001 : unitScale());
+      lineBlend = blendP.value * (if (unitChange == 20) 0.0254 else if (unitChange == 21) 0.001 else unitScale());
       if (!Math.isFinite(lineBlend) || lineBlend <= 0.0) fail(line, blendP.column, "G64 P tolerance must be positive");
     }
     if (modalMotion >= 0 && dwell) fail(line, gWords[0].column, "G4 cannot share a block with motion");
@@ -195,7 +195,8 @@ class CncInterpreter {
     if (setToolOffset && h == null) fail(line, gWords[0].column, "G43 requires H tool length");
     if (!setToolOffset && h != null) fail(line, h.column, "H requires G43 in the same block");
     final p = values.get("P");
-    final cycleForBlock = cycleChange > 0 && cycleChange != 80 ? cycleChange : cycleChange == 80 ? 0 : state.cycleCode;
+    final cycleForBlock = if (cycleChange > 0 && cycleChange != 80) cycleChange else if (cycleChange == 80) 0
+      else state.cycleCode;
     if (p != null && !dwell && !(setBlend && lineBlend > 0.0) && cycleForBlock != 82) {
       fail(line,
         p.column,
@@ -335,7 +336,7 @@ class CncInterpreter {
       state.cutterSide = cutterChange == 41 ? 1 : -1;
       ops.push(CncInterpOp.CutterCompStart(state.cutterSide,
         tool.diameter * 0.5,
-        state.plane == 17 ? ArcPlane.XY : state.plane == 18 ? ArcPlane.XZ : ArcPlane.YZ,
+        if (state.plane == 17) ArcPlane.XY else if (state.plane == 18) ArcPlane.XZ else ArcPlane.YZ,
         block.span));
     }
     if (retractChange >= 0) state.retractToInitial = retractChange == 98;
@@ -467,8 +468,8 @@ class CncInterpreter {
       final word = words[axis];
       if (word == null) continue;
       final value = word.value * unitScale();
-      target[axis] = machineCoordinates
-        ? value : state.absolute ? value + offset[axis] + (axis == 2 ? state.toolLength : 0.0) : target[axis] + value;
+      target[axis] = if (machineCoordinates) value else if (state.absolute) value + offset[axis]
+        + (if (axis == 2) state.toolLength else 0.0) else target[axis] + value;
     }
     final end = Vec3(target[0], target[1], target[2]);
     if (mode < 2) {
@@ -507,17 +508,16 @@ class CncInterpreter {
         case _:
           throw "invalid CNC plane";
       };
-      final excluded = plane == 17 ? k : plane == 18 ? j : i;
+      final excluded = if (plane == 17) k else if (plane == 18) j else i;
       if (excluded != null) {
-        fail(line,
-          excluded.column,
-          'G$plane arc centre uses ${plane == 17 ? "I/J" : plane == 18 ? "I/K" : "J/K"}');
+        final pair = if (plane == 17) "I/J" else if (plane == 18) "I/K" else "J/K";
+        fail(line, excluded.column, 'G$plane arc centre uses $pair');
       }
       if (r != null && (first != null || second != null)) fail(line, r.column, "R and arc-centre offsets conflict");
       if (r == null && first == null && second == null) fail(line, 1, "G2/G3 require arc-centre offsets or R");
       // G18 uses X,Z coordinate order, whose normal points towards -Y.
       // LinuxCNC defines CW/CCW looking from +Y, so reverse its sweep.
-      final orientedMode = plane == 18 ? (mode == 2 ? 3 : 2) : mode;
+      final orientedMode = if (plane == 18)(if (mode == 2) 3 else 2) else mode;
       final center = r == null ? centerFromOffsets(start,
         plane,
         first == null ? 0.0 : first.value * unitScale(),
@@ -541,12 +541,12 @@ class CncInterpreter {
       final begin = Math.atan2(origin[1] - c[1], origin[0] - c[0]);
       final sweep = arcSweep(start, end, center, orientedMode, plane);
       final rise = finish[2] - origin[2];
-      final geometry = plane == 17 && Math.abs(rise) <= 1e-12 ? PathGeometry.Arc(center,
-        radius, begin, sweep) : PathGeometry.Circular(center,
+      final geometry = if (plane == 17 && Math.abs(rise) <= 1e-12) PathGeometry.Arc(center,
+        radius, begin, sweep) else PathGeometry.Circular(center,
         radius,
         begin,
         sweep,
-        plane == 17 ? ArcPlane.XY : plane == 18 ? ArcPlane.XZ : ArcPlane.YZ,
+        (if (plane == 17) ArcPlane.XY else if (plane == 18) ArcPlane.XZ else ArcPlane.YZ),
         rise);
       emit(ToolpathOp.Move(MoveKind.Cut, geometry, feed(line), state.blendTolerance, span));
     }
@@ -563,8 +563,8 @@ class CncInterpreter {
       if (axisWord != null) {
         anyAxis = true;
         final value = axisWord.value * unitScale();
-        intermediate[axis] = state.absolute
-          ? value + offset[axis] + (axis == 2 ? state.toolLength : 0.0) : intermediate[axis] + value;
+        intermediate[axis] = if (state.absolute) value + offset[axis]
+          + (if (axis == 2) state.toolLength else 0.0) else intermediate[axis] + value;
       }
     }
     if (anyAxis) rapidTo(intermediate, span);
@@ -709,7 +709,8 @@ class CncInterpreter {
     final second = fromCoordinates(mx - nx * height, my - ny * height, a[2], plane);
     final firstSweep = Math.abs(arcSweep(start, end, first, mode, plane));
     final secondSweep = Math.abs(arcSweep(start, end, second, mode, plane));
-    return radius >= 0.0 ? (firstSweep <= secondSweep ? first : second) : (firstSweep >= secondSweep ? first : second);
+    return if (radius >= 0.0)(if (firstSweep <= secondSweep) first else second) else if (firstSweep >= secondSweep)
+      first else second;
   }
 
   public static function arcSweep(start:Vec3, end:Vec3, center:Vec3, mode:Int, plane:Int):Float {
@@ -733,31 +734,31 @@ class CncInterpreter {
     return fromCoordinates(origin[0] + first, origin[1] + second, origin[2], plane);
   }
 
-  public static function coordinates(point:Vec3, plane:Int):Array<Float> return plane == 17 ? [
+  public static function coordinates(point:Vec3, plane:Int):Array<Float> return if (plane == 17) [
     point.x,
     point.y,
     point.z
-  ] : plane == 18 ? [
+  ] else if (plane == 18) [
     point.x,
     point.z,
     point.y
-  ] : [
+  ] else [
     point.y,
     point.z,
     point.x
   ];
 
   public static function fromCoordinates(u:Float,
-      v:Float, axial:Float, plane:Int):Vec3 return plane == 17 ? Vec3(u,
+      v:Float, axial:Float, plane:Int):Vec3 return if (plane == 17) Vec3(u,
     v,
-    axial) : plane == 18 ? Vec3(u,
+    axial) else if (plane == 18) Vec3(u,
     axial,
-    v) : Vec3(axial,
+    v) else Vec3(axial,
     u,
     v);
 
-  function spindle(span:Provenance):Void emit(ToolpathOp.Spindle(state.spindleDirection == 0
-    ? Off : state.spindleDirection > 0 ? Clockwise : CounterClockwise,
+  function spindle(span:Provenance):Void emit(ToolpathOp.Spindle(if (state.spindleDirection == 0) Off
+    else if (state.spindleDirection > 0) Clockwise else CounterClockwise,
     state.spindleDirection == 0 ? 0.0 : state.spindleSpeed,
     span));
 

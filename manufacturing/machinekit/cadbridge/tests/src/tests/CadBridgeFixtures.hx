@@ -98,7 +98,7 @@ class BridgeRuntimePart extends MachineComponent {
   final length:Float;
 
   public function new(gripper:Bool, vacuum:Bool) {
-    super(gripper && vacuum ? "BRIDGE-COMBO" : gripper ? "BRIDGE-GRIPPER" : "BRIDGE-CUP",
+    super(if (gripper && vacuum) "BRIDGE-COMBO" else if (gripper) "BRIDGE-GRIPPER" else "BRIDGE-CUP",
       "runtime bridge fixture",
       "steel",
       true);
@@ -151,7 +151,7 @@ class BridgeRuntimePart extends MachineComponent {
         required: true
       });
     }
-    declareMass(gripper && vacuum ? 4 : gripper ? 3 : 1,
+    declareMass(if (gripper && vacuum) 4 else if (gripper) 3 else 1,
       Vector(0, 0, length / 2),
       InertiaTensor(2000000, 0, 0, 3000000, 0, 4000000));
   }

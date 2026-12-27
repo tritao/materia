@@ -24,8 +24,8 @@ class BendRegistration {
     final plane = pose.wall(gauge.wall).plane;
     // A formed wall may be vertical even when the active bend's root face is up.
     // Register its rear exposed face, or the lower face when both faces have the same Y.
-    final depth = plane.normal.y > 1e-8 ? 0.0 : plane.normal.y < -1e-8 ? sheet.thickness() : plane.normal.z > 0
-      ? sheet.thickness() : 0.0;
+    final depth = if (plane.normal.y > 1e-8) 0.0 else if (plane.normal.y < -1e-8) sheet.thickness()
+      else if (plane.normal.z > 0) sheet.thickness() else 0.0;
     final fingers = press.fingerContacts();
     if (fingers.length < 2) {
       throw SheetDiagnosis("press.gauge-fingers",
@@ -79,7 +79,8 @@ class BendRegistration {
           ["wall:" + gauge.wall, finger.id]);
       }
       points.sort(function(left:Vector, right:Vector):Int {
-        return left.y < right.y ? -1 : left.y > right.y ? 1 : left.z < right.z ? -1 : left.z > right.z ? 1 : 0;
+        return if (left.y < right.y) -1 else if (left.y > right.y) 1 else if (left.z < right.z)
+          -1 else if (left.z > right.z) 1 else 0;
       });
       candidates.push(points);
     }

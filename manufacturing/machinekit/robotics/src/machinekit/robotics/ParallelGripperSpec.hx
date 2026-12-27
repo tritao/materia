@@ -59,7 +59,7 @@ class ParallelGripperSpec {
       + openingTravel)) {
       throw "Gripper width and finger length must be finite and positive, with more than 2 mm of opening travel";
     }
-    this.bodyDepth = size == 25 ? 48 : size == 32 ? 50 : 58;
+    this.bodyDepth = if (size == 25) 48 else if (size == 32) 50 else 58;
     final actualFingerDepth = fingerDepth ?? bodyDepth;
     if (!(actualFingerDepth > 0 && actualFingerDepth <= bodyDepth) || !Math.isFinite(actualFingerDepth))
       throw 'Gripper contact finger depth must be positive and fit its ${bodyDepth} mm housing';
@@ -84,7 +84,7 @@ class ParallelGripperSpec {
     this.cylinderFamily = size == 25 ? "ISO6432" : "ISO15552";
     this.cylinderBore = size;
     this.cylinderSpeed = 300;
-    final catalogueWidth = size == 25 ? 72.0 : size == 32 ? 80.0 : 92.0;
+    final catalogueWidth = if (size == 25) 72.0 else if (size == 32) 80.0 else 92.0;
     // Keep the housing inside the jaw's swept face envelope. The carriage and
     // piston rod then run beside the housing instead of through its collision hull.
     this.bodyWidth = Math.min(catalogueWidth, expectedPartWidth + openingTravel - 2 * HOUSING_SIDE_CLEARANCE);

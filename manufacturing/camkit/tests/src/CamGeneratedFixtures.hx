@@ -304,8 +304,8 @@ class CamGeneratedFixtures {
       final b = contour.vertices[(i + 1) % contour.vertices.length];
       final midpointX = (a.x + b.x) * 0.5;
       final midpointY = (a.y + b.y) * 0.5;
-      final cx = midpointX < 0.005 ? 0.005 : (midpointX > 0.035 ? 0.035 : midpointX);
-      final cy = midpointY < 0.005 ? 0.005 : (midpointY > 0.015 ? 0.015 : midpointY);
+      final cx = if (midpointX < 0.005) 0.005 else if (midpointX > 0.035) 0.035 else midpointX;
+      final cy = if (midpointY < 0.005) 0.005 else if (midpointY > 0.015) 0.015 else midpointY;
       final corner = (midpointX < 0.005 || midpointX > 0.035) && (midpointY < 0.005 || midpointY > 0.015);
       if (corner) {
         final distance = Math.sqrt(Math.pow(midpointX - cx, 2) + Math.pow(midpointY - cy, 2));

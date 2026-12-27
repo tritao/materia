@@ -26,8 +26,16 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
 
   public function new(public final family:String, public final bore:Float, public final stroke:Float,
       public final ratedSpeed:Float) {
-    final bores = family == "ISO6432" ? [8,
-      10, 12, 16, 20, 25] : family == "ISO15552" ? [32, 40, 50, 63, 80, 100, 125] : null;
+    final bores = if (family == "ISO6432") [8,
+      10, 12, 16, 20, 25] else if (family == "ISO15552") [
+        32,
+        40,
+        50,
+        63,
+        80,
+        100,
+        125
+      ] else null;
     final rods = family == "ISO6432" ? [4, 4, 6, 6, 8, 10] : [12, 16, 20, 20, 25, 25, 32];
     if (bores == null) throw 'Unknown cylinder family "$family"';
     var index = -1;

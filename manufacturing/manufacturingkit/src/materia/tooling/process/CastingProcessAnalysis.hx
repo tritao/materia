@@ -303,8 +303,8 @@ class CastingProcessAnalysis {
         }
     }
     std.Comparison.sort(ids);
-    final status:ToolingCheckStatus = failures.length
-      > 0 ? Fail : unsupported.length > 0 ? Unsupported : missing.length > 0 ? Pending : Pass;
+    final status:ToolingCheckStatus = if (failures.length
+      > 0) Fail else if (unsupported.length > 0) Unsupported else if (missing.length > 0) Pending else Pass;
     if (missing.length > 0) notes.push("Missing inputs: " + missing.join("; "));
     return FillAnalysis.check("process.compound.datasheet",
       ids,

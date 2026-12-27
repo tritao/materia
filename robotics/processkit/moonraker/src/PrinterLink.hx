@@ -169,14 +169,14 @@ class PrinterLink {
   public function pauseBlocked():Null<String> {
     final blocked = orderBlocked();
     final state = status?.state;
-    return blocked ?? (state == "printing" ? null : state == "paused" ? "The print is already paused."
-      : "The printer is not printing.");
+    return blocked ?? (if (state == "printing") null else if (state == "paused") "The print is already paused."
+      else "The printer is not printing.");
   }
 
   /** Why the print cannot be resumed, or null when it can. */
   public function resumeBlocked():Null<String> {
     final blocked = orderBlocked();
-    return blocked ?? (status?.state == "paused" ? null : "No print is paused.");
+    return blocked ?? (if (status?.state == "paused") null else "No print is paused.");
   }
 
   /** Why there is nothing to cancel, or null when a print runs, is paused, or is being uploaded to start. */
@@ -184,7 +184,7 @@ class PrinterLink {
     final current = sending;
     if (current != null && current.print) return null;
     final blocked = orderBlocked();
-    return blocked ?? (printing() ? null : "The printer has no print to cancel.");
+    return blocked ?? (if (printing()) null else "The printer has no print to cancel.");
   }
 
   /** Between `connect` and `disconnect`, also while a lost link is being opened again. */

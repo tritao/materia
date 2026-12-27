@@ -322,9 +322,9 @@ class SketchPanel {
 
   static function describe(constraint:SketchConstraint, editor:SketchEditor, name:Null<String>):String {
     final pose = editor.solution();
-    final value = (constraint.reference
-      && pose != null) ? " = " + cadkit.sketch.edit.SketchAnnotations.valueText(constraint, pose)
-      : SketchConstraint.isDimension(constraint.kind) ? " = " + formatValue(constraint) : "";
+    final value = if (constraint.reference
+      && pose != null) " = " + cadkit.sketch.edit.SketchAnnotations.valueText(constraint,
+      pose) else if (SketchConstraint.isDimension(constraint.kind)) " = " + formatValue(constraint) else "";
     final kind = kindLabel(constraint.kind);
     return (name == null ? kind + " · " + constraint.id : name + " · " + kind) + value
       + (constraint.reference ? " (ref)" : "") + (constraint.inactive ? " (off)" : "");

@@ -101,7 +101,7 @@ private class AttemptSkillFixture implements Skill {
   public function cancel():Void runner.abort();
   public function status():SkillStatus {
     final failure = runner.failure();
-    return failure != null ? Failed(failure) : (runner.completed() ? Succeeded : Running);
+    return if (failure != null) Failed(failure) else if (runner.completed()) Succeeded else Running;
   }
   public function result():Null<SkillResult> return null;
 }
@@ -146,7 +146,7 @@ private class RecoverySkillFixture implements Skill {
   public function cancel():Void runner.abort();
   public function status():SkillStatus {
     final failure = runner.failure();
-    return failure != null ? Failed(failure) : (runner.recoveryCompleted() ? Succeeded : Running);
+    return if (failure != null) Failed(failure) else if (runner.recoveryCompleted()) Succeeded else Running;
   }
   public function result():Null<SkillResult> return null;
 }

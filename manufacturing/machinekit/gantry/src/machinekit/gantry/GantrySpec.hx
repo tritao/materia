@@ -271,7 +271,7 @@ class GantrySpec {
   }
   function validateReduction(axis:String):Void {
     if (reducerFor(axis) == null) return;
-    final drive = axis == "x" ? driveX : axis == "y" ? driveY : driveZ;
+    final drive = if (axis == "x") driveX else if (axis == "y") driveY else driveZ;
     if (drive is Belt(_, _, _)) {
       throw "Reducer stage requires a screw or rack drive";
     }
@@ -286,7 +286,8 @@ class GantrySpec {
     case _:
       false;
   };
-  public function motorFor(axis:String):GantryMotor return axis == "z" ? motorZ : axis == "y" ? motorY : motorX;
+  public function motorFor(axis:String):GantryMotor return if (axis == "z") motorZ else if (axis == "y") motorY
+    else motorX;
   public function motorPart(axis:String):machinekit.component.MachineComponent return switch motorFor(axis) {
     case Stepper(frame):
       machinekit.motion.NemaStepper.frame(frame);
@@ -295,8 +296,9 @@ class GantrySpec {
     case BrakedServo(power):
       machinekit.motion.BrakeServo(machinekit.component.ComponentValues().setToken("power", power));
   };
-  public function reducerFor(axis:String):Null<machinekit.motion.PlanetaryReducer> return axis == "z" ? reducerZ : axis
-    == "y" ? reducerY : reducerX;
+  public function reducerFor(axis:String):Null<machinekit.motion.PlanetaryReducer> return if (axis == "z") reducerZ
+    else if (axis
+    == "y") reducerY else reducerX;
   public function frameSection(beam:Bool = false):GantrySection return switch structure {
     case Aluminium:
       GantrySection(machinekit.structural.TSlotExtrusion.forProfile(beam ? beamProfile : frameProfile));

@@ -37,7 +37,7 @@ class FootHold {
     var wanted = Math.max(0.0, Math.min(1.0, (share - posture.lockFrom) / posture.lockSpan));
     wanted = wanted * wanted * (3.0 - 2.0 * wanted);
     final step = seconds / posture.lockSeconds;
-    lock = Math.abs(wanted - lock) <= step ? wanted : lock + (wanted > lock ? step : -step);
+    lock = if (Math.abs(wanted - lock) <= step) wanted else lock + (if (wanted > lock) step else -step);
     final feet = [HumanBone.FootL, HumanBone.FootR];
     final legs = [HumanLimb.LegL, HumanLimb.LegR];
     if (lock <= 1e-4) {

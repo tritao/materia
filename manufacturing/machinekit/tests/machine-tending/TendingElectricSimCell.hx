@@ -241,8 +241,8 @@ class TendingElectricSimCell implements std.Disposable {
         final t:robotkit.spatial.Inertia3 = properties.inertia;
         inertial = SimInertialProperties([c.x, c.y, c.z], [t.xx, t.xy, t.xz, t.xy, t.yy, t.yz, t.xz, t.yz, t.zz]);
       }
-      final object = harness.space.session.createObject(blank ? MotionType.Dynamic : moving.exists(o.id)
-        ? MotionType.Kinematic : MotionType.Static,
+      final object = harness.space.session.createObject(if (blank) MotionType.Dynamic else if (moving.exists(o.id))
+        MotionType.Kinematic else MotionType.Static,
         shape,
         pose,
         properties?.massKg ?? 0,
@@ -417,8 +417,8 @@ class TendingElectricSimCell implements std.Disposable {
     }
     final placement = profile.placing;
     final placing = !withdrawal && placement != null;
-    var edges = TendingElectricRuntimeProfile.executable(placement == null ? (withdrawal ? profile.outgoing
-      : profile.incoming) : withdrawal ? placement.outgoing : placement.incoming);
+    var edges = TendingElectricRuntimeProfile.executable(if (placement == null)(if (withdrawal) profile.outgoing
+      else profile.incoming) else if (withdrawal) placement.outgoing else placement.incoming);
     final search = withdrawal ? stoppedSearches.get(profile.caseReference) : null;
     if (search != null) {
       final samples = search.samples;

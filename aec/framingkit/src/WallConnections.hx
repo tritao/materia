@@ -25,7 +25,8 @@ class WallConnections {
           if (peer.wall.vertical != hostAxis || peer.wall.id == w.id || (splice && peer.along == 0)) continue;
           final host = walls.find(r -> r.wall.id == peer.wall.id && r.storey.id == branch.storey.id);
           if (host == null) continue;
-          final kind = splice ? "splice" : node.kind == Cross ? "cross" : node.kind == Tee ? "tee" : "corner";
+          final kind = if (splice) "splice" else if (node.kind == Cross) "cross" else if (node.kind == Tee) "tee"
+            else "corner";
           final prefix = w.id + "/fastener/" + kind + "/" + host.wall.id + "/";
           final seam = host.wall.panelBreak;
           if (peer.through() && seam != null && seam.along == peer.along) {

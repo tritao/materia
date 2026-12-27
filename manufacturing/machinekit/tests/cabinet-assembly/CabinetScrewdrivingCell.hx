@@ -33,17 +33,19 @@ class CabinetScrewdrivingCell extends MachineAssembly {
       throw "Whole cabinet needs the complete product and changer at process fidelity";
     final chosen = wholeCabinet ? product.modules : selectedModules;
     if (selectedModules != null && !bothScrews) throw "Backplate preparation needs both screws per module";
-    final count = wholeCabinet ? 20 : selectedModules == null ? (bothScrews ? 2 : 1) : selectedModules.length * 2;
+    final count = if (wholeCabinet) 20 else if (selectedModules == null)(if (bothScrews) 2 else 1)
+      else selectedModules.length * 2;
     driver = ArmScrewdrivingTool(ScrewdriverBit.forSocketScrew(screw, 45, sleeveRadius, 0.03));
     if (changer && sleeveRadius != 4) throw "Cabinet changer reference needs its declared 4 mm sleeve";
-    final tool:machinekit.robotics.ArmTool = changer ? CabinetToolSet("driver", wholeCabinet
-      ? CabinetToolSet.cabinetTools() : selectedModules == null ? null : CabinetToolSet.backplateTools()) : driver;
+    final tool:machinekit.robotics.ArmTool = if (changer) CabinetToolSet("driver",
+      (if (wholeCabinet) CabinetToolSet.cabinetTools() else if (selectedModules == null) null
+      else CabinetToolSet.backplateTools())) else driver;
     arm = CobotArm(Reach850, tool);
-    work = wholeCabinet ? product.assembly() : selectedModules == null
-      ? product.controllerMountingAssembly(bothScrews ? [
+    work = if (wholeCabinet) product.assembly() else if (selectedModules == null)
+      product.controllerMountingAssembly(if (bothScrews) [
         1,
         2
-      ] : [1]) : product.moduleMountingAssembly(selectedModules);
+      ] else [1]) else product.moduleMountingAssembly(selectedModules);
     presenter = makePresenter(screw);
     include("arm", arm, AssemblyFrames.translation(0, 0, 220));
     addComponent("robotController", RobotController(6, count, 0, 0), AssemblyFrames.translation(1000, 600, 0));
@@ -139,9 +141,9 @@ class CabinetScrewdrivingCell extends MachineAssembly {
         angleWindow: {minimum: fullPhysical ? 0.0 : 0.2, maximum: 1.0},
         torqueTarget: {
           torqueNm: fullPhysical ? 0.012 : 2.15,
-          source: fullPhysical ? "simulation-reference:cabinet-controller/M3/physical" : wholeCabinet
-            ? "simulation-reference:cabinet-closure/M3" : selectedModules == null
-            ? "simulation-reference:cabinet-controller/M3" : "simulation-reference:cabinet-backplate/M3"
+          source: if (fullPhysical) "simulation-reference:cabinet-controller/M3/physical" else if (wholeCabinet)
+            "simulation-reference:cabinet-closure/M3" else if (selectedModules == null)
+            "simulation-reference:cabinet-controller/M3" else "simulation-reference:cabinet-backplate/M3"
         }
       });
     }
@@ -149,8 +151,8 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     final candidates = [for (connection in found) if (order.contains(connection.screw.member)) connection];
     candidates.sort((a, b) -> order.indexOf(a.screw.member) - order.indexOf(b.screw.member));
     if (candidates.length != order.length) throw "Cabinet sequence lost its named screw connections";
-    final scene = AssemblyPreview.scene(cell, wholeCabinet ? "cabinet-closure-prepared" : selectedModules == null
-      ? "cabinet-controller-screw" : "cabinet-backplate-prepared", 0, null, !planning,
+    final scene = AssemblyPreview.scene(cell, if (wholeCabinet) "cabinet-closure-prepared" else if (selectedModules
+      == null) "cabinet-controller-screw" else "cabinet-backplate-prepared", 0, null, !planning,
       planning ? member -> member.startsWith("arm/link")
       ? machinekit.component.ComponentDetail.Envelope : machinekit.component.ComponentDetail.Preview : null);
     final definition = scene.assemblyDefinition;

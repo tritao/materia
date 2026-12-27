@@ -418,7 +418,7 @@ class MechanicalDrawingDocument {
         Math.max(1.5, dv.mag)));
     }
 
-    final axis = input.sectionAxis < 0 ? 0 : (input.sectionAxis > 2 ? 2 : input.sectionAxis);
+    final axis = if (input.sectionAxis < 0) 0 else if (input.sectionAxis > 2) 2 else input.sectionAxis;
     return Ok({
       sheetNumber: sheetNumber,
       source: input.source,

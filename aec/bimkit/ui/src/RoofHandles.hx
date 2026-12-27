@@ -96,7 +96,7 @@ class RoofHandles {
       canvas.fillTransient(outline, t.surfaceRaised);
       canvas.strokeTransient(outline, t.accent, 1.5);
       final acrossX = Math.abs(host.dy) > Math.abs(host.dx);
-      final front = acrossX ? (host.dy > 0 ? b : top) : (host.dx > 0 ? l : r);
+      final front = if (acrossX)(if (host.dy > 0) b else top) else if (host.dx > 0) l else r;
       if (cut.outline.length > 0 && d.overhang > 0) {
         final eaves = PathBuilder();
         final points = bimkit.core.DormerJunction(d, host, roof.spec.thickness).eaves();

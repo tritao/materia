@@ -83,8 +83,8 @@ class InsertStages {
       final positive = direction[axis] > 0;
       var entry = positive
         ? (position[axis] - rawLow[axis]) / direction[axis] : (rawHigh[axis] - position[axis]) / -direction[axis];
-      var exit = hole.extent == HoleExtent.Through
-        ? (positive ? rawHigh[axis] - high[axis] : low[axis] - rawLow[axis]) / Math.abs(direction[axis]) : 0.0;
+      var exit = if (hole.extent == HoleExtent.Through)
+        (if (positive) rawHigh[axis] - high[axis] else low[axis] - rawLow[axis]) / Math.abs(direction[axis]) else 0.0;
       if (entry < 0 && entry > -InsertFinishing.EPS_MM) entry = 0;
       if (exit < 0 && exit > -InsertFinishing.EPS_MM) exit = 0;
       if (entry < 0 || exit < 0) throw "Finishing extension lies outside raw stock: " + hole.id;
@@ -107,7 +107,8 @@ class InsertStages {
         thread: hole.thread,
         tapDrill: hole.tapDrill,
         clearanceDiameter: hole.clearanceDiameter,
-        threadDepth: hole.threadDepth == null ? null : hole.threadDepth + entry + (throughThread ? exit : 0),
+        threadDepth: if (hole.threadDepth == null) null else hole.threadDepth + entry
+          + (if (throughThread) exit else 0),
         counterbore: newCounterbore,
         relief: newRelief,
         limits: hole.limits

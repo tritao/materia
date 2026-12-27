@@ -243,7 +243,8 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     final active = drag;
     if (active == null) return;
     final _ = geometry;
-    active.step = stepMetres <= 0.0 ? 0.0 : active.spec.unit == "deg" ? 5.0 : Math.max(0.5, stepMetres * 1000.0);
+    active.step = if (stepMetres <= 0.0) 0.0 else if (active.spec.unit == "deg") 5.0 else Math.max(0.5,
+      stepMetres * 1000.0);
   }
 
   public function typeValue(key:UiKey):Bool {
@@ -283,8 +284,8 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
   /** Open inline numeric editing for a handle by id (or the first active handle when omitted). */
   public function beginInlineEdit(?handleId:String):Bool {
     final handles = activeHandles();
-    final target = handleId == null ? (handles.length > 0 ? handles[0] : null)
-      : handles.find(h -> h.id == handleId);
+    final target = if (handleId == null)(if (handles.length > 0) handles[0] else null)
+      else handles.find(h -> h.id == handleId);
     if (target == null) return false;
     inlineSpec = target;
     inlineText = formatNum(target.value);
@@ -425,8 +426,8 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       if (primary != null) {
         final isAngle = primary.type == ParameterKind.Angle;
         final parsed = DimensionInput.parse(primary.text, isAngle ? ParameterKind.Angle : ParameterKind.Length, unit);
-        final currentVal = parsed.ok && Math.isFinite(parsed.canonical)
-          ? (isAngle ? parsed.shown : parsed.canonical) : (isAngle ? 90.0 : 2.0);
+        final currentVal = if (parsed.ok && Math.isFinite(parsed.canonical))
+          (if (isAngle) parsed.shown else parsed.canonical) else if (isAngle) 90.0 else 2.0;
         final axis = primary.key == "spacing" || primary.key == "radius" ? [1.0, 0.0, 0.0] : [0.0, 0.0, 1.0];
         return [{id: "solid:" + solid.id + ":" + primary.key,
           label: primary.label,

@@ -99,7 +99,7 @@ class FlexsplineHobberLayoutReport {
         var x1 = b.maxX - hob.x;
         var z0 = b.minZ - hob.z;
         var z1 = b.maxZ - hob.z;
-        final fill = id == "hob" ? "#e4a33a" : id.contains("swivel") ? "#85b9de" : "#c5ccd0";
+        final fill = if (id == "hob") "#e4a33a" else if (id.contains("swivel")) "#85b9de" else "#c5ccd0";
         // Show the central load path, rather than an off-axis nut carrier's enclosing box.
         if (id == "Zplate") {
           x0 = 135;
@@ -216,7 +216,8 @@ class FlexsplineHobberLayoutReport {
       final available = 2 * Math.PI * motor.rating.ratedTorque * nut.efficiency() / 0.005 * 0.8;
       final mass = moving.get(axis);
       if (mass == null) throw "Missing moving mass for axis " + axis;
-      final demand = mass * (0.5 + (axis == "Z" ? 9.80665 : axis == "Y" ? 9.80665 * Math.sin(Math.PI / 12) : 0))
+      final demand =
+        mass * (0.5 + (if (axis == "Z") 9.80665 else if (axis == "Y") 9.80665 * Math.sin(Math.PI / 12) else 0))
         + 200;
       if (available <= demand) throw "continuous thrust requirement failed for " + axis;
       drives.push({

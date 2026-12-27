@@ -43,7 +43,7 @@ class FlangeDepth {
         if (event > first + 1e-8 && event < last - 1e-8) values.push(event);
       }
       values.sort(function(a:Float, b:Float):Int {
-        return a < b ? -1 : a > b ? 1 : 0;
+        return if (a < b) -1 else if (a > b) 1 else 0;
       });
       for (i in 0...(values.length - 1)) {
         if (values[i + 1] - values[i] <= 1e-8) continue;

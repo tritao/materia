@@ -72,8 +72,8 @@ class ToolingPanel extends MachineComponent {
     final labels:Array<String> = [];
     for (op in panelPlan.operations) {
       if (op.kind != OutsideProfile) {
-        final z0 = op.through ? -1e-5 : (op.side == MachiningSide.PositiveZ ? t - op.depth : -1e-5);
-        final z1 = op.through ? t + 1e-5 : (op.side == MachiningSide.PositiveZ ? t + 1e-5 : op.depth);
+        final z0 = if (op.through) -1e-5 else if (op.side == MachiningSide.PositiveZ) t - op.depth else -1e-5;
+        final z1 = if (op.through) t + 1e-5 else if (op.side == MachiningSide.PositiveZ) t + 1e-5 else op.depth;
         tools.push(PanelCad.recordPrism(b, op, z0, z1));
         labels.push(op.id);
       }

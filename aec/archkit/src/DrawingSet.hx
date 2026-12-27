@@ -135,8 +135,8 @@ class DrawingSet {
     final numbers = [for (s in sheets) if (!untouched(s)) s.number.trim()];
     final titles = [
       "Floor plans",
-      fronts.length == 0 ? "Sections" : cuts.length == 0 ? "Elevations"
-        : cuts.length == 1 ? "Elevations & section" : "Elevations & sections"
+      if (fronts.length == 0) "Sections" else if (cuts.length == 0) "Elevations" else if (cuts.length == 1)
+        "Elevations & section" else "Elevations & sections"
     ];
     final edits:Array<StructureEdit> = [];
     for (s in blank) {
@@ -190,8 +190,8 @@ class DrawingSet {
       if (shown.exists(l.id)) continue;
       if (l.spaces.length == 0 && l.polygons.length == 0 && l.walls.length == 0) continue;
       final lower = l.label.toLowerCase();
-      final sheetTitle = lower.contains("plan") ? l.label
-        : lower.contains("floor") ? l.label + " plan" : l.label + " floor plan";
+      final sheetTitle = if (lower.contains("plan")) l.label else if (lower.contains("floor")) l.label
+        + " plan" else l.label + " floor plan";
       groups.push([SetView(l.id, l.label, true)]);
       titles.push(sheetTitle);
       baseSerials.push(101);

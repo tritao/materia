@@ -55,7 +55,7 @@ struct SiteDownpipeRoute {
     if (!surveyed) return "Outside survey";
     if (route.length == 0) return "No clear route";
     final end = route[route.length - 1];
-    final label = !end.outlet ? "Low point" : end.assigned ? "Outlet" : "Site boundary";
+    final label = if (!end.outlet) "Low point" else if (end.assigned) "Outlet" else "Site boundary";
     return (route.exists(n -> n.channel) ? "Channel → " : "") + label + (end.name == "" ? "" : " " + end.name);
   }
 }

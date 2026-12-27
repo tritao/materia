@@ -125,7 +125,7 @@ class HumanCharacter implements std.Disposable {
       rig.joint(bones[1]),
       rig.joint(bones[2]),
       target,
-      pole ?? (arm ? [0.0, 0.0, 0.0] : [1.0, 0.0, 0.0]),
+      pole ?? (if (arm) [0.0, 0.0, 0.0] else [1.0, 0.0, 0.0]),
       weight,
       1.0,
       arm ? 0.0 : 1.0);

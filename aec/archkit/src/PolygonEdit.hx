@@ -375,7 +375,7 @@ internal class PolygonEdit {
     final direction = angle.direction(resize ? angle.degrees : value);
     var ux = Math.cos(direction);
     var uy = Math.sin(direction);
-    var length = resize ? value : locked > 0 ? locked : w.length();
+    var length = if (resize) value else if (locked > 0) locked else w.length();
     if (host != null && resize) {
       // Intersect the length circle with the host segment. Prefer the
       // intersection closest to the old junction when there are two.

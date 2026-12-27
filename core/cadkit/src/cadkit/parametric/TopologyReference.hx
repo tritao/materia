@@ -228,8 +228,8 @@ class TopologyReference implements std.Disposable {
         nextState = ReferenceState.Remapped;
         candidates = [];
       } else {
-        nextState = nextAmbiguous
-          ? ReferenceState.Ambiguous : creatorRemoved() ? ReferenceState.Deleted : ReferenceState.Unresolved;
+        nextState = if (nextAmbiguous) ReferenceState.Ambiguous else if (creatorRemoved()) ReferenceState.Deleted
+          else ReferenceState.Unresolved;
       }
       return TopologyReferenceUpdate(this,
         next,

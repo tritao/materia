@@ -121,10 +121,10 @@ class HobbingHandling implements Observable {
   function setPhase(value:String):Void {
     phase = value;
   }
-  public function displayedLift():Float return (inspection == "blank"
-    || inspection == "finished") ? loadingLiftMm : inspection == "clamped" ? 0 : liftMm;
-  public function displayedFront():Float return (inspection == "blank"
-    || inspection == "finished") ? frontApproachMm : inspection == "clamped" ? 0 : frontMm;
-  public function displayedClamp():Float return inspection == "clamped" ? 1 : (inspection == "blank"
-    || inspection == "finished") ? 0 : clamp;
+  public function displayedLift():Float return if (inspection == "blank"
+    || inspection == "finished") loadingLiftMm else if (inspection == "clamped") 0 else liftMm;
+  public function displayedFront():Float return if (inspection == "blank"
+    || inspection == "finished") frontApproachMm else if (inspection == "clamped") 0 else frontMm;
+  public function displayedClamp():Float return if (inspection == "clamped") 1 else if (inspection == "blank"
+    || inspection == "finished") 0 else clamp;
 }

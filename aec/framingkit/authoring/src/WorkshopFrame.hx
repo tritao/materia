@@ -133,13 +133,14 @@ class WorkshopFrame {
     final left = view.px(run) + 8;
     final columns = [5.0, 27, 55, 78, 96];
     function row(y:Float, cells:Array<String>, ink:String):Void
-      for (i => text in cells) view.label(left + columns[i], y, text, 2.3, i == 1 ? 26 : i == 2 ? 28 : 19, ink);
+      for (i => text in cells)
+        view.label(left + columns[i], y, text, 2.3, if (i == 1) 26 else if (i == 2) 28 else 19, ink);
     row(6, ["", "Pipe", "End", "From left", "Height"], Sheet.accent);
     for (i => e in ends) {
       row(10.5 + i * 4.2, [
         e.tag,
         '${e.run.system} ${e.run.diameter}',
-        e.kind == "tap" ? "fitting" : e.to != "" ? "to next frame" : "site joint",
+        if (e.kind == "tap") "fitting" else if (e.to != "") "to next frame" else "site joint",
         '${Math.round(u(e.x, e.y))}',
         '${Math.round(e.z - s.elevation)}'
       ], Sheet.dark);

@@ -72,8 +72,8 @@ struct NamedElevation {
         }
       }
       if (point == null && field == null) continue;
-      final change = point == null && field != null ? doc.removeField(field)
-        : doc.setField(block, name, (point == null ? 0 : name == "markerX" ? point.x : point.y) + "mm");
+      final change = if (point == null && field != null) doc.removeField(field) else doc.setField(block, name,
+        (if (point == null) 0 else if (name == "markerX") point.x else point.y) + "mm");
       doc = switch change {
         case Err(problem): return Err(problem.message);
         case Ok(next): next;

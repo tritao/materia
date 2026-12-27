@@ -121,11 +121,11 @@ class PlanToolbars {
     return switch tool {
       case "Stair": state.floorIndex + 1 < state.plan.levels.length ? null : "Stairs need a level above this one.";
       case "Polygon": null;
-      case "Partition": rooms > 0 ? null : onlyPolygons ? "Partition works on rectangular rooms."
-        : "Draw a room first. Partition splits one in two.";
+      case "Partition": if (rooms > 0) null else if (onlyPolygons) "Partition works on rectangular rooms."
+        else "Draw a room first. Partition splits one in two.";
       case "Merge": rooms > 1 ? null : "Merge needs two adjacent rooms on this level.";
-      case "Extend": rooms > 0 ? null : onlyPolygons ? "Extend works on rectangular rooms."
-        : "Draw a room first. Extend adds to its edge.";
+      case "Extend": if (rooms > 0) null else if (onlyPolygons) "Extend works on rectangular rooms."
+        else "Draw a room first. Extend adds to its edge.";
       case "Door", "Window": walls || level.polygons.length > 0 ? null : "Draw a room or wall to place this in.";
       case "Balcony", "Terrace": walls ? null : "Draw a room first. This attaches to its exterior wall.";
       case "Cabinets": level.walls.exists(w -> w.independent()) ? null
@@ -379,7 +379,7 @@ class PlanToolbars {
     controls.push(Keyed("groupMode", Select<String>([
       SelectOption<String>("move", "Move", "move"), SelectOption<String>("copy", "Copy", "copy"),
       SelectOption<String>("array", "Array", "array")
-    ], group.array ? "array" : group.copy ? "copy" : "move", v -> {
+    ], if (group.array) "array" else if (group.copy) "copy" else "move", v -> {
       group.mode(state, v);
       changed();
     },
@@ -603,9 +603,9 @@ class PlanToolbars {
     final ring = state.ringIndex;
     final index = state.lineIndex;
     final count = ring >= 0 ? state.ringDraft.length : state.lineDraft.length;
-    final name = state.editingExclusion ? "Survey hole " + (index + 1) : state.editingParcel
-      ? "Property line" : ring == 0 ? "Platform" : ring > 0 ? "Exclusion " + ring : index == -1
-      ? "Boundary" : "Breakline " + (index + 1);
+    final name = if (state.editingExclusion) "Survey hole " + (index + 1) else if (state.editingParcel) "Property line"
+      else if (ring == 0) "Platform" else if (ring > 0) "Exclusion "
+      + ring else if (index == -1) "Boundary" else "Breakline " + (index + 1);
     if (state.addingPlatform) {
       controls.push(Keyed("padName",
         TextField(state.platformName, value -> state.platformName = value,
@@ -636,9 +636,10 @@ class PlanToolbars {
         state.reportPreviewError("");
       })));
     }
-    if (state.editingExclusion ? index < site.exclusions.length : state.editingParcel ? site.parcel != null
-      : !(ring == 0 && state.platformId != "") && (ring >= 0 ? shape != null && ring < shape.rings.length && (ring
-      > 0 || shape.rings.length == 1) : index == -1 ? site.boundary.length > 0 : index < site.breaklines.length)) {
+    if (if (state.editingExclusion) index < site.exclusions.length else if (state.editingParcel) site.parcel != null
+    else !(ring == 0 && state.platformId != "") && (if (ring >= 0) shape != null && ring < shape.rings.length && (ring
+      > 0 || shape.rings.length == 1) else if (index == -1) site.boundary.length > 0 else index
+      < site.breaklines.length)) {
       controls.push(Keyed("removePath", Button((ring == 0
         && !state.editingParcel) ? "Rectangle" : "Remove", null, () -> state.saveSurveyPath(true))));
     }
@@ -682,8 +683,8 @@ class PlanToolbars {
     }
     if (files != null) {
       controls.push(Keyed("import",
-        Button(site == null ? "Import survey" : (state.plan.binding.value.terrain[0].importDXF.length > 0
-        || state.plan.binding.value.terrain[0].importLandXML.length > 0) ? "Reimport survey" : "Replace survey", null,
+        Button(if (site == null) "Import survey" else if (state.plan.binding.value.terrain[0].importDXF.length > 0
+        || state.plan.binding.value.terrain[0].importLandXML.length > 0) "Reimport survey" else "Replace survey", null,
         () -> chooseSurvey(false))));
     }
     if (files != null && site != null)

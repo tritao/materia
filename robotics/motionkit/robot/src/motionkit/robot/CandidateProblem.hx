@@ -582,7 +582,8 @@ class ExternalSpacing {
    * further apart differ by more than the jump: `k` cells move a value at
    * least k times the smaller cell, less the origin shift and cell spread. */
   public function radiusFrom(previous:ExternalSpacing, jump:Float):Int {
-    final step = points > 1 && previous.points > 1 ? Math.min(cell, previous.cell) : points > 1 ? cell : previous.cell;
+    final step = if (points > 1 && previous.points > 1) Math.min(cell,
+      previous.cell) else if (points > 1) cell else previous.cell;
     if (!(step > 0)) return 1;
     final spread = (points > 1
       && previous.points > 1) ? Math.abs(cell - previous.cell) * (Math.max(points, previous.points) - 1) : 0.0;

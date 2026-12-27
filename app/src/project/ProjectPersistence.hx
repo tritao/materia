@@ -68,9 +68,9 @@ class ProjectPersistence {
     final part = session.scene.part;
     final assembly = session.mechanical;
     final blueprint = session.blueprintAssembly;
-    final source = editing != null ? editing.accepted : openSite != null ? openSite.source
-      : part != null ? part.current.source
-      : assembly != null ? assembly.current.source.document.source : blueprint?.source;
+    final source = if (editing != null) editing.accepted else if (openSite != null) openSite.source
+      else if (part != null) part.current.source else if (assembly != null) assembly.current.source.document.source
+      else blueprint?.source;
     if (source != null) {
       return Json.print(JsonValue.Object(JsonObject.of([
         JsonField("path", session.path == null ? JsonValue.Null : JsonValue.Text(session.path)),
@@ -85,8 +85,8 @@ class ProjectPersistence {
         JsonField("dirty", JsonValue.Bool(session.isDirty()))
       ])));
     }
-    final destination = session.path ?? (session.projectReference != null
-      ? session.projectReference + ".materia" : std.fs.Files.workingDirectory().toString() + "/untitled.materia");
+    final destination = session.path ?? (if (session.projectReference != null) session.projectReference
+      + ".materia" else std.fs.Files.workingDirectory().toString() + "/untitled.materia");
     final project = session.projectReference == null ? null : projectSaveData(session, destination);
     return Json.print(JsonValue.Object(JsonObject.of([
       JsonField("path", session.path == null ? JsonValue.Null : JsonValue.Text(session.path)),
@@ -291,9 +291,9 @@ class ProjectPersistence {
     }
     var runtime:Null<AssemblyState> = null;
     try {
-      runtime = assemblyDefinition == null ? null : (model != null
-        && model.definition == assemblyDefinition) ? AssemblyState.fromModel(model,
-        assemblyState) : AssemblyState(assemblyDefinition,
+      runtime = if (assemblyDefinition == null) null else if (model != null
+        && model.definition == assemblyDefinition) AssemblyState.fromModel(model,
+        assemblyState) else AssemblyState(assemblyDefinition,
         assemblyState);
       ProjectAssemblyController.configureAssembly(session, next, assemblyDefinition);
     } catch (error:Exception) {
@@ -595,9 +595,13 @@ class ProjectPersistence {
   public static function changedOnDisk(session:ProjectDocumentSession, skipped:Array<String>):Null<String> {
     final layers = session.variant;
     final file = session.path;
-    final files:Array<{path:String, text:Null<String>}> = layers != null
-      ? [for (layer in layers.layers) {path: layer.path, text: layer.document.source}]
-      : file == null ? [] : [{path: file, text: session.savedSource}];
+    final files:Array<{path:String, text:Null<String>}> = if (layers != null) [for (layer in layers.layers) {
+      path: layer.path,
+      text: layer.document.source
+    }] else if (file == null) [] else [{
+      path: file,
+      text: session.savedSource
+    }];
     return files.find(saved -> !skipped.contains(saved.path) && switch std.fs.Files.readText(saved.path) {
       case Ok(text): text != saved.text;
       case Err(_): true;
@@ -638,9 +642,9 @@ class ProjectPersistence {
     final changed = changedOnDisk(session, skipped);
     if (changed == null) return;
     throw Exception('${std.fs.Path.of(changed).name()} was changed or deleted on disk. '
-      + (changed != current ? "This variant builds on it. Reopen the variant before saving."
-      : session.mechanical != null ? "Reopen the project before saving."
-      : "Use Save As to keep this version, or reopen the file to load the changes."));
+      + (if (changed != current) "This variant builds on it. Reopen the variant before saving."
+      else if (session.mechanical != null) "Reopen the project before saving."
+      else "Use Save As to keep this version, or reopen the file to load the changes."));
   }
 
   /** Whether an existing file on disk is a `DocumentVariant` overlay (`variant "..." { base = ... }`). */
@@ -867,8 +871,8 @@ class ProjectPersistence {
         ? null : PresentationEdits.encode(session.authoredPresentation),
       assemblyDependentJoints: suspended == null
         ? ProjectAssemblyController.savedDependentJoints(session) : suspended.assemblyDependentJoints,
-      assemblyMates: suspended != null ? suspended.assemblyMates : session.assemblyMates.isEmpty()
-        ? null : session.assemblyMates.encode()
+      assemblyMates: if (suspended != null) suspended.assemblyMates else if (session.assemblyMates.isEmpty()) null
+        else session.assemblyMates.encode()
     };
     return {record: record, authored: authored};
   }
@@ -915,8 +919,8 @@ class ProjectPersistence {
       result.push({
         targetId: id,
         property: property,
-        kind: property == "hiddenBy" ? "text-list" : property == "rotation" ? "vector" : (value is Bool)
-          ? "boolean" : (value is String) ? "text" : "number",
+        kind: if (property == "hiddenBy") "text-list" else if (property == "rotation") "vector" else if (value is Bool)
+          "boolean" else if (value is String) "text" else "number",
         value: value
       });
     }

@@ -111,8 +111,8 @@ class MachineComponent {
     final out:Array<String>= [];
     for (hole in machining) {
       for (cut in cadkit.parametric.features.HolesFeature.cuts(hole)) {
-        final kind = cut.recess
-          ? "counterbore" : (hole.kind == null ? null : cadkit.parametric.HoleSpec.HoleKinds.name(hole.kind));
+        final kind = if (cut.recess) "counterbore" else if (hole.kind == null) null
+          else cadkit.parametric.HoleSpec.HoleKinds.name(hole.kind);
         final screw = cadkit.parametric.HoleSpec.HoleKinds.designation(hole.kind);
         final fit = cut.recess ? null : hole.fit;
         final through = cut.recess ? null : hole.through;
@@ -213,7 +213,8 @@ class MachineComponent {
       final valuesKey = recipe?.bomKey(values());
       final intent = ProcurementIntent.of(this);
       final procurement = intent != null ? intent.value : recipe?.procurement(values());
-      final requirements = intent != null ? intent.requirements() : recipe == null ? [] : recipe.requirements(values());
+      final requirements = if (intent != null) intent.requirements() else if (recipe == null) []
+        else recipe.requirements(values());
       final basis = engineeringMaturity();
       final maturity:Null<String> = basis == null ? null : '$basis';
       var familyId:Null<String> = null;
@@ -590,8 +591,8 @@ class MachineComponent {
     final modelled = effective == null ? massGeometry() : null;
     final recipe = type;
     // Identical solids may still have different mass models or effective densities.
-    final shareKey = recipe == null ? null : recipe.cacheIdentity + "|" + recipe.key(values())
-      + "|" + geometryKey(basis) + "|" + effective + (modelled == null ? "" : "|mass-model");
+    final shareKey = if (recipe == null) null else recipe.cacheIdentity + "|" + recipe.key(values())
+      + "|" + geometryKey(basis) + "|" + effective + (if (modelled == null) "" else "|mass-model");
     var computed = false;
     final mass = ComponentType.masses.get(shareKey, () -> {
       computed = true;
@@ -636,7 +637,7 @@ class MachineComponent {
       final density = effective ?? MaterialLibrary.require(materialId).physical.density;
       result = MassProperties(physical.volume * 1e-9 * density,
         physical.centerOfMass,
-        effective != null ? EffectiveDensity(effective) : modelled != null ? Modelled : Computed(basis),
+        if (effective != null) EffectiveDensity(effective) else if (modelled != null) Modelled else Computed(basis),
         physical.inertiaAtDensity(density * 1e-9));
     }
     return result;

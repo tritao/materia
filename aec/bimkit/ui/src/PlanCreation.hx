@@ -158,7 +158,7 @@ class PlanCreation implements Observable {
         guideY = null;
       }
       final run = Math.round(Math.abs(vertical ? y - startY : x - startX));
-      final direction = vertical ? (y > startY ? "north" : "south") : (x > startX ? "east" : "west");
+      final direction = if (vertical)(if (y > startY) "north" else "south") else if (x > startX) "east" else "west";
       final spec = bimkit.core.Stair.StairSpec("preview", "Stair", frame.level.id, base.levels[floorIndex + 1].id,
         startX, startY, direction, run, width, risers, headroom, layout, winders, stringerWidth, 40, railHeight, 900, 0,
         winders > 0, railing);
@@ -199,11 +199,11 @@ class PlanCreation implements Observable {
       final span = Math.abs(vertical ? y * 1.0 - startY : x * 1.0 - startX);
       outline = Rect(frame.x(Math.min(x, startX)) - 1, frame.y(Math.max(y, startY)) - 1,
         vertical ? 3 : span * frame.view.scale + 2, vertical ? span * frame.view.scale + 2 : 3);
-      caption = input != "" ? input + "  ·  "
-        + (length < 0 ? (input.contains(",") ? "Wall needs X,0 or 0,Y" : "Use whole mm or metres like 2.5m")
-        : span == 0 ? "Point along the wall" : span + " mm  ·  Enter to place")
-        : length < 0 ? "Enter a positive length in mm" : span + " mm  ·  Type length  ·  "
-        + (direction.axis == "" ? "Shift locks axis" : direction.axis + " locked");
+      caption = if (input != "") input + "  ·  "
+        + (if (length < 0)(if (input.contains(",")) "Wall needs X,0 or 0,Y" else "Use whole mm or metres like 2.5m")
+        else if (span == 0) "Point along the wall" else span + " mm  ·  Enter to place") else if (length < 0)
+        "Enter a positive length in mm" else span + " mm  ·  Type length  ·  "
+        + (if (direction.axis == "") "Shift locks axis" else direction.axis + " locked");
     } else if (tool == "Partition") {
       vertical = Math.abs(y - startY) >= Math.abs(x - startX);
       final s = room;
@@ -213,8 +213,8 @@ class PlanCreation implements Observable {
       }
       final span = base.followsWalls(s.id) ? PlanDrawing.divider(frame.level, vertical,
         vertical ? startX : startY, vertical ? startY : startX) : null;
-      final low = span == null ? (vertical ? s.y : s.x) : span.low;
-      final high = span == null ? (vertical ? s.north() : s.east()) : span.high;
+      final low = if (span == null)(if (vertical) s.y else s.x) else span.low;
+      final high = if (span == null)(if (vertical) s.north() else s.east()) else span.high;
       final size = (high * 1.0 - low) * frame.view.scale;
       outline = vertical ? Rect(frame.x(startX) - 1, frame.y(high), 2, size)
         : Rect(frame.x(low), frame.y(startY) - 1, size, 2);

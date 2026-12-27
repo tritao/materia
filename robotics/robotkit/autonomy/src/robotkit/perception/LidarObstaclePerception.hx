@@ -179,7 +179,7 @@ class LidarObstaclePerception implements Perception {
   /** Angle between adjacent rays of a scan of `rays` returns over `fieldOfViewRadians`. */
   static function increment(rays:Int, fieldOfViewRadians:Float):Float {
     final fullCircle = Math.abs(fieldOfViewRadians - Math.PI * 2.0) <= 1e-6;
-    return fullCircle ? fieldOfViewRadians / rays : (rays <= 1 ? 0.0 : fieldOfViewRadians / (rays - 1));
+    return if (fullCircle) fieldOfViewRadians / rays else if (rays <= 1) 0.0 else fieldOfViewRadians / (rays - 1);
   }
 
   /** Bearing of ray `index` in the sensor frame, as the simulated sensor lays its rays out. */

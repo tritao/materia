@@ -65,9 +65,9 @@ class RecipeDomain implements EditorDomain {
     final project = session.mechanical;
     if (project == null) return null;
     return project.current.source.document.roots[0].labels[0] + " · " + session.scene.items().length
-      + (session.canSaveAssembly()
-      ? " parts · Select a linked part and drag an axis or the yaw ring"
-      : session.canSaveRecipeAssembly() ? " parts · Select a motor plate to place screws" : " parts · Read-only");
+      + (if (session.canSaveAssembly()) " parts · Select a linked part and drag an axis or the yaw ring"
+      else if (session.canSaveRecipeAssembly()) " parts · Select a motor plate to place screws"
+      else " parts · Read-only");
   }
   public function tick(session:ProjectDocumentSession, viewport:Null<EditorPerspectiveViewport>,
       requestFrame:() -> Void):Void {}
@@ -109,10 +109,10 @@ class RecipeDomain implements EditorDomain {
     final scene = app.scene;
     final session = app.session;
     final selected = scene.object(scene.selectedId);
-    final title = group != null ? group.label : selected == null ? "Mechanical assembly" : selected.label;
+    final title = if (group != null) group.label else if (selected == null) "Mechanical assembly" else selected.label;
     final info = mechanical.current.lines().length
-      + (session.canSaveAssembly() ? " BOM lines · Linked placements"
-      : session.canSaveRecipeAssembly() ? " BOM lines" : " BOM lines · Read-only");
+      + (if (session.canSaveAssembly()) " BOM lines · Linked placements" else if (session.canSaveRecipeAssembly())
+      " BOM lines" else " BOM lines · Read-only");
     final rows = [
       Keyed("heading", app.sectionHeading(title)),
       Keyed("recipe-summary", Text(info))

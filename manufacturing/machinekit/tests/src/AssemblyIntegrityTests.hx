@@ -484,7 +484,7 @@ class AssemblyIntegrityTests {
         "z",
         "screw-turn",
         LeadScrew("screw", "screwNut"),
-        reversed ? (sense == Same ? Opposite : Same) : sense);
+        if (reversed)(if (sense == Same) Opposite else Same) else sense);
       builder.addMateOnAxis("screw-turn",
         "continuous",
         "rail",

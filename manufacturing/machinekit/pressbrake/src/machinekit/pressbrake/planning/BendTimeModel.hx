@@ -46,7 +46,8 @@ class BendTimeModel {
       retract:Float):Float return cycleTime(travel) + handlingSec + retract / gaugeSpeed;
   /** Visiting both stock faces requires a flip, regardless of the chosen remaining order. */
   public function minimumFlipTime(faceAUp:Bool,
-      needsA:Bool, needsB:Bool):Float return (needsA && needsB) || (faceAUp ? needsB : needsA) ? flipSec : 0;
+      needsA:Bool,
+      needsB:Bool):Float return if ((needsA && needsB) || (if (faceAUp) needsB else needsA)) flipSec else 0;
   public function measure(previous:Null<BendProgramStep>,
       setup:BendSetupResult,
       gauge:BackgaugeStroke,

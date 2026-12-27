@@ -143,7 +143,7 @@ class TimedMotionTransforms {
             coarse?.dispose();
           }
           cut = (coarse
-            ?? (projected == null ? pending.trajectory : projected)).shape([for (joint in impulses) joint.delays],
+            ?? (if (projected == null) pending.trajectory else projected)).shape([for (joint in impulses) joint.delays],
             [for (joint in impulses) joint.amplitudes]);
         }
         mark("shapeConvolution");
@@ -165,7 +165,7 @@ class TimedMotionTransforms {
         for (index in 0...pending.checkTimes.length) pending.checkTimes[index] += settings.filters.shapingDelay;
       }
       mark("inputShaping");
-      final executed = shaped ?? (projected == null ? pending.trajectory : projected);
+      final executed = shaped ?? (if (projected == null) pending.trajectory else projected);
       if (settings.mergeSeconds > 0.0 && pending.path != null) {
         final runs = settings.mergeRuns(executed, premerged ? 0.5 : 1.0);
         // The followers are again exactly the sum of their terms, in the merged coefficients.

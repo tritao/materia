@@ -518,7 +518,7 @@ class AssemblySimulationBridge {
         final baseMass = part.volume * part.density * scale * scale * scale;
         final chosen = massOf == null ? null : massOf(id);
         final resolvedMass = part.physicalMassKg;
-        final mass = chosen ?? (resolvedMass == null ? baseMass : resolvedMass);
+        final mass = chosen ?? (if (resolvedMass == null) baseMass else resolvedMass);
         if (!Math.isFinite(mass) || mass < 0) throw 'Assembly occurrence "$id" has an invalid mass';
         // Zero-mass visual/collision pieces are accounted for by a module lump.
         final tensor:Array<Float> = mass == 0.0 ? [for (_ in 0...9) 0.0] : rotated(AssemblyPartInertia.resolve(part,
@@ -665,8 +665,8 @@ class AssemblySimulationBridge {
       if (edge.limits.jerk != null) joint.limits.setJerk(edge.limits.jerk.maximum * factor, edge.limits.jerk.source);
       joint.limits.rackingTolerance = edge.limits.rackingTolerance
         == null ? 0.0 : edge.limits.rackingTolerance * factor;
-      joint.limits.overtravel = edge.limits.overtravel != null ? edge.limits.overtravel * factor
-        : edge.type == AssemblyJointType.Prismatic ? DEFAULT_PRISMATIC_OVERTRAVEL : DEFAULT_ROTARY_OVERTRAVEL;
+      joint.limits.overtravel = if (edge.limits.overtravel != null) edge.limits.overtravel * factor
+        else if (edge.type == AssemblyJointType.Prismatic) DEFAULT_PRISMATIC_OVERTRAVEL else DEFAULT_ROTARY_OVERTRAVEL;
     }
     // A follower summing several couplings' terms has its placement taken off once, in its first.
     final offsetTargets = Map<String, Bool>();
@@ -882,10 +882,9 @@ class AssemblySimulationBridge {
         // bounded native sensor pool, just like wired cell digital inputs.
         // A robot zone is the same kind of cabinet input, backed by the robots' bodies.
         // A pressure switch is a cabinet input too, backed by the simulated fluid supply it watches.
-        final runtimeKind = sensor.kind
-          == "presence" ? "presence_input" : sensor.kind == "robot_zone"
-          ? "zone_input" : sensor.kind == "pressure_switch"
-          ? "pressure_input" : sensor.kind;
+        final runtimeKind = if (sensor.kind
+          == "presence") "presence_input" else if (sensor.kind == "robot_zone") "zone_input"
+          else if (sensor.kind == "pressure_switch") "pressure_input" else sensor.kind;
         final added = model.addSensor(Sensor(sensor.id, runtimeKind, 0.0, sensor.id));
         added.role = sensor.role;
         if (sensor.kind == "brake_released") {
@@ -913,8 +912,8 @@ class AssemblySimulationBridge {
           added.joint = edge.id;
           added.windowLower = sensor.kind == "at_speed" ? windowLower : (windowLower - initial) * factor;
           added.windowUpper = sensor.windowUpper == null ? 0.0 : (sensor.windowUpper - initial) * factor;
-          added.hysteresis = sensor.hysteresis
-            == null ? 0.0 : sensor.hysteresis * (sensor.kind == "at_speed" ? 1.0 : factor);
+          added.hysteresis = if (sensor.hysteresis
+            == null) 0.0 else sensor.hysteresis * (if (sensor.kind == "at_speed") 1.0 else factor);
         } else if (sensor.kind == "presence" || sensor.kind == "robot_zone") {
           final sensorOccurrence = sensor.occurrence;
           final sensorConnector = sensor.connector;

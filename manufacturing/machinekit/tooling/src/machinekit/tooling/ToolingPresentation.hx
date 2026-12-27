@@ -307,8 +307,8 @@ class ToolingPresentation {
           }
         });
       }
-      final action:StepAction = motions.length == 0 ? Note : motions.length == 1 ? Remove(motions[0].select,
-        motions[0].motion) : RemoveGroup(motions);
+      final action:StepAction = if (motions.length == 0) Note else if (motions.length == 1) Remove(motions[0].select,
+        motions[0].motion) else RemoveGroup(motions);
       steps.push({
         id: "withdraw-" + member,
         title: "Withdraw " + member,
@@ -418,8 +418,9 @@ class ToolingPresentation {
           motion: {path: [AssemblyVector(0, 0, 0), clearance], evidence: evidence}
         });
       }
-      final action:StepAction = movements.length == 0 ? Note : movements.length == 1 ? Install(movements[0].select,
-        movements[0].motion) : InstallGroup(movements);
+      final action:StepAction = if (movements.length == 0) Note else if (movements.length == 1)
+        Install(movements[0].select,
+        movements[0].motion) else InstallGroup(movements);
       steps.push({
         id: planned.id,
         title: planned.title,
@@ -476,13 +477,13 @@ class ToolingPresentation {
       steps.push({
         id: plannedStep.id,
         title: plannedStep.id,
-        instruction: plannedStep.kind == CastingMoldCad.DemoldingStepKind.FlipToService
-          ? "Flip the cured casting using the qualified handling plan. This is a manual handling operation."
-          : plannedStep.kind == CastingMoldCad.DemoldingStepKind.BreakoutEPS
-          ? "Break up and remove the sacrificial EPS through its declared opening after lifting the casting. This manual process requires qualification; no intact withdrawal is claimed."
-          : plannedStep.kind == CastingMoldCad.DemoldingStepKind.ReleaseEPSBonds
-          ? "Release the declared EPS-to-bed or carrier bonds before rigid tooling withdrawal. Qualify this manual release process before pouring."
-          : "Release the highlighted loose hardware and threaded protection before withdrawing tooling. This is a manual operation.",
+        instruction: if (plannedStep.kind == CastingMoldCad.DemoldingStepKind.FlipToService)
+          "Flip the cured casting using the qualified handling plan. This is a manual handling operation."
+          else if (plannedStep.kind == CastingMoldCad.DemoldingStepKind.BreakoutEPS)
+          "Break up and remove the sacrificial EPS through its declared opening after lifting the casting. This manual process requires qualification; no intact withdrawal is claimed."
+          else if (plannedStep.kind == CastingMoldCad.DemoldingStepKind.ReleaseEPSBonds)
+          "Release the declared EPS-to-bed or carrier bonds before rigid tooling withdrawal. Qualify this manual release process before pouring."
+          else "Release the highlighted loose hardware and threaded protection before withdrawing tooling. This is a manual operation.",
         highlight: highlights,
         action: Note
       });

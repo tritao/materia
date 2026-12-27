@@ -108,7 +108,7 @@ class CollisionHullFacet implements ComponentFacet {
     }
     return fromBoxes(boxes);
   }
-  static function compareCoordinate(a:Float, b:Float):Int return a < b ? -1 : a > b ? 1 : 0;
+  static function compareCoordinate(a:Float, b:Float):Int return if (a < b) -1 else if (a > b) 1 else 0;
   static function uniqueCoordinates(values:Array<Float>):Array<Float> {
     final unique:Array<Float> = [];
     for (value in values) {

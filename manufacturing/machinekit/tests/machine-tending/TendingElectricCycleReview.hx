@@ -328,7 +328,7 @@ class TendingElectricCycleReview {
         index: steps.length,
         operation: '$operation',
         caseReference: reference,
-        phase: withdrawal ? "withdrawal" : station == null ? "machine handshake" : "access",
+        phase: if (withdrawal) "withdrawal" else if (station == null) "machine handshake" else "access",
         guardedContact: plan != null && plan.requiresGuardedContact,
         guardedWithdrawal: checkedExit?.guardedEdges
       });

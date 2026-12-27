@@ -86,13 +86,18 @@ class EnclosureGuardStatus {
     interrupted = o.interrupted;
     feedbackSampled = o.feedbackSampled;
     initialized = o.initialized;
-    state = fault ? Faulted : !running ? Paused : !initialized ? Initializing : Ready;
-    message = fault ? o.message : !running ? "Simulation paused. Resume to operate the doors."
-      : !initialized ? "Initializing guard: waiting for measured feedback and standstill." : o.message;
-    doorMessage = !feedbackSampled ? "Door and lock feedback have not been sampled yet."
-      : 'Door ${open?"open":closed?"closed":running&&o.doorMoving?"moving":"between end switches"} · ${locked?"locked":"unlocked"}';
-    motionMessage = !feedbackSampled ? "Spindle and axis feedback have not been sampled yet."
-      : 'Spindle ${spindleStandstill?"stopped":"stop unconfirmed"} · axes ${axesStandstill?"stopped":"stop unconfirmed"}';
+    state = if (fault) Faulted else if (!running) Paused else if (!initialized) Initializing else Ready;
+    message = if (fault) o.message else if (!running) "Simulation paused. Resume to operate the doors."
+      else if (!initialized) "Initializing guard: waiting for measured feedback and standstill." else o.message;
+    final doorStateLabel = if (open) "open" else if (closed) "closed"
+      else if (running && o.doorMoving) "moving" else "between end switches";
+    final lockLabel = locked ? "locked" : "unlocked";
+    doorMessage = if (!feedbackSampled) "Door and lock feedback have not been sampled yet."
+      else 'Door $doorStateLabel · $lockLabel';
+    final spindleLabel = spindleStandstill ? "stopped" : "stop unconfirmed";
+    final axesLabel = axesStandstill ? "stopped" : "stop unconfirmed";
+    motionMessage = if (!feedbackSampled) "Spindle and axis feedback have not been sampled yet."
+      else 'Spindle $spindleLabel · axes $axesLabel';
     canOpen = state == Ready && (phase == "Secured" || phase == "Idle");
     canClose = state == Ready && phase == "Open";
     canStartCut = state == Ready && canStart;

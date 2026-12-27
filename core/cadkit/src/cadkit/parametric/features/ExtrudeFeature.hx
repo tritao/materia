@@ -130,9 +130,9 @@ class ExtrudeFeature extends Feature {
     var step = 0;
     while (step < 64) {
       step++;
-      final solid = currentShape.kind() == CadKit.ShapeKind.Solid
-        ? null : (currentShape.subshapeCount(CadKit.ShapeKind.Solid) == 1
-        ? currentShape.subshape(CadKit.ShapeKind.Solid, 0) : null);
+      final solid = if (currentShape.kind() == CadKit.ShapeKind.Solid) null
+        else if (currentShape.subshapeCount(CadKit.ShapeKind.Solid) == 1) currentShape.subshape(CadKit.ShapeKind.Solid,
+        0) else null;
       final target = solid ?? currentShape;
       final faceCount = target.subshapeCount(CadKit.ShapeKind.Face);
       var wallFace:Null<Shape> = null;

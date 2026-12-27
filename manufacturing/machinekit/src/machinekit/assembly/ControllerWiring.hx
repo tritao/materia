@@ -193,9 +193,9 @@ class ControllerWiring {
         }
         else {
           final head = heads.get(sensor.id);
-          final expected = sensor.kind == "presence" ? "presence" : sensor.kind == "robot_zone"
-            ? "scanner" : sensor.kind
-            == "pressure_switch" ? "pressure" : "reed";
+          final expected = if (sensor.kind == "presence") "presence" else if (sensor.kind == "robot_zone") "scanner"
+            else if (sensor.kind
+            == "pressure_switch") "pressure" else "reed";
           if (head == null || head.kind != expected) throw 'Sensor "${sensor.id}" has no matching field head';
           for (wire in flat.connections) {
             if (wire.fromInstance == sensor.id

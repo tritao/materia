@@ -35,7 +35,7 @@ class DimensionFormat {
     precision = input.dimensionPrecision;
     marker = input.dimensionMarker;
     textHeight = input.dimensionTextHeight.amount;
-    factor = unit == "m" ? 1000 : unit == "cm" ? 10 : 1;
+    factor = if (unit == "m") 1000 else if (unit == "cm") 10 else 1;
   }
 
   public static function setMarker(plan:Plan, marker:String):Result<Plan, String> {
@@ -60,7 +60,7 @@ class DimensionFormat {
 
   public function value(mm:Float):String {
     if (precision == -1 && unit == "mm") return '$mm';
-    final digits = precision == -1 ? (unit == "m" ? 3 : 1) : precision;
+    final digits = if (precision == -1)(if (unit == "m") 3 else 1) else precision;
     // Round in model units first so decimal ties such as 1005 mm at 2 places stay exact.
     final places = [1, 10, 100, 1000][digits];
     final rounded = Math.fround(Math.abs(mm) * places / factor) / places;

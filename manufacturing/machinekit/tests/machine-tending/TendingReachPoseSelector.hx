@@ -424,11 +424,11 @@ class TendingReachPoseSelector {
                   || pairHit != null) {
                   if (!reportedPairFailure) {
                     pairFailures.push('roll=$yaw: '
-                      + (!insertion.converged ? 'IK ${insertion.positionError}/${insertion.orientationError}'
-                      : !TendingReachGeometry.withinMargins(arm, insertion.q)
-                      ? 'joint=${TendingReachGeometry.jointMargin(arm, insertion.q)} wrist=${Math.abs(Math.sin(insertion.q[4]))}'
-                      : pairSelf != null ? 'self ${pairSelf.a}/${pairSelf.b} ${pairSelf.distance}' : pairHit != null
-                      ? 'cell ${pairHit.a}/${pairHit.b} ${pairHit.distance}' : "unknown"));
+                      + (if (!insertion.converged) 'IK ${insertion.positionError}/${insertion.orientationError}'
+                      else if (!TendingReachGeometry.withinMargins(arm, insertion.q))
+                      'joint=${TendingReachGeometry.jointMargin(arm, insertion.q)} wrist=${Math.abs(Math.sin(insertion.q[4]))}'
+                      else if (pairSelf != null) 'self ${pairSelf.a}/${pairSelf.b} ${pairSelf.distance}'
+                      else if (pairHit != null) 'cell ${pairHit.a}/${pairHit.b} ${pairHit.distance}' else "unknown"));
                     reportedPairFailure = true;
                   }
                   continue;
@@ -506,16 +506,17 @@ class TendingReachPoseSelector {
               final own = attempt.converged ? TendingReachCollision.clearanceViolation(ctx.clearance, attempt.q) : null;
               final obstacle = attempt.converged && own == null
                 ? TendingReachCollision.firstViolation(pointClearance, attempt.q) : null;
-              final key = !attempt.converged ? "IK" : !TendingReachGeometry.withinMargins(arm, attempt.q)
-                ? "margin" : own != null ? 'self ${own.a}/${own.b}' : obstacle != null
-                ? 'cell ${obstacle.a}/${obstacle.b}' : "unknown";
+              final key = if (!attempt.converged) "IK" else if (!TendingReachGeometry.withinMargins(arm, attempt.q))
+                "margin" else if (own != null) 'self ${own.a}/${own.b}' else if (obstacle != null)
+                'cell ${obstacle.a}/${obstacle.b}' else "unknown";
               if (poseFailures.length < 8 && !poseFailureKeys.contains(key)) {
                 poseFailureKeys.push(key);
-                poseFailures.push('roll=$yaw $key: ' + (!attempt.converged
-                  ? '${attempt.positionError}/${attempt.orientationError}'
-                  : !TendingReachGeometry.withinMargins(arm, attempt.q)
-                  ? '${TendingReachGeometry.jointMargin(arm, attempt.q)}, wrist ${Math.abs(Math.sin(attempt.q[4]))}'
-                  : own != null ? '${own.distance} m' : obstacle != null ? '${obstacle.distance} m' : "unclassified"));
+                poseFailures.push('roll=$yaw $key: '
+                  + (if (!attempt.converged) '${attempt.positionError}/${attempt.orientationError}'
+                  else if (!TendingReachGeometry.withinMargins(arm, attempt.q))
+                  '${TendingReachGeometry.jointMargin(arm, attempt.q)}, wrist ${Math.abs(Math.sin(attempt.q[4]))}'
+                  else if (own != null) '${own.distance} m' else if (obstacle != null) '${obstacle.distance} m'
+                  else "unclassified"));
               }
             }
           }
@@ -577,10 +578,10 @@ class TendingReachPoseSelector {
         }
       } else {
         final failedAt = TendingPoses.name(request.pose) + "@" + request.tool;
-        final failedReason = paired >= 0 ? "no clearance-safe approach/contact pair with a common tool roll: "
-          + (pairFailures.length > 0 ? pairFailures : poseFailures).join("; ") : pairFailures.length > 0
-          ? pairFailures.join("; ") : hit == null
-          ? "no clearance-safe pose" : 'clearance ${hit.a}/${hit.b} (${hit.distance} m)';
+        final failedReason = if (paired >= 0) "no clearance-safe approach/contact pair with a common tool roll: "
+          + (if (pairFailures.length > 0) pairFailures else poseFailures).join("; ") else if (pairFailures.length > 0)
+          pairFailures.join("; ") else if (hit == null) "no clearance-safe pose"
+          else 'clearance ${hit.a}/${hit.b} (${hit.distance} m)';
         return {valid: false, failedAt: failedAt, failedReason: failedReason};
       }
     }
@@ -668,10 +669,10 @@ class TendingReachPoseSelector {
         candidateFrom = turnReference;
       }
     }
-    final rawSpace:Null<motionkit.planner.PlannerSpace> = incoming != null ? state.closedTransitSpaces.get(request.tool)
-      : rankApproach
-      ? state.viseSpaces.get(TendingReachGeometry.viseSpaceKey(TendingReachGeometry.viseSite(request.pose),
-      request.tool)) : state.transitSpaces.get(request.tool);
+    final rawSpace:Null<motionkit.planner.PlannerSpace> = if (incoming != null)
+      state.closedTransitSpaces.get(request.tool) else if (rankApproach)
+      state.viseSpaces.get(TendingReachGeometry.viseSpaceKey(TendingReachGeometry.viseSite(request.pose),
+      request.tool)) else state.transitSpaces.get(request.tool);
     if (rawSpace == null) throw "Station ranking lost its payload collision space";
     final space = rawSpace;
     final entryPlanner = RrtConnect(space, 17);

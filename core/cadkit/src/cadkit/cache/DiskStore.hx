@@ -197,7 +197,8 @@ class DiskStore {
       total += meta.size.toFloat();
     }
     if (total <= capBytes) return;
-    items.sort((a, b) -> a.modified < b.modified ? -1 : a.modified > b.modified ? 1 : std.Comparison.compare(a.path,
+    items.sort((a,
+      b) -> if (a.modified < b.modified) -1 else if (a.modified > b.modified) 1 else std.Comparison.compare(a.path,
       b.path));
     final target = capBytes * 0.9;
     for (item in items) {
@@ -219,7 +220,7 @@ class DiskStore {
     final parts = directory.split("/");
     var path = "";
     for (part in parts) {
-      path = path == "" ? (part == "" ? "/" : part) : (path == "/" ? "/" + part : path + "/" + part);
+      path = if (path == "")(if (part == "") "/" else part) else if (path == "/") "/" + part else path + "/" + part;
       if (part != "" && !std.fs.Files.metadata(path).isOk()) {
         if (std.fs.Files.createDirectory(path) is Err(_)) {
           if (!std.fs.Files.metadata(path).isOk()) return false;

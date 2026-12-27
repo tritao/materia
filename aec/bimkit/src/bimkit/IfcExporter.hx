@@ -690,11 +690,9 @@ private class Ifc4BuildingDocument {
             final outline = [for (v in p.path) flat
               ? IfcPoint3(v.u - s.spec.x, v.z - s.spec.y, 0.0)
               : IfcPoint3(v.u - (p.vertical ? s.spec.y : s.spec.x), v.z, 0.0)];
-            final piecePlane = flat
-              ? IfcPlane(IfcPoint3(0.0, 0.0, p.low), IfcPoint3.unitX(), IfcPoint3.unitZ())
-              : p.vertical
-              ? IfcPlane(IfcPoint3(p.low - s.spec.x, 0.0, 0.0), IfcPoint3.unitY(), IfcPoint3.unitX())
-              : IfcPlane(IfcPoint3(0.0, p.high - s.spec.y, 0.0), IfcPoint3.unitX(),
+            final piecePlane = if (flat) IfcPlane(IfcPoint3(0.0, 0.0, p.low), IfcPoint3.unitX(),
+              IfcPoint3.unitZ()) else if (p.vertical) IfcPlane(IfcPoint3(p.low - s.spec.x, 0.0, 0.0), IfcPoint3.unitY(),
+              IfcPoint3.unitX()) else IfcPlane(IfcPoint3(0.0, p.high - s.spec.y, 0.0), IfcPoint3.unitX(),
               IfcPoint3(0.0, -1.0, 0.0));
             solids.push(addProfileSolid(outline, depth, piecePlane));
           }
@@ -991,8 +989,8 @@ private class Ifc4BuildingDocument {
           case Rivet(_, _): {entity: "IFCMECHANICALFASTENER", predefined: ".RIVET."};
           case Member: {
             entity: "IFCMEMBER",
-            predefined: part.role == "diagonal-brace" ? ".BRACE."
-              : part.role == "joist" ? ".USERDEFINED." : ".MEMBER."
+            predefined: if (part.role == "diagonal-brace") ".BRACE." else if (part.role == "joist") ".USERDEFINED."
+              else ".MEMBER."
           };
           case Stud: {entity: "IFCMEMBER", predefined: ".STUD."};
           case Panel: {entity: "IFCBUILDINGELEMENTPART", predefined: ".USERDEFINED."};
@@ -1697,7 +1695,7 @@ private class IfcStepWriter {
         else output.appendChar(code);
       } else if (code == 10 || code == 13 || code == 9) {
         flushUnicode();
-        output.append(code == 9 ? "\\X09\\" : code == 10 ? "\\X0A\\" : "\\X0D\\");
+        output.append(if (code == 9) "\\X09\\" else if (code == 10) "\\X0A\\" else "\\X0D\\");
       } else {
         final hex = std.text.Format.hex(code, 4).toUpperCase();
         unicode.append(hex);

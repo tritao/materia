@@ -500,8 +500,8 @@ class SimulationRobotDescBuilder {
       // Preserve the existing tool box's convex contact representation.
       final transported = switch shape.geometry {
         case Box(x, y, z):
-          final points = [for (i in 0...8) for (a in 0...3)((i & (1
-            << a)) == 0 ? -1 : 1) * (a == 0 ? x : a == 1 ? y : z)];
+          final points = [for (i in 0...8) for (a in 0...3)(if ((i & (1
+            << a)) == 0) -1 else 1) * (if (a == 0) x else if (a == 1) y else z)];
           final convex = CollisionShape(Convex(points), shape.position, shape.rotation) {
             surface = shape.surface,
             contact = shape.contact

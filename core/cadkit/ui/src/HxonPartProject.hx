@@ -172,8 +172,8 @@ class HxonPartProject implements std.Observable {
   var selectedSketch:Null<PartSketch>;
   var historyPath:Null<PartSketch>;
   public var overlaySketch:Null<PartSketch> {
-    get return rolledBack ? historyPath : (scene.partEdgeSegments == null
-      && (focusedStep == null || focusedStep?.id == activeSketch?.id)) ? activeSketch : null;
+    get return if (rolledBack) historyPath else if (scene.partEdgeSegments == null
+      && (focusedStep == null || focusedStep?.id == activeSketch?.id)) activeSketch else null;
   }
   public var activeSketch:Null<PartSketch> {
     get return (rolledBack
@@ -448,7 +448,7 @@ class HxonPartProject implements std.Observable {
     if (rolledBack || editingSketch || featureDraft?.pending == true || pickingReference) return [];
     if (brokenPicks.length > 0) return brokenPicks;
     if (featureDraft?.replacement != null) return [];
-    final id = failedSource != null ? failedStep : (editingFeature ? null : focusedStep?.id);
+    final id = if (failedSource != null) failedStep else if (editingFeature) null else focusedStep?.id;
     final doc = current.partDocument;
     if (doc == null || id == null) return [];
     final block = doc.blockById(id);
@@ -581,7 +581,8 @@ class HxonPartProject implements std.Observable {
     final picks = brokenPicks.filter(pick -> pick.owner == id);
     if (failedStep != id && picks.length == 0) return null;
     // Recovery reports what to do in general; the picks say what this step lost.
-    final reason = failedStep != id || recovering ? "" : failureReason == "" ? sketchMessage : failureReason;
+    final reason = if (failedStep != id
+      || recovering) "" else if (failureReason == "") sketchMessage else failureReason;
     if (reason != "") {
       final step = timeline.find(step -> step.id == id);
       final prefix = step == null ? "" : step.label + " • ";
@@ -636,10 +637,10 @@ class HxonPartProject implements std.Observable {
           return false;
         }
       } else {
-        final draft = step.kind == "hole" ? PartFeatureDraft(PartHoleDraft(current, step.id), current.source)
-          : PartSolidDraft.title(step.kind) != ""
-          ? PartFeatureDraft(PartSolidDraft(current, timeline, step.id, step.kind), current.source)
-          : PartFeatureDraft(PartLengthDraft(current, step.id, step.kind), current.source);
+        final draft = if (step.kind == "hole") PartFeatureDraft(PartHoleDraft(current, step.id),
+          current.source) else if (PartSolidDraft.title(step.kind) != "") PartFeatureDraft(PartSolidDraft(current,
+          timeline, step.id, step.kind),
+          current.source) else PartFeatureDraft(PartLengthDraft(current, step.id, step.kind), current.source);
         showFeature(current, step.id);
         historyStep = step;
         featureDraft = draft;
@@ -733,7 +734,7 @@ class HxonPartProject implements std.Observable {
     if (toolIdx < 0 || prepared.ops[toolIdx].get_opcode() != PreparedManifoldGraph.OP_EXTRUDE) return null;
     final ext = doc.featureByBlockId(length.id) as? ExtrudeFeature;
     final symmetric = ext != null && ext.symmetric;
-    final nudge = length.kind == "pocket" ? 0.02 : (length.kind == "pad" ? 0.01 : 0.0);
+    final nudge = if (length.kind == "pocket") 0.02 else if (length.kind == "pad") 0.01 else 0.0;
     final op = prepared.ops[toolIdx];
     final normVec = op.get_c();
     final normal = Vector(normVec.get_x(), normVec.get_y(), normVec.get_z()).normalized();
@@ -989,8 +990,8 @@ class HxonPartProject implements std.Observable {
     if (draft.pending) previewFeature();
     final source = draft.validSource;
     if (source == null) return Err(sketchMessage);
-    final label = draft.replacement == null
-      ? (historyStep == null ? "Add " : "Edit ") + draft.input.kind : "Replace reference";
+    final label = if (draft.replacement == null)(if (historyStep == null) "Add " else "Edit ")
+      + draft.input.kind else "Replace reference";
     final result = publish(label, source, null, draft.input.id);
     switch result {
       case Ok(false): cancelFeature();
@@ -1381,9 +1382,8 @@ class HxonPartProject implements std.Observable {
     if (pending == null) return Err("No sketch draft");
     clearFailure();
     final result = switch pending.patch(this) {
-      case Ok(patch): publish(creatingSketch
-        ? (pending.view.openPath ? "Sketch path" : pending.view.onOutput ? "Sketch on face" : "Sketch profile")
-        : "Edit sketch", patch.source, patch);
+      case Ok(patch): publish(if (creatingSketch)(if (pending.view.openPath) "Sketch path" else if (pending.view
+        .onOutput) "Sketch on face" else "Sketch profile") else "Edit sketch", patch.source, patch);
       case Err(reason): Err(reason);
     };
     switch result {
@@ -1615,7 +1615,7 @@ class HxonPartProject implements std.Observable {
       final alloc = HxonBlockWriter.nextId(doc, "b", timeline.map(step -> step.label), label);
       final id = alloc.id;
       final number = alloc.number;
-      final preferred = focusedStep?.id ?? (kind == "revolve" || kind == "sweep" ? activeSketch?.id : null);
+      final preferred = focusedStep?.id ?? (if (kind == "revolve" || kind == "sweep") activeSketch?.id else null);
       var attachment = "";
       var support:Null<HxonFaceSupport> = null;
       var edgeSource:Null<HxonTimelineStep> = null;

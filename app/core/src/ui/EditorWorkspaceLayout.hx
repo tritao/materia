@@ -109,6 +109,6 @@ class EditorWorkspaceLayout {
         "inspector",
         "hierarchy"
       ],
-      hasMachine ? "machine-control" : hasMission ? "mission" : "sensors"));
+      if (hasMachine) "machine-control" else if (hasMission) "mission" else "sensors"));
   }
 }

@@ -232,7 +232,7 @@ class JointHandles implements std.Disposable {
   public function snapTo(stepMetres:Float):Void {
     final active = drag;
     if (active == null) return;
-    final step = stepMetres <= 0 ? 0.0 : active.joint.prismatic ? stepMetres * 1000 : 15.0;
+    final step = if (stepMetres <= 0) 0.0 else if (active.joint.prismatic) stepMetres * 1000 else 15.0;
     if (step == active.step) return;
     active.step = step;
     update(active);
@@ -327,10 +327,11 @@ class JointHandles implements std.Disposable {
     final anchor = screen(camera, width, height, onLine(axis, center));
     if (anchor == null) return;
     final unit = joint.prismatic ? " mm" : "°";
-    final amount = active == null ? "" + joint.value : active.input == "" ? "" + active.value : active.input + "|";
-    final range = joint.lower == null && joint.upper == null ? ""
-      : " [" + (joint.lower == null ? "…" : "" + joint.lower) + ", "
-      + (joint.upper == null ? "…" : "" + joint.upper) + "]";
+    final amount = if (active == null) "" + joint.value else if (active.input == "") "" + active.value else active.input
+      + "|";
+    final range = if (joint.lower == null && joint.upper == null) "" else " ["
+      + (if (joint.lower == null) "…" else "" + joint.lower) + ", "
+      + (if (joint.upper == null) "…" else "" + joint.upper) + "]";
     final x = Math.max(105, Math.min(width - 105, anchor.x));
     final y = Math.max(20, Math.min(height - 20, anchor.y + 86));
     canvas.fillRoundedRect(haxeon.ui.Rect(x - 102, y - 13, 204, 26), 6, Color.rgba(0.07, 0.12, 0.21, 1));

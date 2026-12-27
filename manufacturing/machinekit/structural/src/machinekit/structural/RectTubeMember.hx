@@ -32,7 +32,7 @@ class RectTubeMember extends MachineComponent {
     for (hole in drilling) {
       final axis = AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
       final normal = [axis.x, axis.y, axis.z];
-      final index = Math.abs(axis.x) > 0.9 ? 0 : Math.abs(axis.y) > 0.9 ? 1 : 2;
+      final index = if (Math.abs(axis.x) > 0.9) 0 else if (Math.abs(axis.y) > 0.9) 1 else 2;
       if (index == 2) throw "Longitudinal tube drilling needs an explicit end detail";
       final low = [-width / 2, -depth / 2, 0.0];
       final size = [width, depth, length];
@@ -64,9 +64,9 @@ class RectTubeMember extends MachineComponent {
       v.number("wall"),
       v.number("length"),
       InsertHoles.records(v.token("holes")),
-      v.token("partId"))).numbered(v -> v.token("partId") != "" ? 'TUBE-${v.token("partId").toUpperCase()}'
-      : 'TUBE-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("wall"))}-L${Dimension.format(v.number("length"))}'
-      + (InsertHoles.records(v.token("holes")).length == 0 ? "" : "-DRILLED"))
+      v.token("partId"))).numbered(v -> if (v.token("partId") != "") 'TUBE-${v.token("partId").toUpperCase()}'
+      else 'TUBE-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("wall"))}-L${Dimension.format(v.number("length"))}'
+      + (if (InsertHoles.records(v.token("holes")).length == 0) "" else "-DRILLED"))
       .procured(v -> InsertHoles.records(v.token("holes")).length == 0
       ? Buy(null, null, null) : Make("cutting and drilling")));
   }

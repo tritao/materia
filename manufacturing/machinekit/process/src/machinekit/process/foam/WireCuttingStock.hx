@@ -161,7 +161,8 @@ class WireStock implements std.Disposable {
     material = nativeState?.material ?? Stock.fromTriangles(lattice,
       [for (i in 0...source.mesh.positions.length) source.mesh.positions[i] - center[i % 3]],
       source.mesh.indices);
-    target = nativeState != null ? nativeState.target : targetMesh == null ? null : Stock.fromTriangles(lattice,
+    target = if (nativeState != null) nativeState.target else if (targetMesh == null) null
+      else Stock.fromTriangles(lattice,
       [for (i in 0...targetMesh.positions.length) targetMesh.positions[i] - center[i % 3]],
       targetMesh.indices);
     meshes = StockMeshes(material, coloring());

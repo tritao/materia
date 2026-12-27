@@ -242,7 +242,8 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       ];
 
       final range = chosen.max - chosen.min;
-      final step = chosen.isInt ? 1.0 : (range >= 50.0 ? 1.0 : (range >= 10.0 ? 0.5 : Math.max(0.1, range / 100.0)));
+      final step = if (chosen.isInt) 1.0 else if (range >= 50.0) 1.0 else if (range >= 10.0) 0.5 else Math.max(0.1,
+        range / 100.0);
       final handleKey = dimensionKey(occ.id, chosen.param.spec.name);
       final dimForFormat = chosen.dimension != "" ? chosen.dimension : "length";
       final formatted = BlueprintQuantityInput.formatQuantity(chosen.value, dimForFormat, unitSystem, "mm", true);

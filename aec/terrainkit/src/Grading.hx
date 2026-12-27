@@ -136,10 +136,10 @@ internal struct Patch {
   /** Axis cuts already isolate the rectangle. Beyond a corner the two
       perpendicular slopes meet at a mitre, along the equal-distance line. */
   public function ramp(r:Excavation, midX:Float, midY:Float, ratio:Float, platform:Bool, out:Array<Patch>):Void {
-    final dx = midX < r.west ? Surface(-1, 0, r.west) : midX > r.east ? Surface(1, 0, -r.east) : Surface(0,
+    final dx = if (midX < r.west) Surface(-1, 0, r.west) else if (midX > r.east) Surface(1, 0, -r.east) else Surface(0,
       0, 0);
-    final dy = midY < r.south ? Surface(0, -1, r.south) : midY > r.north ? Surface(0, 1,
-      -r.north) : Surface(0, 0, 0);
+    final dy = if (midY < r.south) Surface(0, -1, r.south) else if (midY > r.north) Surface(0, 1,
+      -r.north) else Surface(0, 0, 0);
     final distances:Array<Patch> = [];
     Patch(poly, dx).select(dy, false, distances);
     for (d in distances) {
@@ -263,8 +263,8 @@ internal struct Patch {
         parts.push(Patch(poly, pad));
       }
     } else {
-      final x = mx < g.west ? g.west : mx > g.east() ? g.east() : mx;
-      final y = my < g.south ? g.south : my > g.north() ? g.north() : my;
+      final x = if (mx < g.west) g.west else if (mx > g.east()) g.east() else mx;
+      final y = if (my < g.south) g.south else if (my > g.north()) g.north() else my;
       final sx = x == mx ? g.slopeX / 100 : 0.0;
       final sy = y == my ? g.slopeY / 100 : 0.0;
       final base = grade + (x - g.west) * g.slopeX / 100 + (y - g.south) * g.slopeY / 100;

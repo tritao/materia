@@ -38,9 +38,9 @@ class MillZCarriage extends MachineComponent {
       parameters(),
       v -> MillZCarriage(v)).numbered(_ -> "MILL-Z-CARRIAGE"));
   }
-  public static function selectedNut(model:String):machinekit.motion.LeadScrewNut return model
-    == "SFU2005" ? machinekit.motion.SfuNut(model,
-    16) : model.startsWith("BSC-AAM-SFSR") ? machinekit.motion.SfsNut(model) : BallNut();
+  public static function selectedNut(model:String):machinekit.motion.LeadScrewNut return if (model
+    == "SFU2005") machinekit.motion.SfuNut(model,
+    16) else if (model.startsWith("BSC-AAM-SFSR")) machinekit.motion.SfsNut(model) else BallNut();
   /** The `nutModel` input for an installed nut. */
   public static function nutModel(nut:machinekit.motion.LeadScrewNut):String {
     if (nut is machinekit.motion.SfuNut) return nut.spec.model;
@@ -103,7 +103,7 @@ class MillZCarriage extends MachineComponent {
     for (point in nut.boltPattern()) {
       tools.push(b.cylinderAlong(Vector(point.x, reach + point.y, 0),
         up,
-        nut.mountScrew == "M6" ? 3.35 : nut.mountScrew == "M8" ? 4.5 : 2.75,
+        if (nut.mountScrew == "M6") 3.35 else if (nut.mountScrew == "M8") 4.5 else 2.75,
         face - shelf - 1,
         face + 1));
       labels.push('nut screw ${++i}');

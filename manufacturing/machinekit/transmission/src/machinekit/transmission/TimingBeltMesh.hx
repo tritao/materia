@@ -59,8 +59,9 @@ class TimingBeltMesh {
     function depth(distance:Float):Float {
       var fraction = (distance - phase) / toothPitch;
       fraction -= Math.floor(fraction);
-      final height = (fraction < 0.2 || fraction
-        > 0.8) ? 0.0 : fraction < 0.35 ? (fraction - 0.2) / 0.15 : fraction <= 0.65 ? 1.0 : (0.8 - fraction) / 0.15;
+      final height = if (fraction < 0.2 || fraction
+        > 0.8) 0.0 else if (fraction < 0.35)(fraction - 0.2) / 0.15 else if (fraction <= 0.65) 1.0
+        else (0.8 - fraction) / 0.15;
       return band * (0.1 + 0.55 * height);
     }
     for (i in 1...distances.length) {

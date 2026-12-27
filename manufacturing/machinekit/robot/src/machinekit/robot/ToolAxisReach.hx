@@ -26,7 +26,7 @@ class ToolAxisReach {
     var damping = 1.0;
     for (_ in 0...120) {
       if (norm(residual)
-        < (residualTolerance ?? (xDirection == null ? 0.05 : 0.005))) {
+        < (residualTolerance ?? (if (xDirection == null) 0.05 else 0.005))) {
         return q;
       }
       final jacobian:Array<Array<Float>> = [];
@@ -62,8 +62,8 @@ class ToolAxisReach {
         damping *= 4;
       }
     }
-    return norm(residual)
-      < (residualTolerance ?? (xDirection == null ? 0.5 : 0.005)) ? q : null;
+    return if (norm(residual)
+      < (residualTolerance ?? (if (xDirection == null) 0.5 else 0.005))) q else null;
   }
 
   /** Full socket orientation, including roll; the free-axis solver's existing tolerance is unchanged. */

@@ -480,7 +480,7 @@ class MissionJobDocumentKind implements DocumentKindContribution {
             ?? 0.25;
           cycle = MissionJobCycle(repeat, clearance, dwellDefault);
         case "step":
-          final sid = child.id ?? (child.labels.length > 0 ? child.labels[0].trim() : "");
+          final sid = child.id ?? (if (child.labels.length > 0) child.labels[0].trim() else "");
           if (sid == "") return Err("step block requires a label or #id");
           if (seenSteps.exists(sid)) return Err('Duplicate step "$sid"');
           seenSteps.set(sid, true);

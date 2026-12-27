@@ -22,8 +22,8 @@ class OrientationLattice {
         final dot = from.dot(to);
         final axis = from.cross(to);
         final length = axis.norm();
-        final turn = length < 1e-12 ? (dot < 0 ? Quat.fromAxisAngle(original.rotate(Vec3(1,
-          0, 0)), Math.PI) : Quat.identity()) : Quat.fromAxisAngle(axis,
+        final turn = if (length < 1e-12)(if (dot < 0) Quat.fromAxisAngle(original.rotate(Vec3(1,
+          0, 0)), Math.PI) else Quat.identity()) else Quat.fromAxisAngle(axis,
           Math.atan2(length, dot));
         final q = turn.multiply(original);
         Transform3(target.x, target.y, target.z, q.x, q.y, q.z, q.w);

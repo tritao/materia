@@ -415,7 +415,7 @@ class MachineConfigurator {
 
   static function paramStateJson(state:AssemblyParameterState):JsonValue {
     final dim = dimensionFromType(state.spec.type, state.value);
-    final unit = state.spec.unit ?? (dim != "" ? QuantityUnits.displayUnit(dim) : "");
+    final unit = state.spec.unit ?? (if (dim != "") QuantityUnits.displayUnit(dim) else "");
     final sourceInfo:{kind:String, inheritedFrom:Null<String>} = switch state.source {
       case SchemaDefault: {kind: "default", inheritedFrom: null};
       case Authored: {kind: "authored", inheritedFrom: null};
@@ -477,7 +477,7 @@ class MachineConfigurator {
         for (occ in evaluated.resolved) {
           if (!driftedTargets.exists(occ.id) && !brokenTargets.exists(occ.id)) pinnedCount++;
         }
-        final status = v.clean ? "pinned" : (brokenCount > 0 ? "broken" : "drifted");
+        final status = if (v.clean) "pinned" else if (brokenCount > 0) "broken" else "drifted";
         Object(JsonObject.of([
           JsonField("clean", Bool(v.clean)),
           JsonField("status", Text(status)),

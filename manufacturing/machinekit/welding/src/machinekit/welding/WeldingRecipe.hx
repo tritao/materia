@@ -121,7 +121,7 @@ class WeldingRecipe {
       final previousLeg = leg * Math.sqrt(deposited);
       // A fillet's exposed face joins the two leg endpoints. Shift toward alternate faces on fill and cap.
       final name = fractions.length == 1 ? "single" : ["root", "fill", "cap"][index];
-      final faceA = index > 0 ? previousLeg * (index == 1 ? 0.65 : 0.35) : basePass.faceA;
+      final faceA = if (index > 0) previousLeg * (if (index == 1) 0.65 else 0.35) else basePass.faceA;
       final faceB = index > 0 ? previousLeg - faceA : basePass.faceB;
       final dwell = index > 0 ? interpassDwell : basePass.interpassDwell;
       result.push({

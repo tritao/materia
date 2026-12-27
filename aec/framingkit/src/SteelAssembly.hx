@@ -39,7 +39,8 @@ class SteelAssembly {
       layers.push(Layer(id + "/exterior-gypsum", "Gypsum", 12.5, "exterior"));
       if (doubled) layers.push(Layer(id + "/exterior-finish", "Gypsum", 12.5, "exterior"));
     }
-    layers.push(Layer(id + "/liner", exterior ? "MGO" : "Gypsum", exterior ? 12 : doubled ? 25 : 12.5, "opening"));
+    layers.push(Layer(id + "/liner", if (exterior) "MGO" else "Gypsum", if (exterior) 12 else if (doubled) 25 else 12.5,
+      "opening"));
     if (name.contains("RockWool80")) layers.push(Layer(id + "/wool", "Rock wool", 80, "cavity"));
     return custom(id, label, core, layers);
   }

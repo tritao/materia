@@ -338,8 +338,8 @@ private class Counters {
 
   public function new() {}
 
-  static function bucket(faces:Int):String return faces
-    < 16 ? "<16 faces" : faces < 64 ? "16-63 faces" : faces < 256 ? "64-255 faces" : "256+ faces";
+  static function bucket(faces:Int):String return if (faces
+    < 16) "<16 faces" else if (faces < 64) "16-63 faces" else if (faces < 256) "64-255 faces" else "256+ faces";
 
   public function hit(_faces:Int):Void state.withVoid(s -> s.hitCount++);
 

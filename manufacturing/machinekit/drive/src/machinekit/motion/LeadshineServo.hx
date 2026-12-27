@@ -71,7 +71,7 @@ class LeadshineServo extends ServoMotor {
       for (series in ["ELM1", "ELM2"]) {
         for (i in 0...powers.length) {
           for (brake in [false, true]) {
-            final frame = i < 2 ? 40 : i < 4 ? 60 : 80;
+            final frame = if (i < 2) 40 else if (i < 4) 60 else 80;
             final winding = series == "ELM1" ? "MA" : "LA";
             rows.push({
               designation: '${series}H-${("" + powers[i]).padStart(4, "0")}${winding}${frame}${brake ? "E" : "F"}',
@@ -83,18 +83,18 @@ class LeadshineServo extends ServoMotor {
               maxRpm: 5000,
               face: frame,
               bodyLength: brake ? brakedLengths[i] : lengths[i],
-              shaftDiameter: frame == 40 ? 8 : frame == 60 ? 14 : 19,
-              shaftLength: frame == 40 ? 25 : frame == 60 ? 30 : 35,
-              boltCircle: frame == 40 ? 46 : frame == 60 ? 70 : 90,
-              holeDiameter: frame == 40 ? 4.5 : frame == 60 ? 5.5 : 6.5,
-              flangeThickness: frame == 40 ? 5 : frame == 60 ? 6.6 : 8.1,
-              pilotDiameter: frame == 40 ? 30 : frame == 60 ? 50 : 70,
+              shaftDiameter: if (frame == 40) 8 else if (frame == 60) 14 else 19,
+              shaftLength: if (frame == 40) 25 else if (frame == 60) 30 else 35,
+              boltCircle: if (frame == 40) 46 else if (frame == 60) 70 else 90,
+              holeDiameter: if (frame == 40) 4.5 else if (frame == 60) 5.5 else 6.5,
+              flangeThickness: if (frame == 40) 5 else if (frame == 60) 6.6 else 8.1,
+              pilotDiameter: if (frame == 40) 30 else if (frame == 60) 50 else 70,
               pilotHeight: 3,
-              connectorHeight: frame == 40 ? 35 : frame == 60 ? 45 : 55,
-              keyLength: frame == 40 ? 14 : frame == 60 ? 22.5 : 25,
-              keyWidth: frame == 40 ? 3 : frame == 60 ? 5 : 6,
-              keyHeight: frame == 40 ? 3 : frame == 60 ? 5 : 6,
-              keyFloor: frame == 40 ? 6.2 : frame == 60 ? 11 : 15.5,
+              connectorHeight: if (frame == 40) 35 else if (frame == 60) 45 else 55,
+              keyLength: if (frame == 40) 14 else if (frame == 60) 22.5 else 25,
+              keyWidth: if (frame == 40) 3 else if (frame == 60) 5 else 6,
+              keyHeight: if (frame == 40) 3 else if (frame == 60) 5 else 6,
+              keyFloor: if (frame == 40) 6.2 else if (frame == 60) 11 else 15.5,
               ratedTorque: torques[i],
               peakTorque: peaks[i],
               ratedCurrent: currents[i],

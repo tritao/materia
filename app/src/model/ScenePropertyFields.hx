@@ -58,7 +58,7 @@ class ScenePropertyFields {
     final label = ["Width", "Height", "Depth"][axis];
     return PropertyDescriptor(prefix + key, label, PropertyType.Float, () -> {
       final item = scene.requiredObject(id);
-      return PropertyValue.Float(axis == 0 ? item.width : axis == 1 ? item.height : item.depth);
+      return PropertyValue.Float(if (axis == 0) item.width else if (axis == 1) item.height else item.depth);
     }, (_, value) -> {
       final item = scene.requiredObject(id);
       final number:Float = switch (value) {
@@ -97,8 +97,8 @@ class ScenePropertyFields {
     };
     return PropertyDescriptor(prefix + name, label, PropertyType.Float, () -> {
       final values = scene.cadPlateModel(id).parameters();
-      return PropertyValue.Float(name == CadPlateModel.HOLE_DIAMETER
-        ? values.holeDiameter : name == CadPlateModel.HOLE_X ? values.holeX : values.holeY);
+      return PropertyValue.Float(if (name == CadPlateModel.HOLE_DIAMETER) values.holeDiameter
+        else if (name == CadPlateModel.HOLE_X) values.holeX else values.holeY);
     }, (_, value) -> {
       final number:Float = switch value {
         case Float(v):
@@ -438,9 +438,9 @@ class ScenePropertyFields {
           default:
             null;
         };
-        return (number == null || !Math.isFinite(number)
-          || (positive && number <= 0))
-          ? (positive ? "Value must be finite and positive" : "Value must be finite") : null;
+        return if (number == null || !Math.isFinite(number)
+          || (positive && number <= 0))(if (positive) "Value must be finite and positive" else "Value must be finite")
+          else null;
       }
     };
     final descriptor = PropertyDescriptor(key,

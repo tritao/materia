@@ -52,7 +52,7 @@ class WallEdit {
     for (level in plan.levels) {
       for (w in level.walls) {
         if (w.id == id && w.independent()) {
-          final origin = finish == null ? line(w) : finish ? high(w) : low(w);
+          final origin = if (finish == null) line(w) else if (finish) high(w) else low(w);
           if (target == origin) return Ok(plan);
           final horizontal = finish == null ? w.vertical : !w.vertical;
           final network = level.wallNetwork();

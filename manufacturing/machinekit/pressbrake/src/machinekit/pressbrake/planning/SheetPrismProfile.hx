@@ -114,7 +114,7 @@ class SheetPrismProfile {
     }
     return SheetPrismProfile(id, area, error, pieces);
   }
-  static function compare(a:Float, b:Float):Int return a < b ? -1 : a > b ? 1 : 0;
+  static function compare(a:Float, b:Float):Int return if (a < b) -1 else if (a > b) 1 else 0;
   static function yAt(edge:Segment,
       x:Float):Float return edge.start.y + (x - edge.start.x) * (edge.end.y - edge.start.y)
     / (edge.end.x - edge.start.x);

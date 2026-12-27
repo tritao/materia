@@ -426,8 +426,8 @@ class StairPiece {
     final cross = (rail.low + rail.high - t) / 2;
     final height = rail.strip < 0 ? r.guardHeight : s.spec.railHeight;
     final landing = rail.strip == 1 && s.spec.winders == 0;
-    final clearance = rail.strip < 0 && r.infill == "glass" ? 0.0
-      : rail.strip == 1 && !landing ? Math.max(60.0, 2 * s.riser) : 60.0;
+    final clearance = if (rail.strip < 0 && r.infill == "glass") 0.0 else if (rail.strip == 1 && !landing)
+      Math.max(60.0, 2 * s.riser) else 60.0;
     final depth = height - r.railThickness - clearance;
     final guards = rail.strip < 0 ? [] : adjacentGuards(s, rail.vertical, rail.low);
     guards.sort((p, q) -> std.Comparison.compare(p.a, q.a));
@@ -486,7 +486,7 @@ class StairPiece {
     final matching = posts.filter(p -> p.strip == rail.strip && p.vertical == rail.vertical && p.low == rail.low);
     matching.sort((p, q) -> {
       final left = Math.min(p.path[0].u, p.path[1].u), right = Math.min(q.path[0].u, q.path[1].u);
-      return left < right ? -1 : left > right ? 1 : 0;
+      return if (left < right) -1 else if (left > right) 1 else 0;
     });
     var cursor = start;
     for (post in matching) {

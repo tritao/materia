@@ -75,10 +75,10 @@ class RecipeBlueprintAdapter {
       default: [];
     };
     final catalog = inner.match(CatalogDesignation(_));
-    final minBound:Null<Float> = param.minimum == null
-      ? null : (isRadAngle ? param.minimum * RAD_TO_DEG : param.minimum);
-    final maxBound:Null<Float> = param.maximum == null
-      ? null : (isRadAngle ? param.maximum * RAD_TO_DEG : param.maximum);
+    final minBound:Null<Float> = if (param.minimum == null) null else if (isRadAngle) param.minimum * RAD_TO_DEG
+      else param.minimum;
+    final maxBound:Null<Float> = if (param.maximum == null) null else if (isRadAngle) param.maximum * RAD_TO_DEG
+      else param.maximum;
     final hints = ParameterHints(choices, minBound, maxBound, catalog);
 
     final defaultValue:Null<Value> = switch param.defaultValue {

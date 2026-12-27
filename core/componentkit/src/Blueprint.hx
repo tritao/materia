@@ -42,7 +42,7 @@ struct BlueprintPose {
   public function toEulerDeg():{yaw:Float, pitch:Float, roll:Float} {
     final radToDeg = 180.0 / Math.PI;
     final rawSp = -xz;
-    final sp = rawSp < -1.0 ? -1.0 : (rawSp > 1.0 ? 1.0 : rawSp);
+    final sp = if (rawSp < -1.0) -1.0 else if (rawSp > 1.0) 1.0 else rawSp;
     final pitchRad = Math.asin(sp);
     final cp = Math.cos(pitchRad);
     var yawDeg = 0.0;
@@ -158,7 +158,7 @@ struct BlueprintPose {
       + (yx * other.yx + yy * other.yy + yz * other.yz)
       + (zx * other.zx + zy * other.zy + zz * other.zz);
     final raw = (traceVal - 1.0) * 0.5;
-    final clamped = raw < -1.0 ? -1.0 : (raw > 1.0 ? 1.0 : raw);
+    final clamped = if (raw < -1.0) -1.0 else if (raw > 1.0) 1.0 else raw;
     return Math.acos(clamped);
   }
 

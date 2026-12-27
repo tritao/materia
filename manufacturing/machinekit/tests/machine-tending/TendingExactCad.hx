@@ -104,9 +104,9 @@ class TendingExactCad {
   }
   public function toolPose(value:AssemblyFrame):Void wrist = value;
   function pose(id:String):AssemblyFrame {
-    return id.startsWith('cell/') ? fs.worldPose(id.substr(5)) : id.startsWith('arm/')
-      ? AssemblyFrames.compose(placement,
-      armState.worldPose(id.substr(4))) : AssemblyFrames.compose(wrist,
+    return if (id.startsWith('cell/')) fs.worldPose(id.substr(5)) else if (id.startsWith('arm/'))
+      AssemblyFrames.compose(placement,
+      armState.worldPose(id.substr(4))) else AssemblyFrames.compose(wrist,
       ts.worldPose(id.substr(5)));
   }
   function world(id:String):Shape {

@@ -150,8 +150,8 @@ class FrameAssembly {
       final a:Vector = requirePoint(m.start);
       final b:Vector = requirePoint(m.end);
       final direction:Vector = b.subtract(a).normalized();
-      final ref:Vector = m.reference ?? (Math.abs(direction.z) < 0.9 ? Vector(0,
-        0, 1) : Vector(0, 1, 0));
+      final ref:Vector = m.reference ?? (if (Math.abs(direction.z) < 0.9) Vector(0,
+        0, 1) else Vector(0, 1, 0));
       result.push({
         name: m.name,
         start: Vector(a.x, a.y, a.z),
@@ -193,7 +193,7 @@ class FrameAssembly {
     final len = axis.length();
     if (!(len > 1e-9)) throw 'Member "${m.name}" has coincident endpoints';
     final direction = axis.scale(1 / len);
-    final reference = m.reference ?? (Math.abs(direction.dot(Vector.Z())) < 0.9 ? Vector.Z() : Vector.Y());
+    final reference = m.reference ?? (if (Math.abs(direction.dot(Vector.Z())) < 0.9) Vector.Z() else Vector.Y());
     // Local X = reference x direction makes local Y = direction x X the reference's
     // component perpendicular to the member.
     var sideways = reference.cross(direction);

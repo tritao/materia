@@ -435,16 +435,15 @@ class BuildingScene {
       }
     } else {
       final leafThick = (depth * 0.6).min(50.0).max(36.0);
-      final leafColor = o.width >= 2500 ? 0x475569 : (wall.neighbor == "" ? 0x9a6b43 : 0xe7e5e4);
+      final leafColor = if (o.width >= 2500) 0x475569 else if (wall.neighbor == "") 0x9a6b43 else 0xe7e5e4;
       addOpeningBox("leaf", "door_leaf", leafColor, 1.0, u0 + f, u1 - f, crossCentre - leafThick * 0.5,
         crossCentre + leafThick * 0.5, innerBot, innerTop);
     }
 
     if (o.shadeProjection > 0 && wall.neighbor == "") {
       final outSign = wall.exteriorPositive ? 1.0 : -1.0;
-      final outFace = wall.vertical
-        ? (outSign > 0 ? wall.right() : wall.left())
-        : (outSign > 0 ? wall.top() : wall.bottom());
+      final outFace = if (wall.vertical)(if (outSign > 0) wall.right() else wall.left()) else if (outSign > 0)
+        wall.top() else wall.bottom();
       final s0 = outSign > 0 ? outFace : outFace - o.shadeProjection;
       final s1 = outSign > 0 ? outFace + o.shadeProjection : outFace;
       addOpeningBox("shade", "shade", 0x334155, 1.0, u0 - 40.0, u1 + 40.0, s0, s1, topZ, topZ + 45.0);
@@ -547,11 +546,8 @@ class BuildingScene {
           continue;
         }
         final isGlass = trim.id.endsWith(":derived:glass");
-        final trimColor = isGlass ? 0x7dd3fc
-          : trim.id.endsWith(":derived:frame") ? 0x334155
-          : trim.id.endsWith(":derived:roof") ? roofColor
-          : trim.sleeves.length > 0 ? 0x475569
-          : 0xe5e0d5;
+        final trimColor = if (isGlass) 0x7dd3fc else if (trim.id.endsWith(":derived:frame")) 0x334155 else if (trim.id
+          .endsWith(":derived:roof")) roofColor else if (trim.sleeves.length > 0) 0x475569 else 0xe5e0d5;
         final trimOpacity = isGlass ? 0.48 : 1.0;
 
         for (pi in 0...trim.prisms.length) {

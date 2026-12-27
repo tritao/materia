@@ -86,8 +86,8 @@ class ToolFreedom {
       case Axis(_, _, _):
         final z = toolAxis(actual);
         // Choose the coordinate least aligned with the tool axis.
-        final coordinate = (Math.abs(z[0]) <= Math.abs(z[1])
-          && Math.abs(z[0]) <= Math.abs(z[2])) ? 0 : Math.abs(z[1]) <= Math.abs(z[2]) ? 1 : 2;
+        final coordinate = if (Math.abs(z[0]) <= Math.abs(z[1])
+          && Math.abs(z[0]) <= Math.abs(z[2])) 0 else if (Math.abs(z[1]) <= Math.abs(z[2])) 1 else 2;
         final basis = [for (i in 0...3)(i == coordinate ? 1.0 : 0.0) - z[coordinate] * z[i]];
         final length = Math.sqrt(basis[0] * basis[0] + basis[1] * basis[1] + basis[2] * basis[2]);
         for (i in 0...3) basis[i] /= length;

@@ -33,8 +33,8 @@ class HxonSketchDraft {
     // A face sketch references its own support, even if a different solid appears later;
     // free/datum sketches can project edges or faces from any upstream solid body.
     final feature = doc.featureByBlockId(view.id);
-    final support = supportId != null ? doc.featureByBlockId(supportId)
-      : feature is ConstrainedSketchFeature ? feature.support : null;
+    final support = if (supportId != null) doc.featureByBlockId(supportId) else if (feature is ConstrainedSketchFeature)
+      feature.support else null;
     final sources:Array<ProjectionSource> = [];
     for (node in part.current.sceneTree()) {
       if (support == null && node.id == view.id) break;

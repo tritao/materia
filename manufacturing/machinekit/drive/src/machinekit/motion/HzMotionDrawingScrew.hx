@@ -107,10 +107,12 @@ class HzMotionDrawingScrew extends LeadScrew {
     if (!Math.isFinite(z) || z < 0 || z > totalLength) throw "Invalid HZ screw station";
     final coupling = endProfile == "BK15" ? 20.0 : 15.0;
     final journal = endProfile == "BK15" ? 32.0 : 27.0;
-    final diameter = z < coupling ? (endProfile
-      == "BK15" ? 12.0 : 10.0) : z < journal ? (endProfile == "BK15" ? 13.8 : 10.8) : z < fixedEnd ? (endProfile
-      == "BK15" ? 15.0 : 12.0) : z < totalLength - floatingEnd ? thread.rootDiameter() : (z >= totalLength - 4
-      && z <= totalLength - 2.85 && endProfile == "BK15") ? 14.3 : endProfile == "BK15" ? 15.0 : 10.0;
+    final diameter = if (z < coupling)(if (endProfile
+      == "BK15") 12.0 else 10.0) else if (z < journal)(if (endProfile == "BK15") 13.8 else 10.8) else if (z < fixedEnd)
+      (if (endProfile
+      == "BK15") 15.0 else 12.0) else if (z < totalLength - floatingEnd) thread.rootDiameter()
+      else if (z >= totalLength - 4
+      && z <= totalLength - 2.85 && endProfile == "BK15") 14.3 else if (endProfile == "BK15") 15.0 else 10.0;
     return LeadScrew.YOUNGS_MODULUS / 1e6 * Math.PI * diameter * diameter / 4;
   }
   override public function inputDiameter():Float return couplingDiameterFor(endProfile);

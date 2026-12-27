@@ -55,7 +55,8 @@ class BlockFeature extends Feature {
 
   override public function serializationType():String return "block";
 
-  static function start(size:Float, align:String):Float return align == MIN ? 0 : align == CENTRE ? -size / 2 : -size;
+  static function start(size:Float,
+      align:String):Float return if (align == MIN) 0 else if (align == CENTRE) -size / 2 else -size;
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     if (!(x.value > 0 && y.value > 0 && z.value > 0))

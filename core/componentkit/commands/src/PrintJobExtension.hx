@@ -376,7 +376,7 @@ class PrintJobDocumentKind implements DocumentKindContribution {
           final origin = try JobDocumentHelpers.optionalVec3Mm(child, "origin", "bed", unitScale);
           bed = PrintJobBed(bLabel, bx, by, bz, origin);
         case "region":
-          final rid = child.id ?? (child.labels.length > 0 ? child.labels[0].trim() : "");
+          final rid = child.id ?? (if (child.labels.length > 0) child.labels[0].trim() else "");
           if (rid == "") return Err("region block requires a label or #id");
           if (seenRegions.exists(rid)) return Err('Duplicate region "$rid"');
           seenRegions.set(rid, true);
@@ -408,7 +408,7 @@ class PrintJobDocumentKind implements DocumentKindContribution {
             return Err('move "$mid" layer must be a positive integer');
           }
           final feature = (JobDocumentHelpers.optionalString(child, "feature")
-            ?? (extrude ? "perimeter" : "travel")).toLowerCase();
+            ?? (if (extrude) "perimeter" else "travel")).toLowerCase();
           if (!VALID_FEATURES.contains(feature)) {
             return Err('move "$mid" has unknown feature "$feature" (expected ${VALID_FEATURES.join(", ")})');
           }

@@ -35,8 +35,8 @@ struct ElevationMarker {
       };
       // Leave the centre of each side clear for the overall dimension.
       final fraction = count == 1 ? 0.63 : index / (count + 1);
-      final x = dx == 0 ? west + (east - west) * fraction : dx > 0 ? west - gap : east + gap;
-      final y = dy == 0 ? south + (north - south) * fraction : dy > 0 ? north + gap : south - gap;
+      final x = if (dx == 0) west + (east - west) * fraction else if (dx > 0) west - gap else east + gap;
+      final y = if (dy == 0) south + (north - south) * fraction else if (dy > 0) north + gap else south - gap;
       final manual = v.marker;
       result.push(ElevationMarker(v, code, manual?.x ?? x, manual?.y ?? y, dx, dy));
     }

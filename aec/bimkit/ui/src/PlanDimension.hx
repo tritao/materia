@@ -31,7 +31,7 @@ class PlanDimension {
     this.placement = placement;
     base = plan;
     this.clear = clear;
-    preferred = clear != null ? clear.preferred : horizontal ? East : North;
+    preferred = if (clear != null) clear.preferred else if (horizontal) East else North;
   }
 
   public static function room(d:ClearDimension, x:Float, y:Float):PlanDimension
@@ -184,7 +184,7 @@ class PlanDimension {
     if (position != null) {
       final end = kind == "end";
       final along = try position.offset(midpoint ? position.length / 2 : mm, end, centre || midpoint);
-      final next = midpoint ? "centred" : lock ? archkit.OpeningPosition.reference(end, centre) : "";
+      final next = if (midpoint) "centred" else if (lock) archkit.OpeningPosition.reference(end, centre) else "";
       return position.edit(base, index, target, along, previous ?? positionLock(), next, placement);
     }
     if (!Math.isFinite(mm) || mm < 0 || mm > 2147483647.0) return Err("Enter a valid distance in mm");
@@ -219,8 +219,8 @@ class PlanDimension {
     if (kind == "extent") {
       final room = level.spaces.find(s -> s.id == roomId);
       final bounds = PlanDrawing.bounds([level]);
-      final axis = room != null ? RoomResize.coordinate(room, side)
-        : horizontal ? (finish ? bounds.east : bounds.west) : (finish ? bounds.north : bounds.south);
+      final axis = if (room != null) RoomResize.coordinate(room, side) else if (horizontal)
+        (if (finish) bounds.east else bounds.west) else if (finish) bounds.north else bounds.south;
       final at = axis + delta;
       if (at < -2147483648.0 || at > 2147483647.0) return Err("Outside coordinate range");
       final wall = level.walls.find(w -> w.independent() && w.vertical == horizontal && (horizontal ? w.x : w.y) == axis
@@ -239,14 +239,14 @@ class PlanDimension {
       final changed = next.levels[index];
       final revised = changed.spaces.find(s -> s.id == roomId);
       final box = PlanDrawing.bounds([changed]);
-      final actual = revised != null ? (horizontal ? revised.width : revised.depth)
-        : horizontal ? box.east - box.west : box.north - box.south;
+      final actual = if (revised != null)(if (horizontal) revised.width else revised.depth) else if (horizontal)
+        box.east - box.west else box.north - box.south;
       if (actual != mm) return Err("Several walls define this extent. Select a wall");
       return Ok(next);
     }
     for (wall in level.walls) {
       if (kind == "length" && wall.id == target) {
-        final axis = horizontal ? (finish ? wall.endX() : wall.x) : (finish ? wall.endY() : wall.y);
+        final axis = if (horizontal)(if (finish) wall.endX() else wall.x) else if (finish) wall.endY() else wall.y;
         final at = axis + delta;
         if (at < -2147483648.0 || at > 2147483647.0) return Err("Outside coordinate range");
         if (wall.independent()) return WallEdit.resize(plan, wall.id, finish, (at).toInt());

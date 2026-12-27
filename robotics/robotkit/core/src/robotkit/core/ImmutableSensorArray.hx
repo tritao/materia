@@ -12,7 +12,7 @@ class ImmutableSensorArray {
     false);
 
   public function new(source:Null<Array<SensorFrame>>, copy:Bool = true) {
-    values = source == null ? [] : (copy ? source.copy() : source);
+    values = if (source == null) [] else if (copy) source.copy() else source;
   }
 
   /** Internal zero-copy wrapper for freshly allocated arrays that are never mutated again. */

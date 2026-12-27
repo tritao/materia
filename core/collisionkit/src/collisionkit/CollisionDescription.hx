@@ -310,8 +310,8 @@ class CollisionDescription {
     objectMargins.set(key,
       DescriptionPairMargin(first: a,
       second: b,
-      air: air ?? (previous == null ? -1.0 : previous.air),
-      contact: contact ?? (air == null ? (previous == null ? -1.0 : previous.contact) : air)));
+      air: air ?? (if (previous == null) -1.0 else previous.air),
+      contact: contact ?? (if (air == null)(if (previous == null) -1.0 else previous.contact) else air)));
   }
 
   /** Restore only this described pair's sparse margins, without rewriting the class table. */
@@ -327,14 +327,14 @@ class CollisionDescription {
   public function objectMargin(a:Int, b:Int, contact:Bool = false):Null<Float> {
     if (a < 0 || b < 0 || a >= objects.length || b >= objects.length) throw "Margins need described object ids";
     final pair = objectMargins.get(pairKey(a, b));
-    final value = pair == null ? -1.0 : contact ? pair.contact : pair.air;
+    final value = if (pair == null) -1.0 else if (contact) pair.contact else pair.air;
     return value < 0 ? null : value;
   }
 
   public function marginBetweenObjects(a:Int, b:Int, contact:Bool = false):Float {
     if (a < 0 || b < 0 || a >= objects.length || b >= objects.length) throw "Margins need described object ids";
     final pair = objectMargins.get(pairKey(a, b));
-    final exact = pair == null ? -1.0 : contact ? pair.contact : pair.air;
+    final exact = if (pair == null) -1.0 else if (contact) pair.contact else pair.air;
     if (exact >= 0) return exact;
     final first = objects[a].body;
     final second = objects[b].body;
@@ -349,8 +349,8 @@ class CollisionDescription {
     if (!validMargin(air) || !validMargin(contact)) throw "Collision pair margins must be finite and nonnegative";
     final key = pairKey(g, h);
     final previous = pairMargins.get(key);
-    final normal = air ?? (previous == null ? defaultMargin : previous.air);
-    final process = contact ?? (air != null ? air : previous == null ? defaultMargin : previous.contact);
+    final normal = air ?? (if (previous == null) defaultMargin else previous.air);
+    final process = contact ?? (if (air != null) air else if (previous == null) defaultMargin else previous.contact);
     pairMargins.set(key, DescriptionPairMargin(g, h, normal, process));
     airTable = null;
     contactTable = null;

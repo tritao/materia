@@ -573,7 +573,8 @@ class ToolpathLowering {
     }
     final delta = switch geometry {
       case Line(a, b):
-        revolutionAxis == machine.xAxisId ? b.x - a.x : revolutionAxis == machine.yAxisId ? b.y - a.y : b.z - a.z;
+        if (revolutionAxis == machine.xAxisId)
+          b.x - a.x else if (revolutionAxis == machine.yAxisId) b.y - a.y else b.z - a.z;
       case _:
         throw "Revolution feed currently requires axial line segments";
     };

@@ -117,7 +117,8 @@ class AxisLoad {
   public function force(velocity:Float, acceleration:Float, resisting:Float):Float {
     final held = gravityForce;
     var push = mass * acceleration + held - biasForce;
-    final direction = velocity > 1e-12 ? 1.0 : velocity < -1e-12 ? -1.0 : (acceleration >= 0.0 ? 1.0 : -1.0);
+    final direction = if (velocity > 1e-12) 1.0 else if (velocity < -1e-12) -1.0 else if (acceleration >= 0.0) 1.0 else
+      -1.0;
     // With no known direction for gravity, take it in the sense that asks most of the drive.
     if (gravityWorstCase) push = mass * acceleration - biasForce + (push >= 0.0 ? Math.abs(held) : -Math.abs(held));
     return push + direction * resisting;
@@ -131,7 +132,7 @@ class AxisLoad {
    */
   public function motorTorque(motor:MotorLoad, velocity:Float, acceleration:Float, resisting:Float):Float {
     final speed = motor.ratio * velocity;
-    final drag = speed > 1e-12 ? motor.drag : speed < -1e-12 ? -motor.drag : 0.0;
+    final drag = if (speed > 1e-12) motor.drag else if (speed < -1e-12) -motor.drag else 0.0;
     return motorTorqueWithoutDrag(motor, velocity, acceleration, resisting) + drag;
   }
 

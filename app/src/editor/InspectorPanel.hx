@@ -126,14 +126,14 @@ class InspectorPanel {
     }
     final propertyStyle = style;
     propertyStyle.height = LayoutAxis.fit();
-    final widthClass = app.viewportWidth < 760.0 ? 0 : app.viewportWidth < 1180.0 ? 1 : 2;
+    final widthClass = if (app.viewportWidth < 760.0) 0 else if (app.viewportWidth < 1180.0) 1 else 2;
     final ownership = session.scriptOwnership;
     final inspectorState = inspectorState(app, modelKey);
     final inspector = PropertyInspector(properties, propertyStyle, null, null, inspectorState,
       "Selected object inspector",
       enabled: ownership == null && !simulation.isActive() && app.kinematicPreview == null
       && !(app.perspectiveViewport != null && app.perspectiveViewport.dragging()),
-      labelWidth: widthClass == 0 ? 56.0 : widthClass == 1 ? 76.0 : 108.0,
+      labelWidth: if (widthClass == 0) 56.0 else if (widthClass == 1) 76.0 else 108.0,
       scrollable: false);
     app.sceneInspector = inspector;
     final rows:Array<Keyed> = [Keyed("heading", ObservableInspectorHeading(app, selected))];

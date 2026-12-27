@@ -111,8 +111,8 @@ class BendFollowChecks {
           final contactRam = station.ramTravel(setup.stroke()[0].depth);
           for (other in sheet.bends()) {
             if (other.id != bend.id) {
-              final shared = other.wallA == bend.wallA || other.wallA == bend.wallB ? other.wallA
-                : other.wallB == bend.wallA || other.wallB == bend.wallB ? other.wallB : 0;
+              final shared = if (other.wallA == bend.wallA || other.wallA == bend.wallB) other.wallA
+                else if (other.wallB == bend.wallA || other.wallB == bend.wallB) other.wallB else 0;
               if (shared == 0) continue;
               final grip = SheetGrip(shared == other.wallA ? other.wallB : other.wallA, Vec2(10, 60), faceA);
               final measured = sheet.flat().set(other.id, other.angle * 0.97);

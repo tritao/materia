@@ -344,7 +344,7 @@ class HobberSkeleton {
         // Rear right row lies between the scale rib and the outboard
         // source anchor. Keep its underside driver corridor outside the rib.
         final rearRight = Math.fceil((outer - 2 * edge + HobberScales.RUNNING_CLEARANCE) * 2) / 2;
-        final boltY = side < 0 ? -150.0 : front ? 175.0 : rearRight;
+        final boltY = if (side < 0) -150.0 else if (front) 175.0 else rearRight;
         if (inner >= outer || boltY < y0 + screw.diameter || boltY > y1 - screw.diameter)
           throw "Column corner land cannot carry its derived bolt pattern";
         out.push({
@@ -545,7 +545,7 @@ class HobberSkeleton {
   }
 
   public function feet():Array<{x:Float, y:Float}> return [for (i in 0...3) {
-    x: (i < 2 ? -1 : 1) * (xNominal().bedLength / 2 - 120), y: i == 0 ? -330.0 : i == 1 ? 330.0 : 0.0
+    x: (if (i < 2) -1 else 1) * (xNominal().bedLength / 2 - 120), y: if (i == 0) -330.0 else if (i == 1) 330.0 else 0.0
   }];
 
   /** Assembly construction frame shared with bought-part mounting sources. */
@@ -580,8 +580,8 @@ class HobberSkeleton {
       for (i in 0...footCentres.length) {
         final p = footCentres[i];
         final alongX = i == 2;
-        final opening = alongX ? "body.x-max" : p.y < 0 ? "body.y-min" : "body.y-max";
-        final edge = alongX ? d[0] / 2 : p.y < 0 ? -d[1] / 2 : d[1] / 2;
+        final opening = if (alongX) "body.x-max" else if (p.y < 0) "body.y-min" else "body.y-max";
+        final edge = if (alongX) d[0] / 2 else if (p.y < 0) -d[1] / 2 else d[1] / 2;
         cores = cores.concat(Patterns.foot({access: 'foot$i-access', stem: 'foot$i-stem'},
           p.x,
           p.y,

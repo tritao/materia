@@ -397,10 +397,10 @@ class SheetWorkflowPanel {
     final needsSheet = selectedPiece == null ? "Choose a registered sheet under Stock sheet, or register one, first."
       : null;
     final allocateReason = needsSheet
-      ?? (selectedPiece == null || selectedPiece.state == "available" || allocated ? null
-      : selectedPiece.state == "allocated" ? "This sheet is allocated to " + selectedPiece.allocationPlanId + "."
-      : "This sheet is " + selectedPiece.state + ".");
-    final allocatedReason = needsSheet ?? (allocated ? null : "Allocate this sheet to the plan first.");
+      ?? (if (selectedPiece == null || selectedPiece.state == "available"
+      || allocated) null else if (selectedPiece.state == "allocated") "This sheet is allocated to "
+      + selectedPiece.allocationPlanId + "." else "This sheet is " + selectedPiece.state + ".");
+    final allocatedReason = needsSheet ?? (if (allocated) null else "Allocate this sheet to the plan first.");
     operationsChildren.push(Keyed("stock-actions",
       Row([Keyed("register", Button("Register sheet…", null, () -> {
         state.clear();

@@ -119,7 +119,7 @@ class RoofSurface {
     for (id in two) {
       final p = points[id];
       final delta = p.z - a.z - dx * (p.x - a.x) - dy * (p.y - a.y);
-      if (Math.abs(delta) > 1e-7) return delta > 0 ? Valley : horizontal ? Ridge : Hip;
+      if (Math.abs(delta) > 1e-7) return if (delta > 0) Valley else if (horizontal) Ridge else Hip;
     }
     return Seam;
   }

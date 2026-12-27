@@ -205,20 +205,20 @@ class MotorDriver extends MachineComponent {
           depth: 179.0
         }
       ],
-      row -> row.designation == EROB_INTEGRATED_AMPLIFIER ? ({
+      row -> if (row.designation == EROB_INTEGRATED_AMPLIFIER)({
         source: EROB_SOURCE + "; the loop rate and efficiency are assumed",
         standard: null,
         standardEdition: null,
         dimensionKind: Nominal,
         conformance: NominalEnvelope
-      }) : row.designation.startsWith("LEADSHINE-") ? ({
+      }) else if (row.designation.startsWith("LEADSHINE-"))({
         source: LEADSHINE_EL7,
         standard: null,
         standardEdition: null,
         dimensionKind: Nominal,
         conformance: NominalEnvelope,
         verifiedFields: ["minimumVoltage", "maximumVoltage", "maximumCurrent", "width", "height", "depth"]
-      }) : ({
+      }) else ({
         source: "Assumed generic driver class; ratings and envelope are unverified",
         standard: null,
         standardEdition: null,

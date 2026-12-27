@@ -89,7 +89,8 @@ class SceneVisibility {
         id: state.id, visible: members.contains(state.id) ? !state.visible : state.visible, hiddenBy: state.hiddenBy
       }];
     }
-    return edit(scene, group && hide ? "Hide group" : group ? "Show group" : "Toggle object visibility", after);
+    return edit(scene, if (group && hide) "Hide group" else if (group) "Show group" else "Toggle object visibility",
+      after);
   }
   public static function showAll(scene:EditorScene):Bool return edit(scene, "Show all", [for (item in scene.items()) {
     id: item.id, visible: true, hiddenBy: []

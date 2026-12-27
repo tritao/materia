@@ -109,8 +109,8 @@ internal class MissionHoming {
   public function axis():Null<String> return !complete && system != null ? system.homingAxis() : null;
 
   /** What the homing sequence is doing, or null once it is complete. */
-  public function phase():Null<String> return complete || system == null ? null
-    : !started ? "waiting" : system.homingStatus();
+  public function phase():Null<String> return if (complete
+    || system == null) null else if (!started) "waiting" else system.homingStatus();
 
   /** User-facing progress of the startup, or null once homing is complete. */
   public function label(detailed:Bool):Null<String> {

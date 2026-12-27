@@ -353,9 +353,8 @@ class RoofTopology {
       final p = Vec3.fromVertex(surface.vertices[primary.u]);
       final q = Vec3.fromVertex(surface.vertices[primary.v]);
       final surfaceEdge = surfaceEdgeByKey.get(key);
-      final role = faceB == null ? classifyPerimeter(faceA, p, q)
-        : surfaceEdge != null ? classifyShared(surfaceEdge.kind)
-        : (Math.abs(p.z - q.z) <= 1e-5 ? Ridge : Hip);
+      final role = if (faceB == null) classifyPerimeter(faceA, p, q) else if (surfaceEdge != null)
+        classifyShared(surfaceEdge.kind) else if (Math.abs(p.z - q.z) <= 1e-5) Ridge else Hip;
       var dihedralDeg = 0.0;
       if (faceB != null && role != Seam) {
         final cosAngle = Math.max(-1.0, Math.min(1.0, faceA.normal.dot(faceB.normal)));
@@ -385,9 +384,8 @@ class RoofTopology {
       final host = faces.find(f -> f.containsPlan(cut.x, cut.y));
       if (host == null) throw Exception('Opening #${cut.id} does not lie on any face of roof #${roof.spec.id}');
       final dormer = roof.spec.dormers.find(d -> d.id == cut.id);
-      final kind:RoofOpeningKind = dormer != null ? Dormer
-        : roof.spec.skylights.exists(s -> s.id == cut.id) ? Skylight
-        : roof.spec.penetrations.exists(p -> p.id == cut.id) ? Penetration : Generic;
+      final kind:RoofOpeningKind = if (dormer != null) Dormer else if (roof.spec.skylights.exists(s -> s.id == cut.id))
+        Skylight else if (roof.spec.penetrations.exists(p -> p.id == cut.id)) Penetration else Generic;
       final center = host.projectPlan(cut.x, cut.y);
       final poly = [for (pt in cut.polygon()) host.projectPlan(pt.x, pt.y)];
       final env = [for (pt in cut.envelope()) host.projectPlan(pt.x, pt.y)];

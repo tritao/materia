@@ -387,8 +387,8 @@ class FeatureGraphBoundsEstimator {
                 });
               }
               final baseLoop:Null<Array<Pt2>> = if (openWeb) {
-                final leftOff = sidePos ? op.p0 : (sideNeg ? 0.0 : op.p0 * 0.5);
-                final rightOff = sideNeg ? op.p0 : (sidePos ? 0.0 : op.p0 * 0.5);
+                final leftOff = if (sidePos) op.p0 else if (sideNeg) 0.0 else op.p0 * 0.5;
+                final rightOff = if (sideNeg) op.p0 else if (sidePos) 0.0 else op.p0 * 0.5;
                 FeatureGraphGeometry2D.thickenOpenPolyline2D(rawPts, leftOff, rightOff);
               } else {
                 rawPts;

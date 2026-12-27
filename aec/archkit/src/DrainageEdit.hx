@@ -16,8 +16,8 @@ class DrainageEdit {
     if (plan.building.drainage == null) return Err("Turn on Show runoff first");
     final paths = channels(plan);
     if (index < -1 || index > paths.length) return Err("Choose a drainage path");
-    final ids = index < 0 ? points(plan.binding.value.terrain[0].drainOutlets)
-      : index < paths.length ? points(paths[index]) : [];
+    final ids = if (index < 0) points(plan.binding.value.terrain[0].drainOutlets) else if (index < paths.length)
+      points(paths[index]) else [];
     return Ok(DrainageEdit(plan, plan, index, ids));
   }
 

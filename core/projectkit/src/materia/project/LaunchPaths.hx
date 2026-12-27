@@ -32,7 +32,7 @@ class LaunchPaths {
       }
     }
     final joined = stack.join("/");
-    return absolute ? "/" + joined : (joined == "" ? "." : joined);
+    return if (absolute) "/" + joined else if (joined == "") "." else joined;
   }
 
   /** `path` as an absolute, normalised path, taking a relative one from the start directory. A path that does not exist still resolves. */

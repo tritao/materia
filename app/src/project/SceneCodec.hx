@@ -59,7 +59,7 @@ class SceneCodec {
   public static function encodeObject(object:SceneObjectData, ?customMaterials:Array<MaterialDef>):JsonValue {
     final custom = customMaterials ?? [];
     final finish = object.appearance == null ? "neutral" : object.appearance.finish;
-    final id = object.materialId ?? (hasMaterial(finish, custom) ? finish : "neutral");
+    final id = object.materialId ?? (if (hasMaterial(finish, custom)) finish else "neutral");
     final material = resolveMaterial(id, custom);
     final fields:Array<JsonField> = [
       JsonField("id", JsonValue.Text(object.id)),

@@ -47,8 +47,10 @@ class HouseManual {
         }
       }
     }
-    joints.sort((a, b) -> a.hosts.length != b.hosts.length ? b.hosts.length - a.hosts.length : a.hosts.join(" ")
-      != b.hosts.join(" ") ? std.Comparison.compare(a.hosts.join(" "), b.hosts.join(" ")) : std.Comparison.compare(a.id,
+    joints.sort((a,
+      b) -> if (a.hosts.length != b.hosts.length) b.hosts.length - a.hosts.length else if (a.hosts.join(" ")
+      != b.hosts.join(" ")) std.Comparison.compare(a.hosts.join(" "),
+      b.hosts.join(" ")) else std.Comparison.compare(a.id,
       b.id));
   }
 

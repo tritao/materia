@@ -207,10 +207,10 @@ class ManipulatorKinematics implements RedundantPathSolver {
         if (joint > 0) level = (level + shift) % 3;
         final limits = manipulator.group.limitsOf(joint);
         if (limits.lower < limits.upper) {
-          final fraction = level == 0 ? 0.5 : (level == 1 ? 0.25 : 0.75);
+          final fraction = if (level == 0) 0.5 else if (level == 1) 0.25 else 0.75;
           seed.push(limits.lower + (limits.upper - limits.lower) * fraction);
         } else {
-          seed.push(level == 0 ? 0.0 : (level == 1 ? -Math.PI : Math.PI));
+          seed.push(if (level == 0) 0.0 else if (level == 1) -Math.PI else Math.PI);
         }
       }
       final solved = solvePose(target, seed, tolerance, freedom);
@@ -226,8 +226,8 @@ class ManipulatorKinematics implements RedundantPathSolver {
         if (candidates.length >= branchLimit) break;
         final seed = [for (i in 0...jointCount()) {
           final limits = manipulator.group.limitsOf(i);
-          limits.lower < limits.upper ? limits.lower + (limits.upper - limits.lower) * (i
-            == joint ? fraction : 0.5) : (i == joint ? (fraction < 0.5 ? -Math.PI : Math.PI) : 0.0);
+          if (limits.lower < limits.upper) limits.lower + (limits.upper - limits.lower) * (if (i
+            == joint) fraction else 0.5) else if (i == joint)(if (fraction < 0.5) -Math.PI else Math.PI) else 0.0;
         }];
         final solved = solvePose(target, seed, tolerance, freedom);
         if (solved != null && !containsNear(candidates, solved, tolerance.candidateSeparation)) candidates.push(solved);

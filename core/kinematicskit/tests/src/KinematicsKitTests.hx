@@ -895,7 +895,7 @@ class KinematicsKitTests {
       final minus = residual.copy();
       final scratch = jacobian.copy();
       // Rows whose Jacobian is exact away from closure: all six for Fixed, the three position rows for Revolute.
-      final exactRows = kind == ClosureKind.Fixed ? 6 : kind == ClosureKind.Revolute ? 3 : 0;
+      final exactRows = if (kind == ClosureKind.Fixed) 6 else if (kind == ClosureKind.Revolute) 3 else 0;
       for (dof in 0...n) {
         final eps = 1e-6;
         final qp = q.copy();

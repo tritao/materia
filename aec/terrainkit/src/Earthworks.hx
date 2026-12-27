@@ -103,7 +103,7 @@ class Earthworks {
   public private(set) var finished = false;
 
   public function label():String
-    return stages == null ? "Proposed terrain" : finished ? "Finished terrain" : "Foundation excavation";
+    return if (stages == null) "Proposed terrain" else if (finished) "Finished terrain" else "Foundation excavation";
 
   public function balanceM3():Float {
     final s = stages;
@@ -143,7 +143,7 @@ class Earthworks {
     return result;
   }
 
-  static function coord(v:Vertex, axis:Int):Float return axis == 0 ? v.x : axis == 1 ? v.y : v.z;
+  static function coord(v:Vertex, axis:Int):Float return if (axis == 0) v.x else if (axis == 1) v.y else v.z;
 
   // Clip a convex patch of the original triangle, interpolating its elevations.
   static function clip(poly:Array<Vertex>, axis:Int, limit:Float, above:Bool):Array<Vertex> {
@@ -675,8 +675,8 @@ class Earthworks {
       trenchEdges.push(pp.shape);
     }
     if (allDigShapes.length > 0) work.outsideM2 = unionAreaM2(allDigShapes);
-    final outline = baseCut == null ? channels?.outline : channels == null ? baseCut.outline
-      : GradeFootprint(channels.outline.rings.concat(baseCut.outline.rings));
+    final outline = if (baseCut == null) channels?.outline else if (channels == null) baseCut.outline
+      else GradeFootprint(channels.outline.rings.concat(baseCut.outline.rings));
     final sides = GradeEdges(work, pads.length == 0 ? g : pads[0].spec, trenchEdges, outline);
     final shape = g.bounded ? g.footprint : null;
     work.footprint = shape;
@@ -797,8 +797,8 @@ class Earthworks {
                 break;
               }
             }
-            final onPad = pads.length > 0 ? owner >= 0 : shape != null ? region == -1
-              : g.bounded && mx > g.west && mx < g.east() && my > g.south && my < g.north();
+            final onPad = if (pads.length > 0) owner >= 0 else if (shape != null) region == -1 else g.bounded
+              && mx > g.west && mx < g.east() && my > g.south && my < g.north();
             var inside = false;
             var limit = limits[k];
             for (trench in trenches) {

@@ -20,12 +20,12 @@ class ContactWorkTests {
   }
   static function square(axis:Int, size:Float):Array<Array<Array<Float>>> {
     final points = [[-size, -size], [size, -size], [size, size], [-size, size]];
-    final vertices = [for (point in points) axis == 0 ? [0.0,
-      point[0], point[1]] : axis == 1 ? [
+    final vertices = [for (point in points) if (axis == 0) [0.0,
+      point[0], point[1]] else if (axis == 1) [
         point[0],
         0.0,
         point[1]
-      ] : [
+      ] else [
         point[0],
         point[1],
         0.0

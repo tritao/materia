@@ -96,9 +96,9 @@ struct HxonCodePanel implements View {
     final shownProblem = code.showProblem ? problemLine : null;
     final inserted = code.inserted;
     final focusRange = code.focusImported ? null : code.focusRange;
-    final selection = shownProblem ?? (focusRange != null ? focusRange
-      : targetId != null ? TextSelection(targetId.start, targetId.end, 0, 0)
-      : inserted == null ? null : TextSelection(inserted, inserted, 0, 0));
+    final selection = shownProblem
+      ?? (if (focusRange != null) focusRange else if (targetId != null) TextSelection(targetId.start, targetId.end, 0,
+      0) else if (inserted == null) null else TextSelection(inserted, inserted, 0, 0));
     final revealOffset:Null<Int> = if (shownProblem != null)
       (shownProblem.anchor + code.problemReveal).min(shownProblem.focus)
       else if (focusRange != null)(focusRange.anchor + code.focusReveal).min(focusRange.focus)

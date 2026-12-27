@@ -145,7 +145,7 @@ class DriveFluids {
                 stroke: cylinder.strokeMm(),
                 pressurePa: pressure,
                 channelA: record.valve + (doubleSolenoid && reversed ? "/coilB" : "/coilA"),
-                channelB: doubleSolenoid ? record.valve + (reversed ? "/coilA" : "/coilB") : null,
+                channelB: if (doubleSolenoid) record.valve + (if (reversed) "/coilA" else "/coilB") else null,
                 extendSign: extendSign,
                 control: materia.assembly.AssemblyDefinition.AssemblyCylinderControl.Pneumatic(speed,
                 reversed ? !normallyToA : normallyToA,

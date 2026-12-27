@@ -106,8 +106,8 @@ class PatternTool implements SketchHudTool implements SketchOperationTool {
     result.snap = cursor;
     final origin = start;
     final at = cursor;
-    result.hint = origin == null ? (circular ? "Pick center" : "Pick step start")
-      : circular ? "Enter total and press Enter" : "Pick step end";
+    result.hint = if (origin == null)(if (circular) "Pick center" else "Pick step start") else if (circular)
+      "Enter total and press Enter" else "Pick step end";
     if (circular && origin != null) {
       result.snap = origin;
       return result;

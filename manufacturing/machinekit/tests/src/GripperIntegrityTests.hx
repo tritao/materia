@@ -89,8 +89,8 @@ class GripperIntegrityTests {
       if ((entry.component is RoutedHose)) {
         final hose = cast(entry.component, RoutedHose);
         final dual = entry.id.startsWith("airHosevalve");
-        final valve = dual ? (entry.id.contains("valveA") ? "valveA" : "valveB") : "valve";
-        final gripper = dual ? (valve == "valveA" ? "gripperA" : "gripperB") : "gripper";
+        final valve = if (dual)(if (entry.id.contains("valveA")) "valveA" else "valveB") else "valve";
+        final gripper = if (dual)(if (valve == "valveA") "gripperA" else "gripperB") else "gripper";
         final outlet = entry.id.substr(entry.id.length - 1);
         for (atEnd in [false, true]) {
           final index = atEnd ? hose.route.length - 1 : 0;

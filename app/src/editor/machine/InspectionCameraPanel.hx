@@ -120,7 +120,7 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
   /** A zoom button at its limit is disabled and would drop the focus, and Escape with it, so the other one takes it. */
   function keepZoomFocus(app:ReferenceEditorApp):Void {
     final focused = app.ui.focus.focusedId;
-    final ending = zoom <= NEAREST ? zoomInId : zoom >= FARTHEST ? zoomOutId : null;
+    final ending = if (zoom <= NEAREST) zoomInId else if (zoom >= FARTHEST) zoomOutId else null;
     if (focused == null || ending == null || !focused.equals(ending)) return;
     final other = zoom <= NEAREST ? zoomOutId : zoomInId;
     if (other != null) _ = app.ui.focusWidget(other);

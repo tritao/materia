@@ -152,7 +152,7 @@ class OutlineBoolean {
           }
         }
         parameters.sort(function(a:Float, b:Float):Int {
-          return a < b ? -1 : a > b ? 1 : 0;
+          return if (a < b) -1 else if (a > b) 1 else 0;
         });
         final unique:Array<Float> = [];
         for (value in parameters) {
@@ -167,15 +167,15 @@ class OutlineBoolean {
           final distance = Math.min(1e-6, piece.length() * 1e-4);
           final left = Vec2(midpoint.x - tangent.y * distance, midpoint.y + tangent.x * distance);
           final right = Vec2(midpoint.x + tangent.y * distance, midpoint.y - tangent.x * distance);
-          final leftMaterial = mode == Union ? outline.contains(left) || containsAny(others,
-            left) : mode == Intersection ? outline.contains(left) && containsAny(others,
-            left) : reverse ? containsAny(others,
-            left) && !outline.contains(left) : outline.contains(left) && !containsAny(others,
+          final leftMaterial = if (mode == Union) outline.contains(left) || containsAny(others,
+            left) else if (mode == Intersection) outline.contains(left) && containsAny(others,
+            left) else if (reverse) containsAny(others,
+            left) && !outline.contains(left) else outline.contains(left) && !containsAny(others,
             left);
-          final rightMaterial = mode == Union ? outline.contains(right) || containsAny(others,
-            right) : mode == Intersection ? outline.contains(right) && containsAny(others,
-            right) : reverse ? containsAny(others,
-            right) && !outline.contains(right) : outline.contains(right) && !containsAny(others,
+          final rightMaterial = if (mode == Union) outline.contains(right) || containsAny(others,
+            right) else if (mode == Intersection) outline.contains(right) && containsAny(others,
+            right) else if (reverse) containsAny(others,
+            right) && !outline.contains(right) else outline.contains(right) && !containsAny(others,
             right);
           if (leftMaterial == rightMaterial) continue;
           append(retained, leftMaterial ? piece : reversed(piece));
@@ -210,7 +210,7 @@ class OutlineBoolean {
           final fraction = piece.fractionAt(point);
           if (fraction > 1e-10 && fraction < 1 - 1e-10) parameters.push(fraction);
         }
-        parameters.sort(function(a:Float, b:Float):Int return a < b ? -1 : a > b ? 1 : 0);
+        parameters.sort(function(a:Float, b:Float):Int return if (a < b) -1 else if (a > b) 1 else 0);
         final unique:Array<Float> = [];
         for (fraction in parameters) {
           if (unique.length == 0
@@ -291,7 +291,7 @@ class OutlineBoolean {
       final cb = b.arcCenter();
       sign = (cb.x - ca.x) * (point.y - ca.y) - (cb.y - ca.y) * (point.x - ca.x);
     }
-    return Math.abs(sign) <= EPS ? "tangent" : sign < 0 ? "negative" : "positive";
+    return if (Math.abs(sign) <= EPS) "tangent" else if (sign < 0) "negative" else "positive";
   }
   static function append(pieces:Array<Segment>, piece:Segment):Void {
     if (pieces.length == 0) {

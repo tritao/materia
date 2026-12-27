@@ -27,7 +27,7 @@ class CandidateSeedTests {
       final frame = model.addFrame(Frame("tip", links[count]));
       final solver = SeedRecorder(KinematicGroup(model, links[0].id, frame.id));
       final requested = count == 3 ? 1 : 12;
-      final limit = count == 3 ? 27 : count == 6 ? 96 : 32;
+      final limit = if (count == 3) 27 else if (count == 6) 96 else 32;
       solver.sampleCandidates(Transform3(0, 0, 0, 0, 0, 0, 1), requested, IkTolerance());
       check(solver.seeds.length == limit + 2 * count, "the bounded seed budget and near-end probes are applied");
       final unique = Map<String, Bool>();

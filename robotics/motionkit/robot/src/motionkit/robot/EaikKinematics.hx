@@ -39,7 +39,7 @@ class EaikKinematics implements KinematicsSolver implements AnalyticIk {
     final candidates = branches(target, seed, freedom);
     candidates.sort((a, b) -> {
       final delta = distance(a.q, seed) - distance(b.q, seed);
-      return delta < 0 ? -1 : delta > 0 ? 1 : a.branch - b.branch;
+      return if (delta < 0) -1 else if (delta > 0) 1 else a.branch - b.branch;
     });
     return candidates.length == 0 ? null : candidates[0].q;
   }
@@ -52,7 +52,7 @@ class EaikKinematics implements KinematicsSolver implements AnalyticIk {
     final candidates = branches(target, seed, freedom);
     candidates.sort((a, b) -> {
       final delta = distance(a.q, seed) - distance(b.q, seed);
-      return delta < 0 ? -1 : delta > 0 ? 1 : a.branch - b.branch;
+      return if (delta < 0) -1 else if (delta > 0) 1 else a.branch - b.branch;
     });
     return [for (branch in candidates.slice(0, maxCount)) branch.q];
   }

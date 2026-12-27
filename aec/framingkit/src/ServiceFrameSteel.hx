@@ -23,7 +23,8 @@ class ServiceFrameSteel {
     // Outlines are swept along `along` with their web turned to the pipes.
     final along:RoofVertex = {x: out.y, y: -out.x, z: 0};
     final deep = section.width / 2;
-    final front = (out.x + out.y > 0 ? (s.alongX() ? s.y + s.depth : s.x + s.width) : s.alongX() ? s.y : s.x)
+    final front =
+      (if (out.x + out.y > 0)(if (s.alongX()) s.y + s.depth else s.x + s.width) else if (s.alongX()) s.y else s.x)
       - (out.x + out.y) * deep;
     function at(u:Float, z:Float):RoofVertex return s.alongX() ? {x: s.x + u, y: front, z: s.elevation + z}
       : {x: front, y: s.y + u, z: s.elevation + z};

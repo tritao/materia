@@ -84,8 +84,8 @@ class SheetRouterAtcSimulation {
     for (i in 0...3) n += (a[i] - b[i]) * (a[i] - b[i]);
     return Math.sqrt(n);
   }
-  function truthLength(number:Int):Float return atc.tool(number).nominalGaugeTipMm + (number
-    == 3 ? 0.003 : number == 1 ? -0.004 : 0);
+  function truthLength(number:Int):Float return atc.tool(number).nominalGaugeTipMm + (if (number
+    == 3) 0.003 else if (number == 1) -0.004 else 0);
   function root(number:Int, loaded:Int):Array<Float> {
     if (number == loaded) return q;
     final coords = pocketCoordinates.get(number);
@@ -148,7 +148,7 @@ class SheetRouterAtcSimulation {
         instantDone = false;
         motionStart = now;
         motionRecorded = false;
-        geometryStepMm = feed < 50 ? 5 : Math.abs(target[2] - q[2]) > 1e-8 ? 10 : 50;
+        geometryStepMm = if (feed < 50) 5 else if (Math.abs(target[2] - q[2]) > 1e-8) 10 else 50;
         if (useNative) {
           motion = SheetRouterAtcTiming(q, target, feed, sampler);
           estimatedMotionS += motion.estimatedS;

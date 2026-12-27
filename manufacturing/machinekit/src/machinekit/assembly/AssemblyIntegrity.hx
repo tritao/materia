@@ -268,8 +268,8 @@ class AssemblyIntegrity {
     final procedures = options.serviceProcedures;
     serviceProcedures = procedures?.copy();
     final strict = options.strict == true;
-    runningGap = options.runningGap ?? (strict ? RUNNING_GAP : null);
-    minContactArea = options.minContactArea ?? (strict ? MIN_CONTACT_AREA : null);
+    runningGap = options.runningGap ?? (if (strict) RUNNING_GAP else null);
+    minContactArea = options.minContactArea ?? (if (strict) MIN_CONTACT_AREA else null);
     flangeCutouts = options.flangeCutouts ?? strict;
     fastenerFit = options.fasteners ?? strict;
     if (options.removable != null) {

@@ -202,8 +202,7 @@ class EditorToolbar {
     // While a jointed part is dragged, say whether it follows the cursor and why.
     final dragMessage = app.perspectiveViewport?.assemblyDragMessage();
     final mateMessage = app.perspectiveViewport?.matePickMessage();
-    final message:Null<String> = mateMessage ?? (dragMessage != null ? dragMessage
-      : app.collisionSummary);
+    final message:Null<String> = mateMessage ?? (if (dragMessage != null) dragMessage else app.collisionSummary);
     if (message != null) {
       final status = MiddleEllipsisText(message, false,
         TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),

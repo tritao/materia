@@ -74,7 +74,7 @@ class ProgramPathLowering {
     return PosePath(compiler.frameId,
       [for (index in 0...geometry.path.primitives.length)
       motionkit.path.PoseGeometry(geometry.path.primitives[index],
-      index == 0 ? firstFeed : index == 2 ? secondFeed : Math.min(firstFeed, secondFeed),
+      if (index == 0) firstFeed else if (index == 2) secondFeed else Math.min(firstFeed, secondFeed),
       compiler.positionTolerance,
       compiler.orientationTolerance,
       start)]).withAuthoredGeometry(authored,

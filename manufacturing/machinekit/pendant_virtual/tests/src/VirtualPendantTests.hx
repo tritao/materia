@@ -298,7 +298,7 @@ private class WheelInputs implements materia.project.LiveDisplay.LiveInputs {
 
   public function position(joint:String):Float return joint == wheel ? degrees : 0.0;
 
-  public function detentIndex(joint:String):Int return joint == axis ? 1 : joint == step ? 2 : 0;
+  public function detentIndex(joint:String):Int return if (joint == axis) 1 else if (joint == step) 2 else 0;
 
   public function pressed(joint:String):Bool return joint == enable;
 }

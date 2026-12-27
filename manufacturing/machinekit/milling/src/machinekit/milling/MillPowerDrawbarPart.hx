@@ -130,7 +130,7 @@ class MillPowerDrawbarPart extends MachineComponent {
           labels.push("cylinder screw " + corner(p));
         }
         for (p in [[-37.5, 0.0], [37.5, 0.0], [0.0, -37.5], [0.0, 37.5]]) {
-          final at = p[0] < 0 ? "left" : p[0] > 0 ? "right" : p[1] < 0 ? "front" : "back";
+          final at = if (p[0] < 0) "left" else if (p[0] > 0) "right" else if (p[1] < 0) "front" else "back";
           tools.push(post(b, 2.75, 241, 251, p[0], p[1]));
           labels.push('collar screw $at');
           tools.push(post(b, 5, 244.6, 251, p[0], p[1]));

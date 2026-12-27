@@ -385,7 +385,7 @@ class SketchEquations {
       final signedDistance = crossXY(x[cc] - x[e0], x[cc + 1] - x[e0 + 1], dx, dy)
         / Math.sqrt(dotXY(dx, dy, dx, dy));
       final storedSide = tangentSides.get(owner);
-      final side:Float = storedSide ?? (signedDistance < 0 ? -1 : 1);
+      final side:Float = storedSide ?? (if (signedDistance < 0) -1 else 1);
       final round = entity(circleId, owner);
       if (round.kind == "ellipse" || round.kind == "ellipseArc") {
         final m = pointVar(needEntityPoint(round.second, owner));

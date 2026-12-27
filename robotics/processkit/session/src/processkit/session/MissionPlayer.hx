@@ -493,8 +493,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   }
 
   /** Allocation-free presentation inputs, shared by progress snapshots and retained views. */
-  public function progressPhase():String return failure != null ? "failed" : finished ? "complete"
-    : startup.pending() ? "startup" : "executing";
+  public function progressPhase():String return if (failure != null) "failed" else if (finished) "complete"
+    else if (startup.pending()) "startup" else "executing";
 
   public function startupAxis():Null<String> return startup.axis();
 
@@ -818,9 +818,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       recoveryPending = false;
       recoveryOutputPending = false;
       recoveryStep = -1;
-      failure = activeAlarm ? "Fault reset did not clear the machine alarm; remove the cause and retry"
-        : !safetyReady ? "The robot did not become ready for recovery; correct its safety state and retry"
-        : "A carried gripper has no confirmed grasp; reseat the part and retry";
+      failure = if (activeAlarm) "Fault reset did not clear the machine alarm; remove the cause and retry"
+        else if (!safetyReady) "The robot did not become ready for recovery; correct its safety state and retry"
+        else "A carried gripper has no confirmed grasp; reseat the part and retry";
       alarmCode = RobotCellAlarm.RecoveryTimeout;
     }
   }

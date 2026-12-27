@@ -11,7 +11,7 @@ class ImmutableFloatArray {
   }
 
   public function new(source:Null<Array<Float>>, copy:Bool = true) {
-    values = source == null ? [] : (copy ? source.copy() : source);
+    values = if (source == null) [] else if (copy) source.copy() else source;
   }
 
   /** An independent copy of `source`; empty for null. */

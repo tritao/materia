@@ -86,9 +86,8 @@ class BlueprintBomDocument {
       }
       final firstOcc = line.sources.length > 0 ? evaluated.occurrence(line.sources[0]) : null;
       final kind = firstOcc != null ? "member" : "inventory";
-      final usePath = firstOcc != null
-        ? line.sources.join(",")
-        : "@inventory/" + (line.sources.length > 0 ? line.sources[0] : line.partNumber);
+      final usePath = if (firstOcc != null) line.sources.join(",") else "@inventory/"
+        + (if (line.sources.length > 0) line.sources[0] else line.partNumber);
       final typeId = firstOcc?.descriptor?.id;
       final fingerprint = (firstOcc != null && line.sources.length == 1 && firstOcc.hash != null)
         ? firstOcc.hash

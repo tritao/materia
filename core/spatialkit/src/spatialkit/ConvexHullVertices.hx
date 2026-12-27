@@ -237,9 +237,9 @@ class ConvexHullVertices {
       var y:Float;
       var z:Float;
       if (sample < 6) {
-        x = sample == 0 ? 1.0 : sample == 1 ? -1.0 : 0.0;
-        y = sample == 2 ? 1.0 : sample == 3 ? -1.0 : 0.0;
-        z = sample == 4 ? 1.0 : sample == 5 ? -1.0 : 0.0;
+        x = if (sample == 0) 1.0 else if (sample == 1) -1.0 else 0.0;
+        y = if (sample == 2) 1.0 else if (sample == 3) -1.0 else 0.0;
+        z = if (sample == 4) 1.0 else if (sample == 5) -1.0 else 0.0;
       } else {
         final step = sample - 6;
         z = 1.0 - 2.0 * (step + 0.5) / (MAX_VERTICES - 6);

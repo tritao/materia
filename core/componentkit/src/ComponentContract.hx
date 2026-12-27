@@ -73,7 +73,7 @@ class ComponentContract {
     final local = block.field(key);
     final inherited = local == null && parent != "";
     final field = inherited ? doc.byId(parent)?.field(key) : local;
-    final source:ParameterSource = inherited ? Inherited(parent) : local == null ? SchemaDefault : Authored;
+    final source:ParameterSource = if (inherited) Inherited(parent) else if (local == null) SchemaDefault else Authored;
     final formula = field != null && !TypeFamily.literal(field.expression);
     final resettable = parent != "" || (block.kind == family.definition && spec.fallback != null);
     return Ok(ParameterState(spec, try model.resolve(path(block) + "." + key), source, formula,

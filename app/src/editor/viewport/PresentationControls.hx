@@ -120,8 +120,8 @@ class PresentationControls {
       rows.push(Keyed("instruction", paragraph(step.instruction)));
       if (frame.evidence != null) {
         rows.push(Keyed("evidence", Text(frame.evidence, null,
-          frame.evidence == "Failed" ? haxeon.ui.Color.fromBytes(180, 35, 24)
-          : frame.evidence == "Stale" ? haxeon.ui.Color.fromBytes(148, 98, 0) : null)));
+          if (frame.evidence == "Failed") haxeon.ui.Color.fromBytes(180, 35,
+          24) else if (frame.evidence == "Stale") haxeon.ui.Color.fromBytes(148, 98, 0) else null)));
       }
     } else {
       rows.push(Keyed("complete", Text("Procedure complete")));
@@ -134,7 +134,7 @@ class PresentationControls {
     final partSelected = selected != null
       && (projectkit.scene.ProjectSceneId.isProject(selected.id)
       || selected.id.startsWith(simkit.blueprint.ui.BlueprintScene.OBJECT_PREFIX));
-    final needsPart = !enabled ? locked : partSelected ? null : "Select an assembly part first";
+    final needsPart = if (!enabled) locked else if (partSelected) null else "Select an assembly part first";
     if (editOffset != null) {
       final editing = viewport.presentationOffsetEditing();
       final button = Button(editing ? "Cancel offset edit" : "Edit explode offset", null, editOffset,

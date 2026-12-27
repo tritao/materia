@@ -152,9 +152,9 @@ class TighteningModel {
     contactRunDownMm = travelled;
     snugAngle = angle;
   }
-  public function speed():Float return (result != ScrewdriverContract.NONE
-    || !started) ? 0 : (phase == ScrewdriverContract.FINAL
-    || phase == ScrewdriverContract.SNUG) ? program.settings.finalSpeed : program.settings.runDownSpeed;
+  public function speed():Float return if (result != ScrewdriverContract.NONE
+    || !started) 0 else if (phase == ScrewdriverContract.FINAL
+    || phase == ScrewdriverContract.SNUG) program.settings.finalSpeed else program.settings.runDownSpeed;
 
   /** `speed` is the requested rate; the simulation sensor replaces it with measured shaft speed. */
   public function step(input:TighteningInput):ScrewdriverReading {

@@ -86,7 +86,7 @@ struct StairGrip {
 
   public function caption(delta:Float):String {
     if (field == "layout") return "Drag across the centre to reverse the turn";
-    final name = field == "landingDepth" ? "Landing" : field == "width" ? "Width" : "Run";
+    final name = if (field == "landingDepth") "Landing" else if (field == "width") "Width" else "Run";
     return name + " " + (initial + factor * delta) + " mm";
   }
 }

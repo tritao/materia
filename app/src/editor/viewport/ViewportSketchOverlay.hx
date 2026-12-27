@@ -199,8 +199,8 @@ class ViewportSketchOverlay implements std.Disposable {
         continue;
       }
       final conflict = conflicts.exists(curve.entityId);
-      final path = curve.selected ? selected : curve.hovered ? hovered : conflict ? conflicting
-        : curve.construction ? construction : curve.free ? free : constrained;
+      final path = if (curve.selected) selected else if (curve.hovered) hovered else if (conflict) conflicting
+        else if (curve.construction) construction else if (curve.free) free else constrained;
       final drawn = curve.construction && !curve.selected && !curve.hovered
         ? dashPolyline(path, curve.points, project) : strokePolyline(path, curve.points, project);
       if (drawn) {
@@ -240,8 +240,8 @@ class ViewportSketchOverlay implements std.Disposable {
       final isSelected = editor != null && editor.selection.hasPoint(point.id);
       final size = isSelected ? 8.0 : 6.0;
       canvas.fillRect(Rect(projected.x - size / 2, projected.y - size / 2, size, size),
-        isSelected ? SELECTED_COLOR : conflicts.exists(point.id) ? CONFLICT_COLOR : isFree
-        ? FREE_COLOR : CONSTRAINED_COLOR);
+        if (isSelected) SELECTED_COLOR else if (conflicts.exists(point.id)) CONFLICT_COLOR else if (isFree) FREE_COLOR
+        else CONSTRAINED_COLOR);
     }
     final painter = annotationPainter();
     painter.paint(canvas, scene.sketchAnnotations(pixel), project, scene.sketchEditingDimension(),

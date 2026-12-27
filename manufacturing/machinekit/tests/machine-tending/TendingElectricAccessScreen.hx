@@ -181,8 +181,8 @@ class TendingElectricAccessScreen {
           world.setBodyRule(toolBody, body.body, Check, Allowed);
         }
         final seeds:Array<Array<Float>> = [];
-        final wanted = station.id
-          == "vise-seat" ? "vise" : station.id == "vise-load" ? "vise-load" : station.id.split("Tray").join("");
+        final wanted = if (station.id
+          == "vise-seat") "vise" else if (station.id == "vise-load") "vise-load" else station.id.split("Tray").join("");
         for (pose in layout.poses) {
           if (pose.name == wanted) seeds.push(pose.position);
         }

@@ -276,7 +276,7 @@ class PartInsertion implements std.Observable {
 
   /** Keep the current value through solver noise, and author no noise around zero. */
   static function settle(solved:Float, current:Float):Float
-    return Math.abs(solved - current) < 1e-9 ? current : Math.abs(solved) < 1e-9 ? 0.0 : solved;
+    return if (Math.abs(solved - current) < 1e-9) current else if (Math.abs(solved) < 1e-9) 0.0 else solved;
 
   static function settleAngle(solved:Float, current:Float):Float
     return settle(solved - 360 * Math.round((solved - current) / 360), current);

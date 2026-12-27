@@ -116,8 +116,8 @@ class JointCurveTask {
     for (k in 0...6) {
       var sum = 0.0;
       for (axis in 0...3) {
-        var component = axis
-          == 0 ? actual.x - desired.pose.x : axis == 1 ? actual.y - desired.pose.y : actual.z - desired.pose.z;
+        var component = if (axis
+          == 0) actual.x - desired.pose.x else if (axis == 1) actual.y - desired.pose.y else actual.z - desired.pose.z;
         for (j in 0...n) component += jacobian[axis * n + j] * (control[j][k] - q[j]);
         component -= rates.linear[axis] * width * (k / 5.0 - 0.5);
         sum += component * component;

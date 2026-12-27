@@ -30,7 +30,7 @@ class PressPrismSection {
       crossings(points, vertices[i], vertices[i + count], first, last);
     }
     points.sort(function(a:Vec2,
-        b:Vec2):Int return a.x < b.x ? -1 : a.x > b.x ? 1 : a.y < b.y ? -1 : a.y > b.y ? 1 : 0);
+        b:Vec2):Int return if (a.x < b.x) -1 else if (a.x > b.x) 1 else if (a.y < b.y) -1 else if (a.y > b.y) 1 else 0);
     final unique:Array<Vec2> = [];
     for (point in points) {
       if (unique.length == 0

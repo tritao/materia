@@ -32,7 +32,7 @@ class EditorWorkspaceLayoutTests {
           case DockNode.Split(DockSplitAxis.Horizontal, _, _, DockNode.Tabs(tabs, active)):
             if (hasMission && tabs[0] != "mission") return 1;
             if (!hasMission && tabs.contains("mission")) return 1;
-            if (active != (hasMachine ? "machine-control" : hasMission ? "mission" : "sensors")) return 1;
+            if (active != (if (hasMachine) "machine-control" else if (hasMission) "mission" else "sensors")) return 1;
           default:
             return 1;
         }

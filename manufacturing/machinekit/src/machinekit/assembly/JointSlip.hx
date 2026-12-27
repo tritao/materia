@@ -184,10 +184,11 @@ class JointSlip {
       final torque = kind == "torque";
       final friction = mu * (torque ? sumFr : sumF);
       var pinCapacity = 0.0;
-      if (nPins > 0) pinCapacity = torque ? (maxR > 1e-9 ? pinForce * sumR2 / maxR : 0.0) : pinForce * nPins;
+      if (nPins > 0) pinCapacity = if (torque)(if (maxR > 1e-9) pinForce * sumR2 / maxR else 0.0) else pinForce * nPins;
       final keyed = torque ? 0.0 : keyForce;
       final located = pinCapacity + keyed;
-      final primary = nPins > 0 && keyed > 0 ? "pins+key" : nPins > 0 ? "pins" : keyed > 0 ? "key" : "friction";
+      final primary = if (nPins > 0 && keyed > 0) "pins+key" else if (nPins > 0) "pins" else if (keyed > 0) "key"
+        else "friction";
       final capacity = located > 0 ? located : friction;
       final peakFactor = capacity / cases.peak;
       final momentaryFactor = cases.momentary == null ? null : capacity / cases.momentary;

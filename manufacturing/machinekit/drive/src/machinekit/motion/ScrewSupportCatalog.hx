@@ -174,8 +174,8 @@ class ScrewSupportCatalog {
         ? asset.interfaces.boltSeatY : null;
       // The DIN 471 ring's groove, measured on the pinned BF STEP files (foot frame z 14 and 14.5). The STEP also
       // models the ring loose, as supplied, as its third solid: the ring is its own part in an assembly.
-      final ringSeatZ:Null<Float> = model == "BF12" ? 14 - s.length / 2
-        : model == "BF15" ? 14.5 - s.length / 2 : null;
+      final ringSeatZ:Null<Float> = if (model == "BF12") 14 - s.length / 2 else if (model == "BF15") 14.5
+        - s.length / 2 else null;
       final unitSolids:Null<Int> = model == "BF12" || model == "BF15" ? 2 : null;
       return {
         maker: "HZMotion",

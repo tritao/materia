@@ -957,8 +957,8 @@ class DocumentCodec {
   /** Internal helper converting a `TopologyFingerprint` into a typed `@:wire` record. */
   public static function toFingerprintRecord(fingerprint:Null<TopologyFingerprint>):Null<SolidFingerprintRecord> {
     if (fingerprint == null) return null;
-    final anchor:Null<String> = fingerprint.kind == CadKit.ShapeKind.Edge
-      ? (fingerprint.midpoint ? "midpoint" : "start") : null;
+    final anchor:Null<String> = if (fingerprint.kind == CadKit.ShapeKind.Edge)
+      (if (fingerprint.midpoint) "midpoint" else "start") else null;
     final name:Null<String> = fingerprint.name;
     final naming:Null<Int> = name == null ? null : cadkit.Shape.namingScheme();
     return {

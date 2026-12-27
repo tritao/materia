@@ -413,7 +413,7 @@ class DocsComponents {
     final height = model.max[1] - model.min[1];
     final depth = model.max[2] - model.min[2];
     final footprint = Math.max(width, depth);
-    final phi = height < 0.35 * footprint ? PHIS[0] : height > 2.5 * footprint ? PHIS[2] : PHIS[1];
+    final phi = if (height < 0.35 * footprint) PHIS[0] else if (height > 2.5 * footprint) PHIS[2] else PHIS[1];
     return JsonBuilder().text("environment", '/components/environment/${environmentName(phi)}')
       .number("phi", phi)
       .number("theta", THETA)

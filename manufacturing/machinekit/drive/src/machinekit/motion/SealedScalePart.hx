@@ -101,10 +101,10 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
     final tag =
       '${series.series}-ML${Dimension.format(measuringLength)}${mountingPlate ? "P" : ""}-A${Dimension.format(accuracy)}-R${Dimension.format(resolutionNm)}-BISSC';
     super(variant == HOUSING ? tag : tag + "-HEAD",
-      variant == HOUSING
-      ? 'Sealed absolute linear scale ${series.series}, ML ${Dimension.format(measuringLength)} mm, +-${Dimension.format(accuracy)} um, ${Dimension.format(resolutionNm)} nm, BiSS-C, housing'
-      + (mountingPlate ? " with mounting plate" : "")
-      : 'Reading head of sealed scale ${series.series}, ML ${Dimension.format(measuringLength)} mm',
+      if (variant == HOUSING)
+      'Sealed absolute linear scale ${series.series}, ML ${Dimension.format(measuringLength)} mm, +-${Dimension.format(accuracy)} um, ${Dimension.format(resolutionNm)} nm, BiSS-C, housing'
+      + (if (mountingPlate) " with mounting plate" else "")
+      else 'Reading head of sealed scale ${series.series}, ML ${Dimension.format(measuringLength)} mm',
       "aluminium 6061",
       false,
       v);

@@ -48,12 +48,11 @@ class SketchDimensions {
         draft = mode == 1 ? SketchConstraint.diameter(id, entities[0].id, 1) : SketchConstraint.radius(id,
           entities[0].id, 1);
       case "arc":
-        draft = mode == 1 ? SketchConstraint.diameter(id, entities[0].id, 1) : mode == 2
-          ? SketchConstraint.arcLength(id, entities[0].id, 1)
-          : SketchConstraint.radius(id, entities[0].id, 1);
+        draft = if (mode == 1) SketchConstraint.diameter(id, entities[0].id, 1) else if (mode == 2)
+          SketchConstraint.arcLength(id, entities[0].id, 1) else SketchConstraint.radius(id, entities[0].id, 1);
       case "points":
-        draft = mode == 1 ? SketchConstraint.horizontalDistance(id, points[0], points[1], 1)
-          : mode == 2 ? SketchConstraint.verticalDistance(id, points[0], points[1], 1) : SketchConstraint.distance(id,
+        draft = if (mode == 1) SketchConstraint.horizontalDistance(id, points[0], points[1], 1) else if (mode == 2)
+          SketchConstraint.verticalDistance(id, points[0], points[1], 1) else SketchConstraint.distance(id,
           points[0], points[1], 1);
       case "point-line":
         draft = SketchConstraint.lineDistance(id, points[0], entities[0].id, 1);
@@ -150,7 +149,7 @@ class SketchDimensions {
     if (points.length == 0 && entities.length == 1 && (entities[0].kind == "conic" || entities[0].kind == "spline"))
       return "none";
     if (points.length == 0 && entities.length == 1)
-      return entities[0].kind == "line" ? "line" : entities[0].kind == "arc" ? "arc" : "round";
+      return if (entities[0].kind == "line") "line" else if (entities[0].kind == "arc") "arc" else "round";
     if (points.length == 2 && entities.length == 0)
       return "points";
     if (points.length == 1 && entities.length == 1 && entities[0].kind == "line")

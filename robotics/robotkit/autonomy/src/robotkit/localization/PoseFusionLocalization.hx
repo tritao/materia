@@ -166,8 +166,8 @@ class PoseFusionLocalization implements Localization {
       case Invalid:
         Invalid;
       case _:
-        (hasAbsoluteObservation && absoluteQuality == LocalizationQuality.Good
-          && isAbsoluteFresh(odom)) ? Good : (correction == null ? Invalid : Degraded);
+        if (hasAbsoluteObservation && absoluteQuality == LocalizationQuality.Good
+          && isAbsoluteFresh(odom)) Good else if (correction == null) Invalid else Degraded;
     };
     final covariance = PoseCovariance2(odom.covariance.xx + correctionCovariance.xx,
       odom.covariance.xy + correctionCovariance.xy,

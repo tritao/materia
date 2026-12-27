@@ -84,19 +84,20 @@ class WallGuide {
       final point = plan.checks.borePoint(key) ?? throw Exception("Missing bore position " + key);
       final tags = participants.get(key) ?? [];
       final phase = phases.get(key) ?? 5;
-      final group = anchors.exists(key) ? "Base" : phase == 5 ? "Interface" : "Frame";
+      final group = if (anchors.exists(key)) "Base" else if (phase == 5) "Interface" else "Frame";
       fixings.push(GuideFixing(key, group, anchors.get(key) ?? hardware.get(key) ?? "Review", tags,
         group == "Frame" ? phase : 5, (wall.vertical ? point.y : point.x) - datum,
         wall.vertical ? wall.x - point.x : point.y - wall.y, point.z - elevation, diameter));
     }
     members.sort((a, b) -> {
       final x = a.piece.part.entry.member.component, y = b.piece.part.entry.member.component;
-      return a.step != b.step ? a.step - b.step : x.along != y.along ? std.Comparison.compare(x.along, y.along)
-        : std.Comparison.compare(x.base, y.base);
+      return if (a.step != b.step) a.step - b.step else if (x.along != y.along) std.Comparison.compare(x.along,
+        y.along) else std.Comparison.compare(x.base, y.base);
     });
-    fixings.sort((a, b) -> a.step != b.step ? a.step - b.step : a.along != b.along ? std.Comparison.compare(a.along,
-      b.along)
-      : a.height != b.height ? std.Comparison.compare(a.height, b.height) : std.Comparison.compare(a.id, b.id));
+    fixings.sort((a,
+      b) -> if (a.step != b.step) a.step - b.step else if (a.along != b.along) std.Comparison.compare(a.along,
+      b.along) else if (a.height != b.height) std.Comparison.compare(a.height,
+      b.height) else std.Comparison.compare(a.id, b.id));
   }
 
   static function mm(value:Float):Float return value.roundTo(6);

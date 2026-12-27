@@ -163,7 +163,8 @@ class SitePackage {
     for (i in 0...budget.buildings.length) {
       final b = budget.buildings[i];
       final chk = buildingChecks[i];
-      final state = !chk.applicable ? "general" : chk.problemCount == 0 ? "ok" : '${chk.problemCount} problems';
+      final state = if (!chk.applicable) "general" else if (chk.problemCount == 0) "ok"
+        else '${chk.problemCount} problems';
       out.append('| ${b.id} | ${SupplyPlan.cell(b.label)} | ${b.kind.rawValue} | '
         + '${Numbers.fixed(b.footprintM2, 1)} | ${Numbers.fixed(b.floorAreaM2, 1)} | '
         + '${SupplyPlan.euros(b.selfHouseEur)} | ${SupplyPlan.euros(b.hiredHouseEur)} | $state |\n');

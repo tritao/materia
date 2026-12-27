@@ -69,8 +69,8 @@ class SolenoidValve extends MachineComponent implements ValveSpec {
     }
   }
   /** Pure spool transition. Retain the previous state when double coils agree. */
-  public function routesToA(coilA:Bool, coilB:Bool, previousToA:Bool):Bool return doubleSolenoid
-    ? (coilA == coilB ? previousToA : coilA) : (coilA ? !normallyToA : normallyToA);
+  public function routesToA(coilA:Bool, coilB:Bool, previousToA:Bool):Bool return if (doubleSolenoid)
+    (if (coilA == coilB) previousToA else coilA) else if (coilA) !normallyToA else normallyToA;
   public function controlSpec():machinekit.fluid.ValveControlSpec return pilotChecks ? PressureHeld(doubleSolenoid,
     normallyToA) : PressureEffort(doubleSolenoid, normallyToA);
   override public function valveSpec():Null<ValveSpec> return this;

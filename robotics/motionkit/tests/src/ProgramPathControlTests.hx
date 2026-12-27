@@ -128,8 +128,8 @@ class ProgramPathControlTests extends MotionKitTestSupport {
       || nativeShaper != null)) {
       throw "Endpoint runner regression uses its ordinary unconfigured fixture";
     }
-    for (shaped in (curve != null ? [curve.shapeKind != "none"] : nativeShaper == null ? [false, true]
-      : [true])) {
+    for (shaped in (if (curve != null) [curve.shapeKind != "none"] else if (nativeShaper == null) [false,
+      true] else [true])) {
       for (rapidRequests in (exportDirectory != null || endpoint || curve != null || starvation ? [false] : [
         false,
         true
@@ -270,7 +270,8 @@ class ProgramPathControlTests extends MotionKitTestSupport {
               }
               final pose = solver.forward(initial);
               final goal = Transform3(pose.x
-                + (curve == null ? 0.04 : curve.placement.entry == "rapid-x" ? 0.3 * curve.placement.xSign : 0),
+                + (if (curve == null) 0.04 else if (curve.placement.entry == "rapid-x") 0.3 * curve.placement.xSign
+                else 0),
                 pose.y,
                 pose.z,
                 pose.qx,
@@ -645,7 +646,8 @@ class ProgramPathControlTests extends MotionKitTestSupport {
                 JsonField("rapidRequests", JsonValue.Bool(rapidRequests)),
                 JsonField("movingOverride", JsonValue.Bool(movingOverride)),
                 JsonField("shapingOwner",
-                  JsonValue.Text(shaped ? (nativeShaper == null ? "joint-zv" : "scalar-" + nativeShaper) : "none")),
+                  JsonValue.Text(if (shaped)(if (nativeShaper == null) "joint-zv" else "scalar-" + nativeShaper)
+                  else "none")),
                 JsonField("curved", JsonValue.Bool(curve != null)),
                 JsonField("curveConfigSha256",
                   curve == null ? JsonValue.Null : JsonValue.Text(curve.configSha256)),

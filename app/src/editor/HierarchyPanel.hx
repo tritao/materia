@@ -280,8 +280,8 @@ class HierarchyPanel {
       focus:Null<cadkit.parametric.DocumentHxon.HxonTimelineStep>, enabled:Bool, rows:Array<Keyed>):Void {
     final trialDoc = part.current.partDocument;
     final unit = trialDoc == null ? "mm" : trialDoc.part.length_unit;
-    rows.push(Keyed("edit-label", app.sectionHeading(focus == null ? "ADD • " + (state.solid == null
-      ? state.input.kind : PartSolidDraft.title(state.input.kind)) : "EDIT • " + focus.label)));
+    rows.push(Keyed("edit-label", app.sectionHeading(if (focus == null) "ADD • " + (if (state.solid == null)
+      state.input.kind else PartSolidDraft.title(state.input.kind)) else "EDIT • " + focus.label)));
     function queue():Void {
       state.queue(haxeon.platform.app.PlatformClock.now());
       app.invalidateView();
@@ -425,9 +425,9 @@ class HierarchyPanel {
         app.invalidateView();
       }, enabled));
     } else if (part.creatingSketch) {
-      rows.push(keyedText("new-face-sketch", selectedSketch?.openPath == true
-        ? "Draw one open chain of lines and arcs" : selectedSketch?.onOutput == true
-        ? "Draw a closed profile on the face" : "Draw a closed profile, then Apply and Pad"));
+      rows.push(keyedText("new-face-sketch",
+        if (selectedSketch?.openPath == true) "Draw one open chain of lines and arcs" else if (selectedSketch?.onOutput
+        == true) "Draw a closed profile on the face" else "Draw a closed profile, then Apply and Pad"));
     } else if (selectedSketch != null) {
       final options = [for (node in part.sketches()) SelectOption<String>(node.id, node.label, node.id)];
       rows.push(Keyed("sketch-heading", app.sectionHeading("ACTIVE SKETCH")));
@@ -442,9 +442,8 @@ class HierarchyPanel {
         }, enabled, ButtonVariant.Primary));
       }
       else {
-        rows.push(keyedText("draft", part.editingOnlyDimension
-          ? "Enter to apply · Esc to cancel" : app.scene.sketchEditingDimension() != null
-          ? "Enter to preview · Esc to stop typing" : "Apply to update the solid"));
+        rows.push(keyedText("draft", if (part.editingOnlyDimension) "Enter to apply · Esc to cancel" else if (app.scene
+          .sketchEditingDimension() != null) "Enter to preview · Esc to stop typing" else "Apply to update the solid"));
       }
     }
   }

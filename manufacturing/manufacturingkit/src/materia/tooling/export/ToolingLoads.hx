@@ -59,7 +59,7 @@ class ToolingLoads {
       rule: rule,
       affectedIds: ids,
       status: status,
-      severity: status == Pass ? Info : status == Pending ? Warning : Error,
+      severity: if (status == Pass) Info else if (status == Pending) Warning else Error,
       message: message,
       evidence: evidence.copy()
     };
@@ -246,7 +246,7 @@ class ToolingLoads {
           final over = a.stressPa > v.allowableStressPa || a.deflectionMm > v.maximumDeflectionMm;
           r.validation.push(check("fabrication.plate." + m.panel.id,
             [m.panel.id],
-            over ? Fail : compact && v.evidence.length > 0 ? Pass : Pending,
+            if (over) Fail else if (compact && v.evidence.length > 0) Pass else Pending,
             "Uniform peak-pressure isotropic simply-supported rectangular plate; support/material evidence is required.",
             v.evidence));
         }
@@ -290,8 +290,9 @@ class ToolingLoads {
           throw "Core restraint area exceeds planned contact area";
         }
         evidence = v.evidence;
-        status = design > v.allowableN || design / (v.bearingAreaMm2 * 1e-6) > v.allowableBearingPa ? Fail : (compact
-          && evidence.length > 0) ? Pass : Pending;
+        status = if (design > v.allowableN
+          || design / (v.bearingAreaMm2 * 1e-6) > v.allowableBearingPa) Fail else if (compact
+          && evidence.length > 0) Pass else Pending;
       }
       r.validation.push(check("fabrication.core-restraint." + c.id,
         [c.id],
@@ -361,8 +362,8 @@ class ToolingLoads {
         final restraint = restraints[0];
         for (n in [restraint.upliftCapacityN, restraint.lateralXCapacityN, restraint.lateralYCapacityN]) positive(n);
         evidence = restraint.evidence;
-        status = (uplift > restraint.upliftCapacityN || lateralX > restraint.lateralXCapacityN
-          || lateralY > restraint.lateralYCapacityN) ? Fail : compact && evidence.length > 0 ? Pass : Pending;
+        status = if (uplift > restraint.upliftCapacityN || lateralX > restraint.lateralXCapacityN
+          || lateralY > restraint.lateralYCapacityN) Fail else if (compact && evidence.length > 0) Pass else Pending;
       }
       r.validation.push(check("fabrication.rigid-restraint." + member.id,
         [member.id],
@@ -415,8 +416,9 @@ class ToolingLoads {
       });
       r.validation.push(check("fabrication.brace." + v.id,
         v.panelIds,
-        (value.stressPa > v.allowableStressPa
-        || value.deflectionMm > v.maximumDeflectionMm) ? Fail : compact && v.evidence.length > 0 ? Pass : Pending,
+        if (value.stressPa > v.allowableStressPa
+        || value.deflectionMm > v.maximumDeflectionMm) Fail else if (compact && v.evidence.length > 0) Pass
+        else Pending,
         "Simply-supported rectangular brace, uniform tributary peak pressure; connection geometry remains separately qualified.",
         v.evidence));
     }
@@ -460,7 +462,8 @@ class ToolingLoads {
       });
       r.validation.push(check("fabrication.fastener." + v.id,
         v.loadIds,
-        force / v.hardwareIds.length > v.allowableN ? Fail : compact && v.evidence.length > 0 ? Pass : Pending,
+        if (force / v.hardwareIds.length > v.allowableN) Fail else if (compact && v.evidence.length > 0) Pass
+        else Pending,
         "Equal reaction shares require connection/load-distribution evidence; diameter alone is not capacity.",
         v.evidence));
     }

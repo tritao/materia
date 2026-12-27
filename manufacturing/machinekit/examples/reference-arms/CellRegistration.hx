@@ -227,9 +227,9 @@ class CellRegistration {
     final configText =
       std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY + "/../tending-registration-config.json").unwrap();
     final config = StudyInput.parse(configText);
-    final prefix = std.process.Environment.arguments().contains("--original-reference")
-      ? "original-" : std.process.Environment.arguments().contains("--unrestricted-modified-reference")
-      ? "unrestricted-" : "";
+    final prefix = if (std.process.Environment.arguments().contains("--original-reference")) "original-"
+      else if (std.process.Environment.arguments().contains("--unrestricted-modified-reference")) "unrestricted-"
+      else "";
     final report = StudyInput.read(ROOT + "/" + prefix + "registration-planned.json");
     if (report.string("fixtureSha256") != std.crypto.Sha256.digest(Bytes.ofString(fixtureText)).toHex()
       || report.string("configSha256") != std.crypto.Sha256.digest(Bytes.ofString(configText)).toHex()) {
@@ -249,14 +249,14 @@ class CellRegistration {
       final stage = [for (p in poses) if (p.string("name") == "outside staging"
         && p.string("channel") == "A" && StudyInput.has(p, "q")) p];
       final staged = stage.length > 0 ? StudyInput.numbers(stage[0], "q") : null;
-      final q = staged ?? (id.startsWith("zeroerr") ? [
+      final q = staged ?? (if (id.startsWith("zeroerr")) [
         0.2,
         -0.8,
         1.0,
         0.1,
         -0.6,
         0.2
-      ] : [
+      ] else [
         0.0,
         -1.0,
         1.3,
@@ -337,8 +337,8 @@ class CellRegistration {
     }
     if (numericOnly && !original) throw "Numeric control is isolated to the original reference";
     if (original && unrestricted) throw "Choose one isolated reference study";
-    final reportStem = original ? (numericOnly ? "/original-numeric-registration"
-      : "/original-registration") : unrestricted ? "/unrestricted-registration" : "/registration";
+    final reportStem = if (original)(if (numericOnly) "/original-numeric-registration" else "/original-registration")
+      else if (unrestricted) "/unrestricted-registration" else "/registration";
     final rawText = std.fs.Files.readText(ROOT + "/fixtures.json").unwrap();
     final data = StudyInput.parse(rawText);
     final configText =
@@ -431,7 +431,7 @@ class CellRegistration {
       final seat = frameOf(entry, "frame");
       final target = AssemblyFrames.compose(scaled(seat, 0.001), grasp);
       for (suffix in ["", "-approach", "-clearance"]) {
-        final lift:Float = suffix == "" ? 0 : suffix == "-approach" ? approachMm : clearanceLiftMm;
+        final lift:Float = if (suffix == "") 0 else if (suffix == "-approach") approachMm else clearanceLiftMm;
         final lifted = AssemblyFrames.compose(AssemblyFrames.translation(0, 0, lift / 1000), target);
         targets.push({name: StudyInput.text(entry, "name") + suffix, frame: lifted});
       }
@@ -459,7 +459,7 @@ class CellRegistration {
     final candidates = StudyInput.table(config, "baseCandidatesMm");
     final transfers = StudyInput.rows(data, "transfers");
     final reports:Array<JsonObject> = [];
-    for (id in (original ? ["zeroerr-original"] : unrestricted ? ["zeroerr-unrestricted"] : [
+    for (id in (if (original) ["zeroerr-original"] else if (unrestricted) ["zeroerr-unrestricted"] else [
       "zeroerr",
       "ur5e",
       "fairino5_v6"
@@ -568,8 +568,8 @@ class CellRegistration {
             transform(AssemblyFrames.compose(baseInverse, stockPiece.frame)));
           for (piece in held) {
             final local = AssemblyFrames.compose(flangePose, AssemblyFrames.compose(inverseMount, piece.frame));
-            final member = piece.name.contains("gripperA/finger") ? "fingers/A" : piece.name.contains("gripperB/finger")
-              ? "fingers/B" : "dual-tool";
+            final member = if (piece.name.contains("gripperA/finger")) "fingers/A"
+              else if (piece.name.contains("gripperB/finger")) "fingers/B" else "dual-tool";
             builder.add("dual/" + piece.name,
               Mechanism(id, flange.link.id),
               piece.vertices,
@@ -812,8 +812,9 @@ class CellRegistration {
           final from = [for (p in solved) if (p.name == fromName && p.channel == fromC) p];
           final to = [for (p in solved) if (p.name == toName && p.channel == c) p];
           final parked = [for (p in solved) if (p.name == "outside staging" && p.channel == fromC) p];
-          final start:Null<Array<Float>> = fromName == "ready" ? (parked.length == 0 ? null : parked[0].q) : from.length
-            == 0 ? null : from[0].q;
+          final start:Null<Array<Float>> = if (fromName == "ready")(if (parked.length == 0) null else parked[0].q)
+            else if (from.length
+            == 0) null else from[0].q;
           final end:Null<Array<Float>> = to.length == 0 ? null : to[0].q;
           var states:Array<JsonObject> = [];
           if (!refining && start != null && end != null) {
@@ -973,14 +974,14 @@ class CellRegistration {
         final best = modelReports[0];
         final stage = [for (p in best.poses) if (p.name == "outside staging" && p.channel == "A" && p.q != null) p];
         final staged = stage.length > 0 ? stage[0].q : null;
-        final visible = staged ?? (id.startsWith("zeroerr") ? [
+        final visible = staged ?? (if (id.startsWith("zeroerr")) [
           0.2,
           -0.8,
           1.0,
           0.1,
           -0.6,
           0.2
-        ] : [
+        ] else [
           0.0,
           -1.0,
           1.3,
@@ -1005,9 +1006,8 @@ class CellRegistration {
         "sourceFingerprint" => sourceHash,
         "candidates" => modelReports,
         "examinedCandidates" => examined,
-        "solverMode" => numericOnly
-          ? "numeric_only_control" : selectedSolver.exact == null
-          ? "numeric_fallback" : "analytic_with_numeric_fallback",
+        "solverMode" => if (numericOnly) "numeric_only_control" else if (selectedSolver.exact == null)
+          "numeric_fallback" else "analytic_with_numeric_fallback",
         "unsupportedDiagnostic" => selectedSolver.unsupportedDiagnostic
       ]));
     }

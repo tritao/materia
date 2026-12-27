@@ -935,12 +935,13 @@ class MachineTendingInterfaceTests {
         final failure = CncSessionProvider.failure(simulation);
         if (failure != null) throw 'CNC failed while waiting for $name: $failure';
       }
-      final detail = name
-        == RobotInterfaceChannels.PART_PRESENT ? looseBlankImage() : name == RobotInterfaceChannels.CYCLE_COMPLETE ? {
+      final detail = if (name
+        == RobotInterfaceChannels.PART_PRESENT) looseBlankImage()
+        else if (name == RobotInterfaceChannels.CYCLE_COMPLETE) {
           final lines = (@:privateAccess Present.of(player).source).split("\n");
-          final line = (Present.of(player).currentLine > 0
-            && Present.of(player).currentLine <= lines.length)
-            ? lines[Present.of(player).currentLine - 1].trim() : "<between lines>";
+          final line = (if (Present.of(player).currentLine > 0
+            && Present.of(player).currentLine <= lines.length) lines[Present.of(player).currentLine - 1].trim()
+            else "<between lines>");
           final progress = (@:privateAccess Present.of(player).motion).progress();
           final playerRobot = @:privateAccess Present.of(player).robot;
           final playerChannels = @:privateAccess Present.of(player).channels;
@@ -961,8 +962,8 @@ class MachineTendingInterfaceTests {
             'joint=${drive.joint}, scale=${drive.radiansPerSpeedUnit}, maxRate=${drive.maxRate}, maxEffort=${drive.maxEffort}'];
           final owner = simulation.world.robot("assembly:tending-controllers:mill/cncController");
           final state = owner?.snapshot();
-          final joints = owner == null ? [] : owner.description().joints;
-          final links = owner == null ? [] : owner.description().links;
+          final joints = (if (owner == null) [] else owner.description().joints);
+          final links = (if (owner == null) [] else owner.description().links);
           final robotIds = simulation.simulatedRobotIds();
           final watchedLinks = [for (linkName in [
             "mill/mill/spindle",
@@ -972,13 +973,13 @@ class MachineTendingInterfaceTests {
           ]) links.indexOf(linkName)];
           final watchedContacts = [for (contact in physicalSimulation.robotContacts(machineRuntime)) if (contact.active
             && watchedLinks.contains(contact.linkIndex)) {
-              final otherRobotId = (contact.otherRobot >= 0
-                && contact.otherRobot < robotIds.length) ? robotIds[contact.otherRobot] : "<unmapped robot>";
+              final otherRobotId = (if (contact.otherRobot >= 0
+                && contact.otherRobot < robotIds.length) robotIds[contact.otherRobot] else "<unmapped robot>");
               final otherRobot = simulation.world.robot(otherRobotId);
-              final otherLinks = otherRobot == null ? [] : otherRobot.description().links;
-              final otherLink = (contact.otherLink >= 0
-                && contact.otherLink < otherLinks.length)
-                ? otherLinks[contact.otherLink] : 'link-${contact.otherLink}';
+              final otherLinks = (if (otherRobot == null) [] else otherRobot.description().links);
+              final otherLink = (if (contact.otherLink >= 0
+                && contact.otherLink < otherLinks.length) otherLinks[contact.otherLink]
+                else 'link-${contact.otherLink}');
               '${links[contact.linkIndex]} -> ${contact.otherKind}/$otherRobotId/$otherLink d=${contact.distance}';
             }];
           final motionState:Array<String> = [];
@@ -1002,8 +1003,9 @@ class MachineTendingInterfaceTests {
             + 'spindle-command-rpm=$spindleCommand, direction=$spindleDirection, drive=${spindleDrive.join("; ")}, '
             + 'signals=${sensorImage()}, spindle-contacts=${watchedContacts.join("; ")}, '
             + 'joints=${motionState.join("; ")}';
-        }
-          : "";
+        } else {
+        "";
+      };
       throw 'Timed out waiting for $name=$expected at ${Present.of(simulation.activeSession()).simulationTime()} s $detail';
     }
     function request(name:String, response:String, maxTicks:Int):Void {

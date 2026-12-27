@@ -309,7 +309,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     var fixedMates = 0;
     for (mate in assembly.mates) {
       if (mate.isKinematic()) {
-        final jId = mate.id ?? (mate.label.trim() != "" ? mate.label.trim() : '${mate.from}->${mate.to}');
+        final jId = mate.id ?? (if (mate.label.trim() != "") mate.label.trim() else '${mate.from}->${mate.to}');
         final parentOcc = parseOccurrenceId(mate.from) ?? mate.from;
         final childOcc = parseOccurrenceId(mate.to) ?? mate.to;
         final unit = mate.kind.trim().toLowerCase() == "prismatic" ? "mm" : "deg";
@@ -449,8 +449,8 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     if (path != null && source != null) {
       return Err(CommandError("ambiguous_input", 'Provide either "path" or "source", not both'));
     }
-    final resolvedPath = path != null
-      ? HxonInput.absolutePath(path) : (sourcePath != null ? HxonInput.absolutePath(sourcePath) : null);
+    final resolvedPath = if (path != null) HxonInput.absolutePath(path) else if (sourcePath != null)
+      HxonInput.absolutePath(sourcePath) else null;
     final rawSource = if (path != null) {
       switch Files.readText(resolvedPath ?? path) {
         case Ok(text): text;
@@ -759,7 +759,8 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       case Boolean(b): {display: b ? "true" : "false", numeric: null, type: "bool", unit: null};
       case Text(s): {display: s, numeric: null, type: "string", unit: null};
       case Number(n, dim):
-        final unit = dim == "" ? null : (QuantityUnits.displayUnit(dim) == "" ? dim : QuantityUnits.displayUnit(dim));
+        final unit = if (dim == "") null else if (QuantityUnits.displayUnit(dim) == "") dim
+          else QuantityUnits.displayUnit(dim);
         final disp = unit != null ? '${formatQuantity(n)}$unit' : formatQuantity(n);
         {display: disp, numeric: round3(n), type: dim == "" ? "number" : 'quantity:$dim', unit: unit};
       case List(items):

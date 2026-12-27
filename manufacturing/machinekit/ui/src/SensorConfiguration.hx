@@ -864,8 +864,8 @@ class SensorConfiguration implements Observable implements std.Disposable {
     options.validator = (_, value) -> {
       final next = floatValue(value);
       final suffix = unit == null ? "" : " " + unit;
-      return next < min ? '$label must be at least $min$suffix' : next > max
-        ? '$label must be at most $max$suffix' : null;
+      return if (next < min) '$label must be at least $min$suffix' else if (next > max)
+        '$label must be at most $max$suffix' else null;
     };
     return PropertyDescriptor(sensor.id + ":" + id, label, PropertyType.Float, () -> {
       // A mount change moves the sensor to another frame, whose values the row then shows.

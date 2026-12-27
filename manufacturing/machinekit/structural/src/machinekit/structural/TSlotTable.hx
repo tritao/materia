@@ -268,8 +268,8 @@ class TSlotTable extends MachineAssembly {
     }
     if (id == "top" || id.startsWith("top-mount-")) return "worktop";
     if (id.startsWith("rear-brace")) return "bracing";
-    final group = (id.startsWith("base-")
-      || id.startsWith("post-base-")) ? "base" : id.startsWith("lower-") ? "lower-frame" : "upper-frame";
+    final group = if (id.startsWith("base-")
+      || id.startsWith("post-base-")) "base" else if (id.startsWith("lower-")) "lower-frame" else "upper-frame";
     final connection =
       Patterns.compile("^(.*(?:bracket-.*|joint-.*|post-base-.*?))-(?:leg|rail)-(?:screw|nut)$").find(id);
     if (connection != null) return group + "/connections/" + connection.group(1);

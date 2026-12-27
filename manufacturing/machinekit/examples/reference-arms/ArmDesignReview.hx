@@ -171,8 +171,9 @@ class ArmDesignReview {
           "q" => selected,
           "clear" => selected != null,
           "witness" => witness,
-          "reason" => selected
-            != null ? "clear_solution_found" : options.length == 0 ? "no_solution_found" : "no_clear_candidate_found"
+          "reason" => if (selected
+            != null) "clear_solution_found" else if (options.length == 0) "no_solution_found"
+            else "no_clear_candidate_found"
         ]));
       }
       for (task in tasks) {
@@ -193,7 +194,7 @@ class ArmDesignReview {
                 da += (a[i] - seed[i]) * (a[i] - seed[i]);
                 db += (b[i] - seed[i]) * (b[i] - seed[i]);
               }
-              return da < db ? -1 : da > db ? 1 : 0;
+              return if (da < db) -1 else if (da > db) 1 else 0;
             });
           }
           for (q in options) {

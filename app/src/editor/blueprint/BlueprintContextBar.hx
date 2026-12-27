@@ -62,9 +62,8 @@ class BlueprintContextBar {
       wrapMode = LayoutWrapMode.Wrap
     };
 
-    final clashLabel = !info.checked ? "Check Clashes"
-      : (info.clashCount == 0 && info.floatingMateCount == 0 ? "Clashes: 0"
-      : 'Clashes: ${info.clashCount}');
+    final clashLabel = if (!info.checked) "Check Clashes" else if (info.clashCount == 0 && info.floatingMateCount == 0)
+      "Clashes: 0" else 'Clashes: ${info.clashCount}';
     final snapLabel = info.snapActive ? "Snap Mate (Active)" : "Snap Mate";
 
     final items:Array<Keyed> = [Keyed("bp-ctx-title", Text("Assembly", null, tokens.textSecondary)),

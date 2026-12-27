@@ -44,8 +44,8 @@ class SheetToolController {
           kind: hit.kind,
           paperX: hit.paperX,
           paperY: hit.paperY,
-          label: hit.kind == "circle" ? 'Center ∅${formatNum(hit.radiusModel * 2.0)}'
-            : (hit.kind == "midpoint" ? "Midpoint" : "Vertex")
+          label: if (hit.kind == "circle") 'Center ∅${formatNum(hit.radiusModel * 2.0)}'
+        else if (hit.kind == "midpoint") "Midpoint" else "Vertex"
         };
       case Diameter:
         final hit = SheetSnap.nearestCircle(targets, paperX, paperY, 10.0);

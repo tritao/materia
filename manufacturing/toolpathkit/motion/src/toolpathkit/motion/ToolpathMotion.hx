@@ -50,7 +50,8 @@ class ToolpathMotion {
           final rapidFeed = rapid ? wireBinding.rapidFeed(geometry, wire, binding.rapidSpeed) : 0;
           // Wire rapid F is explicit (e.g. Marlin G0), while zero requests
           // the guide rapid limit. Point-machine travel policy is separate.
-          final speed = rapid ? ((binding.rapidsAtFeed || feed > 0) ? Math.min(feed, rapidFeed) : rapidFeed) : feed;
+          final speed = if (rapid)(if (binding.rapidsAtFeed || feed > 0) Math.min(feed, rapidFeed) else rapidFeed)
+            else feed;
           wireMoves.set(machineOps.length, RuledWirePrimitive(geometry, wire, origin, speed,
             binding.positionTolerance, binding.orientationTolerance,
             wireContexts?.get(opIndex)));

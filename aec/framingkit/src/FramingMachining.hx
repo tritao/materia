@@ -133,7 +133,7 @@ class FramingMachining {
         final trackStation = (studX - trackX) * track.trackFactor();
         // Floor joists stop at the inside face of each rim web.
         final contact = trackZ - studZ;
-        final studStation = stud.role != "joist" ? contact : track.flipped ? stud.length - notchLength : 0;
+        final studStation = if (stud.role != "joist") contact else if (track.flipped) stud.length - notchLength else 0;
         final rake = track.trackSlope;
         final punch = rake == 0 ? trackStation + flange / 2 : track.flangeStation(stud.centerX());
         final height = rake == 0 ? contact + flange / 2 : track.flangeZ(punch) - studZ;

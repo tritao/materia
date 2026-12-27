@@ -178,10 +178,10 @@ class CadInspectorSections {
     if (pickedLabel != null) rows.push(Keyed("picked-element", Text(pickedLabel)));
     if (scene.isCadPart(selected.id) && scene.hasCadOutput(selected.id)) {
       rows.push(Keyed("face-selection",
-        Text(scene.selectedCadEdgeIndex >= 0 ? "Selected edge " + (scene.selectedCadEdgeIndex + 1)
-        : scene.selectedCadFaceIndex < 0 ? "Click a CAD face or edge to select it" : selected.kind
-        == "cad-plate" ? "Selected face " + (scene.selectedCadFaceIndex + 1) + " · Add hole uses the picked location"
-        : "Selected face " + (scene.selectedCadFaceIndex + 1))));
+        Text(if (scene.selectedCadEdgeIndex >= 0) "Selected edge " + (scene.selectedCadEdgeIndex + 1)
+        else if (scene.selectedCadFaceIndex < 0) "Click a CAD face or edge to select it" else if (selected.kind
+        == "cad-plate") "Selected face " + (scene.selectedCadFaceIndex + 1)
+        + " · Add hole uses the picked location" else "Selected face " + (scene.selectedCadFaceIndex + 1))));
     }
     if (selected.kind == "cad-preview" && scene.selectedCadEdgeIndex >= 0) {
       rows.push(Keyed("edge-selection",

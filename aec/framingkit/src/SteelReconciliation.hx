@@ -61,9 +61,9 @@ class SteelReconciliation {
       count(b.pieceId(), b.part.section.profile, ROOF, b.part.section.route,
         b.part.section.profile, b.part.role, b.part.length, b.kg());
     }
-    lines.sort((a, b) -> a.scope != b.scope ? (a.scope == SHOP ? -1 : 1)
-      : a.route != b.route ? std.Comparison.compare((a.route:String), (b.route:String))
-      : a.profile != b.profile ? std.Comparison.compare(a.profile, b.profile) : std.Comparison.compare(a.role, b.role));
+    lines.sort((a, b) -> if (a.scope != b.scope)(if (a.scope == SHOP) -1 else 1) else if (a.route != b.route)
+      std.Comparison.compare((a.route:String), (b.route:String)) else if (a.profile != b.profile)
+      std.Comparison.compare(a.profile, b.profile) else std.Comparison.compare(a.role, b.role));
   }
 
   /** Pieces in one scope, or in both. */

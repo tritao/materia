@@ -168,7 +168,7 @@ class HobberUnit extends MachineAssembly {
     fixedPart(HobberDrives.member(id, "nut"), nut, requireAt("nut"), HobberDrives.member(id, "nutCarrier"), blockPose);
     final ratio = addTransmission(HobberDrives.member(id, "lead"), id, HobberDrives.member(id, "screw-turn"),
       Transmission.LeadScrew(HobberDrives.member(id, "screw"), HobberDrives.member(id, "nut")),
-      id == "Z" ? Opposite : id == "X" ? Opposite : Same);
+      if (id == "Z") Opposite else if (id == "X") Opposite else Same);
     addMate(HobberDrives.member(id, "screw-turn"), Continuous, HobberDrives.member(id, "mount"), id + "turnParent",
       HobberDrives.member(id, "screw"), id + "turnChild", ratio * initial);
     fixedPart(HobberDrives.member(id, "floating"), dr.floating, requireAt("floating"), floatingPad);

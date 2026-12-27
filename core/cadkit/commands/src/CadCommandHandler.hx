@@ -209,7 +209,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
         defer f.close();
         final c = f.center();
         final n = f.faceNormal();
-        final name = faceIdx?.names?.get(i) ?? (i < faceNames.length && faceNames[i] != "" ? faceNames[i] : null);
+        final name = faceIdx?.names?.get(i) ?? (if (i < faceNames.length && faceNames[i] != "") faceNames[i] else null);
         final ownerStep = faceIdx?.owners?.get(i);
         faces.push(CadFaceInfo(i, name, ownerStep, surfaceLabel(f.surfaceKind()), f.faceArea(),
           CadPoint(c.get_x(), c.get_y(), c.get_z()), CadPoint(n.get_x(), n.get_y(), n.get_z())));
@@ -329,10 +329,10 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     }
     final datumPlanes:Array<String> = [];
     for (dp in part.datumPlane)
-      datumPlanes.push(dp.header.id ?? (dp.header.labels.length > 0 ? dp.header.labels[0] : "datumPlane"));
+      datumPlanes.push(dp.header.id ?? (if (dp.header.labels.length > 0) dp.header.labels[0] else "datumPlane"));
     final datumAxes:Array<String> = [];
     for (da in part.datumAxis)
-      datumAxes.push(da.header.id ?? (da.header.labels.length > 0 ? da.header.labels[0] : "datumAxis"));
+      datumAxes.push(da.header.id ?? (if (da.header.labels.length > 0) da.header.labels[0] else "datumAxis"));
     final activeExtensions:Array<String> = [];
     for (ext in doc.extensions) {
       final kinds = ext.blockKinds();

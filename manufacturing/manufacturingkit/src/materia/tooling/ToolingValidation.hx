@@ -38,7 +38,7 @@ class ToolingReadiness {
       && check.status != Pending && check.status != Unsupported) {
       throw "Invalid tooling validation status";
     }
-    final expected = check.status == Pass ? Info : check.status == Pending ? Warning : Error;
+    final expected = if (check.status == Pass) Info else if (check.status == Pending) Warning else Error;
     if (check.severity != expected) throw "Invalid tooling validation severity/status consistency";
   }
 

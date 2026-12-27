@@ -474,10 +474,8 @@ class ExtrusionLibraryTests {
       final minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
       final maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
       for (entry in assembly.components()) {
-        final kind = (entry.component is machinekit.extrusion.ExtrusionMember)
-          ? "member"
-          : (entry.component is machinekit.extrusion.ExtrusionAccessory)
-          ? entry.component.kind : "screw";
+        final kind = if (entry.component is machinekit.extrusion.ExtrusionMember) "member"
+          else if (entry.component is machinekit.extrusion.ExtrusionAccessory) entry.component.kind else "screw";
         counts.set(kind, (counts.exists(kind) ? counts.get(kind) : 0) + 1);
         if (kind != "member") continue;
         final member = cast(entry.component, machinekit.extrusion.ExtrusionMember);
@@ -512,7 +510,7 @@ class ExtrusionLibraryTests {
               final p = materia.assembly.AssemblyFrames.transformPoint(inverse, nut.x, nut.y, nut.z);
               near(p.x, 0, "Rail nut is centred across the slot");
               near(p.y, g / 2, "Rail nut seats on the rail face");
-              near(p.z, end == 0 ? 0.55 * g : (axis == 0 ? builder.width : builder.depth) - 2.55 * g,
+              near(p.z, if (end == 0) 0.55 * g else (if (axis == 0) builder.width else builder.depth) - 2.55 * g,
                 "Both rail ends align with corner hardware");
             }
           }

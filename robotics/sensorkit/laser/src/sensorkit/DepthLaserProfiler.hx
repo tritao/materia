@@ -44,7 +44,7 @@ class DepthLaserProfiler {
     }
     points.sort((a, b) -> {
       final aa = LaserCalibration.dot(a, c.axis), bb = LaserCalibration.dot(b, c.axis);
-      return aa < bb ? -1 : aa > bb ? 1 : 0;
+      return if (aa < bb) -1 else if (aa > bb) 1 else 0;
     });
     final distinct:Array<LaserPoint> = [];
     for (point in points) {

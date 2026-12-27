@@ -22,7 +22,7 @@ import std.bytes.Bytes;
     for (i in 0...6) {
       for (axis in 0...3) {
         vertices.setDouble(i * 24 + axis * 8, points[i][axis]);
-        normals.setDouble(i * 24 + axis * 8, axis == (crease && i >= 3 ? 1 : 2) ? 1 : 0);
+        normals.setDouble(i * 24 + axis * 8, if (axis == (if (crease && i >= 3) 1 else 2)) 1 else 0);
       }
       if (i < (open ? 3 : 6)) indices.setInt32(i * 4, i);
     }

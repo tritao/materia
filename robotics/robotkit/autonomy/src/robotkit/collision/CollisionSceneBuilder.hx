@@ -151,8 +151,8 @@ class CollisionSceneBuilder {
       case Held(_, _):
         CollisionMarginClass.Held;
       case Mechanism(controller, _):
-        controller == this.owner
-          ? (tool ? CollisionMarginClass.Tool : CollisionMarginClass.Installed) : CollisionMarginClass.Air;
+        if (controller == this.owner)
+          (if (tool) CollisionMarginClass.Tool else CollisionMarginClass.Installed) else CollisionMarginClass.Air;
       case Loose:
         CollisionMarginClass.Work;
       case Fixture:

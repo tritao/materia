@@ -111,14 +111,14 @@ class ExtrusionObjectKind implements CadObjectKindProvider {
       final info = PropertyDescriptorOptions {category = "Extrusion", readOnly = true};
       result.push(PropertyDescriptor(prefix + "slot-mate", "Attachment", PropertyType.Text, () -> {
         final current = scene.extrusionPlacement.mate(id);
-        return PropertyValue.Text(current == null ? "Detached" : current.parent
-          + (current.end != null ? (current.end == 0 ? " · start end" : " · finish end")
-          : " · face " + current.face + " · slot " + current.slot));
+        return PropertyValue.Text(if (current == null) "Detached" else current.parent
+          + (if (current.end != null)(if (current.end == 0) " · start end" else " · finish end") else " · face "
+          + current.face + " · slot " + current.slot));
       }, (_, _) -> {}, info));
       result.push(PropertyDescriptor(prefix + "mount-status", "Mount status", PropertyType.Text, () -> {
         final diagnostics = scene.extrusionPlacement.diagnostics;
-        return PropertyValue.Text(diagnostics.length == 0
-          ? currentMate.end == null ? "Fixed to slot" : "Fixed to end" : diagnostics.join("; "));
+        return PropertyValue.Text(if (diagnostics.length == 0)
+          (if (currentMate.end == null) "Fixed to slot" else "Fixed to end") else diagnostics.join("; "));
       }, (_, _) -> {}, info));
       if (currentMate.end == null) {
         final position = PropertyDescriptorOptions {category = "Extrusion", unit = "mm", recordHistory = false};

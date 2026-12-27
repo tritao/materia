@@ -102,7 +102,7 @@ function slopedMultiPlot():Terrain {
   for (yi in 0...ys.length) {
     for (xi in 0...xs.length) {
       final id = 'sp$idx';
-      final name = idx == 2 ? "SE Outfall" : idx == 0 ? "SW Head" : 'P$idx';
+      final name = if (idx == 2) "SE Outfall" else if (idx == 0) "SW Head" else 'P$idx';
       pts.push(SurveyPoint(id, name, xs[xi], ys[yi], zAt(xs[xi], ys[yi])));
       idx++;
     }

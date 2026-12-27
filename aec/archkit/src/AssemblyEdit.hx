@@ -276,9 +276,9 @@ class AssemblyEdit {
     final block = level == "" ? plan.wallBlock(target) : doc.byId(level);
     if (block != null && (level != "" || block.kind == "wall" || block.kind == "partition" || block.kind == "roof")) {
       final cassette = plan.building.roofs.exists(r -> r.spec.id == target && r.spec.cassettePattern != "");
-      final name = cassette ? "cassetteCover" : level == "" ? "assembly" : "slabAssembly";
-      final previous = level != "" && block.field("slab") != null ? "slab"
-        : !cassette && block.kind == "roof" && block.field("thickness") != null ? "thickness" : name;
+      final name = if (cassette) "cassetteCover" else if (level == "") "assembly" else "slabAssembly";
+      final previous = if (level != "" && block.field("slab") != null) "slab"
+        else if (!cassette && block.kind == "roof" && block.field("thickness") != null) "thickness" else name;
       final field = block.field(previous);
       if (field != null) {
         switch field.expression {

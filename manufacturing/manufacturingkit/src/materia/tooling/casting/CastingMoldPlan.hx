@@ -341,7 +341,7 @@ class MoldOpenings {
     operationId: record.operationId,
     kind: record.kind
       == PenetrationClass.OutsideCasting ? MoldOpeningKind.ExteriorOpening : MoldOpeningKind.ToolingOpening,
-    sealingIds: record.insertId != null ? [record.insertId] : record.coreId != null ? [record.coreId] : [],
+    sealingIds: if (record.insertId != null) [record.insertId] else if (record.coreId != null) [record.coreId] else [],
     sealSpec: record.sealMaterial,
     protection: record.kind == PenetrationClass.OutsideCasting ? null : {
       kind: record.kind,

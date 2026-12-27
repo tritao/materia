@@ -18,9 +18,9 @@ class RuledCurves {
     if (a.station == b.station) throw "Exact ruled curves need profiles at distinct stations";
     if (a.signedArea * b.signedArea <= 0) throw "Exact ruled curves need matching winding";
     if (maxSpans < 1) throw "Exact ruled curves need a positive span budget";
-    final sync = syncPoints == null ? (a.segments.length == b.segments.length ? [
+    final sync = if (syncPoints == null)(if (a.segments.length == b.segments.length) [
       for (i in 0...a.segments.length) ProfileSync(i, i)
-    ] : [ProfileSync(0, 0)]) : [for (p in syncPoints) ProfileSync(p.a, p.b)];
+    ] else [ProfileSync(0, 0)]) else [for (p in syncPoints) ProfileSync(p.a, p.b)];
     if (sync.length == 0 || sync[0].a != 0 || sync[0].b != 0) {
       throw "Exact profile synchronization must start at (0,0)";
     }

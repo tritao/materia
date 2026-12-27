@@ -21,7 +21,7 @@ struct OpeningPosition {
   }
 
   public static function reference(end:Bool, centre:Bool):String
-    return centre ? (end ? "centreEnd" : "centreOffset") : (end ? "end" : "offset");
+    return if (centre)(if (end) "centreEnd" else "centreOffset") else if (end) "end" else "offset";
 
   public static function lockAt(plan:Plan, id:String, end:Bool):String {
     if (DimensionLock.pinned(plan, id, "centred")) return "centred";

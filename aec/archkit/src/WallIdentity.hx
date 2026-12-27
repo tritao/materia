@@ -8,7 +8,7 @@ import std.text.TextCursor;
 /** Derived IDs follow the contact topology, independent of coordinates and HXON override blocks. */
 internal class WallIdentity {
   public static function generated(owner:String, side:String, neighbor:String, span:String):String
-    return 'auto-$owner-$side-' + (neighbor == "" ? span : neighbor + (span == "shared" ? "" : "-" + span));
+    return 'auto-$owner-$side-' + (if (neighbor == "") span else neighbor + (if (span == "shared") "" else "-" + span));
 
   public static function selector(w:Wall):String {
     final prefix = generated(w.owner, w.face, "", "");

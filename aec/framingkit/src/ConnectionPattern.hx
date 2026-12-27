@@ -210,7 +210,7 @@ class ConnectionPattern {
         }
         centers.sort((a, b) -> {
           final delta = Math.abs(a - mid) - Math.abs(b - mid);
-          return delta == 0 ? std.Comparison.compare(a, b) : delta < 0 ? -1 : 1;
+          return if (delta == 0) std.Comparison.compare(a, b) else if (delta < 0) -1 else 1;
         });
         var center = mid;
         var chosen:Null<EaveFixing> = null;

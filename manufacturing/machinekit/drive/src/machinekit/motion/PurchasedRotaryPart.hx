@@ -42,11 +42,12 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
     final v = P.resolve(parameters(), overrides);
     variant = v.token("variant");
     axis = RotaryAxisSpec(v, "housing", "housing", "housing");
-    super(variant == "body" ? PURCHASE_ID : variant == "rotor" ? "PURCHASED-DD-ROTOR" : "ROTARY-AXIS-SEAT-ADAPTER",
-      variant == "body"
-      ? "Purchased direct-drive table; specification in STRAIN_WAVE_RESEARCH.md; mounting interface provisional"
-      : variant == "rotor" ? "Rotating envelope included in purchased table"
-      : "Ground steel table seat adapter, provisional mounting pattern",
+    super(if (variant == "body") PURCHASE_ID else if (variant == "rotor") "PURCHASED-DD-ROTOR"
+      else "ROTARY-AXIS-SEAT-ADAPTER",
+      if (variant == "body")
+      "Purchased direct-drive table; specification in STRAIN_WAVE_RESEARCH.md; mounting interface provisional"
+      else if (variant == "rotor") "Rotating envelope included in purchased table"
+      else "Ground steel table seat adapter, provisional mounting pattern",
       "steel",
       false,
       v);
@@ -55,11 +56,11 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
       if (v.token(name + "Basis") != "Catalog") catalogueRatings = false;
     }
     addFacet(EngineeringMetadata(ComponentValues()
-      .setToken("ratingsBasis", variant == "adapter" ? "Stated" : catalogueRatings ? "Catalog" : "Assumed")
+      .setToken("ratingsBasis", if (variant == "adapter") "Stated" else if (catalogueRatings) "Catalog" else "Assumed")
       .setToken("errorsBasis", "Assumed")
       .setToken("source", catalogueRatings ? v.token("continuousTorqueReason") : "")));
-    final height = variant == "body" ? axis.number("height") - axis.number("faceThickness")
-      : variant == "rotor" ? axis.number("faceThickness") : v.number("adapterHeight");
+    final height = if (variant == "body") axis.number("height") - axis.number("faceThickness")
+      else if (variant == "rotor") axis.number("faceThickness") else v.number("adapterHeight");
     if (height <= 0
       || axis.number("mass") <= axis.number("rotatingMass")) {
       throw "invalid purchased rotary mass/envelope";

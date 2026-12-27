@@ -48,7 +48,7 @@ class Iso1328 {
     };
     final value = base * Math.pow(2, (grade - 5) / 2);
     if (!rounded) return value;
-    final step = value > 10 ? 1.0 : value >= 5 ? 0.5 : 0.1;
+    final step = if (value > 10) 1.0 else if (value >= 5) 0.5 else 0.1;
     return Math.round(value / step) * step;
   }
   /** null means worse than class 11; never clamp a failing measurement. */

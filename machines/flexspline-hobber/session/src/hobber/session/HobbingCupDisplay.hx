@@ -75,7 +75,7 @@ class HobbingCupDisplay {
         }
         for (channel in 0...4) {
           colors.set(at * 4 + channel,
-            c == null ? (channel == 3 ? 255 : 200) : c.bytes.get(i * 4 + channel));
+            if (c == null)(if (channel == 3) 255 else 200) else c.bytes.get(i * 4 + channel));
         }
         at++;
       }

@@ -83,7 +83,7 @@ class BendSequenceChecks {
         20
       ]) : ToolRow([ToolSegment(SingleV(raised), 200)], []);
       final layout = ToolLayout(1600, [
-        ToolStation(part == 3 ? "gooseneck-V12" : part == 4 ? "gapped-V12" : "raised-V12", punchRow, dieRow,
+        ToolStation(if (part == 3) "gooseneck-V12" else if (part == 4) "gapped-V12" else "raised-V12", punchRow, dieRow,
           part == 4 ? 690 : 700)
       ]);
       final elevated = PressBrake(true, layout, null, 30);

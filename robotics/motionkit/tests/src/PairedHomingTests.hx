@@ -93,7 +93,7 @@ class PairedHomingTests {
       f = PairedHomingFixture();
       c = f.cycle();
       slow(f, c);
-      f.next([-0.001, 0.019], [true, false], kind == 2 ? [0, 0] : kind == 3 ? [1, 0] : [2, 0], false);
+      f.next([-0.001, 0.019], [true, false], if (kind == 2) [0, 0] else if (kind == 3) [1, 0] else [2, 0], false);
       if (kind == 0) f.tick--;
       if (kind == 1) f.clock = "changed";
       if (kind == 4) f.omitEdge = true;

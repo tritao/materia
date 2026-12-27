@@ -225,7 +225,8 @@ class SheetEdit {
     final special = view == Sheets.registerView || view == Sheets.roofPlanView;
     if (sheet == null || sheet.kind != "sheet" || (target == null && !special))
       return Err("Missing sheet or view");
-    final title = target != null ? target.labels[0] : view == Sheets.roofPlanView ? "Roof plan" : "Drawing register";
+    final title = if (target != null) target.labels[0] else if (view == Sheets.roofPlanView) "Roof plan"
+      else "Drawing register";
     final table = Sheets.isTable(plan, view);
     if (table) scale = 1;
     final key = Authoring.allocator(plan)();

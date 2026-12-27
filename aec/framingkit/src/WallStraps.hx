@@ -91,7 +91,7 @@ class WallStraps {
       for (e in studs) {
         final m = e.member;
         final c = m.component;
-        final at = c.id == "end-start" ? left : c.id == "end-end" ? right : m.centerX();
+        final at = if (c.id == "end-start") left else if (c.id == "end-end") right else m.centerX();
         final station = edge + (at - left) / dx;
         final h = line.height(station);
         final s = h - c.base;

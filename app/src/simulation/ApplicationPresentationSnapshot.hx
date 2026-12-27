@@ -24,9 +24,9 @@ class ApplicationPresentationSnapshot implements SimulationFrameSummary {
       ?geometryTime:Float,
       ?geometryRevision:Int) {
     this.fidelity = actual;
-    this.revision = geometryRevision ?? (nativeSnapshot
-      == null ? 0 : std.Int64.toInt(nativeSnapshot.stepIndex)) + presentationEpoch * 1000000;
-    this.simulationTime = geometryTime ?? (nativeSnapshot == null ? 0.0 : nativeSnapshot.simulationTime);
+    this.revision = geometryRevision ?? (if (nativeSnapshot
+      == null) 0 else std.Int64.toInt(nativeSnapshot.stepIndex)) + presentationEpoch * 1000000;
+    this.simulationTime = geometryTime ?? (if (nativeSnapshot == null) 0.0 else nativeSnapshot.simulationTime);
     this.sheets = sheets ?? [];
     nativeSnapshot?.dispose();
   }

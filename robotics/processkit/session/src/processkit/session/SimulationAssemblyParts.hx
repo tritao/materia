@@ -262,9 +262,8 @@ class SimulationAssemblyParts {
     final bodies = [for (entry in objects) if (entry.id == id) entry.object];
     if (parts.length + bodies.length != 1) throw 'No unique simulation carrier for "$id"';
     final centreMetres = [for (value in centre) value * physical.metresPerUnit];
-    final carrier:SimulationPartCarrier = custom ?? (parts.length == 1
-      ? ArticulatedPartCarrier(simulation, parts[0], pieces)
-      : RigidObjectCarrier(simulation, bodies[0], centreMetres, pieces));
+    final carrier:SimulationPartCarrier = custom ?? (if (parts.length == 1) ArticulatedPartCarrier(simulation, parts[0],
+      pieces) else RigidObjectCarrier(simulation, bodies[0], centreMetres, pieces));
     final result = SimulationAssemblyPart(id, centreMetres, carrier);
     cache.set(id, result);
     return result;

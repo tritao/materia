@@ -446,7 +446,7 @@ class MepRouter {
         if (alongMm < 0 || alongMm > w.length)
           return Err('Endpoint #${ep.id} along=${alongMm}mm is outside wall #$wallId (length ${w.length}mm)');
         final defaultSide = MepRoutingGeometry.wallDefaultSide(w);
-        var chosenSide = side == 0 ? defaultSide : (side > 0 ? 1 : -1);
+        var chosenSide = if (side == 0) defaultSide else if (side > 0) 1 else -1;
         if (spaceId != null && spaceId != "") {
           final candidates = [1, -1].filter(s -> {
             final probe = MepRoutingGeometry.wallAt(w, alongMm, s, 5.0);
@@ -508,7 +508,8 @@ class MepRouter {
     final pts:Array<Pt3> = [];
     for (i in 0...manual.points.length) {
       final w = manual.points[i];
-      final epId = i == 0 ? manual.startEndpointId : (i == manual.points.length - 1 ? manual.endEndpointId : "");
+      final epId = if (i == 0) manual.startEndpointId else if (i == manual.points.length - 1) manual.endEndpointId
+        else "";
       final ep = epId != "" ? endpointsById.get(epId) : null;
       if (ep != null) {
         pts.push(Pt3(w.x, w.y, w.z, ep.point.id, true, ep.point.device, ep.point.circuit, ep.point.joint,
@@ -533,7 +534,7 @@ class MepRouter {
     for (i in 0...clean.length) {
       final p = clean[i];
       final pid = p.id != "" ? p.id : '${id}_p${nextNodeIndex++}';
-      final plabel = p.label != "" ? p.label : (p.device != "" ? p.device : "Junction");
+      final plabel = if (p.label != "") p.label else if (p.device != "") p.device else "Junction";
       points.push(RoutedPoint(pid, plabel, level, MepRoutingGeometry.roundCoord(p.x),
         MepRoutingGeometry.roundCoord(p.y), MepRoutingGeometry.roundCoord(p.z), p.device, p.circuit, p.joint,
         p.fixture));

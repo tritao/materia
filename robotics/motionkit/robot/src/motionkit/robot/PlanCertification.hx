@@ -393,8 +393,8 @@ class PlanCertification {
     var worst = 0.0;
     var worstTime = 0.0;
     var worstOrientation = 0.0;
-    var tolerance = (authoredPolyline == null && path.authoredGeometry
-      == null) ? context.positionTolerance : authoredPolyline == null ? path.blendTolerance : blendTolerance;
+    var tolerance = if (authoredPolyline == null && path.authoredGeometry
+      == null) context.positionTolerance else if (authoredPolyline == null) path.blendTolerance else blendTolerance;
     var failure:Null<String> = null;
     final positions:Array<Float> = [];
     function inspect(distance:Float, time:Float):Void {
@@ -411,11 +411,11 @@ class PlanCertification {
         final bound = PoseMath.distance(actual, desired.pose) + deviation + 64 * 2.220446049250313e-16 * scale;
         if (bound <= path.blendTolerance) authoredBound = bound;
       }
-      var error = authoredBound ?? (authoredPolyline != null
-        ? Math.min(distanceToSegment(actual, authoredPolyline[0], authoredPolyline[1]),
-        distanceToSegment(actual, authoredPolyline[1], authoredPolyline[2])) : path.authoredGeometry != null
-        ? distanceToGeometry(actual,
-        path.authoredGeometry) : PoseMath.distance(actual,
+      var error = authoredBound
+        ?? (if (authoredPolyline != null) Math.min(distanceToSegment(actual, authoredPolyline[0], authoredPolyline[1]),
+        distanceToSegment(actual, authoredPolyline[1], authoredPolyline[2])) else if (path.authoredGeometry != null)
+        distanceToGeometry(actual,
+        path.authoredGeometry) else PoseMath.distance(actual,
         desired.pose));
       final primitiveIndex = path.indexAfter(distance);
       final primitive = path.primitives[primitiveIndex];
@@ -437,8 +437,9 @@ class PlanCertification {
           error = Math.max(error, Math.sqrt(squared));
         }
       }
-      final allowed = spread + (authoredPolyline
-        != null ? blendTolerance : path.authoredGeometry != null ? path.blendTolerance : desired.positionTolerance);
+      final allowed = spread + (if (authoredPolyline
+        != null) blendTolerance else if (path.authoredGeometry != null) path.blendTolerance
+        else desired.positionTolerance);
       final angle = ToolFreedom.orientationError(actual, desired.pose, path.orientationPolicyAt(distance));
       worstOrientation = Math.max(worstOrientation, angle);
       final cert = certificate;

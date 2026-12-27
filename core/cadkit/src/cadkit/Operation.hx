@@ -19,7 +19,8 @@ class Operation implements std.Disposable {
       key:Null<String> = null,
       name:Null<String> = null) {
     resultKey = key;
-    resultGap = key != null ? "" : inputs == null ? (name ?? "operation") : ShapeKey.gapOf(name ?? "operation", inputs);
+    resultGap = if (key != null) "" else if (inputs == null)(name ?? "operation") else ShapeKey.gapOf(name
+      ?? "operation", inputs);
     threadSources = [];
     try {
       if (inputs != null) {

@@ -85,14 +85,15 @@ class BomDocument {
     if (item == null || count <= 0 || item.quantity <= 0) throw "BOM occurrence needs positive quantity";
     final properties = Bom.copyPanel(item.properties);
     if (properties != null && item.measure != null) throw "Panel area and explicit measure conflict";
-    final unit:BomUnit = properties != null ? SquareMetre : item.measure == null ? Piece : switch item.measure.unit {
-      case "piece": Piece;
-      case "m": Metre;
-      case "m2": SquareMetre;
-      case "kg": Kilogram;
-      case "l": Litre;
-      case _: throw "Unknown BOM quantity unit";
-    };
+    final unit:BomUnit = if (properties != null) SquareMetre else if (item.measure == null) Piece
+      else switch item.measure.unit {
+        case "piece": Piece;
+        case "m": Metre;
+        case "m2": SquareMetre;
+        case "kg": Kilogram;
+        case "l": Litre;
+        case _: throw "Unknown BOM quantity unit";
+      };
     final perItem = properties != null ? properties.areaM2 : item.measure?.value ?? 1.0;
     if (!Math.isFinite(perItem) || perItem <= 0) throw "BOM measure must be finite and positive";
     final amount = item.quantity * count * perItem;

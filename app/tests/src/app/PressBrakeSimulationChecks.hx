@@ -47,8 +47,8 @@ class PressBrakeSimulationChecks {
     var position = start;
     var elapsed = 0.0;
     while ((closing ? position < end : position > end) && elapsed < 30) {
-      final target = closing ? (position < drive.changePoint ? drive.approachSpeed : drive.workingSpeed)
-        : -drive.returnSpeed;
+      final target = if (closing)(if (position < drive.changePoint) drive.approachSpeed else drive.workingSpeed) else
+        -drive.returnSpeed;
       position += target * dt + (velocity - target) * (1 - decay) / rate;
       velocity = target + (velocity - target) * decay;
       elapsed += dt;

@@ -10,7 +10,7 @@ internal class WallBounds {
 
   public function new(walls:Array<Wall>) {
     ordered = walls.copy();
-    ordered.sort((a, b) -> a.left() < b.left() ? -1 : a.left() > b.left() ? 1 : 0);
+    ordered.sort((a, b) -> if (a.left() < b.left()) -1 else if (a.left() > b.left()) 1 else 0);
     var limit = Math.NEGATIVE_INFINITY;
     for (w in ordered) {
       limit = Math.max(limit, w.right());

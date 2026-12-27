@@ -382,13 +382,13 @@ class BoardEnvelope {
     // Group the board's connections by the other end's connector: one place where a set of wires arrives.
     final groups = Map<String, {instance:String, connector:Null<String>, ports:Array<String>, wires:Int}>();
     for (c in assembly.portConnections()) {
-      final other = c.fromInstance == spec.member ? {
-        instance: c.toInstance, port: c.toPort
-      }
-        : c.toInstance == spec.member ? {
-          instance: c.fromInstance, port: c.fromPort
-        }
-        : null;
+      final other = if (c.fromInstance == spec.member) {
+        {instance: c.toInstance, port: c.toPort};
+      } else if (c.toInstance == spec.member) {
+        {instance: c.fromInstance, port: c.fromPort};
+      } else {
+        null;
+      };
       if (other == null) continue;
       final component = need(components, other.instance);
       var found:Null<machinekit.component.ComponentPort> = null;

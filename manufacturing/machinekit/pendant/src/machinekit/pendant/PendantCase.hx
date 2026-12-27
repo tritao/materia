@@ -495,7 +495,7 @@ class PendantCase {
       final smallest = Math.min(Math.min(gaps[0], gaps[1]), Math.min(gaps[2], gaps[3]));
       if (smallest <= 0.0) continue;
       final order = [0, 1, 2, 3];
-      order.sort((a, b) -> gaps[a] < gaps[b] ? -1 : (gaps[a] > gaps[b] ? 1 : 0));
+      order.sort((a, b) -> if (gaps[a] < gaps[b]) -1 else if (gaps[a] > gaps[b]) 1 else 0);
       var placed = false;
       for (direction in order) {
         if (gaps[direction] > MAX_RIB) continue;
@@ -527,7 +527,7 @@ class PendantCase {
           final span = (horizontal ? Math.abs(dx) : Math.abs(dy)) - tower.r - POST_DIAMETER / 2;
           if (span > MAX_RIB) continue;
           final length = span + 2 * RIB_OVERLAP;
-          final sign = horizontal ? (dx > 0 ? 1.0 : -1.0) : (dy > 0 ? 1.0 : -1.0);
+          final sign = if (horizontal)(if (dx > 0) 1.0 else -1.0) else if (dy > 0) 1.0 else -1.0;
           final reach = tower.r - RIB_OVERLAP + length / 2;
           final rib = horizontal ? {
             x: tower.x + sign * reach, y: tower.y, w: length, h: RIB_THICKNESS

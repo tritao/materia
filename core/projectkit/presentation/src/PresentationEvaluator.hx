@@ -58,7 +58,7 @@ class PresentationEvaluator {
     case Illustrative:
       "Illustrative";
     case Checked(_, status, saved, _):
-      saved != fingerprint ? "Stale" : status == Failed ? "Failed" : "Checked";
+      if (saved != fingerprint) "Stale" else if (status == Failed) "Failed" else "Checked";
   }
   public static function evaluate(definition:AssemblyDefinition,
       solved:Map<String, AssemblyFrame>,

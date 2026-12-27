@@ -121,7 +121,7 @@ class JointControls {
     final plane = pose.location.plane;
     if (current.prismatic) {
       final axis = current.mate.axis;
-      final origin = axis == "x" ? plane.origin.x : axis == "y" ? plane.origin.y : plane.origin.z;
+      final origin = if (axis == "x") plane.origin.x else if (axis == "y") plane.origin.y else plane.origin.z;
       if (free.placementValue(child, axis) == null) return Err(refused);
       free = try free.setPlacement(child, axis, origin);
     } else {

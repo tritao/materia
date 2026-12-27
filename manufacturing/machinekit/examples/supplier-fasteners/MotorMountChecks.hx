@@ -37,7 +37,7 @@ class MotorMountChecks {
       part.close();
       assembly.addComponent("frame-" + frame,
         plate,
-        AssemblyFrames.translation(frame == 17 ? 0 : frame == 23 ? 160 : 320, 0, 0));
+        AssemblyFrames.translation(if (frame == 17) 0 else if (frame == 23) 160 else 320, 0, 0));
     }
     final motor = NemaStepper.frame(23);
     for (system in ["TSLOT-30-SLOT8", "TSLOT-40-SLOT8"]) {

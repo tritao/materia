@@ -24,8 +24,8 @@ struct FrameBearing {
   public function diameter():Float return beam() || hanger() ? BaseAnchor.shaft : ConnectionPattern.diameter;
   public function grip():Float return gauge + other + drop;
   public function key():String return 'bearing/${spec.mode}/$gauge/$other/$drop';
-  public function description():String return beam() ? "Beam anchor 10 mm embed 80 mm"
-    : hanger() ? 'Suspension rod 10 mm drop $drop mm' : 'Bearing rivet 4.8 mm grip ${grip()} mm';
+  public function description():String return if (beam()) "Beam anchor 10 mm embed 80 mm" else if (hanger())
+    'Suspension rod 10 mm drop $drop mm' else 'Bearing rivet 4.8 mm grip ${grip()} mm';
 
   public static function stations(width:Float):Int return Math.ceil(width / RimLayout.pitch).max(2);
   public static function fixingId(spec:FrameFixing, index:Int):String

@@ -113,7 +113,7 @@ class SiteBudget {
       final steelKg = budget.totalSteelKg;
       final concreteM3 = budget.totalConcreteM3;
       final baseRates = budget.rateSheet;
-      final cost = baseRates != null ? (prices != null ? budget.priceWith(prices) : baseRates) : null;
+      final cost = if (baseRates != null)(if (prices != null) budget.priceWith(prices) else baseRates) else null;
 
       if (cost != null) {
         final buildingAccount = try HousingAccounting.read(plan, cost, option:, revision:);

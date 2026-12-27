@@ -30,9 +30,8 @@ class RainwaterReview {
     final area = width * depth;
     final ratio = length / depth;
     final shape = Math.pow(depth / width, 0.25);
-    final run = ratio <= 50 ? 1.0
-      : ratio <= 200 ? 1 - 0.2 * (ratio - 50) / 150
-      : Math.max(0, 0.8 - 0.2 * (ratio - 200) / 300);
+    final run = if (ratio <= 50) 1.0 else if (ratio <= 200) 1 - 0.2 * (ratio - 50) / 150 else Math.max(0,
+      0.8 - 0.2 * (ratio - 200) / 300);
     return 0.9 * run * 3.48e-5 * shape * Math.pow(area, 1.25);
   }
 

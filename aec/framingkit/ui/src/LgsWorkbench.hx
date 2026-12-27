@@ -454,7 +454,7 @@ class LgsWorkbench implements Workbench implements ArchitectureProjector impleme
 
   function applyLayout(state:ArchitectureSession, scene:SceneSurface, useSystem:Bool):Void {
     final w = wall(state, scene);
-    final ids = batch.length > 0 ? batch : w == null ? [] : [w.id];
+    final ids = if (batch.length > 0) batch else if (w == null) [] else [w.id];
     if (state.draft != state.accepted) {
       state.reportFramingStatus("Resolve the HXON draft first.");
       return;
@@ -797,8 +797,9 @@ class LgsWorkbench implements Workbench implements ArchitectureProjector impleme
           ? "1 cassette" : units.length + " cassettes") + " / " + ties + " ties / foundation paths verified")]);
       }
       if ((p.walls.length > 0 || bays > 0 || p.bearings.length > 0) && p.clashes.length == 0 && p.audit.errors == 0) {
-        actions.push(btn("apply-layout", originalLayout != null ? "Apply repair" : rimPanel != "" ? "Apply fixings"
-          : bays == 0 ? "Apply " + p.walls.length + " walls" : "Apply framing", () -> applyAutomatic(state)));
+        actions.push(btn("apply-layout", if (originalLayout != null) "Apply repair" else if (rimPanel != "")
+          "Apply fixings" else if (bays == 0) "Apply " + p.walls.length + " walls" else "Apply framing",
+          () -> applyAutomatic(state)));
       }
       for (floor in p.frame.floors) {
         if (p.supports.floors.contains(floor.panel.id)) {

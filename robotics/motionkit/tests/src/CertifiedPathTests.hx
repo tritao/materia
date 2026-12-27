@@ -157,16 +157,16 @@ class CertifiedPathTests extends MotionKitTestSupport {
           ]);
       }
       final cornerEnd = Transform3(goal.x, goal.y + 0.01, goal.z, goal.qx, goal.qy, goal.qz, goal.qw);
-      final op = mode == 5 ? MotionOp.MoveL(goal,
-        "work", 0.002, Blend.ToleranceBlend(0.002)) : (mode == 0 || mode == 7) ? MotionOp.MoveL(goal,
+      final op = if (mode == 5) MotionOp.MoveL(goal,
+        "work", 0.002, Blend.ToleranceBlend(0.002)) else if (mode == 0 || mode == 7) MotionOp.MoveL(goal,
         "work",
         0.002,
-        Blend.ExactStop) : mode == 1
-        ? MotionOp.MoveC(Transform3(pose.x + 0.02, pose.y + 0.01, pose.z, pose.qx, pose.qy, pose.qz, pose.qw),
+        Blend.ExactStop) else if (mode == 1) MotionOp.MoveC(Transform3(pose.x + 0.02, pose.y + 0.01, pose.z, pose.qx,
+        pose.qy, pose.qz, pose.qw),
         goal,
         "work",
         0.002,
-        Blend.ExactStop) : MotionOp.FollowPath(followed,
+        Blend.ExactStop) else MotionOp.FollowPath(followed,
         "work",
         0.002,
         []);
@@ -183,7 +183,7 @@ class CertifiedPathTests extends MotionKitTestSupport {
         check(plans.length == 1, "whole-path context fixture preserves its publication contract");
       }
       if (mode == 3) check(scheduleCalls == 1, "whole-domain event scheduling retains its single timing call");
-      final selected = mode == 6 ? plans.length - 1 : mode == 2 || mode == 4 ? 1 : 0;
+      final selected = if (mode == 6) plans.length - 1 else if (mode == 2 || mode == 4) 1 else 0;
       final sources = [for (i in selected...Math.min(plans.length,
         selected + (mode == 2 || mode == 4 ? 3 : 1)).toInt()) plans[i].retain()];
       final plan = sources[0];

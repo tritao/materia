@@ -22,11 +22,11 @@ class ExtrusionCollision {
       for (i in 1...3) {
         if (spans[i] < spans[axis]) axis = i;
       }
-      final frame = axis == 0 ? F.fromRotationMatrix(0,
-        0, 0, [0.0, 0, 1, 0, 1, 0, -1, 0, 0]) : axis == 1 ? F.fromRotationMatrix(0,
+      final frame = if (axis == 0) F.fromRotationMatrix(0,
+        0, 0, [0.0, 0, 1, 0, 1, 0, -1, 0, 0]) else if (axis == 1) F.fromRotationMatrix(0,
         0,
         0,
-        [1.0, 0, 0, 0, 0, 1, 0, -1, 0]) : F.identity();
+        [1.0, 0, 0, 0, 0, 1, 0, -1, 0]) else F.identity();
       final pose = F.inverse(frame);
       final x = F.transformVector(pose, 1, 0, 0);
       final z = F.transformVector(pose, 0, 0, 1);

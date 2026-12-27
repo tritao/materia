@@ -49,10 +49,10 @@ class PlanHandles {
         if (id == null) continue;
         final wall = frame.level.walls.find(w -> w.id == id);
         if (wall == null) continue;
-        final cx = horizontal ? (face == West ? frame.x(span.west) + 8 : frame.x(span.east) - 8)
-          : frame.x(anchor.centreX());
-        final cy = horizontal ? frame.y(anchor.centreY())
-          : (face == North ? frame.y(span.north) + 8 : frame.y(span.south) - 8);
+        final cx = if (horizontal)(if (face == West) frame.x(span.west) + 8 else frame.x(span.east) - 8)
+          else frame.x(anchor.centreX());
+        final cy = if (horizontal) frame.y(anchor.centreY()) else if (face == North) frame.y(span.north)
+          + 8 else frame.y(span.south) - 8;
         final rect = horizontal ? Rect(cx - 6, cy - 12, 12, 24) : Rect(cx - 12, cy - 6, 24, 12);
         grips.push({rect: rect, wall: wall});
       }

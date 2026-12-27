@@ -43,7 +43,7 @@ class ToolServiceModule extends MachineComponent {
       connector: "inlet"
     });
     for (i in 1...outlets + 1) {
-      final y = outlets == 1 ? 0.0 : (i == 1 ? -11.0 : 11.0);
+      final y = if (outlets == 1) 0.0 else if (i == 1) -11.0 else 11.0;
       addConnector('outlet$i',
         Mount,
         AssemblyFrames.fromRotationMatrix(width / 2, y, 10, [0, 0, 1, -1, 0, 0, 0, -1, 0]));

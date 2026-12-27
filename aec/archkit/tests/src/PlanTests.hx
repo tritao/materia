@@ -1658,15 +1658,15 @@ function stacked():Plan {
       final bars = turnedStair.pieces.filter(p -> p.strip == 0 && p.role == "rail");
       Expect.that(bars.length == 1 && turnedStair.pieces.exists(p -> p.role == "infill"));
       final base = first.vertical ? first.part.x : first.part.y;
-      Expect.that(bars[0].low == base + ((first.vertical ? -first.sign : first.sign) > 0 ? 460 : 0));
+      Expect.that(bars[0].low == base + (if ((if (first.vertical) -first.sign else first.sign) > 0) 460 else 0));
       // Sample both sides of every boundary. Internal seams and the exit must remain clear.
       for (o in turnedStair.openings) {
         for (vertical in [false, true]) {
           for (sign in [-1, 1]) {
             final length = vertical ? o.depth : o.width;
             for (i in 0...length) {
-              final x = vertical ? (sign > 0 ? o.east() + 0.5 : o.x - 0.5) : o.x + i + 0.5;
-              final y = vertical ? o.y + i + 0.5 : (sign > 0 ? o.north() + 0.5 : o.y - 0.5);
+              final x = if (vertical)(if (sign > 0) o.east() + 0.5 else o.x - 0.5) else o.x + i + 0.5;
+              final y = if (vertical) o.y + i + 0.5 else if (sign > 0) o.north() + 0.5 else o.y - 0.5;
               final exposed = !turnedStair.upper.contains(x, y) && !turnedStair.openings.exists(p -> p.contains(x, y));
               if (exposed != turnedStair.guards.exists(g -> g.contains(x, y))) Expect.that(false);
             }

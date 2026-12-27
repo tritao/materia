@@ -31,8 +31,8 @@ class OpeningAlignmentInspector {
             final mark = plan.openingTag(cut.id);
             final title = level.label + " · " + (mark == "" ? "#" + cut.id : mark);
             for (side in ["centre", "start", "end"]) {
-              final edge = side == "centre" ? "Centre" : side == "start" ? (vertical ? "South" : "West")
-                : vertical ? "North" : "East";
+              final edge = if (side == "centre") "Centre" else if (side == "start")(if (vertical) "South" else "West")
+                else if (vertical) "North" else "East";
               options.options.push(PropertyOption(side + ":" + cut.id, title + " · " + edge));
             }
           }

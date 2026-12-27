@@ -166,8 +166,8 @@ class FakeMoonrakerServer {
     function approach(heater:MoonrakerHeater):MoonrakerHeater {
       final goal = heater.target > 0.0 ? heater.target : 22.0;
       final step = 5.0 * seconds;
-      final temp = Math.abs(goal - heater.temperature)
-        <= step ? goal : heater.temperature + (goal > heater.temperature ? step : -step);
+      final temp = if (Math.abs(goal - heater.temperature)
+        <= step) goal else heater.temperature + (if (goal > heater.temperature) step else -step);
       return heater with {temperature: temp};
     }
     extruder = approach(extruder);
@@ -548,7 +548,8 @@ class FakeMoonrakerServer {
           final parts = path.removePrefix("/server/files/").split("/");
           final root = parts.shift();
           final name = [for (part in parts) percentDecode(part)].join("/");
-          final content = root == "config" ? configFiles.get(name) : root == "gcodes" ? files.get(name) : null;
+          final content = if (root == "config") configFiles.get(name) else if (root == "gcodes") files.get(name)
+            else null;
           if (content == null) {
             sendHttp(link,
               404,
@@ -634,7 +635,8 @@ class FakeMoonrakerServer {
       }
       final colon = line.find(":");
       final equals = line.find("=");
-      final at = colon == null ? equals : (equals == null ? colon : (colon.isBefore(equals) ? colon : equals));
+      final at = if (colon == null) equals else if (equals == null) colon else if (colon.isBefore(equals)) colon
+        else equals;
       final own = section;
       if (own == null || at == null || at.equals(line.startIndex())) continue;
       final key = line.slice(line.startIndex(), at).trim().toLowerCase();

@@ -102,6 +102,6 @@ class RobotRuntimeProfileCompiler {
     final length = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
     if (!(length > 0)) return 0;
     final lateral = axis.y / length;
-    return lateral > 0.999 ? 1 : lateral < -0.999 ? -1 : 0;
+    return if (lateral > 0.999) 1 else if (lateral < -0.999) -1 else 0;
   }
 }

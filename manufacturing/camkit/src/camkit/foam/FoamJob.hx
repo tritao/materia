@@ -226,9 +226,9 @@ class FoamJob {
     RuledCurves(a, b, syncPoints, settings.maxSegments);
     final left = a.sample(settings.tolerance / 8, settings.maxSegments);
     final right = b.sample(settings.tolerance / 8, settings.maxSegments);
-    final sync = syncPoints ?? (a.segments.length == b.segments.length ? [
+    final sync = syncPoints ?? (if (a.segments.length == b.segments.length) [
       for (i in 0...a.segments.length) ProfileSync(i, i)
-    ] : [ProfileSync(0, 0)]);
+    ] else [ProfileSync(0, 0)]);
     final paired = RuledProfiles(left.contour, right.contour, [
       for (point in sync) ProfileSync(left.knots[point.a], right.knots[point.b])
     ]);

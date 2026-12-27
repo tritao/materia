@@ -76,7 +76,7 @@ class DetailTexture {
     final perMmV = height / slant;
     function perMmU(v:Float):Float return width / (2 * Math.PI * (radius + (radiusEnd - radius) * v));
     for (k in 0...divisions) {
-      final reach = k % 10 == 0 ? TICK_LONG : k % 5 == 0 ? TICK_MEDIUM : TICK_SHORT;
+      final reach = if (k % 10 == 0) TICK_LONG else if (k % 5 == 0) TICK_MEDIUM else TICK_SHORT;
       final x = k / divisions * width;
       final halfWidth = Math.max(0.7, TICK_HALF_WIDTH * perMmU(0.2));
       stroke(ink, width, height, x, TICK_START * height, x, reach * height, halfWidth);

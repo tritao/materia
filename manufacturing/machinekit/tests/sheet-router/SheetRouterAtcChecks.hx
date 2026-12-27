@@ -133,8 +133,8 @@ class SheetRouterAtcChecks {
       trace:Array<String>,
       measuredGaugeTipMm:Null<Float>
     }> = [];
-    final selectedBed = std.process.Environment.arguments().contains("--bed2600")
-      ? 2600 : std.process.Environment.arguments().contains("--bed3150") ? 3150 : 0;
+    final selectedBed = if (std.process.Environment.arguments().contains("--bed2600")) 2600
+      else if (std.process.Environment.arguments().contains("--bed3150")) 3150 else 0;
     final evidencePath = selectedBed
       == 0 ? "build/sheet-router-work/sr7/sequence.json" : 'build/sheet-router-work/sr7/sequence-y$selectedBed.json';
     final expectedChanges = selectedBed == 0 ? 4 : 2;

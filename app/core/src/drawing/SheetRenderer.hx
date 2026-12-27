@@ -175,7 +175,7 @@ class SheetRenderer {
 
   static function strokeArc(canvas:Canvas, cx:Float, cy:Float, r:Float, startDeg:Float, sweepDeg:Float,
       dashSpec:Null<String>, scale:Float, color:Color, strokeWidth:Float):Void {
-    final clampedSweep = Math.abs(sweepDeg) >= 360.0 ? (sweepDeg >= 0.0 ? 360.0 : -360.0) : sweepDeg;
+    final clampedSweep = if (Math.abs(sweepDeg) >= 360.0)(if (sweepDeg >= 0.0) 360.0 else -360.0) else sweepDeg;
     if (Math.abs(clampedSweep) < 1e-4 || r < 1e-4) return;
     final startRad = startDeg * Math.PI / 180.0;
     final sweepRad = clampedSweep * Math.PI / 180.0;

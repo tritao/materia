@@ -54,7 +54,7 @@ class DocumentRelationships {
     }
     validateRelationshipEndpoint(doc, relationship.source);
     validateRelationshipEndpoint(doc, relationship.target);
-    final insertion = index < 0 ? 0 : (index > doc.relationships.length ? doc.relationships.length : index);
+    final insertion = if (index < 0) 0 else if (index > doc.relationships.length) doc.relationships.length else index;
     doc.relationships.insert(relationship.id.value, insertion, relationship);
     for (property in relationship.properties()) DocumentElements.validatePropertyReferences(doc, property);
   }

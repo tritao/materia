@@ -230,8 +230,8 @@ class ServoSession implements std.Disposable {
     if (atRest) return ServoTick(commanded.copy(), true, true, step);
     final targets = [for (i in 0...indices.length) JointTarget.velocity(indices[i], commanded[i])];
     // The runtime enforces the deadline if this host stalls; a brake in progress gets a short keepalive.
-    final expiry:Null<Int64> = live ? deadlineNs : isAtRest(commanded)
-      ? null : now + Int64.fromFloat(2.0 * controlPeriod * 1e9);
+    final expiry:Null<Int64> = if (live) deadlineNs else if (isAtRest(commanded)) null else now
+      + Int64.fromFloat(2.0 * controlPeriod * 1e9);
     robot.submit(RobotCommand.JointTargets(targets, expiry));
     hasSubmittedTarget = true;
     lastSubmittedAtRest = isAtRest(commanded);

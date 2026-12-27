@@ -183,8 +183,8 @@ class LevenbergMarquardt {
         blocked = true;
       }
     }
-    final status = limitStalled || blocked ? KinematicStatus.LimitBlocked : (stationary
-      || exhausted) ? KinematicStatus.Conflicting : KinematicStatus.IterationLimit;
+    final status = if (limitStalled || blocked) KinematicStatus.LimitBlocked else if (stationary
+      || exhausted) KinematicStatus.Conflicting else KinematicStatus.IterationLimit;
     return SolverSupport.finish(problem, state, work, status, iterations, rankTolerance, true);
   }
 }

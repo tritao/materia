@@ -186,9 +186,9 @@ class BuildingIfc {
       final section = item.section ?? throw Exception('Missing steel section on #$host');
       final horizontal = section.horizontal;
       final flange = horizontal ? item.height : item.width;
-      final center = member.lattice ? Vector(member.centerX(), item.offset, member.centerZ())
-        : floor ? Vector(item.along + item.width / 2, item.base + item.height / 2, item.depth / 2)
-        : Vector(item.along + item.width / 2, baseline + item.offset, item.base + item.height / 2);
+      final center = if (member.lattice) Vector(member.centerX(), item.offset,
+        member.centerZ()) else if (floor) Vector(item.along + item.width / 2, item.base + item.height / 2,
+        item.depth / 2) else Vector(item.along + item.width / 2, baseline + item.offset, item.base + item.height / 2);
       var plane:Plane;
       var geometry:IfcPartGeometry;
       var volume:Float;
@@ -455,8 +455,8 @@ class BuildingIfc {
         bases.add(a.id, a.id, stock, Plane(pos, Vector.X(), Vector.Z()));
         final base = Vector(panel.part.x, panel.part.y, panel.base(floor.storey.elevation));
         children.push(IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:bearing:${a.id}'), a.id,
-          a.description(), a.spec.mode, a.hanger() ? SuspensionRod(a.diameter(), a.grip()) : a.beam()
-          ? AnchorBolt(a.diameter(), a.grip()) : Rivet(a.diameter(), a.grip()),
+          a.description(), a.spec.mode, if (a.hanger()) SuspensionRod(a.diameter(),
+          a.grip()) else if (a.beam()) AnchorBolt(a.diameter(), a.grip()) else Rivet(a.diameter(), a.grip()),
           "Steel", toIfcPlane(Plane(pos.subtract(base), Vector.X(), Vector.Z())),
           solidMesh(stock.shape.tessellate(0.01, 0.1), a.id), length: a.grip(), volume: stock.volume(),
           geometryKey: a.key()));

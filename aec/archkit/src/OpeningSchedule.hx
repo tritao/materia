@@ -112,8 +112,8 @@ class OpeningSchedule {
         for (o in wall.openings) {
           if (o.kind + "s" != q.type) continue;
           final door = plan.door(o.id);
-          final operation = o.operation != "" ? o.operation : door == null ? "fixed" : "single";
-          final hinge = o.hinged() ? o.hinge : door != null && operation == "single" ? door.hinge : "";
+          final operation = if (o.operation != "") o.operation else if (door == null) "fixed" else "single";
+          final hinge = if (o.hinged()) o.hinge else if (door != null && operation == "single") door.hinge else "";
           final swing = door == null || operation == "sliding" ? "" : door.swing;
           final block = plan.binding.document.byId(o.id);
           final type = block == null ? "" : OpeningTypes.typeId(block);
@@ -133,7 +133,7 @@ class OpeningSchedule {
           }
           var group = byKey.get(key);
           if (group == null) {
-            group = OpeningGroup(q.groupBy == "type" ? label : q.groupBy == "size" ? size : level.label);
+            group = OpeningGroup(if (q.groupBy == "type") label else if (q.groupBy == "size") size else level.label);
             byKey.set(key, group);
             groups.push(group);
           }

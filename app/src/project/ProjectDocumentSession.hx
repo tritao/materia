@@ -428,8 +428,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   public function workbenchContext(?files:SceneFileDialogs):WorkbenchContext {
     final editing = architecture;
     if (editing != null) return editing.workbenchContext(files);
-    return WorkbenchContext(mechanical != null || blueprintAssembly != null ? Assembly
-      : scene.hasActiveSketchEdit() ? Sketch : Cad, scene, null, files);
+    return WorkbenchContext(if (mechanical != null
+      || blueprintAssembly != null) Assembly else if (scene.hasActiveSketchEdit()) Sketch else Cad, scene, null, files);
   }
 
   public function newBuilding(name:String):Void {

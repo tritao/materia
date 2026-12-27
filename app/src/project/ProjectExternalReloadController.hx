@@ -168,8 +168,8 @@ class ProjectExternalReloadController {
     var dependencyChanged = rescan;
     var lockChanged = rescan;
     final bp = session.blueprintAssembly;
-    final lockPath = bp != null ? bp.lockfilePath
-      : (session.architecture != null ? BlueprintAssemblySession.siblingLockfilePath(currentPath) : null);
+    final lockPath = if (bp != null) bp.lockfilePath else if (session.architecture != null)
+      BlueprintAssemblySession.siblingLockfilePath(currentPath) else null;
     final lockCanonical = lockPath == null ? null : canonicalPathOrRaw(lockPath);
     final canonicalChanges:Array<String> = [];
 

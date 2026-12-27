@@ -47,7 +47,7 @@ class ZppComponent extends MachineComponent {
       final digest = hash(model());
       digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(12));
     };
-    super("ZPP-" + (isLink() ? (role == "stud-link96" ? "TS96-M10-LINK" : "TS52-M8-LINK") : model()) + "-"
+    super("ZPP-" + (if (isLink())(if (role == "stud-link96") "TS96-M10-LINK" else "TS52-M8-LINK") else model()) + "-"
       + role + "-" + suffix,
       isLink() ? "Nominal threaded pull-stud connection envelope" : "ZPP " + model() + " supplier STEP: " + role,
       (role == "ar-body" || role.contains("soft-jaw")) ? "aluminium 6061" : "steel");
@@ -79,9 +79,9 @@ class ZppComponent extends MachineComponent {
       throw "Unknown ZPP CAD model";
   };
   function isLink():Bool return role == "stud-link" || role == "stud-link96";
-  function model():String return role == "plate96" ? "TS96-155" : role == "stud96"
-    ? "ps20f" : role.startsWith("ar-") ? "AR155_I" : role == "plate" ? "TS52-108" : role == "stud"
-    ? "ps16f" : "CV15075";
+  function model():String return if (role == "plate96") "TS96-155" else if (role == "stud96") "ps20f"
+    else if (role.startsWith("ar-")) "AR155_I" else if (role == "plate") "TS52-108" else if (role == "stud") "ps16f"
+    else "CV15075";
   static function source(model:String):Shape return sources.get(model, () -> {
     final path = directory() + "/" + model + ".stp";
     if (!std.fs.Files.metadata(path).isOk()) throw "Missing ZPP CAD; run python3 tools/suppliers/zppcnc.py --prepare";
@@ -102,15 +102,15 @@ class ZppComponent extends MachineComponent {
   override public function geometry(detail:ComponentDetail = Preview):Part {
     if (isLink()) return super.geometry(detail);
     final group = groups.get(model() + "|" + role, () -> solids());
-    final pose = (role == "stud" || role == "stud96") ? F.fromRotationMatrix(0,
+    final pose = if (role == "stud" || role == "stud96") F.fromRotationMatrix(0,
       0,
-      role == "stud" ? -24.638 : -29.083,
-      [0, 0, 1, 0, -1, 0, 1, 0, 0]) : role.startsWith("ar-") ? F.fromRotationMatrix(0,
+      (if (role == "stud") -24.638 else -29.083),
+      [0, 0, 1, 0, -1, 0, 1, 0, 0]) else if (role.startsWith("ar-")) F.fromRotationMatrix(0,
       0,
       0,
-      [1, 0, 0, 0, 0, -1, 0, 1, 0]) : F.fromRotationMatrix(0,
+      [1, 0, 0, 0, 0, -1, 0, 1, 0]) else F.fromRotationMatrix(0,
       0,
-      (role == "plate" || role == "plate96") ? 0 : VISE_BOTTOM,
+      (if (role == "plate" || role == "plate96") 0 else VISE_BOTTOM),
       [0, 0, 1, 1, 0, 0, 0, 1, 0]);
     defer group.close();
     final result = machinekit.assembly.PosedParts.moved(group, pose);
@@ -148,8 +148,9 @@ class ZppComponent extends MachineComponent {
       default:
         throw "Unknown ZPP member";
     };
-    final expected = role.startsWith("ar-") ? 7 : (role == "plate96" || role == "stud96" || role == "stud") ? 1 : role
-      == "plate" ? 5 : 99;
+    final expected = if (role.startsWith("ar-")) 7 else if (role == "plate96" || role == "stud96"
+      || role == "stud") 1 else if (role
+      == "plate") 5 else 99;
     final pieces:Array<Shape> = [];
     defer {
       for (p in pieces) p.close();
@@ -169,10 +170,10 @@ class ZppComponent extends MachineComponent {
       null,
       false).numbered(v -> {
         final member = v.token("role");
-        final product = member == "plate96" ? "TS96-155" : member == "stud96" ? "PS20F"
-          : member == "stud-link96" ? "TS96-M10-LINK" : member == "stud-link" ? "TS52-M8-LINK"
-          : member.startsWith("ar-") ? "AR155-I" : member == "plate" ? "TS52-108"
-          : member == "stud" ? "PS16F" : "CV15075";
+        final product = if (member == "plate96") "TS96-155" else if (member == "stud96") "PS20F"
+          else if (member == "stud-link96") "TS96-M10-LINK" else if (member == "stud-link") "TS52-M8-LINK"
+          else if (member.startsWith("ar-")) "AR155-I" else if (member == "plate") "TS52-108" else if (member == "stud")
+          "PS16F" else "CV15075";
         return 'ZPP-$product-${member.toUpperCase()}';
       }).procured(_ -> Buy(null, null, null)));
   }

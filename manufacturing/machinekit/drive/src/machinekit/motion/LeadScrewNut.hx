@@ -65,13 +65,13 @@ class LeadScrewNut extends MachineComponent {
     if (flanged && boltCount < 3) throw "Lead screw nut needs at least 3 mounting bolts";
     // Proportioned on the common T8 nut (10.2 mm body, 16 mm bolt circle, 22 mm flange, M3).
     // A barrel nut fits a narrow carriage gap; a flanged body follows the common T8 proportions.
-    final bodyDia = dimensions == null ? screwDiameter * (flanged ? 1.3 : 1.2) : dimensions.bodyDiameter;
+    final bodyDia = if (dimensions == null) screwDiameter * (if (flanged) 1.3 else 1.2) else dimensions.bodyDiameter;
     final bodyLen = dimensions == null ? screwDiameter * 2 : dimensions.bodyLength;
     final flangeThick = dimensions == null ? Math.max(3, screwDiameter * 0.3) : dimensions.flangeThickness;
     final offset = dimensions == null || dimensions.flangeOffset == null ? bodyLen : dimensions.flangeOffset;
     if (!Math.isFinite(offset) || offset < 0 || offset > bodyLen) throw "Nut flange must start on the barrel";
-    final mountScrewSize = dimensions
-      == null ? (screwDiameter <= 8 ? "M3" : screwDiameter <= 12 ? "M4" : "M5") : dimensions.mountScrew;
+    final mountScrewSize = if (dimensions
+      == null)(if (screwDiameter <= 8) "M3" else if (screwDiameter <= 12) "M4" else "M5") else dimensions.mountScrew;
     final screw = SocketHeadCapScrew.catalog().get(mountScrewSize);
     // Holes keep 1 mm of material to the body and the screw heads 1 mm to the flange rim.
     final boltRadius = dimensions
@@ -350,8 +350,8 @@ class LeadScrewNut extends MachineComponent {
         final material = v.token("material");
         return 'NUT-${LeadScrewThread.partNumberFromValues(v)}-$kind-${v.integer("boltCount")}'
           + (v.boolean("flanged") ? "F" : "N")
-          + (material == "bronze" ? "" : material == "steel" ? "-STEEL"
-          : "-" + materialkit.MaterialLibrary.fromSpec(material).toUpperCase());
+          + (if (material == "bronze") "" else if (material == "steel") "-STEEL" else "-"
+          + materialkit.MaterialLibrary.fromSpec(material).toUpperCase());
       }).procured(_ -> Buy(null, null, null))
         .requiringInputs([
           "family",

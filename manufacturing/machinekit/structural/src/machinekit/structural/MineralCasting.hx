@@ -102,11 +102,12 @@ class MineralCasting extends MachineComponent {
       addFacet(CollisionHullFacet.fromBoxes([for (box in BoxAlgebra.compact(material)) BoxAlgebra.limits(box)]));
     } else {
       collisionHullQualification = CastingCollisionQualification(CastingCollisionStatus.Unsupported,
-        postCureBonds().length > 0 ? "Post-cure receiver bores require non-box collision decomposition: "
-        + [for (bond in postCureBonds()) bond.insertId].join(", ") : embeddedAnchors().length
-        > 0 ? "Non-box anchor occupancy for inserts: " + [for (row in embeddedAnchors()) row.owner].join(", ")
-        : unsupported.length == 0 ? "Chamfered envelopes require non-box collision decomposition"
-        : "Unsupported collision geometry for features: " + [for (cavity in unsupported) cavity.featureId].join(", "));
+        if (postCureBonds().length > 0) "Post-cure receiver bores require non-box collision decomposition: "
+        + [for (bond in postCureBonds()) bond.insertId].join(", ") else if (embeddedAnchors().length
+        > 0) "Non-box anchor occupancy for inserts: " + [for (row in embeddedAnchors()) row.owner].join(", ")
+        else if (unsupported.length == 0) "Chamfered envelopes require non-box collision decomposition"
+        else "Unsupported collision geometry for features: "
+        + [for (cavity in unsupported) cavity.featureId].join(", "));
     }
     addFacet(collisionHullQualification);
     if (interfaces.length > 0) addFacet(machinekit.design.DesignInterfaces([], [], [], interfaces));

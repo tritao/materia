@@ -121,7 +121,7 @@ class CabinetHarnessPlan {
       for (i in 0...pieces.length) {
         final shape = world.add(cableBody, collisionPose(pieces[i].pose), pieces[i].geometry);
         objects.set(shape, "route/" + id + "/" + i);
-        final mate = i == 0 ? endpoints[0].part : i == pieces.length - 1 ? endpoints[1].part : null;
+        final mate = if (i == 0) endpoints[0].part else if (i == pieces.length - 1) endpoints[1].part else null;
         final mateObjects = mate != null ? environment.get(mate) : null;
         if (mateObjects != null) {
           for (object in mateObjects)

@@ -187,7 +187,7 @@ internal class PdfZip {
     final out = StringBuilder();
     var byteCount = 0;
     for (cp in text.codePoints()) {
-      final cpBytes = cp <= 0x7F ? 1 : cp <= 0x7FF ? 2 : cp <= 0xFFFF ? 3 : 4;
+      final cpBytes = if (cp <= 0x7F) 1 else if (cp <= 0x7FF) 2 else if (cp <= 0xFFFF) 3 else 4;
       if (byteCount + cpBytes > maxBytes) break;
       out.appendChar(cp);
       byteCount += cpBytes;

@@ -87,7 +87,7 @@ struct MachineAngleControl implements Stateful<AngleControlState> {
   }
   public static function deltaAngle(from:Float, to:Float):Float {
     final delta = (to - from) % 360;
-    return delta > 180 ? delta - 360 : delta < -180 ? delta + 360 : delta;
+    return if (delta > 180) delta - 360 else if (delta < -180) delta + 360 else delta;
   }
   /** One key step from `from`: `step` degrees, or the next detent that way (`from` itself past the last one). */
   function stepped(from:Float, direction:Int, step:Float):Float {

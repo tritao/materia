@@ -243,9 +243,9 @@ class ArchitectureGeometry {
           '${op.reversed}',
           op.bore?.key() ?? ""
         ].join("/")].join(";");
-      return section == null ? null : (floor ? "floor-section:" : "wall-section:") + [
+      return if (section == null) null else (if (floor) "floor-section:" else "wall-section:") + [
         item.width, item.height, item.depth, section.thickness, section.lip,
-        section.horizontal ? 1 : 0, section.flipped ? 1 : 0, vertical ? 1 : 0
+        (if (section.horizontal) 1 else 0), (if (section.flipped) 1 else 0), (if (vertical) 1 else 0)
       ].join("/") + featureKey;
     }
     final connected = framingkit.ResolvedFraming.connected(building)
@@ -519,7 +519,7 @@ class ArchitectureGeometry {
         if (resolvedFloor != null) {
           for (pin in resolvedFloor.rivets) {
             baseMesh("hxon:" + panel.id + ":derived:" + afterHost(pin.id, panel.id),
-              pin.secondHost != "" ? "Bay rivet" : pin.recessed ? "Flange rivet" : "Lattice rivet",
+              if (pin.secondHost != "") "Bay rivet" else if (pin.recessed) "Flange rivet" else "Lattice rivet",
               "floor/" + panel.turned + "/" + pin.dx + "/" + pin.key() + "/" + pin.dy + "/" + pin.dz, () -> {
                 final stock = CassetteGeometry.rivet(pin);
                 defer stock.close();
@@ -562,7 +562,7 @@ class ArchitectureGeometry {
             panel.part.y + panel.planY(member.centerX(), lattice ? item.offset : item.base + item.height / 2),
             panel.base(l.elevation) + (lattice ? member.centerZ() : item.depth / 2),
             panel.turned ? item.height : member.extentX(),
-            panel.turned ? member.extentX() : lattice ? item.depth : item.height,
+            if (panel.turned) member.extentX() else if (lattice) item.depth else item.height,
             lattice ? member.extentZ() : item.depth,
             0.53, 0.62, 0.67, key));
         }
@@ -580,9 +580,9 @@ class ArchitectureGeometry {
             function rotate(v:cadkit.modeling.Vector):cadkit.modeling.Vector
               return w.vertical ? cadkit.modeling.Vector(-v.y, v.x, v.z) : v;
             baseMesh("hxon:" + w.id + ":derived:" + afterHost(pin.id, w.id),
-              pin.id.contains("/fastener/opening/") ? "Opening rivet" : pin.first.startsWith("block/")
-              ? "Blocking rivet" : pin.first.startsWith("wall-strap/") ? "Strap rivet" : pin.secondHost != ""
-              ? "Wall junction rivet" : pin.dx == 0 ? "Flange rivet" : "Panel rivet",
+              if (pin.id.contains("/fastener/opening/")) "Opening rivet" else if (pin.first.startsWith("block/"))
+              "Blocking rivet" else if (pin.first.startsWith("wall-strap/")) "Strap rivet" else if (pin.secondHost
+              != "") "Wall junction rivet" else if (pin.dx == 0) "Flange rivet" else "Panel rivet",
               "wall/" + w.vertical + "/" + pin.dx + "/" + pin.dy + "/" + pin.dz + "/" + pin.key(), () -> {
                 final stock = CassetteGeometry.rivet(pin);
                 defer stock.close();
@@ -591,9 +591,10 @@ class ArchitectureGeometry {
                 l.elevation + pin.z, 9, 9, 9);
           }
         }
-        final schedule = run != null ? run.schedule : (showDetails || w.machining != null || w.steelPreset != ""
-          || w.steelRoofHead)
-          ? SteelFraming.machining(w, l, head: framingkit.SteelRoofHead.resolve(building, w, l)) : null;
+        final schedule = if (run != null) run.schedule else if (showDetails || w.machining != null
+          || w.steelPreset != ""
+          || w.steelRoofHead) SteelFraming.machining(w, l,
+          head: framingkit.SteelRoofHead.resolve(building, w, l)) else null;
         final components = if (schedule != null) [for (entry in schedule) entry.member.component]
           else contribution == null ? [] : contribution.resolve(w, l);
         final panelMeshes = Map<String, String>();
@@ -647,8 +648,8 @@ class ArchitectureGeometry {
           final detail = details.get(item.id);
           final meshKey = panelMeshes.get(item.id) ?? sectionKey(item, detail, w.vertical, false);
           if (meshKey != null && section != null && !nextSections.exists(meshKey)) {
-            final mesh = sectionCache.get(meshKey) ?? (detail == null ? WallSectionMesh.build(item, section, w.vertical)
-              : WallSectionMesh.machined(detail, w.vertical));
+            final mesh = sectionCache.get(meshKey) ?? (if (detail == null) WallSectionMesh.build(item, section,
+              w.vertical) else WallSectionMesh.machined(detail, w.vertical));
             nextSections.set(meshKey, mesh);
             meshes.set(meshKey, mesh);
           }
@@ -657,9 +658,9 @@ class ArchitectureGeometry {
           records.push(CadSceneGeometry.staticRecordMm("hxon:" + w.id + ":derived:" + item.id,
             w.label + " / " + item.label, meshKey == null ? "rectangle" : "cad-preview",
             box.cx, box.cy, box.cz, box.sx, box.sy, box.sz,
-            color != null ? BuildingSceneStyle.red(color) : section == null ? 0.78 : 0.53,
-            color != null ? BuildingSceneStyle.green(color) : section == null ? 0.66 : 0.62,
-            color != null ? BuildingSceneStyle.blue(color) : section == null ? 0.50 : 0.67,
+            if (color != null) BuildingSceneStyle.red(color) else if (section == null) 0.78 else 0.53,
+            if (color != null) BuildingSceneStyle.green(color) else if (section == null) 0.66 else 0.62,
+            if (color != null) BuildingSceneStyle.blue(color) else if (section == null) 0.50 else 0.67,
             meshKey));
         }
         addOpenings(w.openings, w.assembly.thickness);

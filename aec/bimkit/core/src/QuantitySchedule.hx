@@ -99,8 +99,8 @@ class QuantitySchedule {
     function add(level:String, category:ElementCategory, id:String, assembly:Null<Assembly>, layer:Null<Layer>,
         thickness:Float, volume:Float, surface:Float, trim:Bool = false, ?planArea:Float, lengthM:Float = 0):Void {
       final def = layer?.definition;
-      final key = layer != null && def != null ? MaterialRef(layer.origin, def.id).key()
-        : layer == null ? "plain:" + '${category}' : "layer:" + layer.id;
+      final key = if (layer != null && def != null) MaterialRef(layer.origin,
+        def.id).key() else if (layer == null) "plain:" + '${category}' else "layer:" + layer.id;
       final name = def?.name ?? layer?.material ?? ("Plain " + '${category}');
       final group = assembly?.id ?? ":plain";
       if (!types.contains(category)) types.push(category);
@@ -181,7 +181,7 @@ class QuantitySchedule {
         for (p in deck.parts) {
           if (deck.framed() && p.id.contains(":derived:guard-")) {
             final glass = p.id.contains(":derived:guard-glass-");
-            final size = glass ? 12 : p.id.contains(":derived:guard-bar-") ? 16 : 40;
+            final size = if (glass) 12 else if (p.id.contains(":derived:guard-bar-")) 16 else 40;
             final material = Layer(glass ? "deck:glass" : "deck:metal", glass ? "Guard glass" : "Guard metal",
               size);
             add(level.id, Decks, p.id, null, material, size, p.volume(), 0);

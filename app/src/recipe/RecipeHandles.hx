@@ -156,7 +156,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     }
     final active = drag;
     if (active == null) return;
-    final step = stepMetres <= 0 ? 0.0 : active.axis == 3 ? 15.0 : stepMetres * 1000;
+    final step = if (stepMetres <= 0) 0.0 else if (active.axis == 3) 15.0 else stepMetres * 1000;
     if (active.step == step && active.geometry == geometry) return;
     active.geometry = geometry;
     active.step = step;

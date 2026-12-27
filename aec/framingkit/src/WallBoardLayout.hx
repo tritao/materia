@@ -122,9 +122,9 @@ class WallBoardLayout {
       case 1: p.height;
       default: p.width * p.height;
     }
-    ordered.sort((a, b) -> rank(a) != rank(b) ? std.Comparison.compare(rank(b), rank(a))
-      : a.width != b.width ? std.Comparison.compare(b.width, a.width)
-      : a.height != b.height ? std.Comparison.compare(b.height, a.height) : std.Comparison.compare(a.mark, b.mark));
+    ordered.sort((a, b) -> if (rank(a) != rank(b)) std.Comparison.compare(rank(b), rank(a)) else if (a.width != b.width)
+      std.Comparison.compare(b.width, a.width) else if (a.height != b.height) std.Comparison.compare(b.height,
+      a.height) else std.Comparison.compare(a.mark, b.mark));
     for (p in ordered) {
       if (!p.width.isFinite() || !p.height.isFinite() || p.width <= 0 || p.height <= 0
         || p.width > width + 1e-6 || p.height > length + 1e-6) {

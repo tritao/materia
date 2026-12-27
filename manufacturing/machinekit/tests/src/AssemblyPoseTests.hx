@@ -120,7 +120,7 @@ class AssemblyPoseTests {
           fault == "receipt-clock" ? "other" : f.receivedClockId),
         frameTmember: baseBad.frameTmember,
         confidence: fault == "confidence" ? 0.1 : baseBad.confidence,
-        positionErrorM: fault == "position" ? 0.001 : (fault == "nan" ? Math.NaN : baseBad.positionErrorM),
+        positionErrorM: if (fault == "position") 0.001 else if (fault == "nan") Math.NaN else baseBad.positionErrorM,
         angleErrorRad: fault == "angle" ? 0.001 : baseBad.angleErrorRad
       };
       final gate = AssemblyPoseInput(frames(calibration), policy());

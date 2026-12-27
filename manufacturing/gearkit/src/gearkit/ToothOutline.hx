@@ -40,7 +40,7 @@ class ToothOutline {
     final rootJoin = profile.rootJoinRadius();
     final along = sign * (radius - rootJoin);
     final span = sign * (profile.tipJoinRadius() - rootJoin);
-    return along <= 1e-9 ? Root : along >= span - 1e-9 ? Tip : Flank;
+    return if (along <= 1e-9) Root else if (along >= span - 1e-9) Tip else Flank;
   }
 
   public static function close(spec:GearSpec, side:Array<Vec2>, samples:Int):Array<Vec2> {

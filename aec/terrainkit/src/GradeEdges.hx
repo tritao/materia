@@ -106,8 +106,8 @@ internal class GradeEdges {
         continue;
       }
       final vertical = p.x == q.x;
-      final k = vertical ? (p.x == xs[i] ? i : p.x == xs[i + 1] ? i + 1 : -1)
-        : p.y != q.y ? -1 : p.y == ys[j] ? j : p.y == ys[j + 1] ? j + 1 : -1;
+      final k = if (vertical)(if (p.x == xs[i]) i else if (p.x == xs[i + 1]) i + 1 else -1) else if (p.y != q.y)
+        -1 else if (p.y == ys[j]) j else if (p.y == ys[j + 1]) j + 1 else -1;
       final u = vertical ? p.y : p.x;
       final v = vertical ? q.y : q.x;
       if (k > 0 && k + 1 < (vertical ? xs.length : ys.length) && Math.abs(u - v) > 1e-7) {

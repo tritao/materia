@@ -31,7 +31,7 @@ class PressBendToolBounds {
   public static function projection(zone:BendZone, placement:Location, axis:Int):Array<Float> {
     return projectionAlong(zone,
       placement,
-      axis == 0 ? Vector(1, 0, 0) : axis == 1 ? Vector(0, 1, 0) : Vector(0, 0, 1));
+      if (axis == 0) Vector(1, 0, 0) else if (axis == 1) Vector(0, 1, 0) else Vector(0, 0, 1));
   }
   public static function projectionAlong(zone:BendZone, placement:Location, axis:Vector):Array<Float> {
     final fractions = [0.0, 1.0];

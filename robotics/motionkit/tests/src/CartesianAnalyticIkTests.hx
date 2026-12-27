@@ -744,8 +744,8 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       final tipJacobian = coupledGroup.tcpJacobian(q);
       var remainderSquared = 0.0;
       for (axis in 0...3) {
-        var residual = axis == 0 ? exactTip.translation().x - initialTip.translation().x : axis
-          == 1 ? exactTip.translation().y - initialTip.translation().y : exactTip.translation().z
+        var residual = if (axis == 0) exactTip.translation().x - initialTip.translation().x else if (axis
+          == 1) exactTip.translation().y - initialTip.translation().y else exactTip.translation().z
           - initialTip.translation().z;
         for (j in 0...q.length) residual -= tipJacobian[axis * q.length + j] * (perturbed[j] - q[j]);
         remainderSquared += residual * residual;
@@ -837,7 +837,11 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
           index < 3 ? JointType.Prismatic : JointType.Revolute,
           parent,
           child));
-        joint.axis = index < 3 ? [for (axis in 0...3) axis == index ? 1.0 : 0.0] : index == 3 ? [0.0, 0.0, 1.0] : [
+        joint.axis = if (index < 3) [for (axis in 0...3)(if (axis == index) 1.0 else 0.0)] else if (index == 3) [
+          0.0,
+          0.0,
+          1.0
+        ] else [
           0.0,
           1.0,
           0.0

@@ -34,12 +34,10 @@ class SensorFrame {
       ?mountRotationOwned:ImmutableFloatArray) {
     this.receivedTimestampNs = receivedTimestampNs ?? Int64.ofInt(0);
     this.values = valuesOwned ?? ImmutableFloatArray.copyOf(values);
-    this.mountPosition = mountPositionOwned ?? (sharedMount == null
-      ? (mountPosition == null ? DEFAULT_MOUNT_POSITION : ImmutableFloatArray(mountPosition))
-      : sharedMount.position);
-    this.mountRotation = mountRotationOwned ?? (sharedMount == null
-      ? (mountRotation == null ? DEFAULT_MOUNT_ROTATION : ImmutableFloatArray(mountRotation))
-      : sharedMount.rotation);
+    this.mountPosition = mountPositionOwned ?? (if (sharedMount == null)(if (mountPosition == null)
+      DEFAULT_MOUNT_POSITION else ImmutableFloatArray(mountPosition)) else sharedMount.position);
+    this.mountRotation = mountRotationOwned ?? (if (sharedMount == null)(if (mountRotation == null)
+      DEFAULT_MOUNT_ROTATION else ImmutableFloatArray(mountRotation)) else sharedMount.rotation);
     this.image = image;
   }
 

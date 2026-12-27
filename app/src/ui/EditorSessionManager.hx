@@ -134,8 +134,8 @@ class EditorSessionManager {
     app.inspectionCameraRequested = false;
     app.inspectionCamera.showDocked();
     if (!app.workspace.isOpen("inspection-camera")) {
-      final target = app.workspace.isOpen("inspector")
-        ? "inspector" : app.workspace.isOpen("sensors") ? "sensors" : "perspective";
+      final target = if (app.workspace.isOpen("inspector")) "inspector" else if (app.workspace.isOpen("sensors"))
+        "sensors" else "perspective";
       app.workspace.dock("inspection-camera",
         target,
         target == "perspective"
@@ -488,8 +488,8 @@ class FileDockWorkspacePersistence implements DockWorkspacePersistence {
   public function save(key:String, value:String):Void {
     final slash = path.findLast("/");
     final backslash = path.findLast("\\");
-    final separator = slash == null ? backslash : backslash == null ? slash : slash.isBefore(backslash)
-      ? backslash : slash;
+    final separator = if (slash == null) backslash else if (backslash == null) slash else if (slash.isBefore(backslash))
+      backslash else slash;
     final directory = separator == null ? "" : path.slice(path.startIndex(), separator);
     if (directory != ""
       && !std.fs.Files.metadata(directory).isOk()) {

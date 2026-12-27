@@ -67,7 +67,7 @@ class HumanReachTask {
   public function advance(seconds:Float):Void {
     job.advance(seconds);
     final index = job.currentIndex();
-    phase = job.isDone() ? Finished
-      : index < reachIndex ? Approaching : index < waitIndex ? RampingIn : index < releaseIndex ? Holding : RampingOut;
+    phase = if (job.isDone()) Finished else if (index < reachIndex) Approaching else if (index < waitIndex) RampingIn
+      else if (index < releaseIndex) Holding else RampingOut;
   }
 }

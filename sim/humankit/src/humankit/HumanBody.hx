@@ -193,8 +193,8 @@ class HumanBody {
         }
       }
       // The first curl that brings the tip that deep; a finger that never gets there closes as far as it does.
-      curls[kind] = found < 0 ? peak / steps
-        : found == 0 ? 0.0 : (found - 1 + (depth - reached[found - 1]) / (reached[found] - reached[found - 1])) / steps;
+      curls[kind] = if (found < 0) peak / steps else if (found == 0) 0.0
+        else (found - 1 + (depth - reached[found - 1]) / (reached[found] - reached[found - 1])) / steps;
     }
     if (depth < posture.pinchBelow) {
       for (kind in [HumanHand.MIDDLE,
@@ -399,8 +399,8 @@ class HumanBody {
       final step = posture.curlRate * seconds;
       final wanted = curlsFor(hand);
       for (kind in 0...HumanHand.FINGERS) {
-        control.curls[kind] = Math.abs(wanted[kind] - control.curls[kind])
-          <= step ? wanted[kind] : control.curls[kind] + (wanted[kind] > control.curls[kind] ? step : -step);
+        control.curls[kind] = if (Math.abs(wanted[kind] - control.curls[kind])
+          <= step) wanted[kind] else control.curls[kind] + (if (wanted[kind] > control.curls[kind]) step else -step);
       }
       character.setHandCurls(hand, control.curls);
     }
@@ -580,7 +580,7 @@ class HumanBody {
    * the IK holds it to where its animation puts it. The pose is left as it was.
    */
   public function travelToAnimation(limb:HumanLimb):Float {
-    final bone = limb == ArmL ? HumanBone.HandL : limb == ArmR ? HumanBone.HandR : null;
+    final bone = if (limb == ArmL) HumanBone.HandL else if (limb == ArmR) HumanBone.HandR else null;
     if (bone == null) return 0.0;
     final held = character.pose.bonePosition(bone);
     if (held == null) return 0.0;

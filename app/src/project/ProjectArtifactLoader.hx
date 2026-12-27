@@ -86,7 +86,7 @@ class ProjectArtifactLoader {
       }
       final siblings = Map<String, Array<String>>();
       for (occurrence in model.definition.occurrences) {
-        final parent = occurrence.groupPath ?? (occurrence.includePath == null ? "" : occurrence.includePath);
+        final parent = occurrence.groupPath ?? (if (occurrence.includePath == null) "" else occurrence.includePath);
         var ids = siblings.get(parent);
         if (ids == null) {
           ids = [];

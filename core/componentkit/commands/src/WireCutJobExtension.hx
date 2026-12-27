@@ -356,7 +356,7 @@ class WireCutJobDocumentKind implements DocumentKindContribution {
           final feedrate = try JobDocumentHelpers.requireFloat(child, "feedrate", "wire");
           wire = WireCutJobWire(wLabel, diameter, temperature, kerf, feedrate);
         case "cut":
-          final cid = child.id ?? (child.labels.length > 0 ? child.labels[0].trim() : "");
+          final cid = child.id ?? (if (child.labels.length > 0) child.labels[0].trim() else "");
           if (cid == "") return Err("cut block requires a label or #id");
           if (seenCuts.exists(cid)) return Err('Duplicate cut "$cid"');
           seenCuts.set(cid, true);

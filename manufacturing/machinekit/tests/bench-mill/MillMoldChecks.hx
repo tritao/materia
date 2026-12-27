@@ -79,8 +79,9 @@ class MillMoldChecks {
     var area = 0.0;
     for (face in report.faces) {
       final b = face.region;
-      area += face.axis
-        == SectionAxis.X ? b.depth * b.height : face.axis == SectionAxis.Y ? b.width * b.height : b.width * b.depth;
+      area += if (face.axis
+        == SectionAxis.X) b.depth * b.height else if (face.axis == SectionAxis.Y) b.width * b.height
+        else b.width * b.depth;
     }
     check(Math.abs(area - source.shape.area()) < 1e-3,
       "mill exposed rectangles agree with actual foundation BREP area");

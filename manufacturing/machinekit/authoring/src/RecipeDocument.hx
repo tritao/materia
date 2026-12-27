@@ -227,7 +227,7 @@ class RecipeDocument {
     if (mm != null || mate.offset == null) return Ok(next);
     final origin = solved.location.plane.origin;
     return next.setPlacement(mate.child, mate.axis,
-      mate.axis == "x" ? origin.x : mate.axis == "y" ? origin.y : origin.z);
+      if (mate.axis == "x") origin.x else if (mate.axis == "y") origin.y else origin.z);
   }
 
   function editCoaxial(mate:CoaxialMate, key:String, value:Null<Float>):Result<RecipeDocument, String> {

@@ -143,7 +143,7 @@ class Grasp {
 
   static function canonical(axis:Vec3):Vec3 {
     final value = axis.normalized();
-    final sign = Math.abs(value.x) > 1e-9 ? value.x : Math.abs(value.y) > 1e-9 ? value.y : value.z;
+    final sign = if (Math.abs(value.x) > 1e-9) value.x else if (Math.abs(value.y) > 1e-9) value.y else value.z;
     return sign < 0 ? value.negate() : value;
   }
 }

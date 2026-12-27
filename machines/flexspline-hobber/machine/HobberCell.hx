@@ -34,8 +34,8 @@ class HobberCell {
     for (m in shell.components()) {
       final panel = m.component as? machinekit.enclosure.EnclosurePanel;
       if (panel == null) continue;
-      final zones:Array<EnclosureZone> = (m.id == "door/leaf" || m.id == "door/leftLeaf") ? [Window,
-        Impact, Splash] : m.id.startsWith("tray") ? [Chute] : [Splash];
+      final zones:Array<EnclosureZone> = if (m.id == "door/leaf" || m.id == "door/leftLeaf") [Window,
+        Impact, Splash] else if (m.id.startsWith("tray")) [Chute] else [Splash];
       uses.push({
         panelId: m.id,
         construction: panel.construction,

@@ -98,9 +98,9 @@ class CabinetUiExtension {
     }
     final colours:Array<CabinetUiColour> = [for (part in recipe.data.parts) {
       id: "project:" + part,
-      r: active.contains(part) ? 1.0 : installed.exists(part) ? 0.25 : 0.55,
-      g: active.contains(part) ? 0.65 : installed.exists(part) ? 0.75 : 0.58,
-      b: active.contains(part) ? 0.15 : installed.exists(part) ? 0.35 : 0.62
+      r: if (active.contains(part)) 1.0 else if (installed.exists(part)) 0.25 else 0.55,
+      g: if (active.contains(part)) 0.65 else if (installed.exists(part)) 0.75 else 0.58,
+      b: if (active.contains(part)) 0.15 else if (installed.exists(part)) 0.35 else 0.62
     }];
     return {
       protocol: "materia.project-ui.v1",

@@ -31,12 +31,13 @@ class DocumentSet {
     final found = result.length == 0 ? paths.copy() : result;
     found.sort((a, b) -> {
       final byRank = rank(a) - rank(b), bySize = reached(b).length - reached(a).length;
-      byRank != 0 ? byRank : bySize != 0 ? bySize : a < b ? -1 : a > b ? 1 : 0;
+      return if (byRank != 0) byRank else if (bySize != 0) bySize else if (a < b) -1 else if (a > b) 1 else 0;
     });
     return found;
   }
 
-  function rank(path:String):Int return generators.contains(path) ? 2 : path.endsWith(".project.hxon") ? 0 : 1;
+  function rank(path:String):Int return if (generators.contains(path)) 2 else if (path.endsWith(".project.hxon")) 0
+    else 1;
 
   /** Every file in the set that `path` needs, directly or through others. */
   function reached(path:String):Array<String> {

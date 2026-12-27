@@ -170,7 +170,8 @@ class InsertFinishing {
         }
       }
     }
-    return invalid.length > 0 ? Invalid(invalid) : unsupported.length > 0 ? Unsupported(unsupported) : Resolved(result);
+    return if (invalid.length > 0) Invalid(invalid) else if (unsupported.length > 0) Unsupported(unsupported)
+      else Resolved(result);
   }
 
   public static function box(steel:InsertFinishedSteel):Null<Box3> return switch steel.body {

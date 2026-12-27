@@ -337,8 +337,8 @@ class ProjectAssemblyController {
       return conflicting.length > 0 ? "Mates conflict: " + conflicting.join(", ") : "Mates: " + result.message;
     }
     final redundant = result.implied;
-    final free = report.degreesOfFreedom == 0 ? "fully placed" : report.degreesOfFreedom
-      + " degrees of freedom free" + (result.movable.length > 0 ? " (" + result.movable.join(", ") + ")" : "");
+    final free = if (report.degreesOfFreedom == 0) "fully placed" else report.degreesOfFreedom
+      + " degrees of freedom free" + (if (result.movable.length > 0) " (" + result.movable.join(", ") + ")" else "");
     return "Mates: " + free + (redundant.length
       > 0 ? "; redundant: " + redundant.join(", ") : "") + (result.degenerate ? " (singular placement)" : "");
   }

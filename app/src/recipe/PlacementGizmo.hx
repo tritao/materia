@@ -179,12 +179,12 @@ class PlacementGizmo {
         canvas.fillRoundedRect(Rect(target.x - 7, target.y - 7, 14, 14), 7, white);
         canvas.fillRoundedRect(Rect(target.x - 5, target.y - 5, 10, 10), 5, accent);
       }
-      final suffix = gap ? "" : target != null ? " · " + target.kind : (input == ""
-        && step > 0) ? " · Snap " + step + unit : "";
+      final suffix = if (gap) "" else if (target != null) " · " + target.kind else if (input == ""
+        && step > 0) " · Snap " + step + unit else "";
       canvas.fillRoundedRect(Rect(x - 102, y - 13, 204, 26), 6, ink);
-      final label = !gap ? axes[active].toUpperCase() + " " + amount + unit + suffix
-        : !valid ? (input != "" && target != null ? "Check gap or face" : "Pick parallel outer face")
-        : (persistent ? "Mate · " : "Gap ") + (input == "" ? "0" : input + "|") + " mm";
+      final label = if (!gap) axes[active].toUpperCase() + " " + amount + unit + suffix else if (!valid)
+        (if (input != "" && target != null) "Check gap or face" else "Pick parallel outer face")
+        else (if (persistent) "Mate · " else "Gap ") + (if (input == "") "0" else input + "|") + " mm";
       surface.label(canvas, fonts, label, x, y, 198,
         input == "" ? white : Color.rgba(0.55, 0.87, 1, 1), 13);
     }

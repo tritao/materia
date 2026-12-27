@@ -94,7 +94,7 @@ class PlanningLimits {
         assumptions.push('joint "$id" acceleration $accel (assumed default)');
       }
       positive(accel, 'joint "$id" acceleration');
-      var rate = jointJerk == null ? (bound.maxJerk == null ? 20.0 : bound.requireJerk()) : jointJerk[index];
+      var rate = if (jointJerk == null)(if (bound.maxJerk == null) 20.0 else bound.requireJerk()) else jointJerk[index];
       var source = jointJerk == null ? "assumed default" : "explicit planning input";
       if (bound.maxJerk != null && bound.requireJerk() <= rate) {
         rate = bound.requireJerk();

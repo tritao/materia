@@ -73,8 +73,8 @@ class QuantityState implements std.Observable {
 
   public function modified():Bool {
     final cuts = openings;
-    return title.trim() != savedTitle || (cuts != null ? !cuts.query.same(savedOpenings)
-      : roomMode ? !sameRooms(roomQuery) : !same(query, saved));
+    return title.trim() != savedTitle || (if (cuts != null) !cuts.query.same(savedOpenings) else if (roomMode)
+      !sameRooms(roomQuery) else !same(query, saved));
   }
 
   public function choose(plan:Plan, id:String):Void {
@@ -127,8 +127,8 @@ class QuantityState implements std.Observable {
     final item = Schedules.find(plan, active);
     final cuts = openings;
     if (active != "" && (item == null || item.header.labels[0] != savedTitle || item.type != mode
-      || (OpeningSchedule.supports(mode) ? !OpeningSchedule.fromDefinition(item).same(savedOpenings)
-      : roomMode ? !sameRooms(RoomSchedule.query(item)) : !same(Schedules.query(item), saved)))) {
+      || (if (OpeningSchedule.supports(mode)) !OpeningSchedule.fromDefinition(item).same(savedOpenings)
+    else if (roomMode) !sameRooms(RoomSchedule.query(item)) else !same(Schedules.query(item), saved)))) {
       choose(plan, active);
     }
     else if (OpeningSchedule.supports(mode)) applyOpenings(cuts?.query ?? savedOpenings);
@@ -175,10 +175,11 @@ class QuantityState implements std.Observable {
     for (id in row.elements) {
       final ceiling = id.contains(":derived:ceiling-");
       final skirting = id.contains(":derived:skirting-");
-      final pair = id.splitOnce(skirting ? ":derived:skirting-" : ceiling ? ":derived:ceiling-" : ":derived:finish-");
+      final pair =
+        id.splitOnce(if (skirting) ":derived:skirting-" else if (ceiling) ":derived:ceiling-" else ":derived:finish-");
       final plan = current;
-      final parts = pair == null || plan == null ? null : (skirting ? plan.building.skirtings : ceiling
-        ? plan.building.roomCeilings : plan.building.floorFinishes).get(pair.before);
+      final parts = if (pair == null || plan == null) null else (if (skirting) plan.building.skirtings else if (ceiling)
+        plan.building.roomCeilings else plan.building.floorFinishes).get(pair.before);
       if (parts == null) ids.push("hxon:" + id);
       else for (part in parts) ids.push("hxon:" + part.id);
     }

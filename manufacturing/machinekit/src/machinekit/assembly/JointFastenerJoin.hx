@@ -230,7 +230,8 @@ class JointFastenerJoin {
         + '${round(stack)} mm, so it enters the ${nutted ? "nut" : "thread"}');
     }
     final threadDepth = nutted ? 0.0 : Math.min(depth, Math.fceil((engagement + tipGap) * 2) / 2);
-    final drillDepth = nutted ? 0.0 : through ? thickness : threadDepth + 2 * spec.pitch + 0.3 * spec.diameter;
+    final drillDepth = if (nutted) 0.0 else if (through) thickness else threadDepth + 2 * spec.pitch
+      + 0.3 * spec.diameter;
     var wall = thickness;
     final wallAt = b.face.thicknessAt;
     if (wallAt != null) {

@@ -466,7 +466,7 @@ class Authoring {
           if (plan.followsWalls(id)) {
             final part = s.labelPart;
             final origin = through
-              ?? (vertical ? part.y + (part.depth / 2).toInt() : part.x + (part.width / 2).toInt());
+              ?? (if (vertical) part.y + (part.depth / 2).toInt() else part.x + (part.width / 2).toInt());
             final span = PlanDrawing.divider(level, vertical, at, origin);
             if (span == null || !s.parts.exists(p -> p.contains(vertical ? at : origin, vertical ? origin : at)))
               return Err("Start inside the room");
@@ -586,7 +586,8 @@ class Authoring {
     final block = plan.binding.document.byId(id);
     if (door == null || block == null) return Err("Select a door");
     final name = hinge ? "hinge" : "swing";
-    final value = hinge ? (door.hinge == "start" ? "end" : "start") : (door.swing == "in" ? "out" : "in");
+    final value = if (hinge)(if (door.hinge == "start") "end" else "start") else if (door.swing == "in") "out"
+      else "in";
     final field = block.field(name);
     if (field != null) return plan.edited(try plan.binding.edit([{field: field, value: Text(value)}]));
     return insertField(plan, block, name, quote(value));
@@ -639,8 +640,8 @@ class Authoring {
             if (count != 1) return Err("Place one opening at a time on polygon walls");
             final block = plan.binding.document.byId(part.start.id);
             if (block == null) return Err("Missing corner");
-            final fields = spec.typeId == "" ? 'width = ${spec.width}mm height = ${spec.height}mm'
-              + (spec.kind == "window" ? ' sill = ${spec.sill}mm' : "") : "type = " + quote(spec.typeId);
+            final fields = if (spec.typeId == "") 'width = ${spec.width}mm height = ${spec.height}mm'
+              + (if (spec.kind == "window") ' sill = ${spec.sill}mm' else "") else "type = " + quote(spec.typeId);
             final id = allocator(plan)();
             final label = spec.kind == "door" ? "Door" : "Window";
             return apply(plan, [Insert(block, '${spec.kind} "$label" #$id { along = ${along}mm $fields }')]);
@@ -654,8 +655,8 @@ class Authoring {
           final offsets = count == 1 ? [along] : try OpeningArray.preview(level, wall, spec, count);
           final fresh = allocator(plan);
           final label = spec.kind == "door" ? "Door" : "Window";
-          final fields = spec.typeId == "" ? 'width = ${spec.width}mm height = ${spec.height}mm'
-            + (spec.kind == "window" ? ' sill = ${spec.sill}mm' : "") : "type = " + quote(spec.typeId);
+          final fields = if (spec.typeId == "") 'width = ${spec.width}mm height = ${spec.height}mm'
+            + (if (spec.kind == "window") ' sill = ${spec.sill}mm' else "") else "type = " + quote(spec.typeId);
           final ids = [for (_ in offsets) fresh()];
           final edits:Array<StructureEdit> = [];
           if (count > 1) {
@@ -765,12 +766,11 @@ class Authoring {
     final label = "Level " + (plan.levels.length + 1);
     final spec = plan.binding.value.level.find(l -> l.header.id == sourceId);
     if (spec == null) return Err("Missing level data");
-    final floor = spec.floorProfile != ""
-      ? 'floorProfile = "${spec.floorProfile}"\n  joistSpacing = ${(try Plan.mm(spec.joistSpacing, "joistSpacing"))}mm'
+    final floor = if (spec.floorProfile != "")
+      'floorProfile = "${spec.floorProfile}"\n  joistSpacing = ${(try Plan.mm(spec.joistSpacing, "joistSpacing"))}mm'
       + '\n  latticePattern = "${spec.latticePattern}" latticeDepth = ${(try Plan.mm(spec.latticeDepth, "latticeDepth"))}mm'
-      + ' braceSpacing = ${(try Plan.mm(spec.braceSpacing, "braceSpacing"))}mm'
-      : spec.slabAssembly == null ? "slab = " + (try Plan.mm(spec.slab, "slab")) + "mm"
-      : 'slabAssembly = "${spec.slabAssembly}"';
+      + ' braceSpacing = ${(try Plan.mm(spec.braceSpacing, "braceSpacing"))}mm' else if (spec.slabAssembly == null)
+      "slab = " + (try Plan.mm(spec.slab, "slab")) + "mm" else 'slabAssembly = "${spec.slabAssembly}"';
     var text = 'level "$label" #$key {\n  elevation = ${elevation}mm\n  height = ${source.height}mm\n  $floor';
     final ids:Map<String, String> = [];
     function copiedId(old:String):String {

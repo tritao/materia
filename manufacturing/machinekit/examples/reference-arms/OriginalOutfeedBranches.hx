@@ -51,12 +51,12 @@ class OriginalOutfeedBranches {
     final upper = options(solver, clearance, worlds);
     final lower = options(solver, approach, worlds);
     upper.sort((a,
-      b) -> distance(start, a) < distance(start, b) ? -1 : distance(start, a) > distance(start, b) ? 1 : 0);
+      b) -> if (distance(start, a) < distance(start, b)) -1 else if (distance(start, a) > distance(start, b)) 1 else 0);
     var checks = 0;
     final failures:Array<JsonObject> = [];
     for (a in upper) {
       final near = lower.copy();
-      near.sort((c, d) -> distance(a, c) < distance(a, d) ? -1 : distance(a, c) > distance(a, d) ? 1 : 0);
+      near.sort((c, d) -> if (distance(a, c) < distance(a, d)) -1 else if (distance(a, c) > distance(a, d)) 1 else 0);
       for (b in near.slice(0, 2)) {
         final descent = CellRegistration.curveReview(worlds, [a, b]);
         checks++;

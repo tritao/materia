@@ -145,8 +145,8 @@ class VacuumHeadBlueprint {
 
     // Non-overlapping stem + suction cup array below manifold.
     for (i in 0...params.cupCount) {
-      final r = rows == 1 ? 0 : (i < cols ? 0 : 1);
-      final inRow = rows == 1 ? params.cupCount : (r == 0 ? cols : params.cupCount - cols);
+      final r = if (rows == 1) 0 else if (i < cols) 0 else 1;
+      final inRow = if (rows == 1) params.cupCount else if (r == 0) cols else params.cupCount - cols;
       final c = r == 0 ? i : i - cols;
       final cx = round3((c - (inRow - 1) * 0.5) * pitch);
       final cy = rows == 1 ? 0.0 : round3((r == 0 ? -pitch * 0.5 : pitch * 0.5));

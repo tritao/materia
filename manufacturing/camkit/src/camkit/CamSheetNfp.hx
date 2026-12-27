@@ -29,7 +29,8 @@ class CamNfpStats {
 class CamSheetNfp {
   public static function hull(points:Array<SheetPoint>):Array<SheetPoint> {
     final sorted = points.copy();
-    sorted.sort((a, b) -> a.x != b.x ? (a.x < b.x ? -1 : 1) : a.y < b.y ? -1 : a.y > b.y ? 1 : 0);
+    sorted.sort((a,
+      b) -> if (a.x != b.x)(if (a.x < b.x) -1 else 1) else if (a.y < b.y) -1 else if (a.y > b.y) 1 else 0);
     final unique:Array<SheetPoint> = [];
     for (p in sorted) {
       if (unique.length == 0
@@ -223,7 +224,8 @@ class CamSheetNfp {
         }
       }
     }
-    points.sort((p0, p1) -> p0.y != p1.y ? (p0.y < p1.y ? -1 : 1) : p0.x < p1.x ? -1 : p0.x > p1.x ? 1 : 0);
+    points.sort((p0,
+      p1) -> if (p0.y != p1.y)(if (p0.y < p1.y) -1 else 1) else if (p0.x < p1.x) -1 else if (p0.x > p1.x) 1 else 0);
     stats.candidates += points.length;
     return points;
   }

@@ -77,8 +77,8 @@ class SceneReferenceRepair {
   static function referenceLabel(feature:Feature, reference:TopologyReference, index:Int):String {
     if ((feature is ConstrainedSketchFeature) && feature.supportFaceReference == reference)
       return "The sketch's support face";
-    final kind = reference.kind
-      == CadKit.ShapeKind.Edge ? "edge" : reference.kind == CadKit.ShapeKind.Face ? "face" : "vertex";
+    final kind = if (reference.kind
+      == CadKit.ShapeKind.Edge) "edge" else if (reference.kind == CadKit.ShapeKind.Face) "face" else "vertex";
     return feature.topologyReferenceCount() == 1 ? 'The selected $kind' : 'Selected $kind ${index + 1}';
   }
 

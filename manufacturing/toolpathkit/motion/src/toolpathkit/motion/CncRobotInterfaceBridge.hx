@@ -165,8 +165,8 @@ class CncRobotInterfaceBridge {
       robot.runtime.writeOutput(alarmCodeChannel, ProcessEventValue.Analog(outputs.alarm));
     }
     final now = Int64.fromFloat(simulationTime * 1e9);
-    doorValve.update(robot.runtime, outputs.doorCoilA ? true : outputs.doorCoilB ? false : null, now);
-    viseValve.update(robot.runtime, outputs.viseCoilA ? true : outputs.viseCoilB ? false : null, now);
+    doorValve.update(robot.runtime, if (outputs.doorCoilA) true else if (outputs.doorCoilB) false else null, now);
+    viseValve.update(robot.runtime, if (outputs.viseCoilA) true else if (outputs.viseCoilB) false else null, now);
     lastOutputs = outputs;
   }
 

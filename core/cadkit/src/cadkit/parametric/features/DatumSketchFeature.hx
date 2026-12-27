@@ -48,9 +48,9 @@ class DatumSketchFeature extends Feature {
     } else {
       throw ParametricError("datum sketch requires a level or reference-plane");
     }
-    final sketch = profile == "rectangle" ? Sketch.rectangle(width.value,
-      height.value, plane) : profile == "circle" ? Sketch.circle(width.value,
-      plane) : Sketch.slot(width.value,
+    final sketch = if (profile == "rectangle") Sketch.rectangle(width.value,
+      height.value, plane) else if (profile == "circle") Sketch.circle(width.value,
+      plane) else Sketch.slot(width.value,
       height.value,
       plane);
     defer sketch.close();

@@ -60,8 +60,8 @@ internal class MissionRegistration {
       final welding:Null<MissionWelding>,
       final weldAcceleration:Float) {
     final steps = [for (step in mission.steps) if (step.kind == "findWork") step];
-    newRegistration = welding != null ? job -> welding.registration(job)
-      : steps.length == 0 ? null : probeRegistration(steps);
+    newRegistration = if (welding != null) job -> welding.registration(job) else if (steps.length == 0) null
+      else probeRegistration(steps);
   }
 
   /** Forgets every accepted work frame: the robot leaves the station it measured them from, or starts over. */

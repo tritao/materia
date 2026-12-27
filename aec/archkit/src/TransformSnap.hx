@@ -134,7 +134,7 @@ class TransformSnap {
         if (d <= distance && (point == null || d < distance)) {
           distance = d;
           point = TransformOffset(Math.round(q.x - p.x), Math.round(q.y - p.y), q, q,
-            q.junction == true ? "Intersection" : p.middle || q.middle ? "Midpoint" : "Endpoint");
+            if (q.junction == true) "Intersection" else if (p.middle || q.middle) "Midpoint" else "Endpoint");
         }
       }
     }

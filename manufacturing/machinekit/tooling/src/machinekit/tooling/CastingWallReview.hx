@@ -47,8 +47,8 @@ class CastingWallReview {
       height: c.get_z() - a.get_z()
     };
   }
-  static function lo(b:Box3, axis:Int):Float return axis == 0 ? b.x : axis == 1 ? b.y : b.z;
-  static function size(b:Box3, axis:Int):Float return axis == 0 ? b.width : axis == 1 ? b.depth : b.height;
+  static function lo(b:Box3, axis:Int):Float return if (axis == 0) b.x else if (axis == 1) b.y else b.z;
+  static function size(b:Box3, axis:Int):Float return if (axis == 0) b.width else if (axis == 1) b.depth else b.height;
   static function overlap(a:Box3, b:Box3, axis:Int):Float return Math.min(lo(a, axis) + size(a, axis),
     lo(b, axis) + size(b, axis)) - Math.max(lo(a, axis),
     lo(b, axis));

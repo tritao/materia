@@ -64,9 +64,9 @@ class FloorPlanState implements Observable implements Disposable {
 
   public function currentPlacement(editor:ArchitectureSession):Null<PlanOpening> {
     if (editor.tool != "Door" && editor.tool != "Window") return null;
-    return (placementPlan == editor.plan && placementLevelId == editor.plan.levels[editor.floorIndex].id
+    return if (placementPlan == editor.plan && placementLevelId == editor.plan.levels[editor.floorIndex].id
       && placementCount == editor.openingCount() && placementTool == editor.tool && editor.draft == editor.accepted
-      && placementType == (editor.tool == "Door" ? editor.doorType : editor.windowType)) ? placement : null;
+      && placementType == (if (editor.tool == "Door") editor.doorType else editor.windowType)) placement else null;
   }
 
   public function clearHover():Void {
@@ -273,10 +273,11 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
     node.focusable = true;
     node.semantics = Semantics(AccessibilityRole.Image, "2D floor plan");
     final gesture = state.drag;
-    node.cursor = gesture == null ? (editor.tool == "Select" ? state.cursor : null) : switch gesture.feature {
-      case PolygonCorner(_): CursorShape.Move;
-      default: resizeCursor(gesture.horizontal);
-    };
+    node.cursor = if (gesture == null)(if (editor.tool == "Select") state.cursor else null)
+      else switch gesture.feature {
+        case PolygonCorner(_): CursorShape.Move;
+        default: resizeCursor(gesture.horizontal);
+      };
     node.on(UiEventKind.HoverLeave, _ -> {
       state.clearHover();
       state.hover = null;
@@ -1095,10 +1096,10 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       editor.referenceFloor(), editor.plan.building.columns,
       editor.tool == "Terrain" || editor.tool == "Place" ? editor.plan.building.terrain : null,
       editor.tool == "Place", editor.guides.onFloor(level.id));
-    final active = editor.tool != "Select" ? null : drag == null
-      ? selected(level) : level.spaces.find(s -> s.id == drag.roomId);
+    final active = if (editor.tool != "Select") null else if (drag == null) selected(level)
+      else level.spaces.find(s -> s.id == drag.roomId);
     final hover = state.hover;
-    final creation = state.creation ?? (hover != null && hover.matchesWall(editor, frame) ? hover : null);
+    final creation = state.creation ?? (if (hover != null && hover.matchesWall(editor, frame)) hover else null);
     final pointer = state.draftPointer;
     final polygonTarget = pointer != null && editor.tool == "Polygon"
       ? archkit.PolygonSnap.pick(level, frame.view.worldX(pointer.x), frame.view.worldY(pointer.y),
@@ -1117,11 +1118,11 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       removingGuide: editor.guides.mode == "Remove",
       selectionBox: box,
       transformSnap: editor.groupEdit.typedPreview()
-        ?? (state.groupDrag?.selection == editor.groupEdit ? state.groupSnap : null),
-      transform: box != null ? archkit.PlanTransform(level, state.boxIds, 0, 0, false, "")
-        : editor.tool == "Transform" ? editor.groupEdit.preview(level, editor.plan) : null,
-      opening: editor.tool == "Select" ? PlanOpening.selected(level, planSelection(), drag)
-        : entry == null ? state.currentPlacement(editor) : null,
+        ?? (if (state.groupDrag?.selection == editor.groupEdit) state.groupSnap else null),
+      transform: if (box != null) archkit.PlanTransform(level, state.boxIds, 0, 0, false,
+        "") else if (editor.tool == "Transform") editor.groupEdit.preview(level, editor.plan) else null,
+      opening: if (editor.tool == "Select") PlanOpening.selected(level, planSelection(),
+        drag) else if (entry == null) state.currentPlacement(editor) else null,
       hotId: editor.tool == "Select" ? state.hotId : null, hotHandle: editor.tool == "Select" ? state.hotHandle : null,
       compareTerrain: editor.compareTerrain, drainEdit: editor.drainEdit, drainageIssue: editor.drainageIssue,
       platformId: editor.platformId, editingEdges: editor.editingEdges, pickedEdge: editor.pickedEdge,

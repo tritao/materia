@@ -142,8 +142,8 @@ class FloorPlanOverlays {
       if (x < -10 || y < -10 || x > frame.width + 10 || y > frame.height + 10) continue;
       if (drain != null && drain.next.contains(p.id))
         canvas.drawRectBorder(Rect(x - 10, y - 10, 20, 20), 2, t.success);
-      final active = drain != null ? drain.ids.contains(p.id) : view.lineIndex == -2 ? view.selectedId
-        == "hxon:" + p.id : view.lineDraft.contains(i);
+      final active = if (drain != null) drain.ids.contains(p.id) else if (view.lineIndex == -2) view.selectedId
+        == "hxon:" + p.id else view.lineDraft.contains(i);
       final radius = active ? 7 : 5;
       canvas.fillRoundedRect(Rect(x - radius, y - radius, radius * 2, radius * 2), radius, t.surfaceRaised);
       canvas.fillRoundedRect(Rect(x - radius + 1, y - radius + 1, radius * 2 - 2, radius * 2 - 2), radius - 1,
@@ -304,8 +304,8 @@ class FloorPlanOverlays {
         final y = frame.y(p.y);
         if (x < -10 || y < -10 || x > width + 10 || y > height + 10) continue;
         final d = p.delta;
-        final color = d == null ? t.textSecondary : Math.fround(d * 10) == 0 ? t.success
-          : d > 0 ? Color.rgba(0.82, 0.31, 0.05, 1) : t.accent;
+        final color = if (d == null) t.textSecondary else if (Math.fround(d * 10) == 0) t.success else if (d > 0)
+          Color.rgba(0.82, 0.31, 0.05, 1) else t.accent;
         final radius = grabbed ? 9 : 6;
         canvas.fillRoundedRect(Rect(x - radius - 2, y - radius - 2, 2 * radius + 4, 2 * radius + 4), radius + 2,
           t.surfaceRaised);

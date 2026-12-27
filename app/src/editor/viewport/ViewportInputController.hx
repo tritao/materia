@@ -506,8 +506,8 @@ class ViewportInputController {
   static function updateDragSnap(vp:EditorPerspectiveViewport, modifiers:UiModifier):Void {
     final tool = precisionDrag(vp);
     if (tool == null) return;
-    tool.snapTo(modifiers.contains(UiModifier.Alt) ? 0 : modifiers.contains(UiModifier.Shift) ? 0.001
-      : vp.gridSnapEnabled ? vp.gridStep : 0,
+    tool.snapTo(if (modifiers.contains(UiModifier.Alt)) 0 else if (modifiers.contains(UiModifier.Shift)) 0.001
+      else if (vp.gridSnapEnabled) vp.gridStep else 0,
       modifiers.contains(UiModifier.Control) && !modifiers.contains(UiModifier.Alt));
   }
 

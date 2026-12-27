@@ -26,7 +26,7 @@ class MillFramedCoverChecks {
         for (zone in ["thread wall", "grip", "head bearing"]) {
           final thread = zone == "thread wall";
           final from = thread ? 0.01 : -joint.grip + 0.01;
-          final to = thread ? joint.threadDepth - 0.01 : zone == "grip" ? -0.01 : -joint.grip + 0.2;
+          final to = if (thread) joint.threadDepth - 0.01 else if (zone == "grip") -0.01 else -joint.grip + 0.2;
           final inner = thread ? joint.tapDrill / 2 + 0.1 : screw.clearanceMedium / 2 + 0.05;
           final outer = thread ? joint.tapDrill / 2 + 3 : screw.headDiameter / 2;
           final tool = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cutAll(b.cylinderZ(outer, from,

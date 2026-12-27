@@ -574,14 +574,14 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     final motor = ServoMotor.model(motorName);
     final supportParent = joint == "R" ? "gaugeX" : "bed";
     mounted('$id-motorPlate', PressMotorPlate(), "base", supportParent,
-      joint == "X" ? "gaugeMotorPlate" : joint == "R" ? "liftMotorPlate" : "depthMotorPlate");
+      if (joint == "X") "gaugeMotorPlate" else if (joint == "R") "liftMotorPlate" else "depthMotorPlate");
     mounted('$id-motor', motor, "mountFace", '$id-motorPlate', "motor");
     place('$id-screw', screw, screwPose);
     addMateOnAxis('$id-turn', "continuous", '$id-motor', "shaftAxis", '$id-screw', "input",
       AssemblyVector(0, 1, 0));
 
     final nut = BallNut();
-    mounted('$id-nutBracket', PressNutBracket(nut, joint == "X" ? 100 : joint == "R" ? 200 : 140,
+    mounted('$id-nutBracket', PressNutBracket(nut, if (joint == "X") 100 else if (joint == "R") 200 else 140,
       joint == "X" ? 100 : 60), "mount", carriage, "nutBracket");
     mounted('$id-nut', nut, "mountFace", '$id-nutBracket', "nut");
 
@@ -590,9 +590,9 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     final nearPosition = BallScrew.INPUT_JOURNAL_LENGTH / 2;
     final farPosition = screw.totalLength - BallScrew.JOURNAL_LENGTH / 2;
     mounted('$id-supportNear', near, "mount", supportParent,
-      joint == "X" ? "gaugeNearSupport" : joint == "R" ? "liftNearSupport" : "depthNearSupport");
+      if (joint == "X") "gaugeNearSupport" else if (joint == "R") "liftNearSupport" else "depthNearSupport");
     mounted('$id-supportFar', far, "mount", supportParent,
-      joint == "X" ? "gaugeFarSupport" : joint == "R" ? "liftFarSupport" : "depthFarSupport");
+      if (joint == "X") "gaugeFarSupport" else if (joint == "R") "liftFarSupport" else "depthFarSupport");
 
     final sense = machinekit.assembly.Sense.SenseTools.fromAlignment(axis.x * along.x + axis.y * along.y
       + axis.z * along.z);

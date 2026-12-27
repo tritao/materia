@@ -42,8 +42,8 @@ class SceneFileDialogs implements std.Disposable {
       stopPending = null;
       switch (outcome) {
         case Success(Ok(answer)):
-          complete(answer.button == MessageResult.Yes ? "save" : answer.button == MessageResult.No
-            ? "discard" : "cancel");
+          complete(if (answer.button == MessageResult.Yes) "save" else if (answer.button == MessageResult.No) "discard"
+            else "cancel");
         case Success(Err(_)): complete(null);
         case Cancelled | Stopped: complete("cancel");
       }
@@ -56,8 +56,8 @@ class SceneFileDialogs implements std.Disposable {
       return;
     }
     final part = current != null && current.endsWith(".part.hxon");
-    chooseResource(save, save ? (part ? "Save part" : "Save scene") : "Open scene, project or HXON design",
-      save ? (part ? "Untitled.part.hxon" : "Untitled.materia") : null, current, complete, several: !save);
+    chooseResource(save, if (save)(if (part) "Save part" else "Save scene") else "Open scene, project or HXON design",
+      if (save)(if (part) "Untitled.part.hxon" else "Untitled.materia") else null, current, complete, several: !save);
   }
 
   public function chooseProjectDestination(design:std.fs.Path, complete:(Null<String>, Null<String>) -> Void):Void {

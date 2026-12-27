@@ -145,7 +145,7 @@ class CastingMoldView {
         installed.camera,
         [for (part in flat.occurrences) {
           select: {occurrence: part.id, subtree: false},
-          mode: part.id == REFERENCE_ID ? Transparent : liftingIds.contains(part.id) ? Shown : Hidden
+          mode: if (part.id == REFERENCE_ID) Transparent else if (liftingIds.contains(part.id)) Shown else Hidden
         }],
         [],
         0,

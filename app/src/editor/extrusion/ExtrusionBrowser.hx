@@ -240,8 +240,8 @@ class ExtrusionBrowser implements Observable {
       final grid = machinekit.extrusion.ExtrusionCatalog.series(spec.series).grid;
       final openCount = [for (face in 0...4) if ((spec.openFaces & (1 << face)) != 0) face].length;
       final variant = spec.openFaces == 15 ? "" : " · " + openCount + " open";
-      final source = machinekit.extrusion.SupplierExtrusions.has(spec.designation)
-        ? (entry.kind == "profile" ? " · Motedis CAD" : " · for Motedis") : "";
+      final source = if (machinekit.extrusion.SupplierExtrusions.has(spec.designation))
+        (if (entry.kind == "profile") " · Motedis CAD" else " · for Motedis") else "";
       return (entry.kind == "cap" ? "Cap · " : "") + (spec.columns * grid) + " × " + (spec.rows * grid)
         + " · " + spec.series + variant + source;
     }

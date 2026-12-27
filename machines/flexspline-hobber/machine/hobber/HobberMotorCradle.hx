@@ -90,7 +90,8 @@ class HobberMotorCradle extends HobberMadePart {
   public static inline final CRADLE_BORE_DEPTH = 9.0;
   /** The floor's top at work y: the thin part ahead of the step. */
   public static function cradleFloorTop(y:Float):Float return HobberSpindleSeat.SEAT_HALF
-    + (y >= HobberSpindleSeat.SEAT_Y1 ? CRADLE_FOOT : y < CRADLE_FLOOR_STEP ? CRADLE_FLOOR_THIN : CRADLE_FLOOR);
+    + (if (y >= HobberSpindleSeat.SEAT_Y1) CRADLE_FOOT else if (y < CRADLE_FLOOR_STEP) CRADLE_FLOOR_THIN
+    else CRADLE_FLOOR);
   /** Work z (seat frame) of the rest block's top: under the servo body's underside at the bottom of its slot travel by `CRADLE_REST_CLEAR`. */
   public static function cradleRestTop():Float {
     var flange = cradleMotor().mounting();

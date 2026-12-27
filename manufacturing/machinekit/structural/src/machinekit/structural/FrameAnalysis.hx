@@ -124,7 +124,11 @@ class FrameAnalysis {
     final length = norm(axis);
     if (!(length > 0)) throw 'Member "$name" needs distinct ends';
     final ez = [for (v in axis) v / length];
-    final ref = reference != null ? [reference.x, reference.y, reference.z] : Math.abs(ez[2]) > 0.99 ? [0.0, 1, 0] : [
+    final ref = if (reference != null) [reference.x, reference.y, reference.z] else if (Math.abs(ez[2]) > 0.99) [
+      0.0,
+      1,
+      0
+    ] else [
       0.0,
       0,
       1

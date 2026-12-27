@@ -56,7 +56,7 @@ private class BendCurveBounds {
     visit(0, 1, first, last, 0);
   }
   static function axisComponent(axis:Int, vector:Vector):Float {
-    return axis == 0 ? vector.x : axis == 1 ? vector.y : vector.z;
+    return if (axis == 0) vector.x else if (axis == 1) vector.y else vector.z;
   }
   function component(vector:Vector):Float {
     return axisComponent(axis, vector);

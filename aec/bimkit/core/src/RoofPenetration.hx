@@ -32,7 +32,7 @@ struct RoofSleeve {
     final delta = offset - (horizontal ? y : x);
     final limit = (horizontal ? d : w) / 2;
     if (delta < -limit || delta >= limit) return 0;
-    return round ? Math.sqrt(Math.max(0, limit * limit - delta * delta)) : (horizontal ? w : d) / 2;
+    return if (round) Math.sqrt(Math.max(0, limit * limit - delta * delta)) else (if (horizontal) w else d) / 2;
   }
 }
 

@@ -82,11 +82,10 @@ struct PlanOpening {
     final step = snap ? 100 : 1;
     final along = mark == null ? Math.round((raw - start) / step) * step : Math.round(mark.at - start);
     final cut = Opening("", "", spec.kind, along, width, spec.height, spec.sill);
-    final problem = spec.sill > level.clearHeight - spec.height ? "Above clear height"
-      : !cut.fits(host, level.clearHeight) ? "Outside wall"
-      : host.openings.exists(o -> cut.overlaps(o)) ? "Overlaps another opening"
-      : cut.intersectsJunction(host, bimkit.core.WallNetwork(level.walls).along(host.id))
-      ? "Intersects wall junction" : "";
+    final problem = if (spec.sill > level.clearHeight - spec.height) "Above clear height" else if (!cut.fits(host,
+      level.clearHeight)) "Outside wall" else if (host.openings.exists(o -> cut.overlaps(o))) "Overlaps another opening"
+      else if (cut.intersectsJunction(host, bimkit.core.WallNetwork(level.walls).along(host.id)))
+      "Intersects wall junction" else "";
     return PlanOpening(host, along, width, problem, mark, []);
   }
 
@@ -96,7 +95,7 @@ struct PlanOpening {
         case Aperture(wall, cut, finish):
           final delta = drag.target * 1.0 - drag.origin;
           final along = cut.along + (finish == true ? 0.0 : delta);
-          final width = cut.width + (finish == null ? 0.0 : finish ? delta : -delta);
+          final width = cut.width + (if (finish == null) 0.0 else if (finish) delta else -delta);
           return PlanOpening(wall, along, width, drag.problem, drag.snap, []);
         default: return null;
       }

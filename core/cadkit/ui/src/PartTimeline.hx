@@ -174,8 +174,8 @@ private struct FeatureStrip implements Stateful<StripDrag> {
     if (part.failedStep != null && part.sketchMessage != "") message = part.sketchMessage;
     if (dragging) {
       final to = state.hover;
-      message = to < 0 || to == state.from ? "Release to cancel" : state.targets[to]
-        ?? ("Move " + steps[state.from].label + (to < state.from ? " before " : " after ") + steps[to].label);
+      message = if (to < 0 || to == state.from) "Release to cancel" else state.targets[to]
+        ?? ("Move " + steps[state.from].label + (if (to < state.from) " before " else " after ") + steps[to].label);
     }
     buttons.push(Keyed("timeline-caption", Text(message, caption)));
     final events = RootModifier();

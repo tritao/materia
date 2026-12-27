@@ -115,12 +115,12 @@ class TendingGuardedAction {
         mode == 6 || mode == 8 ? 2 : null);
       guard.observe(mode == 0 ? 6 : 0.01,
         mode == 1 ? 11 : 10,
-        mode == 2 ? ["robot/fixture"] : mode == 3 ? [] : ["stock/seat"],
-        mode == 4 ? 0.002 : mode == 9 ? -0.001 : 0,
+        if (mode == 2) ["robot/fixture"] else if (mode == 3) [] else ["stock/seat"],
+        if (mode == 4) 0.002 else if (mode == 9) -0.001 else 0,
         true,
         false,
-        mode == 7 ? null : mode == 5 ? 11 : 0,
-        mode == 8 ? null : mode == 6 ? 3 : 0);
+        if (mode == 7) null else if (mode == 5) 11 else 0,
+        if (mode == 8) null else if (mode == 6) 3 else 0);
       if (!guard.stopped || guard.complete) throw "Guarded fault did not latch";
       guard.observe(0.01, 0, ["stock/seat"], 0, true, false, 0, 0);
       if (!guard.stopped) throw "Guarded failure retried itself";

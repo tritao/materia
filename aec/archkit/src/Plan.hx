@@ -547,9 +547,9 @@ class Plan {
                 default: return Err("Edit the dimension lock formula in Code");
               }
             }
-            final change = locked ? doc.setField(block, name,
-              length ? Math.round(wall.length()) + "mm" : '${new PolygonAngle(room,wall).shown()}')
-              : field == null ? Ok(doc) : doc.removeField(field);
+            final change = if (locked) doc.setField(block, name,
+              (if (length) Math.round(wall.length()) + "mm" else '${new PolygonAngle(room,wall).shown()}'))
+              else if (field == null) Ok(doc) else doc.removeField(field);
             return switch change {
               case Ok(next): Plan.resolve(try binding.rebind(next), idHighWater, framing);
               case Err(_): Err('Cannot change dimension lock on #$key');

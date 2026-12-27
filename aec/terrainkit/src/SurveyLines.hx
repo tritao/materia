@@ -39,7 +39,7 @@ internal class SurveyLines {
     final dy = q.y - p.y;
     final cross = dx * (r.y - p.y) - dy * (r.x - p.x);
     final tolerance = (Math.abs(dx) + Math.abs(dy)) * 1e-6;
-    return cross > tolerance ? 1 : cross < -tolerance ? -1 : 0;
+    return if (cross > tolerance) 1 else if (cross < -tolerance) -1 else 0;
   }
 
   function crosses(a:Int, b:Int, c:Int, d:Int):Bool
@@ -49,7 +49,7 @@ internal class SurveyLines {
   function key(a:Int, b:Int):Int return a.min(b) * n + a.max(b);
 
   static function opposite(t:Triangle, a:Int, b:Int):Int
-    return t.a != a && t.a != b ? t.a : t.b != a && t.b != b ? t.b : t.c;
+    return if (t.a != a && t.a != b) t.a else if (t.b != a && t.b != b) t.b else t.c;
 
   /** Flip a crossed diagonal only in a convex pair. Postpone nonconvex
       pairs until a neighbour changes. Never flip a previously fixed edge. */

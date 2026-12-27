@@ -442,10 +442,10 @@ class TendingReachSolver {
     if (valid) {
       for (needed in ctx.transferRequests) {
         final space:Null<motionkit.planner.PlannerSpace> =
-          needed.role == Startup || needed.role == Calibration || needed.role == Reorientation
-          ? startupSpace : needed.role == Exchange ? exchangeSpaces.get(needed.tool) : needed.role == ViseEntry
-          ? viseSpaces.get(TendingReachGeometry.viseSpaceKey(TendingReachGeometry.requestSite(needed), needed.tool))
-          : needed.door == Closed ? closedTransitSpaces.get(needed.tool) : transitSpaces.get(needed.tool);
+          if (needed.role == Startup || needed.role == Calibration || needed.role == Reorientation) startupSpace
+          else if (needed.role == Exchange) exchangeSpaces.get(needed.tool) else if (needed.role == ViseEntry)
+          viseSpaces.get(TendingReachGeometry.viseSpaceKey(TendingReachGeometry.requestSite(needed), needed.tool))
+          else if (needed.door == Closed) closedTransitSpaces.get(needed.tool) else transitSpaces.get(needed.tool);
         if (space == null) throw "Production transfer lost its checked payload space";
         var from = -1, to = -1;
         for (index in 0...requests.length) {
@@ -465,7 +465,8 @@ class TendingReachSolver {
           final repaired = TendingReachReuse.route(space, proposal, fromPosition, solved[to], ctx.timing);
           positions = repaired.positions;
           failure = repaired.failure ?? "";
-          progress((repaired.reused ? "revalidated " : repaired.positions == null ? "repair failed " : "repaired ")
+          progress((if (repaired.reused) "revalidated " else if (repaired.positions == null) "repair failed "
+            else "repaired ")
             + TendingPoses.name(needed.to) + "@" + needed.tool);
         }
         if (positions == null && reuse == null) {

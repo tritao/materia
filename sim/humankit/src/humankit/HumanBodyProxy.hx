@@ -35,7 +35,7 @@ class HumanBodyProxy {
     final up = head[2] - neck[2];
     final headExtension = up > 1e-6 ? Math.max(0.0, (restStature - restRadius - head[2]) / up) : 0.0;
     add("head", Neck, Head, headExtension, headRadius);
-    final waist:HumanBone = rest.rig.has(Spine2) ? Spine2 : rest.rig.has(Spine) ? Spine : Chest;
+    final waist:HumanBone = if (rest.rig.has(Spine2)) Spine2 else if (rest.rig.has(Spine)) Spine else Chest;
     add("abdomen", Pelvis, waist, 0.0, 0.068 * s);
     add("chest", waist, Neck, 0.0, 0.074 * s);
     for (side in [0, 1]) {

@@ -33,7 +33,7 @@ class NativeStepLimitTests {
     for (ramped in [false, true]) {
       for (mode in 0...4) {
         final limits = StepLimits {ramped, velocity = [0.1], previousVelocity = [0.0]};
-        if (mode > 0) limits.acceleration = [mode == 1 ? 0.0 : mode == 2 ? Math.POSITIVE_INFINITY : 1.0];
+        if (mode > 0) limits.acceleration = [if (mode == 1) 0.0 else if (mode == 2) Math.POSITIVE_INFINITY else 1.0];
         task.setTwist([0.0, 0.0, -0.005, 0.0, 0.0, 0.0], 0.01);
         var step = DifferentialIk.step(problem, KinematicState(model, [0.0]), 0.01, qp, limits);
         check(!step.fallback && step.status == 0,

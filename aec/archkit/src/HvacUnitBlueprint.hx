@@ -122,7 +122,7 @@ class HvacUnitBlueprint {
     final ratedPowerW = round3((coolingKw * 1000.0) / 3.2);
     final breakerA = ratedPowerW > 2400.0 ? 20.0 : 16.0;
     final liquidDia = params.capacityBtu > 18000 ? 9.52 : 6.35;
-    final gasDia = params.capacityBtu > 18000 ? 15.88 : params.capacityBtu > 12000 ? 12.7 : 9.52;
+    final gasDia = if (params.capacityBtu > 18000) 15.88 else if (params.capacityBtu > 12000) 12.7 else 9.52;
     final serviceX = round3(widthMm - 70.0);
     final serviceY = indoor ? -effectiveWallDepth : 0.0;
 

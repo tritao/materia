@@ -12,8 +12,8 @@ import machinekit.motion.SfsFamilyData.SfsNutReference;
 class SfsNut extends LeadScrewNut {
   static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:SfsNutReference;
-  public static function mountScrewFor(hole:Float):String return hole <= 5.5 ? "M5" : hole <= 6.6 ? "M6" : hole <= 9
-    ? "M8" : "M10";
+  public static function mountScrewFor(hole:Float):String return if (hole <= 5.5) "M5" else if (hole <= 6.6) "M6"
+    else if (hole <= 9) "M8" else "M10";
   public function new(model:String = "BSC-AAM-SFSR-032-32") {
     final s = SfsFamilyData.nut(model);
     super(LeadScrewThread(Ball, s.diameter, s.lead, 1, RightHand, s.diameter - s.ball), 6, true, BallNut,

@@ -351,7 +351,7 @@ class Orthographic {
         final sill = z * 1.0 + opening.sill;
         if (exterior) {
           // Door and glazing symbols occupy the host's outer plane.
-          final depth = fromHigh ? -(alongX ? w.top() : w.right()) : (alongX ? w.bottom() : w.left());
+          final depth = if (fromHigh) -(if (alongX) w.top() else w.right()) else if (alongX) w.bottom() else w.left();
           project(opening.id, opening.kind == "door" ? Door : Window, start, end, sill, sill + opening.height, depth);
           continue;
         }
@@ -434,7 +434,7 @@ class Orthographic {
 
   function finalizeBoundsAndSite(building:Building):Void {
     if (exterior) {
-      layers.sort((a, b) -> a.depth > b.depth ? -1 : a.depth < b.depth ? 1 : a.order - b.order);
+      layers.sort((a, b) -> if (a.depth > b.depth) -1 else if (a.depth < b.depth) 1 else a.order - b.order);
       for (layer in layers) faces.push(layer.face);
       layers.splice(0, layers.length);
     }
@@ -743,7 +743,7 @@ class Orthographic {
     final near = alongX ? w.bottom() : w.left();
     final far = alongX ? w.top() : w.right();
     if (!exterior && (offset < near || offset >= far)) return;
-    final path = exterior ? (alongX ? head.x : head.y) : head.section(alongX, offset);
+    final path = if (exterior)(if (alongX) head.x else head.y) else head.section(alongX, offset);
     final l = path[0].u;
     final h = path[path.length - 1].u;
     var high = head.base;
@@ -851,7 +851,7 @@ class Orthographic {
   function box(id:String, kind:SectionKind, x:Float, y:Float,
       east:Float, north:Float, low:Float, high:Float):Void {
     if (exterior) {
-      final depth = fromHigh ? -(alongX ? north : east) : (alongX ? y : x);
+      final depth = if (fromHigh) -(if (alongX) north else east) else if (alongX) y else x;
       project(id, kind, alongX ? x : y, alongX ? east : north, low, high, depth);
     } else if (alongX) {
       if (offset >= y && offset < north) add(id, kind, x, east, low, high);

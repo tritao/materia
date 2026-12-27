@@ -161,9 +161,9 @@ class FramingInspector {
     final block = plan.wallBlock(wall.id);
     final stud = SteelFraming.preset(wall);
     final studChoices = [
-      for (preset in SteelPreset.studs()) if (wall.assembly.coreThickness > 0
-        ? preset.web == (wall.assembly.coreThickness == 153 ? 150 : wall.assembly.coreThickness)
-        : preset.web <= wall.assembly.thickness) PropertyOption(preset.profile, preset.profile)
+      for (preset in SteelPreset.studs()) if (if (wall.assembly.coreThickness > 0) preset.web
+        == (if (wall.assembly.coreThickness == 153) 150 else wall.assembly.coreThickness) else preset.web
+        <= wall.assembly.thickness) PropertyOption(preset.profile, preset.profile)
     ];
     final trackChoices = [
       for (s in SteelPreset.catalog()) if (SteelPreset.compatible(stud, s) && s.web <= wall.assembly.thickness

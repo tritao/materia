@@ -17,7 +17,7 @@ class UniversalSweepTests {
    */
   public static function run(?named:String):Void {
     final envCharacter = std.process.Environment.variable("HUMANKIT_CHARACTER");
-    final character = named ?? (envCharacter != null ? envCharacter : library);
+    final character = named ?? (if (envCharacter != null) envCharacter else library);
     final mayRefuse = character != library;
     final refused:Array<String> = [];
     final began = std.time.Clock.unixTime();

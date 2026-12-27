@@ -169,7 +169,7 @@ class HydraulicPartTests {
       for (chamber in ["A", "B"]) {
         final id = 'distribution$chamber';
         result.addComponent(id, machinekit.fluid.FluidManifold(Hydraulic, 2));
-        final outlet = reversed ? (chamber == "A" ? "B" : "A") : chamber;
+        final outlet = if (reversed)(if (chamber == "A") "B" else "A") else chamber;
         result.connectPorts('$id-feed', "valve", outlet, id, "input");
         result.connectPorts('$id-cylinder', id, "out1", "cylinder", chamber);
       }

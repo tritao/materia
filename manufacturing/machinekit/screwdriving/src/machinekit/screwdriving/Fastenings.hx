@@ -164,11 +164,11 @@ class Fastenings {
             }
           }
         }
-        candidates.sort((a, b) -> a.bore.minimum
-          < b.bore.minimum ? -1 : a.bore.minimum > b.bore.minimum
-          ? 1 : (a.member != b.member ? std.Comparison.compare(a.member,
-          b.member) : std.Comparison.compare(a.thread.attribute.faceName,
-          b.thread.attribute.faceName)));
+        candidates.sort((a, b) -> if (a.bore.minimum
+          < b.bore.minimum)
+          -1 else if (a.bore.minimum > b.bore.minimum) 1 else if (a.member != b.member) std.Comparison.compare(a.member,
+          b.member) else std.Comparison.compare(a.thread.attribute.faceName,
+          b.thread.attribute.faceName));
         if (candidates.length == 0) {
           diagnostics.error("fastening.no-thread",
             id,

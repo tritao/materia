@@ -47,8 +47,9 @@ class TendingElectricCycleSimulation {
   public function new(final cases:Map<String, TendingReviewedCase>, doorCertified:Bool) {
     if (!doorCertified) throw "Door sweep certificate is required";
   }
-  static function side(tool:String):String return tool
-    == DualArmGripperTool.TOOL_CHANNEL_A ? "a" : tool == DualArmGripperTool.TOOL_CHANNEL_B ? "b" : throw "Unknown tool";
+  static function side(tool:String):String return if (tool
+    == DualArmGripperTool.TOOL_CHANNEL_A) "a" else if (tool == DualArmGripperTool.TOOL_CHANNEL_B) "b"
+    else throw "Unknown tool";
   function require(value:Bool, message:String):Void {
     if (!value) throw message;
   }
@@ -100,7 +101,7 @@ class TendingElectricCycleSimulation {
       limits.approach.requireContactAtArrival != false);
     action.observe(0.01,
       0,
-      inject ? ["unexpected robot/fixture"] : separating ? [expected[0]] : [],
+      if (inject) ["unexpected robot/fixture"] else if (separating) [expected[0]] else [],
       0,
       false,
       separating);

@@ -28,10 +28,9 @@ class HobberTrayMounts {
         0,
         0);
       final pose = F.fromRotationMatrix(seat.x, seat.y, seat.z, [out.x, -out.y, 0, out.y, out.x, 0, 0, 0, 1]);
-      final edge = Math.abs(row.pose.y) > 300
-        ? (Math.abs(out.x) > Math.abs(out.y) ? (out.x < 0 ? "-X side" : "+X side")
-        : (out.y < 0 ? "-Y side" : "+Y side"))
-        : ((row.pose.x < 0) == (tableX < 0) ? "Table end" : "Column end");
+      final edge = if (Math.abs(row.pose.y) > 300)(if (Math.abs(out.x) > Math.abs(out.y))
+        (if (out.x < 0) "-X side" else "+X side") else if (out.y < 0) "-Y side" else "+Y side")
+        else if ((row.pose.x < 0) == (tableX < 0)) "Table end" else "Column end";
       assembly.group(HobberCell.shellGroup("Floor tray/Clamps/" + edge));
       final height = row.clampHeight ?? machinekit.enclosure.TraySeat.TOP;
       final id = "enclosureTrayClamp" + i;

@@ -11,7 +11,7 @@ struct PlanScale {
     var step = 1.0;
     while (step * 10 <= capacity) step *= 10;
     while (step > capacity) step /= 10;
-    final mm = step * (step * 5 <= capacity ? 5 : step * 2 <= capacity ? 2 : 1);
+    final mm = step * (if (step * 5 <= capacity) 5 else if (step * 2 <= capacity) 2 else 1);
     return PlanScale(mm, mm * unitsPerMM);
   }
 

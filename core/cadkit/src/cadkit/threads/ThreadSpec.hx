@@ -22,7 +22,7 @@ class ThreadSpec {
       public final internal:Bool = false,
       toleranceClass:Null<String> = null,
       public final profile:ThreadProfile = Metric) {
-    final tolerance = toleranceClass ?? (profile == Metric ? (internal ? "6H" : "6g") : "nominal");
+    final tolerance = toleranceClass ?? (if (profile == Metric)(if (internal) "6H" else "6g") else "nominal");
     ThreadSpecDataValues.validate({
       designation: designation,
       majorDiameter: majorDiameter,
@@ -72,7 +72,7 @@ class ThreadSpec {
     starts,
     hand,
     !internal,
-    profile == Metric ? (internal ? "6g" : "6H") : toleranceClass,
+    if (profile == Metric)(if (internal) "6g" else "6H") else toleranceClass,
     profile);
 
   /** Matching dimensions do not imply that two faces are the same face. */

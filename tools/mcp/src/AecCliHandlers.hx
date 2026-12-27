@@ -159,8 +159,8 @@ class BuildingCliHandler implements CliDocumentHandler {
     if (outPath == null || outPath == "") return Err("export requires --out <destination>");
     final lowerOut = outPath.toLowerCase();
     final sheetId = args.flags.get("sheet");
-    final fmt = lowerOut.endsWith(".pdf") ? "pdf" : (lowerOut.endsWith(".svg") ? "svg"
-      : (lowerOut.endsWith(".dxf") ? "dxf" : (args.flags.get("format") ?? "pdf").toLowerCase()));
+    final fmt = if (lowerOut.endsWith(".pdf")) "pdf" else if (lowerOut.endsWith(".svg")) "svg"
+      else if (lowerOut.endsWith(".dxf")) "dxf" else (args.flags.get("format") ?? "pdf").toLowerCase();
     final isFile = lowerOut.endsWith(".pdf") || lowerOut.endsWith(".svg") || lowerOut.endsWith(".dxf");
     final aec = AecCommandHandler();
     final res = try aec.exportSheets(AecExportSheetsRequest(args.path, null, null, isFile ? outPath : null,

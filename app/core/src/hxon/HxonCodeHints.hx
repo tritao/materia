@@ -244,9 +244,8 @@ class HxonCodeHints {
   }
 
   function fromAssistHover(assist:HxonHover, isReference:Bool):HxonHint {
-    final title = isReference ? prettyRawHeader(assist.title) + "  ·  Ctrl-click to jump"
-      : (assist.title.contains(" = ") || assist.title.startsWith("#") ? assist.title
-      : prettyRawHeader(assist.title));
+    final title = if (isReference) prettyRawHeader(assist.title) + "  ·  Ctrl-click to jump" else if (assist.title
+      .contains(" = ") || assist.title.startsWith("#")) assist.title else prettyRawHeader(assist.title);
     final parts:Array<String> = [];
     if (assist.detail != null && assist.detail != "") parts.push(assist.detail);
     final docSummary = flattenAssistDoc(assist.doc);
@@ -428,8 +427,8 @@ class HxonCodeHints {
     case Reference:
       final labelSuffix = extractReferenceLabel(item.detail);
       final display = labelSuffix == "" ? item.label : '${item.label} $labelSuffix';
-      final detail = item.doc == null ? item.detail
-        : (item.detail == null ? item.doc : '${item.detail} (${item.doc})');
+      final detail = if (item.doc == null) item.detail else if (item.detail == null) item.doc
+        else '${item.detail} (${item.doc})';
       HxonSuggestion(label: display, text: item.insertText, detail:, doc: item.doc);
   };
 
@@ -457,8 +456,8 @@ class HxonCodeHints {
     var end = block.start + block.kind.byteLength();
     final idRange = block.idRange();
     if (idRange != null && idRange.end > end) end = idRange.end;
-    final bodyLimit = block.fields.length > 0 ? block.fields[0].start
-      : (block.children.length > 0 ? block.children[0].start : block.range().end);
+    final bodyLimit = if (block.fields.length > 0) block.fields[0].start else if (block.children.length > 0)
+      block.children[0].start else block.range().end;
     return end.min(bodyLimit);
   }
 

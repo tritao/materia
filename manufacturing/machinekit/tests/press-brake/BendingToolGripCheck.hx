@@ -100,7 +100,7 @@ class BendingToolGripCheck implements GripCheck {
         if (cupHulls[i]) cupObjects.push(object);
       }
       addFixtures(world, labels, PressCollisionGeometry.tools(press, travel), 1);
-      for (x in clampOnly ? [gauge.registeredX] : sample == 0 ? gauge.withdrawal() : [gauge.strokeX]) {
+      for (x in if (clampOnly) [gauge.registeredX] else if (sample == 0) gauge.withdrawal() else [gauge.strokeX]) {
         addFixtures(world, labels,
           PressCollisionGeometry.machineMembers(press, travel, x, gauge.r,
           station.ramTravel(stroke[stroke.length - 1].depth)),

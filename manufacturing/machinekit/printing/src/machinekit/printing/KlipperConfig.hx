@@ -265,7 +265,8 @@ class KlipperConfig {
       if (section == null) throw 'Config line "$line" is outside any section';
       final colon = line.find(":");
       final equals = line.find("=");
-      final at = colon == null ? equals : (equals == null ? colon : (colon.isBefore(equals) ? colon : equals));
+      final at = if (colon == null) equals else if (equals == null) colon else if (colon.isBefore(equals)) colon
+        else equals;
       if (at == null || at.equals(line.startIndex())) throw 'Config line "$line" has no key';
       section.set(line.slice(line.startIndex(), at).trim(), line.slice(line.indexAfter(at)).trim());
     }

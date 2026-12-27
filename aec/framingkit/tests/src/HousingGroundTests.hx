@@ -57,7 +57,7 @@ function closeGround(actual:Float, expected:Float):Void Expect.that(Math.abs(act
         area += w * h;
       }
       final count = [for (id in sheets.keys()) id].length;
-      Expect.equal(count, batch == "pooled" ? (axis == "Y" ? 123 : 126) : (axis == "Y" ? 128 : 129));
+      Expect.equal(count, if (batch == "pooled")(if (axis == "Y") 123 else 126) else if (axis == "Y") 128 else 129);
       closeGround(area / 1e6, 84.82328);
     }
   }

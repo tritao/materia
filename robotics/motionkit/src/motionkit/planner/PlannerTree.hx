@@ -86,7 +86,7 @@ class PlannerTree {
     final slice = indices.slice(from, to);
     slice.sort((a, b) -> {
       final x = coordinates[a * dimension + axis], y = coordinates[b * dimension + axis];
-      return x < y ? -1 : x > y ? 1 : a - b;
+      return if (x < y) -1 else if (x > y) 1 else a - b;
     });
     for (i in 0...slice.length) indices[from + i] = slice[i];
     final middle = (from + to) >> 1;

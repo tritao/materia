@@ -43,7 +43,8 @@ class LiveControls implements materia.project.LiveDisplay.LiveInputs {
 
   function valueOf(axis:MachineControlAxis):Float {
     final live = livePositions?.get(axis.id);
-    return live == null ? axis.value : axis.value + (axis.unit == "mm" ? live * 1000.0 : live * 180.0 / Math.PI);
+    return if (live == null) axis.value else axis.value
+      + (if (axis.unit == "mm") live * 1000.0 else live * 180.0 / Math.PI);
   }
 
   /** The joint, or null when the model has none called `id`: a display bound to it would otherwise just look idle. */

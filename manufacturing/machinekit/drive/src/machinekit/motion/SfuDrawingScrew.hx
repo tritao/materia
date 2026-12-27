@@ -81,10 +81,10 @@ class SfuDrawingScrew extends LeadScrew {
   override public function axialStiffness():Float return 1 / axialComplianceBetween(0, totalLength);
   override public function axialRigidityAt(z:Float):Float {
     if (!Math.isFinite(z) || z < 0 || z > totalLength) throw "Invalid SFU shaft station";
-    final d = z < couplingLength ? couplingDiameter : z < journalStart - 2 ? journalDiameter - 1.2 : z < journalStart
-      ? journalDiameter - 2 : z < fixedEnd ? journalDiameter : z < totalLength - floatingEnd
-      ? thread.rootDiameter() : (z
-      >= grooveStart && z <= grooveStart + 1.15) ? floatingJournalDiameter - 2 * grooveDepth : floatingJournalDiameter;
+    final d = if (z < couplingLength) couplingDiameter else if (z < journalStart - 2) journalDiameter
+      - 1.2 else if (z < journalStart) journalDiameter - 2 else if (z < fixedEnd) journalDiameter
+      else if (z < totalLength - floatingEnd) thread.rootDiameter() else if (z
+      >= grooveStart && z <= grooveStart + 1.15) floatingJournalDiameter - 2 * grooveDepth else floatingJournalDiameter;
     return LeadScrew.YOUNGS_MODULUS / 1e6 * Math.PI * d * d / 4;
   }
   override public function axialComplianceBetween(from:Float, to:Float):Float {

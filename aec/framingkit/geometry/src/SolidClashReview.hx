@@ -664,7 +664,7 @@ class SolidClashReview {
         if (!len.isFinite() || len <= 1e-6)
           return Err('Zero-length duct on service #${service.id} segment ${service.segment}');
         final axis = delta.scale(1 / len);
-        final ref = up ?? (Math.abs(axis.z) < 0.9 ? Vec3.Z : Vec3.X);
+        final ref = up ?? (if (Math.abs(axis.z) < 0.9) Vec3.Z else Vec3.X);
         if (!finiteVec(ref))
           return Err('Non-finite up vector on duct #${service.id} segment ${service.segment}');
         final proj = ref.subtract(axis.scale(ref.dot(axis)));

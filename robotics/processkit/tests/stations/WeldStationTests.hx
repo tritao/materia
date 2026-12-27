@@ -27,11 +27,12 @@ class WeldStationTests {
       WeldStationCandidate("right", Pose2(1, 0))
     ];
     function access(station:WeldStationCandidate, seam:String):Null<String> {
-      final names = station.id == "greedy" ? ["a", "b", "c", "d"] : station.id == "left" ? ["a", "b", "e"] : [
-        "c",
-        "d",
-        "f"
-      ];
+      final names = if (station.id == "greedy") ["a", "b", "c", "d"] else if (station.id == "left") ["a", "b",
+        "e"] else [
+          "c",
+          "d",
+          "f"
+        ];
       return names.contains(seam) ? null : "torch is out of reach";
     }
     final plan = WeldStationPlanner.plan(seams, candidates, Pose2(), access, distance);
@@ -57,7 +58,8 @@ class WeldStationTests {
       "A blocked directed transition forces the feasible reverse order");
     function shared(station:WeldStationCandidate, seam:String):Null<String> {
       if (station.id == "greedy") return "arm clearance violation";
-      return (station.id == "left" ? ["a", "b", "c"] : ["b", "c", "d"]).contains(seam) ? null : "out of reach";
+      return if ((if (station.id == "left") ["a", "b", "c"] else ["b", "c", "d"]).contains(seam)) null
+        else "out of reach";
     }
     final overlap = WeldStationPlanner.plan(["a", "b", "c", "d"], candidates, Pose2(), shared, distance);
     final deposited:Array<String> = [];

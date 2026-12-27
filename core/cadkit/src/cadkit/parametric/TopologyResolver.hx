@@ -123,7 +123,8 @@ class TopologyResolver {
     }
     if (relative.length == 0) return null;
     relative.sort((a,
-      b) -> matches[b].overlap > matches[a].overlap ? 1 : matches[b].overlap < matches[a].overlap ? -1 : a - b);
+      b) -> if (matches[b].overlap > matches[a].overlap) 1 else if (matches[b].overlap < matches[a].overlap) -1 else a
+      - b);
     final best = matches[relative[0]].overlap;
     final tied = [for (index in relative) if (best - matches[index].overlap < RelativeMargin) index];
     if (tied.length == 1) return TopologyResolution(tied[0], ReferenceState.Resolved, ResolutionMethod.Relative);
@@ -147,7 +148,7 @@ class TopologyResolver {
       final score = geometry(index);
       if (score > InvalidScore / 2.0) scored.push({index: index, score: score});
     }
-    scored.sort((a, b) -> b.score > a.score ? 1 : b.score < a.score ? -1 : a.index - b.index);
+    scored.sort((a, b) -> if (b.score > a.score) 1 else if (b.score < a.score) -1 else a.index - b.index);
     if (scored.length == 0 || scored[0].score < 0.5) return TopologyResolution(-1, ReferenceState.Unresolved);
     if (scored.length > 1 && scored[0].score - scored[1].score <= AmbiguityMargin) {
       return TopologyResolution(

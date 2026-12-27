@@ -77,7 +77,7 @@ class OrientedBox {
     final hostMeta = Map<String, {storey:String, kind:String, isRoof:Bool}>();
     for (host in frame.hosts()) {
       final isRoof = host.isRoof();
-      final kind = host.isWall() ? "steel_wall" : host.isFloor() ? "steel_floor" : "steel_roof";
+      final kind = if (host.isWall()) "steel_wall" else if (host.isFloor()) "steel_floor" else "steel_roof";
       hostMeta.set(host.id, {storey: host.level, kind: kind, isRoof: isRoof});
     }
     for (p in frame.purlins) {

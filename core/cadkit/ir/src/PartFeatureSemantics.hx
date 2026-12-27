@@ -448,9 +448,9 @@ class PartFeatureSemantics {
     final ny = nyRaw / nLen;
     final nz = nzRaw / nLen;
 
-    final baseOx = hasDatumPlane ? dpOx : (hasExplicitOrigin ? rawOx : 0.0);
-    final baseOy = hasDatumPlane ? dpOy : (hasExplicitOrigin ? rawOy : 0.0);
-    final baseOz = hasDatumPlane ? dpOz : (hasExplicitOrigin ? rawOz : 0.0);
+    final baseOx = if (hasDatumPlane) dpOx else if (hasExplicitOrigin) rawOx else 0.0;
+    final baseOy = if (hasDatumPlane) dpOy else if (hasExplicitOrigin) rawOy else 0.0;
+    final baseOz = if (hasDatumPlane) dpOz else if (hasExplicitOrigin) rawOz else 0.0;
     if (!Math.isFinite(baseOx) || !Math.isFinite(baseOy) || !Math.isFinite(baseOz)) {
       return Err("split plane origin must be finite");
     }
@@ -507,7 +507,7 @@ class PartFeatureSemantics {
         y:Float
       }> {
     final fullCircle = Math.abs(bc.spanAngleDeg - 360.0) <= 1e-9 || bc.spanAngleDeg >= 360.0;
-    final stepDeg = bc.count <= 1 ? 0.0 : (fullCircle ? 360.0 / bc.count : bc.spanAngleDeg / (bc.count - 1));
+    final stepDeg = if (bc.count <= 1) 0.0 else if (fullCircle) 360.0 / bc.count else bc.spanAngleDeg / (bc.count - 1);
     final out:Array<{x:Float, y:Float}> = [];
     for (k in 0...bc.count) {
       final rad = (bc.startAngleDeg + stepDeg * k) * (Math.PI / 180.0);

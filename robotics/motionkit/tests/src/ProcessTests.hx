@@ -305,7 +305,7 @@ class ProcessTests extends MotionKitTestSupport {
       final column = gantry.dofIndex(["x", "y", "z"][axis]);
       for (row in 0...6) {
         near(flatJacobian[row * gantry.dofCount() + column],
-          row == axis ? (axis == 2 ? -1.0 : 1.0) : 0.0,
+          if (row == axis)(if (axis == 2) -1.0 else 1.0) else 0.0,
           "physical gantry moves X/Y horizontally and Z downward");
       }
     }

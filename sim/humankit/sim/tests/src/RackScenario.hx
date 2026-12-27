@@ -76,7 +76,7 @@ class RackScenario {
     final surface = layout.surface;
     final top = layout.surfaceHalf ?? 0.2;
     // The layout is built facing +X with the part on the working hand's side, then turned about the start.
-    final side = layout.hand == "left" ? 1.0 : layout.hand == "both" ? 0.0 : -1.0;
+    final side = if (layout.hand == "left") 1.0 else if (layout.hand == "both") 0.0 else -1.0;
     final cosine = Math.cos(layout.yaw);
     final sine = Math.sin(layout.yaw);
     final turned = function(x:Float, y:Float):Array<Float> return [cosine * x - sine * y, sine * x + cosine * y];

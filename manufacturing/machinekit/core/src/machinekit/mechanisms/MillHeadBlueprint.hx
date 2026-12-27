@@ -60,7 +60,7 @@ class MillHeadBlueprint {
   public static function estimatedMass(taper:String, power:Power, hasDrawbar:Bool):Mass {
     final baseKg = taper == "BT30" ? 24.0 : 11.5;
     final powerKg = power.toKw() * 3.8;
-    final drawbarKg = hasDrawbar ? (taper == "BT30" ? 5.2 : 2.6) : 0.0;
+    final drawbarKg = if (hasDrawbar)(if (taper == "BT30") 5.2 else 2.6) else 0.0;
     return Mass.kg(MechanismHelpers.round3(baseKg + powerKg + drawbarKg));
   }
 

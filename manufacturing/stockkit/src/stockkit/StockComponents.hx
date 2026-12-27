@@ -160,7 +160,8 @@ class StockComponents {
       }
     }
     result.sort((a,
-      b) -> a.seedRay == b.seedRay ? (a.seedZ < b.seedZ ? -1 : a.seedZ > b.seedZ ? 1 : 0) : a.seedRay - b.seedRay);
+      b) -> if (a.seedRay == b.seedRay)(if (a.seedZ < b.seedZ) -1 else if (a.seedZ > b.seedZ) 1 else 0) else a.seedRay
+      - b.seedRay);
     return result;
   }
 }

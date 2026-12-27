@@ -85,7 +85,7 @@ class ProjectBrowserPanel {
             icon: icon,
             active: active,
             onSelect: () -> select(chosen),
-            badge: session == null ? null : session.isDirty() ? "Unsaved" : active ? null : "Open",
+            badge: if (session == null) null else if (session.isDirty()) "Unsaved" else if (active) null else "Open",
             hint: DocumentTabBar.compactPath(location),
             blocked: simulating && !active ? SIMULATION_LOCK : null
           });

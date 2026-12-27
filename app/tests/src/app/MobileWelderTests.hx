@@ -189,12 +189,12 @@ import std.collections.ReadonlyArray;
               base.position[2]),
               spatialkit.Quat.fromArray(base.rotation));
             final error =
-              spatialkit.Transform3.from(spatialkit.Vec3(boundary ? 0.020 : voltageCutoff ? 0.006 : 0.012,
-              boundary ? -0.020 : voltageCutoff ? -0.007 : -0.009,
+              spatialkit.Transform3.from(spatialkit.Vec3(if (boundary) 0.020 else if (voltageCutoff) 0.006 else 0.012,
+              if (boundary) -0.020 else if (voltageCutoff) -0.007 else -0.009,
               0),
               spatialkit.Quat.fromRollPitchYaw(0,
               0,
-              boundary ? 2 * Math.PI / 180 : voltageCutoff ? 0.75 * Math.PI / 180 : 0.025));
+              if (boundary) 2 * Math.PI / 180 else if (voltageCutoff) 0.75 * Math.PI / 180 else 0.025));
             final shifted = old.compose(error);
             physics.placeRobotBase(mission.robotIndex, shifted.translation().toArray(), shifted.rotation().toArray());
             // placeRobotBase applies on the next owner tick. Publish the displaced plant before planning its clearance world.
@@ -644,9 +644,8 @@ import std.collections.ReadonlyArray;
           final state = mission.localization.state();
           final overlay = mission.overlay();
           final failedStep = mission.stepIndex < authored.steps.length ? authored.steps[mission.stepIndex] : null;
-          final goalText = failedStep == null ? "none"
-            : failedStep.kind == "findWork" ? "findWork contact registration"
-            : materia.project.CanonicalJson.write(failedStep);
+          final goalText = if (failedStep == null) "none" else if (failedStep.kind == "findWork")
+            "findWork contact registration" else materia.project.CanonicalJson.write(failedStep);
           if (failedStep != null
             && failedStep.kind == "findWork" && lastFinding != null && lastFinding.runner != null) {
             final sequence = lastFinding.runner.sequence;

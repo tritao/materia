@@ -479,8 +479,18 @@ class CastingMoldAssembly {
       final normal = {x: -direction.x, y: -direction.y, z: -direction.z};
       final axis = materia.casting.CastingBounds.axis(normal);
       if (axis == null) throw "EPS access former needs an axial stock frame: " + owner;
-      final rotation = axis == 0 ? (normal.x > 0 ? [0.0,
-        0, 1, 1, 0, 0, 0, 1, 0] : [0.0, 0, -1, -1, 0, 0, 0, 1, 0]) : axis == 1 ? (normal.y > 0 ? [
+      final rotation = if (axis == 0)(if (normal.x > 0) [0.0,
+        0, 1, 1, 0, 0, 0, 1, 0] else [
+          0.0,
+          0,
+          -1,
+          -1,
+          0,
+          0,
+          0,
+          1,
+          0
+        ]) else if (axis == 1)(if (normal.y > 0) [
           1.0,
           0,
           0,
@@ -490,7 +500,7 @@ class CastingMoldAssembly {
           0,
           -1,
           0
-        ] : [
+        ] else [
           1.0,
           0,
           0,
@@ -500,7 +510,7 @@ class CastingMoldAssembly {
           0,
           1,
           0
-        ]) : normal.z > 0 ? [
+        ]) else if (normal.z > 0) [
           1.0,
           0,
           0,
@@ -510,7 +520,7 @@ class CastingMoldAssembly {
           0,
           0,
           1
-        ] : [
+        ] else [
           1.0,
           0,
           0,

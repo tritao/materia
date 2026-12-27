@@ -130,8 +130,8 @@ class AssemblyPreview {
       }
       if (!inspectionGeometry && massOf == null) prepared = entry.component.geometryWithMass(detail);
       final collision = machinekit.component.CollisionHullFacet.of(entry.component);
-      final mass = massOf != null ? massOf(entry.component)
-        : (prepared == null ? entry.component.massProperties(detail) : prepared.mass);
+      final mass = if (massOf != null) massOf(entry.component) else if (prepared == null)
+        entry.component.massProperties(detail) else prepared.mass;
       final inertia = mass.inertia;
       final inertiaKey:Null<Array<Float>> = inertia == null ? null : [
         inertia.xx,
@@ -641,9 +641,9 @@ class AssemblyPreview {
       ?proxyHulls:Array<Array<Float>>):SceneArtifactPart {
     final geometry = component.geometryCacheKey(detail);
     final proxyText = proxyHulls == null ? "" : "|proxy:" + materia.project.CanonicalJson.digest(proxyHulls);
-    final key:Null<String> = geometry.startsWith("instance|")
-      ? null : geometry + "|" + massKey(mass) + "|" + maxGeometricFaces
-      + (inspectionGeometry ? "" : "|plan") + proxyText;
+    final key:Null<String> = if (geometry.startsWith("instance|")) null else geometry + "|" + massKey(mass) + "|"
+      + maxGeometricFaces
+      + (if (inspectionGeometry) "" else "|plan") + proxyText;
     final result = componentParts.get(key,
       () -> part("part",
       "part",
@@ -800,9 +800,9 @@ class AssemblyPreview {
         indices: surface.indices,
         edgeSegments: mesh?.edgeSegments,
         edgeIds: mesh?.edgeIds,
-        faceDescriptors: !inspectionGeometry ? null : ((maxGeometricFaces > 0
-        && part.shape.subshapeCount(CadKit.ShapeKind.Face) > maxGeometricFaces) ? null
-        : cadkit.parametric.GeometricConnectors.describeFaces(part.shape)),
+        faceDescriptors: if (!inspectionGeometry) null else if (maxGeometricFaces > 0
+        && part.shape.subshapeCount(CadKit.ShapeKind.Face) > maxGeometricFaces) null
+      else cadkit.parametric.GeometricConnectors.describeFaces(part.shape),
         threads: threads,
         details: proxy != null ? Array<materia.project.SurfaceDetailRenderData>()
         : cadkit.threads.Details.renderData(part.shape),

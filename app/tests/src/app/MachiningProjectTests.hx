@@ -1363,7 +1363,7 @@ class MachiningProjectTests {
     final worstAxis = checks.worstAxis;
     final worstFinding = [for (diagnostic in checks.diagnostics) if (diagnostic.kind
       == PlanDiagnosticKind.Accuracy) diagnostic];
-    worstFinding.sort((a, b) -> a.value < b.value ? 1 : a.value > b.value ? -1 : 0);
+    worstFinding.sort((a, b) -> if (a.value < b.value) 1 else if (a.value > b.value) -1 else 0);
     final accuracyExample = worstFinding.length == 0 ? "" : player.describe(worstFinding[0]);
     check(checkedPlans > 0, "every plan the compiler makes is checked");
     final stallExamples = [for (diagnostic in checks.diagnostics) if (diagnostic.kind

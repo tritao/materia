@@ -46,7 +46,8 @@ internal class RoomFaces {
     }
     if (o.kind != "door" && o.sill - o.sillThickness >= top) return;
     final trim = o.trim;
-    final extra = trim != null && (side == o.inside ? trim.interior : trim.exterior) != "none" ? trim.overhang(o) : 0.0;
+    final extra = if (trim != null && (if (side == o.inside) trim.interior else trim.exterior) != "none")
+      trim.overhang(o) else 0.0;
     gaps.push(Gap(at - extra, at + o.width + extra, 0, top));
   }
 
@@ -121,8 +122,8 @@ internal class RoomFaces {
       for (p in spans) {
         for (v in [false, true]) {
           for (side in [-1, 1]) {
-            final cross = v ? (side > 0 ? w.left() : w.right()) : (side > 0 ? w.top() : w.bottom());
-            final edge = v ? (side > 0 ? p.east : p.west) : (side > 0 ? p.south : p.north);
+            final cross = if (v)(if (side > 0) w.left() else w.right()) else if (side > 0) w.top() else w.bottom();
+            final edge = if (v)(if (side > 0) p.east else p.west) else if (side > 0) p.south else p.north;
             if (Math.abs(cross - edge) > 1e-6) continue;
             final lo = Math.max(v ? p.south : p.west, v ? w.bottom() : w.left());
             final hi = Math.min(v ? p.north : p.east, v ? w.top() : w.right());

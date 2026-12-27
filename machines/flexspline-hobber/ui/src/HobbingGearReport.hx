@@ -95,9 +95,9 @@ struct HobbingGearReport implements Stateful<HobbingReportState> {
       Column([
         text("qualification", data.quality(), tokens.textPrimary),
         text("reason",
-          data.measurement == null ? (data.telemetry.inspectionFailure ?? (data.telemetry.complete
-          ? "No inspection traces available." : "Profile and lead inspection runs when the cycle finishes."))
-          : '$warningCount inspection warnings · qualification depends on sampling, coverage and assessment scope.',
+          if (data.measurement == null)(data.telemetry.inspectionFailure ?? (if (data.telemetry.complete)
+          "No inspection traces available." else "Profile and lead inspection runs when the cycle finishes."))
+          else '$warningCount inspection warnings · qualification depends on sampling, coverage and assessment scope.',
           tokens.textSecondary)
       ],
       card(tokens))));
@@ -296,10 +296,10 @@ struct HobbingGearReport implements Stateful<HobbingReportState> {
   }
 
   @:allow(hobber.ui) static function flankColor(flank:Int,
-      tokens:ThemeTokens):Color return flank == 0 ? tokens.accent : tokens.surface.red > 0.5 ? Color.rgba(0.05,
+      tokens:ThemeTokens):Color return if (flank == 0) tokens.accent else if (tokens.surface.red > 0.5) Color.rgba(0.05,
     0.42,
     0.27,
-    1) : tokens.success;
+    1) else tokens.success;
   static function n(value:Float):String return HobbingReportData.number(value);
   static function text(key:String, value:String, color:Color):Keyed {
     final style = flow();

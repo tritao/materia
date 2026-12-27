@@ -90,6 +90,6 @@ function channel(id:String, length:Float):ShopPart {
     && bar.used == 12010)));
   for (limit in [4000, 6000, 11000, 11549]) {
     final alt = ProductionPlan(audit, ProductionLimits(deck: limit));
-    Expect.equal(alt.held.length, limit == 4000 ? 42 : limit == 6000 ? 30 : limit == 11000 ? 28 : 0);
+    Expect.equal(alt.held.length, if (limit == 4000) 42 else if (limit == 6000) 30 else if (limit == 11000) 28 else 0);
   }
 }

@@ -53,11 +53,12 @@ class ExtrusionAccessory extends MachineComponent {
     };
     super(nominal?.designation ?? partNumber,
       nominal?.description ?? 'Extrusion $kind ($seriesId)',
-      kind == "nut" ? "steel" : kind == "cap" ? "plastic" : "aluminium 6061");
+      if (kind == "nut") "steel" else if (kind == "cap") "plastic" else "aluminium 6061");
     this.nominal = nominal;
     this.series = series;
     addConnector("mount", Mount,
-      nominal != null ? nominal.mount : kind == "cap" ? AssemblyFrames.axial(0, 0, 0) : AssemblyFrames.identity());
+      if (nominal != null) nominal.mount else if (kind == "cap") AssemblyFrames.axial(0, 0,
+      0) else AssemblyFrames.identity());
     if (kind == "bracket") {
       addConnector("cross-mount", Mount,
         nominal?.crossMount ?? AssemblyFrames.fromRotationMatrix(0, series.grid * 0.55,

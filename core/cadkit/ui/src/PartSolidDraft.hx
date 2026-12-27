@@ -43,7 +43,7 @@ class SolidDimension implements std.Observable {
       case "angle", "start", "span": ParameterKind.Angle;
       default: ParameterKind.Length;
     };
-    original = value + (type == ParameterKind.Angle ? " deg" : type == ParameterKind.Count ? "" : " mm");
+    original = value + (if (type == ParameterKind.Angle) " deg" else if (type == ParameterKind.Count) "" else " mm");
     text = original;
   }
 }

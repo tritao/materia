@@ -175,7 +175,8 @@ class Naturalness {
   /** The convex hull of 2D points, counter-clockwise (Andrew's monotone chain). */
   static function hull(points:Array<Array<Float>>):Array<Array<Float>> {
     final sorted = points.copy();
-    sorted.sort((a, b) -> a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0);
+    sorted.sort((a,
+      b) -> if (a[0] < b[0]) -1 else if (a[0] > b[0]) 1 else if (a[1] < b[1]) -1 else if (a[1] > b[1]) 1 else 0);
     final cross = function(o:Array<Float>,
         a:Array<Float>, b:Array<Float>):Float return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
     final lower:Array<Array<Float>> = [];

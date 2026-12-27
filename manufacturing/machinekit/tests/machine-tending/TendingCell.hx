@@ -447,9 +447,9 @@ class TendingMissionChecks {
       final assignments = plannedPicks.get("infeed/blank-" + selectedSlots[cycle]);
       if (assignments == null || assignments.length != 2)
         throw "Each cycle needs a source pick and an unload assignment";
-      final unloadingBody = assignments[1] == DualArmGripperTool.TOOL_CHANNEL_A ? DualArmGripperTool.GRIPPER_A_BODY
-        : assignments[1] == DualArmGripperTool.TOOL_CHANNEL_B ? DualArmGripperTool.GRIPPER_B_BODY
-        : throw "Unknown unloading gripper";
+      final unloadingBody = if (assignments[1] == DualArmGripperTool.TOOL_CHANNEL_A) DualArmGripperTool.GRIPPER_A_BODY
+        else if (assignments[1] == DualArmGripperTool.TOOL_CHANNEL_B) DualArmGripperTool.GRIPPER_B_BODY
+        else throw "Unknown unloading gripper";
       final stagingAt = staging < 0 ? null : mission.steps[staging].at;
       if (stagingAt == null || stagingAt.occurrence != "arm/" + unloadingBody)
         throw 'Cycle $cycle must stage its unloading gripper before CNC completion';

@@ -639,7 +639,7 @@ class HxonPartFeatureSessionTests {
       }
       check(part.previewFeature() && part.applyFeature().unwrap(), "apply " + kind + " " + part.sketchMessage);
       final shape = model(part).result();
-      final count = kind == "mirror" ? 2 : kind == "linearPattern" ? 3 : 4;
+      final count = if (kind == "mirror") 2 else if (kind == "linearPattern") 3 else 4;
       check(shape.subshapeCount(CadKit.ShapeKind.Solid) == count && part.timeline.length == 2,
         "one feature for all copies");
       near(shape.volume(), 240 * count, "combined volume");

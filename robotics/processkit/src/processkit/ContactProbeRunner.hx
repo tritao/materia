@@ -400,8 +400,8 @@ class ContactProbeRunner {
     function isTool(name:String):Bool return name == prefix || name.startsWith(prefix + "/");
     function isTarget(name:String):Bool return name == target || name.startsWith(target + "/")
       || name.startsWith(target + "#");
-    final tool = isTool(hit.a) ? hit.a : isTool(hit.b) ? hit.b : null;
-    final work = isTarget(hit.a) ? hit.a : isTarget(hit.b) ? hit.b : null;
+    final tool = if (isTool(hit.a)) hit.a else if (isTool(hit.b)) hit.b else null;
+    final work = if (isTarget(hit.a)) hit.a else if (isTarget(hit.b)) hit.b else null;
     if (tool == null || work == null) return false;
     if (clearanceScene
       == null) {

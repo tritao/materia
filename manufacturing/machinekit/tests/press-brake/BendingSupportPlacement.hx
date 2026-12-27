@@ -291,7 +291,7 @@ class BendingSupportPlacement {
 
   /** Gravity is supported only inside the convex hull of the material's bottom contacts. */
   static function hull(points:Array<Vec2>):Array<Vec2> {
-    points.sort((a, b) -> a.x < b.x ? -1 : a.x > b.x ? 1 : a.y < b.y ? -1 : a.y > b.y ? 1 : 0);
+    points.sort((a, b) -> if (a.x < b.x) -1 else if (a.x > b.x) 1 else if (a.y < b.y) -1 else if (a.y > b.y) 1 else 0);
     final unique:Array<Vec2> = [];
     for (p in points) {
       if (unique.length == 0

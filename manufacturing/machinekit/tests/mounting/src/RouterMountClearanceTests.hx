@@ -94,10 +94,10 @@ class RouterMountClearanceTests {
           minimumGapMm: minimum,
           maximumIntersectionMm3: maximum,
           governingPoseMm: governing,
-          disposition: maximum
-            > 1e-6 ? "BLOCKED: continuous profile intersects native member; redesign proposal required"
-            : (minimum < 1e-5 ? "CONTACT: service/assembly allowance unresolved"
-            : "CLEAR: native solid separates from continuous profile")
+          disposition: if (maximum
+            > 1e-6) "BLOCKED: continuous profile intersects native member; redesign proposal required"
+            else if (minimum < 1e-5) "CONTACT: service/assembly allowance unresolved"
+            else "CLEAR: native solid separates from continuous profile"
         };
         rows.push(materia.project.CanonicalJson.toJsonValue(result));
         println(materia.project.CanonicalJson.write(result));

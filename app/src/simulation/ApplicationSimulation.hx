@@ -310,8 +310,8 @@ class ApplicationSimulation implements Observable implements SimulationControlSu
 
   public function fidelityLabel():String {
     final active = activeSession();
-    return active != null ? nativekit.sim.SimulationCheck.label(active.fidelity)
-      : backend == DETERMINISTIC ? "Test" : nativekit.sim.SimulationCheck.label(fidelity);
+    return if (active != null) nativekit.sim.SimulationCheck.label(active.fidelity) else if (backend == DETERMINISTIC)
+      "Test" else nativekit.sim.SimulationCheck.label(fidelity);
   }
 
   public function pending(configuration:SensorConfiguration, scene:EditorScene):Bool return appliedDocumentRevision
@@ -476,9 +476,11 @@ class ApplicationSimulation implements Observable implements SimulationControlSu
       // WIRE_SOLVER_WORKSPACE_BYTES and hot-wire cutting applies no lateral
       // mechanical cutting load.
       final cutsWire = session != null && session.wireJob != null;
-      final solver:Null<nativekit.sim.SimWorldOptions> = backend != MUJOCO ? null : cutsWire
-        ? {fidelity: fidelity, arenaMemoryBytes: WIRE_SOLVER_WORKSPACE_BYTES, noslipIterations: 0}
-        : {fidelity: fidelity};
+      final solver:Null<nativekit.sim.SimWorldOptions> = if (backend != MUJOCO) null else if (cutsWire) {
+        fidelity: fidelity,
+        arenaMemoryBytes: WIRE_SOLVER_WORKSPACE_BYTES,
+        noslipIterations: 0
+      } else {fidelity: fidelity};
       final createdSpace = SimulationSpace.create(backend, timestep, 1, solver);
       candidateSpace = createdSpace;
       candidate = Simulation.inSpace(createdSpace);
@@ -1671,8 +1673,8 @@ class ApplicationSimulation implements Observable implements SimulationControlSu
     return ApplicationPresentationSnapshot(physics,
       robots,
       orderedEnvironment,
-      active == null ? (backend == DETERMINISTIC ? nativekit.sim.SimulationFidelity.Test : fidelity)
-      : active.session.fidelity,
+      if (active == null)(if (backend == DETERMINISTIC) nativekit.sim.SimulationFidelity.Test else fidelity)
+      else active.session.fidelity,
       presentationEpoch,
       sheets);
   }

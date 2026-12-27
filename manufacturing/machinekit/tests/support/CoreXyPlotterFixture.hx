@@ -191,7 +191,7 @@ class CoreXyPlotterFixture extends AxisBuilder {
       final loop = wraps[b];
       for (w in frameWraps[b]) {
         final wrap = loop[w];
-        final id = w == 3 ? 'pulley$letter' : 'idler$letter${w == 2 ? "Front" : "Rear"}';
+        final id = if (w == 3) 'pulley$letter' else 'idler$letter${w == 2 ? "Front" : "Rear"}';
         final pose = AssemblyFrames.translation(wrap.x, wrap.y, level);
         var parent = 'motor$letter';
         if (w != 3) {

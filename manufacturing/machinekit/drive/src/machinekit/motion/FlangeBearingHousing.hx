@@ -32,7 +32,7 @@ class FlangeBearingHousing extends MachineComponent {
   public function new(public final bearing:DeepGrooveBearing, public final fit:BearingHousingFit = Slip) {
     final wall = Math.max(6, bearing.outside * 0.2);
     final depth = bearing.width + wall;
-    final mountScrew = bearing.bore <= 12 ? "M5" : bearing.bore <= 20 ? "M6" : "M8";
+    final mountScrew = if (bearing.bore <= 12) "M5" else if (bearing.bore <= 20) "M6" else "M8";
     // Bolts sit mid-wall on the diagonal; the face grows so each screw head keeps 1 mm of edge.
     final boltSpacing = bearing.outside + wall;
     final edge = Math.max(wall / 2, SocketHeadCapScrew.catalog().get(mountScrew).headDiameter / 2 + 1);

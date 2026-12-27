@@ -26,6 +26,6 @@ class BendSearchNode {
     if (a.estimate != b.estimate) return a.estimate < b.estimate ? -1 : 1;
     if (a.completed.length != b.completed.length) return a.completed.length > b.completed.length ? -1 : 1;
     if (a.seconds != b.seconds) return a.seconds < b.seconds ? -1 : 1;
-    return a.serial < b.serial ? -1 : a.serial > b.serial ? 1 : 0;
+    return if (a.serial < b.serial) -1 else if (a.serial > b.serial) 1 else 0;
   }
 }

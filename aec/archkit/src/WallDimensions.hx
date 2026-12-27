@@ -28,7 +28,7 @@ class WallDimensions {
       for (part in face.parts)
         inspect(part.west, part.south, part.east, part.north);
     }
-    return negative == positive ? 0 : negative ? 1 : -1;
+    return if (negative == positive) 0 else if (negative) 1 else -1;
   }
 
   public static function targets(plan:Plan, levelId:String):Array<String> {

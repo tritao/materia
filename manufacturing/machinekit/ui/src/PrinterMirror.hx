@@ -19,9 +19,9 @@ class PrinterMirror {
    * parts, so the two would fight over where they are.
    */
   public static function blocked(project:MachineDocumentSurface, simulating:Bool, previewing:Bool):Null<String> {
-    return project.printJob == null ? "the document in front has no print job"
-      : simulating ? "a simulation moves the model; stop it first"
-      : previewing ? "a preview moves the model; close it first" : null;
+    return if (project.printJob == null) "the document in front has no print job" else if (simulating)
+      "a simulation moves the model; stop it first" else if (previewing) "a preview moves the model; close it first"
+      else null;
   }
 
   /** The print job the design pose belongs to: reopening the project replaces the job, and its pose with it. */

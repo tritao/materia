@@ -234,11 +234,11 @@ class HoleCalloutExtractor {
 
     if (cbDia != null || cbRad != null || rawStyle == "counterbore") {
       style = "counterbore";
-      recessDia = cbDia ?? (cbRad != null ? cbRad * 2.0 : (recessDiaField ?? 0.0));
+      recessDia = cbDia ?? (if (cbRad != null) cbRad * 2.0 else (recessDiaField ?? 0.0));
       recessDepth = cbDepth ?? (recessDepthField ?? 0.0);
     } else if (csDia != null || csRad != null || rawStyle == "countersink") {
       style = "countersink";
-      recessDia = csDia ?? (csRad != null ? csRad * 2.0 : (recessDiaField ?? 0.0));
+      recessDia = csDia ?? (if (csRad != null) csRad * 2.0 else (recessDiaField ?? 0.0));
       csAngleDeg = csAngle ?? (includedAngleField ?? 90.0);
     }
 
@@ -260,7 +260,7 @@ class HoleCalloutExtractor {
 
     final bcd = resolveLengthMm(eval, block, prefix, "bolt_circle_diameter");
     final bcr = resolveLengthMm(eval, block, prefix, "bolt_circle_radius");
-    final bcRadius = bcr ?? (bcd != null ? bcd * 0.5 : 0.0);
+    final bcRadius = bcr ?? (if (bcd != null) bcd * 0.5 else 0.0);
     final rawCount = resolveNumber(eval, block, prefix, "count");
     final bcCount = rawCount != null && Math.isFinite(rawCount) ? Math.round(rawCount) : 0;
 
@@ -269,7 +269,7 @@ class HoleCalloutExtractor {
       final rawSpan = resolveAngleDeg(eval, block, prefix, "span_angle") ?? 360.0;
       final spanDeg = rawSpan > 360.0 ? 360.0 : rawSpan;
       final fullCircle = Math.abs(spanDeg - 360.0) <= 1e-6 || spanDeg >= 360.0;
-      final stepDeg = bcCount <= 1 ? 0.0 : (fullCircle ? 360.0 / bcCount : spanDeg / (bcCount - 1));
+      final stepDeg = if (bcCount <= 1) 0.0 else if (fullCircle) 360.0 / bcCount else spanDeg / (bcCount - 1);
       for (k in 0...bcCount) {
         final rad = (startDeg + stepDeg * k) * Math.PI / 180.0;
         final lx = x + bcRadius * Math.cos(rad);

@@ -173,9 +173,9 @@ class WireCompiledClearance {
                     throw WireProcessError("WIRE_CLEARANCE_NUMERIC", context.source, '$error', cell.from);
                   if (certified) continue;
                   if (cell.depth >= process.maxDepth) {
-                    final code = box == context.stock ? (context.dwell ? "WIRE_DWELL_STOCK" : context.outputOnly
-                      ? "WIRE_STATIONARY_HEAT" : context.rapid() ? "WIRE_RAPID_STOCK" : context.watts > 0
-                      ? "WIRE_HEAT_UNSETTLED" : "WIRE_HEAT_OFF") : "WIRE_FIXTURE";
+                    final code = if (box == context.stock)(if (context.dwell) "WIRE_DWELL_STOCK"
+                      else if (context.outputOnly) "WIRE_STATIONARY_HEAT" else if (context.rapid()) "WIRE_RAPID_STOCK"
+                      else if (context.watts > 0) "WIRE_HEAT_UNSETTLED" else "WIRE_HEAT_OFF") else "WIRE_FIXTURE";
                     throw WireProcessError(code, context.source,
                       'Compiled wire ${wire.springId} cannot be certified clear of "${box.name}"',
                       (cell.from + cell.to) / 2);

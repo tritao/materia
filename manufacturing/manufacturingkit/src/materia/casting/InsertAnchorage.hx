@@ -569,8 +569,8 @@ class InsertAnchorageChecks {
     if (input.length == 0) return 0;
     final circles = input.copy();
     circles.sort((a,
-      b) -> a.x != b.x ? std.Comparison.compare(a.x, b.x) : a.y != b.y ? std.Comparison.compare(a.y,
-      b.y) : std.Comparison.compare(a.radius,
+      b) -> if (a.x != b.x) std.Comparison.compare(a.x, b.x) else if (a.y != b.y) std.Comparison.compare(a.y,
+      b.y) else std.Comparison.compare(a.radius,
       b.radius));
     var originX = circles[0].x, originY = circles[0].y, area = 0.0, tau = 2 * Math.PI;
     for (index in 0...circles.length) {
@@ -997,7 +997,7 @@ class InsertAnchorSelection {
           key: materia.project.CanonicalJson.write(candidates[index].points),
           candidate: candidates[index]
         }];
-        tied.sort((a, b) -> a.key == b.key ? 0 : a.key < b.key ? -1 : 1);
+        tied.sort((a, b) -> if (a.key == b.key) 0 else if (a.key < b.key) -1 else 1);
         for (item in tied) {
           if (admit(item.candidate)) return item.candidate;
         }
@@ -1156,7 +1156,7 @@ class InsertAnchorScreen {
     final along = dot(n, axis);
     final radial = sub(n, scale(axis, along));
     final length = norm(radial);
-    return add(add(origin, scale(axis, along > EPS ? h : along < -EPS ? 0 : h / 2)),
+    return add(add(origin, scale(axis, if (along > EPS) h else if (along < -EPS) 0 else h / 2)),
       length > EPS ? scale(radial, r / length) : {x: 0, y: 0, z: 0});
   }
 

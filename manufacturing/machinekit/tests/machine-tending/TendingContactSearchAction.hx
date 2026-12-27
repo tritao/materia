@@ -226,8 +226,8 @@ class TendingContactSearchAction {
       var bad = TendingContactSearchAction(p);
       bad.observe(mode == 0 ? 181 : 0.01,
         mode == 1 ? 0.651 : 0.5,
-        mode == 2 ? ["wrong fixture"] : mode == 5 ? [] : [stop],
-        mode == 3 ? 5.1 : mode == 5 ? 0 : 0.2,
+        if (mode == 2) ["wrong fixture"] else if (mode == 5) [] else [stop],
+        if (mode == 3) 5.1 else if (mode == 5) 0 else 0.2,
         mode == 4 ? 0.0011 : 0,
         mode == 5 ? 0.011 : 0,
         false);

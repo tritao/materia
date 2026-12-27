@@ -450,8 +450,8 @@ class SketchEditor implements std.Disposable {
       final shown = hud.fields();
       if (shown.length > 0) {
         final typed = shown[hud.focus()].typed;
-        final next = key == "Backspace"
-          ? (typed == "" ? "" : typed.slice(typed.startIndex(), typed.indexBefore(typed.endIndex()))) : typed + key;
+        final next = if (key == "Backspace")(if (typed == "") "" else typed.slice(typed.startIndex(),
+          typed.indexBefore(typed.endIndex()))) else typed + key;
         hud.type(next);
         return true;
       }

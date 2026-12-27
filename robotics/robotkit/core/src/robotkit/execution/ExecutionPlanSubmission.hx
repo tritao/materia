@@ -55,8 +55,8 @@ class ExecutionPlanSubmission {
       ?controlAcceleration:Array<Float>,
       public final purpose:ExecutionPlanPurpose = Program,
       ?pathClock:PathClockPolicy) {
-    final payloadJoints = arrays != null ? arrays.robotJointCount() : (segments == null
-      || segments.length == 0 || segments[0] == null) ? -1 : segments[0].jointCount;
+    final payloadJoints = if (arrays != null) arrays.robotJointCount() else if (segments == null
+      || segments.length == 0 || segments[0] == null) -1 else segments[0].jointCount;
     if (planId == null || Int64.compare(planId,
       Int64.ofInt(0)) <= 0 || startPosition == null || startVelocity == null || startAcceleration == null
       || (arrays == null) == (segments == null) || startPosition.length != startVelocity.length || startPosition.length

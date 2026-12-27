@@ -61,8 +61,8 @@ class AecDeliveryPanel {
     final title = state.buildingLabel == "" ? "AEC Delivery & Check" : state.buildingLabel;
     final statusBadge = if (state.hasSiteReport) {
       final problems = state.problemCount;
-      badge(state.siteError != null ? "Error" : (problems == 0 ? "Site OK" : '$problems issue(s)'),
-        state.siteError != null ? tokens.danger : (problems == 0 ? tokens.success : tokens.warning), tokens);
+      badge(if (state.siteError != null) "Error" else if (problems == 0) "Site OK" else '$problems issue(s)',
+        if (state.siteError != null) tokens.danger else if (problems == 0) tokens.success else tokens.warning, tokens);
     } else if (state.hasBuildingReport) {
       final problems = state.problemCount;
       badge(problems == 0 ? "Ready" : '$problems issue(s)', problems == 0 ? tokens.success : tokens.warning, tokens);

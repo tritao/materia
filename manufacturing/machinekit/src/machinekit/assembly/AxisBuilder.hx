@@ -535,7 +535,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
     turnWithBelt(id, parent, [0.0, 0, 1], beltId, motions, null);
   }
 
-  static function coreXySign(value:Float):Int return value > 1e-9 ? 1 : value < -1e-9 ? -1 : 0;
+  static function coreXySign(value:Float):Int return if (value > 1e-9) 1 else if (value < -1e-9) -1 else 0;
 
   /** Build the belt, driving pulley, idler and motor relationship from their actual parts. */
   public function twoPulleyAxis(layout:TwoPulleyAxis):Void {
@@ -946,12 +946,13 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
     }
     function above(i:Int):Bool return host.min[i] >= plate.max[i];
     function below(i:Int):Bool return host.max[i] <= plate.min[i];
-    function gap(i:Int):Float return above(i) ? host.min[i] - plate.max[i] : below(i) ? plate.min[i] - host.max[i] : 0;
+    function gap(i:Int):Float return if (above(i)) host.min[i] - plate.max[i] else if (below(i)) plate.min[i]
+      - host.max[i] else 0;
     final sideways = [for (i in 0...3) if (i != axis) i];
     final behind = normal[axis] > 0 ? below(axis) : above(axis);
     // Right behind the plate (no sideways gap): a straight standoff; otherwise a leg beside the part.
-    final leg = (behind && gap(sideways[0]) == 0
-      && gap(sideways[1]) == 0) ? axis : gap(sideways[1]) > gap(sideways[0]) ? sideways[1] : sideways[0];
+    final leg = if (behind && gap(sideways[0]) == 0
+      && gap(sideways[1]) == 0) axis else if (gap(sideways[1]) > gap(sideways[0])) sideways[1] else sideways[0];
     if (gap(0) == 0 && gap(1) == 0 && gap(2) == 0) {
       for (i in 0...3) {
         if (above(i) || below(i)) return [plate];

@@ -95,5 +95,5 @@ class BendCandidates {
     }
     return result;
   }
-  static function compare(a:Float, b:Float):Int return a < b ? -1 : a > b ? 1 : 0;
+  static function compare(a:Float, b:Float):Int return if (a < b) -1 else if (a > b) 1 else 0;
 }

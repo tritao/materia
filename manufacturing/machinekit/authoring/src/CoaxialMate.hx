@@ -57,7 +57,7 @@ class CoaxialMate {
     final x = Math.abs(d.x);
     final y = Math.abs(d.y);
     final z = Math.abs(d.z);
-    return x >= y && x >= z ? "x" : y >= z ? "y" : "z";
+    return if (x >= y && x >= z) "x" else if (y >= z) "y" else "z";
   }
 
   public static function capture(member:String, shape:Shape, index:Int):CylinderPick {
@@ -98,7 +98,7 @@ class CoaxialMate {
   internal function linePoint(fixed:Shape):Vector
     return Vector.fromNative(resolve(fixed, parent, parentFace).get_origin());
 
-  static function component(v:Vector, index:Int):Float return index == 0 ? v.x : index == 1 ? v.y : v.z;
+  static function component(v:Vector, index:Int):Float return if (index == 0) v.x else if (index == 1) v.y else v.z;
 
   /** Local X projected into the bore section. Use local Y for a bore along local X. */
   static function reference(plane:Plane, normal:Vector):Vector {

@@ -206,7 +206,7 @@ class SketchOperations {
     var chosen:Null<Cut> = null;
     {
       defer geometry.close();
-      final travel = entity.kind == "arc" ? (entity.clockwise == pick.atEnd ? -1.0 : 1.0) : 1.0;
+      final travel = if (entity.kind == "arc")(if (entity.clockwise == pick.atEnd) -1.0 else 1.0) else 1.0;
       final from = entity.kind == "arc" ? Math.atan2(end[1] - solved.viewPoint(entity.first)[1],
         end[0] - solved.viewPoint(entity.first)[0]) : 0.0;
       var ahead = Math.POSITIVE_INFINITY;
@@ -309,7 +309,7 @@ class SketchOperations {
     final shorter = Math.min(length1, length2);
     final radius = size > 0 || straight ? size : shorter / 4 * Math.tan(angle / 2);
     // How far from the corner each line is cut back.
-    final cut:Float = straight ? (size > 0 ? size : shorter / 4) : radius / Math.tan(angle / 2);
+    final cut:Float = if (straight)(if (size > 0) size else shorter / 4) else radius / Math.tan(angle / 2);
     if (cut >= shorter - 1e-9)
       return SketchActionResult.failure("the " + name + " is larger than the lines it cuts");
     final t1 = [p[0] + u1[0] * cut, p[1] + u1[1] * cut];
@@ -580,11 +580,11 @@ class SketchOperations {
 
   /** The same kind of entity with different end points (a line's two, an arc's start and end about the same centre). */
   private static function withEnds(entity:SketchEntity, first:String, last:String):SketchEntity
-    return entity.kind == "line" ? SketchEntity.line(entity.id, first, last, entity.construction)
-      : entity.kind == "ellipseArc" ? SketchEntity.ellipseArc(entity.id, entity.first,
+    return if (entity.kind == "line") SketchEntity.line(entity.id, first, last,
+      entity.construction) else if (entity.kind == "ellipseArc") SketchEntity.ellipseArc(entity.id, entity.first,
       entity.second ?? throw "ellipse arc missing major point",
-      entity.radius, first, last, entity.clockwise, entity.construction)
-      : SketchEntity.arc(entity.id, entity.first, first, last, entity.clockwise, entity.construction);
+      entity.radius, first, last, entity.clockwise, entity.construction) else SketchEntity.arc(entity.id, entity.first,
+      first, last, entity.clockwise, entity.construction);
 
   private static function renamed(entity:SketchEntity, id:String):SketchEntity {
     final ends = endsOf(entity);
@@ -593,11 +593,12 @@ class SketchOperations {
 
   /** The start and end point ids of a line, arc or elliptic arc. */
   private static function endsOf(entity:SketchEntity):Array<String>
-    return entity.kind == "line" ? [entity.first, entity.second ?? throw "line missing end point"] : entity.kind
-      == "ellipseArc" ? [
+    return if (entity.kind == "line") [entity.first,
+      entity.second ?? throw "line missing end point"] else if (entity.kind
+      == "ellipseArc") [
         entity.third ?? throw "ellipse arc missing start point",
         entity.fourth ?? throw "ellipse arc missing end point"
-      ] : [
+      ] else [
         entity.second ?? throw "arc missing start point",
         entity.third ?? throw "arc missing end point"
       ];

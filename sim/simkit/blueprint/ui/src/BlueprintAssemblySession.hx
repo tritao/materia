@@ -396,7 +396,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
 
   /** Auto-detect a sibling `materia.lock.hxon` beside the assembly or fallback search paths. */
   public function detectSiblingLockfile(?searchPaths:Array<String>):Bool {
-    final basePaths = searchPaths ?? (path == null ? [] : [path]);
+    final basePaths = searchPaths ?? (if (path == null) [] else [path]);
     final found = lockfile.detectSibling(basePaths, authoredAssembly ?? assembly);
     syncLockfileFields();
     return found;

@@ -106,7 +106,7 @@ class PatternEdit {
   static function literal(key:String, text:String):String {
     if (isText(key)) return Json.print(Text(text));
     final value = number(key, text);
-    return "" + value + (key == "count" ? "" : key == "angle" ? "deg" : "mm");
+    return "" + value + (if (key == "count") "" else if (key == "angle") "deg" else "mm");
   }
 
   /** Slots at or beyond a literal count no longer exist, so their suppression is not written. */

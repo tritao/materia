@@ -425,7 +425,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         final sparser = feasible[0].resolution > feasible[1].resolution ? feasible[0] : feasible[1];
         rank(sparser, Math.min(feasible[0].resolution, feasible[1].resolution));
       }
-      ranked.sort((a, b) -> a.cost < b.cost ? -1 : a.cost > b.cost ? 1 : a.index - b.index);
+      ranked.sort((a, b) -> if (a.cost < b.cost) -1 else if (a.cost > b.cost) 1 else a.index - b.index);
       var chosen:Null<processkit.WeldPathProblem.WeldPathSelection> = null;
       var chosenIndex = -1;
       var bestIndex = -1;

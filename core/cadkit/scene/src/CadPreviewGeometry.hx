@@ -51,9 +51,9 @@ class CadPreviewGeometry {
     }
     final positions = prepared.positions;
     final normals = prepared.normals;
-    final centerX = origin != null ? origin[0] : centered ? (minimum[0] + maximum[0]) * 0.5 : 0.0;
-    final centerY = origin != null ? origin[1] : centered ? (minimum[1] + maximum[1]) * 0.5 : 0.0;
-    final centerZ = origin != null ? origin[2] : centered ? (minimum[2] + maximum[2]) * 0.5 : 0.0;
+    final centerX = if (origin != null) origin[0] else if (centered)(minimum[0] + maximum[0]) * 0.5 else 0.0;
+    final centerY = if (origin != null) origin[1] else if (centered)(minimum[1] + maximum[1]) * 0.5 else 0.0;
+    final centerZ = if (origin != null) origin[2] else if (centered)(minimum[2] + maximum[2]) * 0.5 else 0.0;
     final geometry = CadGeometryData(part.threads ?? [],
       [centerX, centerY, centerZ], scale, part.details);
     geometry.setClosed(part.closed == true);

@@ -20,7 +20,7 @@ class RbkAxisConnectionChecks {
     for (kind in ["base", "riserLeft", "riserRight", "nutBracket"]) {
       final component = RbkAxisPart(kind);
       final part = component.geometry();
-      final expected = kind == "base" ? 12 : kind == "nutBracket" ? 10 : 5;
+      final expected = if (kind == "base") 12 else if (kind == "nutBracket") 10 else 5;
       check(part.valid() && part.solidCount() == 1, "Valid tapped fabrication part " + kind);
       check(part.shape.threadedFaces().length == expected, "Distinct named tap bores on " + kind);
       check(Threads.renderData(part.shape).length == expected, "All tap annotations resolve on " + kind);

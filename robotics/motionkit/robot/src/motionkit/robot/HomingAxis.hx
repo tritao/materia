@@ -101,9 +101,9 @@ class HomingAxis {
       || captureSpeedLimit <= 0)) {
       throw "Homing capture speed cap must be finite and positive";
     }
-    final capturedSpeed = (switches.length > 1
-      && maximumCaptureOverrun == null) ? latchSpeed : captureRoom > 0 ? this.dynamics.speedForRoom(captureRoom,
-      seekSpeed) : latchSpeed;
+    final capturedSpeed = if (switches.length > 1
+      && maximumCaptureOverrun == null) latchSpeed else if (captureRoom > 0) this.dynamics.speedForRoom(captureRoom,
+      seekSpeed) else latchSpeed;
     capturedApproachSpeed = captureSpeedLimit == null ? capturedSpeed : Math.min(capturedSpeed, captureSpeedLimit);
     // A sampled closing observation may already be past the switch by one owner interval.
     releaseSearchDistance = releaseDistance + release + seekSpeed * timestep;

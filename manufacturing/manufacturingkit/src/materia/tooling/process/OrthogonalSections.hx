@@ -83,9 +83,9 @@ class OrthogonalSections {
 
   static inline final EPS = 1e-7;
 
-  static function lo(b:MoldBox, a:Int):Float return a == 0 ? b.x : a == 1 ? b.y : b.z;
+  static function lo(b:MoldBox, a:Int):Float return if (a == 0) b.x else if (a == 1) b.y else b.z;
 
-  static function size(b:MoldBox, a:Int):Float return a == 0 ? b.width : a == 1 ? b.depth : b.height;
+  static function size(b:MoldBox, a:Int):Float return if (a == 0) b.width else if (a == 1) b.depth else b.height;
 
   static function values(boxes:Array<MoldBox>, axis:Int):Array<Float> {
     final all:Array<Float> = [];

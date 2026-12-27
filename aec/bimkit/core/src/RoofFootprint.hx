@@ -203,7 +203,8 @@ internal class RoofFootprint {
           && (edge.side > 0 ? e.start : e.end) == edge.at);
       }
       if (!convex(edge.start, 1) || !convex(edge.end, -1)) continue;
-      final face = edge.horizontal ? (edge.side > 0 ? "south" : "north") : (edge.side > 0 ? "west" : "east");
+      final face = if (edge.horizontal)(if (edge.side > 0) "south" else "north") else if (edge.side > 0) "west"
+        else "east";
       final owners:Array<String> = [];
       for (span in level.boundaries) {
         if (span.neighbor != null || '${span.face}'.toLowerCase() != face) continue;
@@ -403,7 +404,8 @@ internal class RoofFootprint {
     final result:Array<Array<RoofVertex>> = [];
     function point(x:Float, y:Float):RoofVertex {
       final u = alongX ? y : x;
-      final run = spec.form == "gable" ? Math.min(u - start, end - u) : spec.pitch < 0 ? end - u : u - start;
+      final run = if (spec.form == "gable") Math.min(u - start,
+        end - u) else if (spec.pitch < 0) end - u else u - start;
       return {x: x, y: y, z: low + run * slope};
     }
     function add(l:Float, b:Float, r:Float, t:Float):Void {

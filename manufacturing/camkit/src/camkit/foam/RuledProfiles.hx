@@ -25,9 +25,9 @@ class RuledProfiles {
 
   public function new(a:CamContour, b:CamContour, ?syncPoints:Array<ProfileSync>) {
     if (a.signedArea * b.signedArea <= 0) throw "Ruled profiles need matching winding";
-    final sync = syncPoints == null ? (a.vertices.length == b.vertices.length ? [
+    final sync = if (syncPoints == null)(if (a.vertices.length == b.vertices.length) [
       for (i in 0...a.vertices.length) ProfileSync(i, i)
-    ] : [ProfileSync(0, 0)]) : [for (p in syncPoints) ProfileSync(p.a, p.b)];
+    ] else [ProfileSync(0, 0)]) else [for (p in syncPoints) ProfileSync(p.a, p.b)];
     if (sync.length == 0 || sync[0].a != 0 || sync[0].b != 0) {
       throw "Profile synchronization must start at vertices (0,0)";
     }

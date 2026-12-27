@@ -357,8 +357,8 @@ class DhGripperPreview {
         }
       }
       for (i in 0...2) {
-        final jaw = custom ? (i == 0 ? jawLeft[0] : jawRight[0]).translate(Vector(i == 0 ? 25 : -25,
-          0, 0).native()) : (i == 0 ? left : right).cloneShape();
+        final jaw = if (custom)(if (i == 0) jawLeft[0] else jawRight[0]).translate(Vector((if (i == 0) 25 else -25),
+          0, 0).native()) else (if (i == 0) left else right).cloneShape();
         owned.push(jaw);
         final shape = jaw.translate(offset.native());
         owned.push(shape);
@@ -504,7 +504,7 @@ class DhGripperPreview {
   public static function main():Void {
     final custom = !std.process.Environment.arguments().contains("--supplier");
     final sls = std.process.Environment.arguments().contains("--sls");
-    final prefix = custom ? (sls ? "pgc-sls-fingers" : "pgc-custom-fingers") : "pgc-140-50";
+    final prefix = if (custom)(if (sls) "pgc-sls-fingers" else "pgc-custom-fingers") else "pgc-140-50";
     final output = directory() + '/build/$prefix.mtrg';
     if (custom) {
       final family = machinekit.robotics.OffsetGripperFinger.family();
@@ -530,7 +530,7 @@ class DhGripperPreview {
           fingerStepFiles: ['build/$id/finger-left.step', 'build/$id/finger-right.step']
         }), "  ")).unwrap();
     }
-    final bytes = custom ? (sls ? previewSls() : previewCustom()) : preview();
+    final bytes = if (custom)(if (sls) previewSls() else previewCustom()) else preview();
     std.fs.Files.write(output, bytes).unwrap();
     println('Exported $output');
     for (opening in (custom ? [26, 60, 76] : [0, 25, 50])) {

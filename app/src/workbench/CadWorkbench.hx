@@ -121,9 +121,10 @@ class CadWorkbench {
         style);
     }
     if (draft != null) {
-      return Text(draft.pending ? "Waiting for input" : (draft.validSource == null
-        ? "Showing last valid preview" : draft.solid != null ? "Previewing " + PartSolidDraft.title(draft.input.kind)
-        : draft.hole != null ? "Hole preview" : draft.length?.label + " • " + draft.length?.text), style);
+      return Text(if (draft.pending) "Waiting for input" else if (draft.validSource == null)
+        "Showing last valid preview" else if (draft.solid != null) "Previewing "
+        + PartSolidDraft.title(draft.input.kind) else if (draft.hole != null) "Hole preview" else draft.length?.label
+        + " • " + draft.length?.text, style);
     }
     final rows = PartInspector.rows(part);
     final focus = part.focusedStep;

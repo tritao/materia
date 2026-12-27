@@ -40,10 +40,10 @@ class SketchCheck {
     final ends:Array<SketchEnd> = [];
     for (entity in entities) {
       if (entity.kind == "line" || entity.kind == "arc" || entity.kind == "ellipseArc" || entity.kind == "spline") {
-        final first:Null<String> = (entity.kind == "line"
-          || entity.kind == "spline") ? entity.first : entity.kind == "arc" ? entity.second : entity.third;
-        final last:Null<String> = (entity.kind == "line"
-          || entity.kind == "spline") ? entity.second : entity.kind == "arc" ? entity.third : entity.fourth;
+        final first:Null<String> = if (entity.kind == "line"
+          || entity.kind == "spline") entity.first else if (entity.kind == "arc") entity.second else entity.third;
+        final last:Null<String> = if (entity.kind == "line"
+          || entity.kind == "spline") entity.second else if (entity.kind == "arc") entity.third else entity.fourth;
         if (first != null) {
           final at = solved.viewPoint(first);
           ends.push(SketchEnd(entity.id, first, at[0], at[1]));

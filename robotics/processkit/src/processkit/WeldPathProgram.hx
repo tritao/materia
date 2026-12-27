@@ -91,9 +91,9 @@ class WeldPathProgram {
       sectionOps.push(ops.length);
       if (phase == Weld) finalWeld = ops.length;
       final events = phase == Burnback ? [PathEvent(path.length(), channels.arc, EventValue.Digital(false))] : [];
-      final feed = phase == Weld ? parameters.travelSpeed : phase == Burnback
-        ? Math.max(WeldPathPlanner.LIFT / parameters.burnback,
-        0.01) : path.primitives[0].speedLimit();
+      final feed = if (phase == Weld) parameters.travelSpeed else if (phase == Burnback)
+        Math.max(WeldPathPlanner.LIFT / parameters.burnback,
+        0.01) else path.primitives[0].speedLimit();
       ops.push(MotionOp.FollowPath(path, path.frameId, feed, events));
     }
     ignitionOp = ignition;

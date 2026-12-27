@@ -194,9 +194,9 @@ private typedef InputProbe = {
         throw "Unknown headless scenario: "
           + std.process.Environment.arguments()[2];
       }
-      final heapDumpPath = std.process.Environment.arguments().length == 4
-        ? std.process.Environment.arguments()[3] : (std.process.Environment.arguments().length == 3
-        && std.process.Environment.arguments()[2] != scenario) ? std.process.Environment.arguments()[2] : null;
+      final heapDumpPath = if (std.process.Environment.arguments().length == 4) std.process.Environment.arguments()[3]
+        else if (std.process.Environment.arguments().length == 3
+        && std.process.Environment.arguments()[2] != scenario) std.process.Environment.arguments()[2] else null;
       if (!std.fs.Files.metadata(output).isOk()) materia.project.FileAccess.createDirectory(output);
       run(output, cycles, scenario, heapDumpPath);
       return 0;

@@ -215,7 +215,7 @@ class PrinterInterpreter {
       case 106, 107:
         final p = values.get("P");
         final s = values.get("S");
-        final duty = number == 107 ? 0.0 : s == null ? 1.0 : s.value / 255.0;
+        final duty = if (number == 107) 0.0 else if (s == null) 1.0 else s.value / 255.0;
         if (!(duty >= 0.0 && duty <= 1.0)) fail(line, columnOf(s, word.column), "M106 S is 0 to 255");
         placeMarkers();
         ops.push(ToolpathOp.Fan(fanName(p?.value?.toInt() ?? 0), duty, block.span));

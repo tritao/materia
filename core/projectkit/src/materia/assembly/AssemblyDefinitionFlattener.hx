@@ -512,8 +512,9 @@ class AssemblyDefinitionFlattener {
           initialPose: worldPose,
           includePath: (occurrence.includePath == null
             || occurrence.includePath == "") ? prefix : scoped(prefix, occurrence.includePath),
-          groupPath: occurrence.groupPath == null ? null : ((occurrence.groupPath == "Ungrouped"
-            && groupPrefix != "") ? groupPrefix : (groupPrefix == "" ? "" : groupPrefix + "/") + occurrence.groupPath),
+          groupPath: if (occurrence.groupPath == null) null else if (occurrence.groupPath == "Ungrouped"
+            && groupPrefix != "") groupPrefix else (if (groupPrefix == "") "" else groupPrefix + "/")
+            + occurrence.groupPath,
           selectionKinds: occurrence.selectionKinds?.copy(),
           grounded: occurrence.grounded == true ? true : null,
           visible: !parentVisible || occurrence.visible == false ? false : null
@@ -734,8 +735,8 @@ class AssemblyDefinitionFlattener {
    */
   static function includeGroup(groupPrefix:String, occurrence:AssemblyComponentOccurrence):String {
     if (occurrence.groupPath == null) return groupPrefix;
-    final own = (occurrence.groupPath == "Ungrouped"
-      && groupPrefix != "") ? groupPrefix : (groupPrefix == "" ? "" : groupPrefix + "/") + occurrence.groupPath;
+    final own = if (occurrence.groupPath == "Ungrouped"
+      && groupPrefix != "") groupPrefix else (if (groupPrefix == "") "" else groupPrefix + "/") + occurrence.groupPath;
     return occurrence.includeFolder == false ? own : own + "/" + occurrence.id;
   }
 

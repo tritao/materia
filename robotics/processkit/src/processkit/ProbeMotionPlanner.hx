@@ -476,8 +476,9 @@ class ProbeMotionPlanner {
         brake += levers[joint] * rate * rate / (2 * acceleration);
       }
       // Rationalized positive quadratic root avoids cancellation at low braking distances.
-      final allowed = brake
-        > 0 ? 2 * budget / (hold + Math.sqrt(hold * hold + 4 * brake * budget)) : hold > 0 ? budget / hold : requested;
+      final allowed = if (brake
+        > 0) 2 * budget / (hold + Math.sqrt(hold * hold + 4 * brake * budget)) else if (hold > 0) budget / hold
+        else requested;
       speed = Math.min(speed, allowed);
     }
     if (!Math.isFinite(speed) || !(speed > 0)) throw "Probe sensing ray has no positive safe speed";

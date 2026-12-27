@@ -69,7 +69,7 @@ class SheetWallDimensions {
         final cross = wall.vertical ? wall.x : wall.y;
         final centre = wall.vertical ? (bounds.west + bounds.east) / 2 : (bounds.south + bounds.north) / 2;
         final exterior = WallDimensions.exterior(plan, index, wall);
-        var side = exterior != 0 ? exterior : cross < centre ? -1 : 1;
+        var side = if (exterior != 0) exterior else if (cross < centre) -1 else 1;
         var distance = wall.assembly.thickness / 2 + gap;
         var choseSwing = false;
         for (cut in wall.openings) {

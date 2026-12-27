@@ -405,7 +405,7 @@ class AecDeliveryState implements Observable {
   /** Populate live site check and combined site budget directly from an already-loaded `SiteDocument`. */
   public function installSiteDocument(doc:SiteDocument, ?documentPath:String):Result<SiteCheck, String> {
     reset();
-    sourcePath = documentPath ?? (doc.sourcePath == "" ? null : doc.sourcePath);
+    sourcePath = documentPath ?? (if (doc.sourcePath == "") null else doc.sourcePath);
     return installSite(doc);
   }
 

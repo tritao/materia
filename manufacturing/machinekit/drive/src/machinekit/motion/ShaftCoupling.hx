@@ -58,7 +58,7 @@ class ShaftCoupling extends MachineComponent {
     super('COUPLING-${a}x$b-$size', 'Shaft coupling $a to $b mm, $size', "aluminium 6061");
     this.outerDiameter = od;
     this.length = len;
-    setScrew = this.outerDiameter <= 20 ? "M3" : this.outerDiameter <= 30 ? "M4" : "M5";
+    setScrew = if (this.outerDiameter <= 20) "M3" else if (this.outerDiameter <= 30) "M4" else "M5";
     setScrewHoleDiameter = SocketHeadCapScrew.catalog().get(setScrew).tapDrill;
     final resolvedScrews = setScrews?.copy() ?? defaultSetScrews(len);
     this.setScrews = resolvedScrews;

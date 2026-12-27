@@ -439,8 +439,8 @@ class TrackedWeldingGpuTests {
         }
       } else {
         final reason = trial.failure();
-        final expected = mode == "missing" ? "Missing" : mode == "stale" ? "Stale" : mode == "clearance"
-          ? "Servo clearance" : "the arc could not be held in 3 restarts";
+        final expected = if (mode == "missing") "Missing" else if (mode == "stale") "Stale"
+          else if (mode == "clearance") "Servo clearance" else "the arc could not be held in 3 restarts";
         check(reason != null && reason.contains(expected), 'Tracked $mode must fail explicitly: $reason');
         if (mode == "clearance") {
           check(minimumGap >= 0.003 - 1e-6,

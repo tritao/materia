@@ -195,7 +195,7 @@ class DrawingCliHandler implements CliDocumentHandler {
     if (outPath == null || outPath == "") return Err("export requires --out <destination>");
     final state = try MechanicalDrawingDocument.parseFile(args.path);
     final rawSource = args.flags.get("source")
-      ?? (state.source != "" ? CliJson.resolveRelativePath(args.path, state.source) : null);
+      ?? (if (state.source != "") CliJson.resolveRelativePath(args.path, state.source) else null);
     if (rawSource == null || rawSource == "") {
       return Err('export "${args.path}" needs a geometry source: add `source = "..."` in the .drawing.hxon or pass --source <part.part.hxon|scene.mtrg>');
     }

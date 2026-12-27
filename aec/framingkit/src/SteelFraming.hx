@@ -140,7 +140,7 @@ private class WallFrameBuilder {
     this.openings.sort((a, b) -> std.Comparison.compare(a.along, b.along));
   }
 
-  function panelAt(x:Float):String return !split ? "" : (x < boundary ? wall.id + "/start" : seamId);
+  function panelAt(x:Float):String return if (!split) "" else if (x < boundary) wall.id + "/start" else seamId;
 
   function append(id:String, label:String, x:Float, z:Float, length:Float, role:String, flipped:Bool,
       bayEnd:String):Void {
@@ -254,8 +254,8 @@ private class WallFrameBuilder {
         member(anchor.id + "/below", "Cripple below opening", anchor.along, thickness,
           opening.cutBase() - liner - 2 * thickness - (opening.steelReinforced ? flange : 0), "stud", anchor.flipped);
       }
-      final clearance = opening.steelReinforced ? flange + thickness : opening.cutBase() == 0
-        ? 2 * thickness : thickness;
+      final clearance = if (opening.steelReinforced) flange
+        + thickness else if (opening.cutBase() == 0) 2 * thickness else thickness;
       final studCut = opening.cutBase() == 0 && !opening.steelReinforced ? top + liner : top;
       member(anchor.id + "/above", "Cripple above opening", anchor.along, studCut + clearance,
         height - studCut - clearance - thickness
@@ -391,9 +391,9 @@ class SteelFraming implements WallContribution {
     final core = assembly.coreThickness;
     final guide = SteelPreset.catalog().find(p -> !p.lipped()
       && (trackName != "" ? p.profile == trackName : core == p.web));
-    final selected = key == "" && guide == null && core == 0 ? SteelPreset.DEFAULT
-      : SteelPreset.studs().find(p -> key != "" ? p.profile == key : guide != null ? SteelPreset.compatible(p,
-      guide) : p.web == core);
+    final selected = if (key == "" && guide == null && core == 0) SteelPreset.DEFAULT else SteelPreset.studs()
+      .find(p -> (if (key != "") p.profile == key else if (guide != null) SteelPreset.compatible(p,
+      guide) else p.web == core));
     if (selected == null) throw Exception('Unknown steel framing preset "$key" on wall #${id}');
     if (assembly.wallContribution != ID)
       throw Exception('Steel framing settings on wall #${id} need the $ID contribution');
@@ -454,7 +454,7 @@ class SteelFraming implements WallContribution {
       final trim = along == 0 ? wall.startTrim : wall.endTrim;
       // Corner framing meets the peer's steel face even when its finish is
       // described by a legacy layer assembly. Only the envelope uses that trim.
-      final extension = node.kind != Corner ? Math.max(0, trim - core) : trim - (trim < 0 ? -core : core);
+      final extension = if (node.kind != Corner) Math.max(0, trim - core) else trim - (if (trim < 0) -core else core);
       if (along == 0) start = extension;
       else end = extension;
     }
@@ -474,8 +474,8 @@ class SteelFraming implements WallContribution {
     final extension = frameExtensions(wall, storey, network);
     final span = wall.span() + extension.start + extension.end;
     final roofRidge = head?.ridge;
-    final height = head == null ? 1.0 * storey.clearHeight : roofRidge != null ? head.ridgeHeight
-      : Math.max(head.at(-extension.start), head.at(span - extension.start));
+    final height = if (head == null) 1.0 * storey.clearHeight else if (roofRidge != null) head.ridgeHeight
+      else Math.max(head.at(-extension.start), head.at(span - extension.start));
     if (span < 2 * flange || height < 2 * flange || wall.assembly.thickness < web)
       throw Exception('Wall #${wall.id} is too small for ${system.profile} framing');
 
@@ -510,7 +510,7 @@ class SteelFraming implements WallContribution {
     return building.storeys.exists(l -> l.horizontalPanels().exists(p -> p.turned || p.frameCuts.length > 0));
 
   static function shopFields(panel:Null<bimkit.core.Slab>, member:CutMember):String
-    return panel == null ? ",," : (panel.turned ? ",x," : ",y,") + quote(member.component.label);
+    return if (panel == null) ",," else (if (panel.turned) ",x," else ",y,") + quote(member.component.label);
 
   public static function cutList(building:bimkit.core.Building, ?resolved:ResolvedFraming):String {
     if (resolved == null && ResolvedFraming.connected(building))
@@ -566,7 +566,7 @@ class SteelFraming implements WallContribution {
 
   static function ridgeColumns(member:CutMember, enabled:Bool):String {
     final piece = member.sheetPiece;
-    return !enabled ? "" : piece == null ? ",,," : ',${piece.blank},${piece.bevel},${piece.fold}';
+    return if (!enabled) "" else if (piece == null) ",,," else ',${piece.blank},${piece.bevel},${piece.fold}';
   }
 
   public static function formingOperation(member:CutMember):String {
@@ -605,10 +605,11 @@ class SteelFraming implements WallContribution {
       final reference = shopCol + quote(member.mark()) + ","
         + quote(member.panel) + "," + quote(member.bayEnd)
         + ',${Math.atan(member.trackSlope) * 180 / Math.PI},${Math.atan(member.headSlope) * 180 / Math.PI}'
-        + (!lattice ? "" : line != null
-        ? ',${member.component.offset},${line.dx*member.length},${line.dz*member.length}' : !member.lattice
-        ? ",,," : "," + member.component.offset
-        + (member.braceRise == 0 ? ",," : ',${member.braceRun()},${member.braceRise}')) + ridgeColumns(member, ridge);
+        + (if (!lattice) "" else if (line != null)
+        ',${member.component.offset},${line.dx*member.length},${line.dz*member.length}' else if (!member.lattice) ",,,"
+        else "," + member.component.offset
+        + (if (member.braceRise == 0) ",," else ',${member.braceRun()},${member.braceRise}')) + ridgeColumns(member,
+        ridge);
       final empty = ridge ? ",,,,,,,,," : "";
       final forming = formingOperation(member);
       if (forming != "") csv.append(prefix + ',$forming,0,${member.length},,,,,${reference}${empty}\n');
@@ -616,8 +617,8 @@ class SteelFraming implements WallContribution {
       for (op in entry.operations) {
         final kind:String = op.kind;
         final b = op.bore;
-        final bore = b == null ? empty : ',${quote(b.id)},${b.y},${b.z},${b.dy},${b.dz}'
-          + (b.seat == 0 ? ",," : ',${2*b.seatRadius},${Math.abs(b.seat)}') + ',${b.x},${b.dx}';
+        final bore = if (b == null) empty else ',${quote(b.id)},${b.y},${b.z},${b.dy},${b.dz}'
+          + (if (b.seat == 0) ",," else ',${2*b.seatRadius},${Math.abs(b.seat)}') + ',${b.x},${b.dx}';
         csv.append(prefix + ',$kind,${op.station},${number(op.length)},${number(op.diameter)},'
           + '${number(op.step)},${number(op.lead)},${op.reversed},$reference$bore\n');
       }

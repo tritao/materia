@@ -142,8 +142,8 @@ class ReplicationRelationships {
               case Parallel: true;
               default: false;
             }) ? !mixed : mixed;
-            final rise = parallelDirections ? (cosine == 0 ? Math.POSITIVE_INFINITY
-              : span * sine / cosine) : (sine == 0 ? Math.POSITIVE_INFINITY : span * cosine / sine);
+            final rise = if (parallelDirections)(if (cosine == 0) Math.POSITIVE_INFINITY else span * sine / cosine)
+              else if (sine == 0) Math.POSITIVE_INFINITY else span * cosine / sine;
             worst = Math.max(worst, rise);
           }
         }

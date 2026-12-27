@@ -131,7 +131,7 @@ class SceneCardModel {
     }
     ranked.sort((a, b) -> {
       final d = distance(a) - distance(b);
-      return d < 0 ? -1 : d > 0 ? 1 : 0;
+      return if (d < 0) -1 else if (d > 0) 1 else 0;
     });
     for (corner in ranked) {
       if (!blocked.contains(corner)) return corner;

@@ -259,9 +259,8 @@ class GeometricConnectors {
     // connectors without one, where it can only guess among look-alikes (plans/TOPOLOGICAL_NAMING.md, TN4).
     final name = connector.fingerprint.name;
     final named = name != null && ElementNames.isStrong(name);
-    return resolution.state == ReferenceState.Resolved
-      ? resolution.index : named
-      ? (resolution.state == ReferenceState.Ambiguous ? AMBIGUOUS : -1) : matchByProperties(list,
+    return if (resolution.state == ReferenceState.Resolved) resolution.index else if (named)
+      (if (resolution.state == ReferenceState.Ambiguous) AMBIGUOUS else -1) else matchByProperties(list,
       connector);
   }
 
@@ -629,7 +628,7 @@ class GeometricConnectors {
       final ax = Math.abs(z[0]);
       final ay = Math.abs(z[1]);
       final az = Math.abs(z[2]);
-      x = across(ax <= ay && ax <= az ? [1.0, 0.0, 0.0] : ay <= az ? [0.0, 1.0, 0.0] : [0.0, 0.0, 1.0], z);
+      x = across(if (ax <= ay && ax <= az) [1.0, 0.0, 0.0] else if (ay <= az) [0.0, 1.0, 0.0] else [0.0, 0.0, 1.0], z);
     }
     final xs:Array<Float> = x ?? [1.0, 0.0, 0.0];
     final y = [z[1] * xs[2] - z[2] * xs[1], z[2] * xs[0] - z[0] * xs[2], z[0] * xs[1] - z[1] * xs[0]];

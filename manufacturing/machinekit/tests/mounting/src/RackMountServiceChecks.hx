@@ -79,8 +79,8 @@ class RackMountServiceChecks {
           - reference.x) * direction[0] + (pose.y - reference.y) * direction[1] + (pose.z - reference.z)
           * direction[2];
         final limits = [for (a in machine.axes) if (a.id == axis) a][0];
-        final park = movingMember != null
-          ? (limits.lower + limits.upper) / 2 : q < (limits.lower + limits.upper) / 2 ? limits.upper : limits.lower;
+        final park = if (movingMember != null)(limits.lower + limits.upper) / 2
+          else if (q < (limits.lower + limits.upper) / 2) limits.upper else limits.lower;
         for (a in machine.axes) state.setJoint(a.id, a.id == axis ? park : 0);
         state.forwardKinematics();
         final atTool = movingMember == null ? pose : state.worldPose(movingMember);

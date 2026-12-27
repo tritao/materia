@@ -278,8 +278,8 @@ class RobotRuntimeBlueprint {
       for (index in 0...jointCount) {
         final row = admission.coordinate(index);
         if (row == null) continue;
-        final unit = joints[index].type == RobotKitRuntimeConstants.RK_RUNTIME_JOINT_PRISMATIC
-          ? "m" : joints[index].type == RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE ? "rad" : null;
+        final unit = if (joints[index].type == RobotKitRuntimeConstants.RK_RUNTIME_JOINT_PRISMATIC) "m"
+          else if (joints[index].type == RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE) "rad" else null;
         if (unit == null
           || row.unit != unit) {
           throw 'Clock-step units for ${row.id} do not match its compiled joint type';

@@ -153,9 +153,9 @@ class ElectricalCabinetBlueprint {
     ];
     if (hostWallDepth != null) electricalFields.set("wallDepth", Number(hostWallDepth, "length"));
 
-    final sku = isIted
-      ? 'ARCH-ATI-${Math.round(widthMm)}x${Math.round(heightMm)}x${Math.round(depthMm)}-${params.recessed ? "REC" : "SRF"}'
-      : 'ARCH-DB-${dinModules}M-${params.recessed ? "REC" : "SRF"}';
+    final sku = if (isIted)
+      'ARCH-ATI-${Math.round(widthMm)}x${Math.round(heightMm)}x${Math.round(depthMm)}-${params.recessed ? "REC" : "SRF"}'
+      else 'ARCH-DB-${dinModules}M-${params.recessed ? "REC" : "SRF"}';
 
     final facets:Array<BlueprintFacet> = [
       BlueprintFacet("archkit.electrical", electricalFields),

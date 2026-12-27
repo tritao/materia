@@ -120,8 +120,9 @@ class MoldPlayback {
       }
       final checked = step.evidence.kind
         == materia.tooling.casting.MoldAssemblyPlanner.MoldAssemblyEvidenceKind.CheckedSweep;
-      final action = active.length
-        == 0 ? MoldPlaybackAction.Confirm : checked ? MoldPlaybackAction.Install : MoldPlaybackAction.FitLooseHardware;
+      final action = if (active.length
+        == 0) MoldPlaybackAction.Confirm else if (checked) MoldPlaybackAction.Install
+        else MoldPlaybackAction.FitLooseHardware;
       snapshot(MoldPlaybackPhase.Assembly,
         step.id,
         action,

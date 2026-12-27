@@ -85,10 +85,10 @@ class MissionPanel implements Observable {
   /** Clears the failed robot's stop and runs its step again, keeping the finished steps. */
   function retryStep(controller:MissionController):Void {
     final simulation = controller.simulation;
-    retryNotice = !simulation.retryFailedStep()
-      ? "This step cannot be retried now: a retry is already under way, or more than one robot failed. "
-      + "Restart the mission instead."
-      : simulation.isRunning() ? "Retrying once the robot is ready…" : "Press Play to retry the step.";
+    retryNotice = if (!simulation.retryFailedStep())
+      "This step cannot be retried now: a retry is already under way, or more than one robot failed. "
+      + "Restart the mission instead." else if (simulation.isRunning()) "Retrying once the robot is ready…"
+      else "Press Play to retry the step.";
     controller.requestRefresh();
   }
 
@@ -283,8 +283,8 @@ private class MissionListModel implements ListViewModel implements ListViewItemM
   public function totalExtent():Null<Float> return count() * MissionPanel.ROW_HEIGHT;
 
   /** How far step `index` got; empty while it has not started. */
-  function stateOf(index:Int):String return index < completedInLoop ? "Done" : index != stepIndex ? ""
-    : phase == "failed" ? "Failed" : phase == "executing" ? "Current" : "";
+  function stateOf(index:Int):String return if (index < completedInLoop) "Done" else if (index != stepIndex) ""
+    else if (phase == "failed") "Failed" else if (phase == "executing") "Current" else "";
 
   function described(index:Int):String {
     final currentMission = mission;
@@ -319,7 +319,7 @@ private struct MissionStepRow implements View {
     style.height = LayoutAxis.fixed(MissionPanel.ROW_HEIGHT);
     style.padding = Insets(6.0, 6.0, 6.0, 6.0);
     if (current || failed) style.background = tokens.surfaceSunken;
-    final color = failed ? tokens.danger : done ? tokens.textSecondary : tokens.textPrimary;
+    final color = if (failed) tokens.danger else if (done) tokens.textSecondary else tokens.textPrimary;
     // One row holds one line: a step longer than the dock is shortened in the middle, which keeps how far it got.
     return Row([Keyed("text", MiddleEllipsisText(label, true, TextStyleOverride.foreground(color)))], style)
       .build(context);

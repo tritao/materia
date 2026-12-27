@@ -250,7 +250,7 @@ private class SliceRun implements std.Disposable {
         k == 0 ? PrintFeature.ExternalPerimeter : PrintFeature.Perimeter,
         layer,
         k == 0 ? "external-perimeter" : "perimeter",
-        layer == 0 ? s.firstLayerSpeed : (k == 0 ? s.externalPerimeterSpeed : s.perimeterSpeed));
+        if (layer == 0) s.firstLayerSpeed else if (k == 0) s.externalPerimeterSpeed else s.perimeterSpeed);
     }
 
     // What is inside the perimeters: solid where the layers above or below do not cover it, sparse elsewhere.
@@ -259,7 +259,7 @@ private class SliceRun implements std.Disposable {
     var covered:Null<PlanarRegion> = null;
     final allSolid = s.infillDensity >= 0.999;
     if (!allSolid) covered = coveredByNeighbours(layer, cores);
-    final solid = allSolid ? core : (covered == null ? core : keep(core.cut(covered)));
+    final solid = if (allSolid) core else if (covered == null) core else keep(core.cut(covered));
     var sparse:Null<PlanarRegion> = null;
     if (!allSolid && covered != null && s.infillDensity > 0.0) sparse = keep(core.common(covered));
     final angle = s.infillAngles[layer % s.infillAngles.length];
@@ -273,7 +273,7 @@ private class SliceRun implements std.Disposable {
         topmost ? PrintFeature.TopSolidInfill : PrintFeature.SolidInfill,
         layer,
         "solid-infill",
-        layer == 0 ? s.firstLayerSpeed : (topmost ? s.topSolidInfillSpeed : s.solidInfillSpeed));
+        if (layer == 0) s.firstLayerSpeed else if (topmost) s.topSolidInfillSpeed else s.solidInfillSpeed);
     }
     if (sparse != null && !sparse.isEmpty()) {
       printFill(sparse,

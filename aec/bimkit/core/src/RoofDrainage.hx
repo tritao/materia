@@ -18,7 +18,7 @@ struct DownpipeEnd {
     if (!surveyed) return "Outside survey";
     if (route.length == 0) return "No clear route";
     final end = route[route.length - 1];
-    final label = !end.outlet ? "Low point" : end.assigned ? "Outlet" : "Site boundary";
+    final label = if (!end.outlet) "Low point" else if (end.assigned) "Outlet" else "Site boundary";
     return (route.exists(n -> n.channel) ? "Channel → " : "") + label
       + (end.name == "" ? "" : " " + end.name);
   }
@@ -83,7 +83,7 @@ struct RoofDrainage {
         final p = vertices[other.a];
         final q = vertices[other.b];
         final turn = (start ? -1 : 1) * ((b.x - a.x) * (q.y - p.y) - (b.y - a.y) * (q.x - p.x));
-        return turn == 0 ? 0 : turn > 0 ? fascia : -fascia - width;
+        return if (turn == 0) 0 else if (turn > 0) fascia else -fascia - width;
       }
       final l = extension(edges.find(e -> e.b == edge.a), true);
       final h = extension(edges.find(e -> e.a == edge.b), false);
@@ -127,7 +127,8 @@ struct RoofDrainage {
       if (l.elevation <= level.elevation) {
         for (w in l.walls) {
           if (w.vertical == r.horizontal || w.neighbor != "") continue;
-          final face = r.horizontal ? (r.sign > 0 ? w.top() : w.bottom()) : (r.sign > 0 ? w.right() : w.left());
+          final face = if (r.horizontal)(if (r.sign > 0) w.top() else w.bottom()) else if (r.sign > 0) w.right()
+            else w.left();
           if (Math.abs(face - r.wall) > 1) continue;
           final a = r.horizontal ? w.left() : w.bottom();
           final b = r.horizontal ? w.right() : w.top();

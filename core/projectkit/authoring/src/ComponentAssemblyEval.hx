@@ -304,7 +304,7 @@ internal class ComponentAssemblyEval {
       final mate = input.mate[i];
       final block = mateBlocks[i];
       final mateLabel = mate.header.labels.length > 0 ? mate.header.labels[0] : "";
-      final ownerId = mate.header.id ?? (mateLabel.trim() != "" ? mateLabel : mate.to);
+      final ownerId = mate.header.id ?? (if (mateLabel.trim() != "") mateLabel else mate.to);
       validatePortRef(mate.from, "mate", ownerId, block.start, resolvedById, unresolvedById, diagnostics);
       validatePortRef(mate.to, "mate", ownerId, block.start, resolvedById, unresolvedById, diagnostics);
       final parsedAxis = parseMateAxis(mate.axis, ownerId, block.start, diagnostics);
@@ -481,7 +481,7 @@ internal class ComponentAssemblyEval {
 
       final updated = overridden != null ? mate.withValue(overridden) : mate;
       if (updated.isKinematic()) {
-        final ownerId = updated.id ?? (updated.label.trim() != "" ? updated.label : updated.to);
+        final ownerId = updated.id ?? (if (updated.label.trim() != "") updated.label else updated.to);
         if ((updated.min != null && updated.value < updated.min - 1e-9)
           || (updated.max != null && updated.value > updated.max + 1e-9)) {
           final loStr = updated.min != null ? '${updated.min}' : "-inf";
@@ -604,9 +604,8 @@ internal class ComponentAssemblyEval {
       inputSpecs.push(InputSpec(entry.name, inputType, defaultValue, unit, ParameterHints(), "", required));
     }
 
-    final displayLabel = (label != null && label.trim() != "")
-      ? label.trim()
-      : (root.labels.length > 0 && root.labels[0].trim() != "" ? root.labels[0].trim() : trimmedId);
+    final displayLabel = if (label != null && label.trim() != "") label.trim()
+      else if (root.labels.length > 0 && root.labels[0].trim() != "") root.labels[0].trim() else trimmedId;
     final stackKey = trimmedId + "@" + trimmedVersion;
 
     function describeFn(inputs:Map<String, Value>, _host:Map<String, Value>):InterfaceState {
@@ -909,7 +908,7 @@ internal class ComponentAssemblyEval {
       final worldA = fromPose.compose(edge.fromPose).compose(edge.alignPose);
       final worldB = toPose.compose(edge.toPose);
       if (!worldA.closeTo(worldB)) {
-        final ownerId = edge.mate.id ?? (edge.mate.label.trim() != "" ? edge.mate.label : edge.toOcc);
+        final ownerId = edge.mate.id ?? (if (edge.mate.label.trim() != "") edge.mate.label else edge.toOcc);
         diagnostics.push(ComponentDiagnostic("assembly.overConstrainedMate", ownerId,
           'Fixed mate "$ownerId" conflicts with already-solved rigid pose between #${edge.fromOcc} and #${edge.toOcc}',
           Warning, edge.mate.offset));
@@ -1026,7 +1025,7 @@ internal class ComponentAssemblyEval {
       final ra = topoRank.get(a.fromOcc) ?? 0;
       final rb = topoRank.get(b.fromOcc) ?? 0;
       if (ra != rb) return ra < rb ? -1 : 1;
-      return a.index < b.index ? -1 : (a.index > b.index ? 1 : 0);
+      return if (a.index < b.index) -1 else if (a.index > b.index) 1 else 0;
     });
 
     for (entry in parsedMates) {

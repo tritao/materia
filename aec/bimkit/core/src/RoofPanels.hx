@@ -144,8 +144,8 @@ class RoofPanels {
       for (s in segments) {
         if (s.a.u <= l && s.b.u >= r) {
           final mid = (l + r) / 2;
-          final h = upper ? at(s.a, s.b,
-            mid) : (fromHigh ? 1 : -1) * (s.near + (s.far - s.near) * (mid - s.a.u) / (s.b.u - s.a.u));
+          final h = if (upper) at(s.a, s.b,
+            mid) else (if (fromHigh) 1 else -1) * (s.near + (s.far - s.near) * (mid - s.a.u) / (s.b.u - s.a.u));
           if (h > z) {
             z = h;
             start = at(s.a, s.b, l);

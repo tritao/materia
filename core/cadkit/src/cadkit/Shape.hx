@@ -397,8 +397,9 @@ class Shape implements std.Disposable {
     (plans/TOPOLOGICAL_NAMING.md). Names are opaque text that survives parametric edits.
    **/
   public function elementNames(kind:CadKit.ShapeKind):ReadonlyArray<String> {
-    var cached = kind == CadKit.ShapeKind.Face ? faceNames : kind == CadKit.ShapeKind.Edge
-      ? edgeNames : kind == CadKit.ShapeKind.Vertex ? vertexNames : kind == CadKit.ShapeKind.Solid ? solidNames : null;
+    var cached = if (kind == CadKit.ShapeKind.Face) faceNames else if (kind == CadKit.ShapeKind.Edge) edgeNames
+      else if (kind == CadKit.ShapeKind.Vertex) vertexNames else if (kind == CadKit.ShapeKind.Solid) solidNames
+      else null;
     if (cached == null) {
       if (subshapeCount(kind) == 0) {
         cached = [];
@@ -425,7 +426,8 @@ class Shape implements std.Disposable {
     and the others as aliases. Edges and vertices have none.
    **/
   public function elementAliases(kind:CadKit.ShapeKind):ReadonlyArray<ReadonlyArray<String>> {
-    var cached = kind == CadKit.ShapeKind.Face ? faceAliases : kind == CadKit.ShapeKind.Solid ? solidAliases : null;
+    var cached = if (kind == CadKit.ShapeKind.Face) faceAliases else if (kind == CadKit.ShapeKind.Solid) solidAliases
+      else null;
     if (cached == null) {
       cached = [for (names in readAliases(kind)) names];
       if (kind == CadKit.ShapeKind.Face) faceAliases = cached;

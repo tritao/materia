@@ -39,7 +39,7 @@ internal class FloorFinishes {
       final left = height(a);
       final right = height(b);
       final base = left > right ? left : right;
-      final step = a == "" || b == "" ? 0 : left > right ? left - right : right - left;
+      final step = if (a == "" || b == "") 0 else if (left > right) left - right else right - left;
       final door = cuts[i];
       if (door.sill != base || door.floorStep != step) cuts[i] = door.onFloor(base, step);
     }

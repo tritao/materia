@@ -386,7 +386,7 @@ class LinearRackMount {
       }
       for (i in 0...anchors.length) {
         final localCleat = LinearMountCleat(ComponentValues().setNumber("height", cleatHeight).setToken("endBias",
-          i == 0 ? "front" : i == anchors.length - 1 ? "back" : "middle"));
+          if (i == 0) "front" else if (i == anchors.length - 1) "back" else "middle"));
         final cleatId = prefix + 'Cleat${i+1}';
         final screen = localCleat.connection(1000, 400, 400);
         screens.push({id: cleatId, loadsN: {tangential: 1000, radial: 400, axial: 400}, result: screen});

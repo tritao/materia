@@ -22,7 +22,8 @@ class ThreadTexture {
       side = (side / 2).toInt();
     }
     final result = Bytes.alloc(count);
-    final flank = Math.tan((spec.profile == Metric ? 60.0 : spec.profile == Acme ? 75.5 : 75.0) * Math.PI / 180);
+    final flank =
+      Math.tan((if (spec.profile == Metric) 60.0 else if (spec.profile == Acme) 75.5 else 75.0) * Math.PI / 180);
     final helix = spec.pitch * spec.starts / (Math.PI * spec.majorDiameter);
     for (y in 0...SIZE) {
       for (x in 0...SIZE) {
@@ -31,14 +32,15 @@ class ThreadTexture {
         final distance = Math.abs(phase - 0.5);
         // A flat crest and root avoid infinitely sharp texture cusps.
         var height = Math.max(0, Math.min(1, (distance - 0.12) / 0.28));
-        var slope = distance > 0.12 && distance < 0.4 ? (phase < 0.5 ? -flank : flank) : 0.0;
+        var slope = if (distance > 0.12 && distance < 0.4)(if (phase < 0.5) -flank else flank) else 0.0;
         if (spec.profile == Ball) {
           // Smooth rounded raceway with a flat land. Cosmetic only: this is not
           // a supplier-qualified ball-contact section or a CAD displacement.
           final width = 0.36;
           final t = Math.min(1, distance / width);
           height = 0.5 - 0.5 * Math.cos(Math.PI * t);
-          slope = distance < width ? (phase < 0.5 ? -1 : 1) * 0.2 * Math.PI / (2 * width) * Math.sin(Math.PI * t) : 0;
+          slope = if (distance < width)
+            (if (phase < 0.5) -1 else 1) * 0.2 * Math.PI / (2 * width) * Math.sin(Math.PI * t) else 0;
         }
         final offset = (y * SIZE + x) * 4;
         if (normal) {

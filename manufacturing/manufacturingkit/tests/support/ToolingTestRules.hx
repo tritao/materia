@@ -47,7 +47,7 @@ class ToolingTestRules {
         owner: feature.owner,
         adjustable: feature.adjustable
       };
-      preferredAxis = Math.abs(axis.x) > 0.9 ? X : Math.abs(axis.y) > 0.9 ? Y : Z;
+      preferredAxis = if (Math.abs(axis.x) > 0.9) X else if (Math.abs(axis.y) > 0.9) Y else Z;
     }
     d.recipe.featureRules[ruleIndex] = {
       kind: rule.kind,

@@ -108,7 +108,8 @@ class OpeningBlueprint {
     final frameDepth = Math.round(readNumber(fields, "frameDepth") ?? 0.0);
     final framePosition = readText(fields, "framePosition") ?? "centre";
     final setback = Math.round(readNumber(fields, "setback") ?? 0.0);
-    final effectiveLabel = label != "" ? label : (kind == "door" ? DoorBlueprint.LABEL : WindowBlueprint.LABEL);
+    final effectiveLabel = if (label != "") label else if (kind == "door") DoorBlueprint.LABEL
+      else WindowBlueprint.LABEL;
 
     return switch kind {
       case "window":

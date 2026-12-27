@@ -491,7 +491,8 @@ class Survey {
             if (field == null) return Err("Missing survey coordinate");
             current.push({
               field: field,
-              value: Number(name == "easting" ? p.easting : name == "northing" ? p.northing : p.elevation, "length")
+              value: Number(if (name == "easting") p.easting else if (name == "northing") p.northing else p.elevation,
+                "length")
             });
           }
         }
@@ -570,7 +571,7 @@ class Survey {
     final block = plan.binding.document.byId(site.id);
     final lines = exclusion ? site.exclusions : site.breaklines;
     if (block == null || index < (exclusion ? 0 : -1) || index > lines.length) return Err("Select a survey path");
-    final name = exclusion ? "surveyExclusions" : index == -1 ? "siteBoundary" : "breaklines";
+    final name = if (exclusion) "surveyExclusions" else if (index == -1) "siteBoundary" else "breaklines";
     final old = block.field(name);
     if (old != null) {
       switch old.expression {

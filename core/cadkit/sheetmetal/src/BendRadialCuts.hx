@@ -27,7 +27,7 @@ class BendRadialCuts {
         }
       }
       fractions.sort(function(a:Float, b:Float):Int {
-        return a < b ? -1 : a > b ? 1 : 0;
+        return if (a < b) -1 else if (a > b) 1 else 0;
       });
       for (j in 0...(fractions.length - 1)) {
         final first = fractions[j];
@@ -68,7 +68,8 @@ class BendRadialCuts {
               center.y + segment.radius * Math.sin(angle));
             final fraction = segment.fractionAt(point);
             if (fraction >= 0 && fraction <= 1) {
-              final role = cardinal == 0 ? "x:max" : cardinal == 1 ? "y:max" : cardinal == 2 ? "x:min" : "y:min";
+              final role = if (cardinal == 0) "x:max" else if (cardinal == 1) "y:max" else if (cardinal == 2) "x:min"
+                else "y:min";
               result.push(RadialCutEvent(axis == 0 ? point.x : point.y, identity + ":" + role));
             }
           }
@@ -76,7 +77,8 @@ class BendRadialCuts {
       }
     }
     result.sort(function(a:RadialCutEvent, b:RadialCutEvent):Int {
-      return a.value < b.value ? -1 : a.value > b.value ? 1 : std.Comparison.compare(a.identity, b.identity);
+      return if (a.value < b.value) -1 else if (a.value > b.value) 1 else std.Comparison.compare(a.identity,
+        b.identity);
     });
     final unique:Array<RadialCutEvent> = [];
     for (event in result) {

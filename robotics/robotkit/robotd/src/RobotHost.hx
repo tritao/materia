@@ -226,8 +226,8 @@ class RobotHost {
           listenAddress,
           bulkBudgetBytes,
           fixtureTick,
-          deployment != null ? deployment.perception
-          : perceptionFixtureModel == null ? [] : [robotkit.deployment.PerceptionPipelineConfig("front_objects",
+          if (deployment != null) deployment.perception else if (perceptionFixtureModel == null) []
+          else [robotkit.deployment.PerceptionPipelineConfig("front_objects",
           "demo/camera",
           "object_detector",
           perceptionFixtureModel,
@@ -285,7 +285,7 @@ class RobotHost {
       simulation.step(std.Int64.ofInt(1));
     }
     final snapshot = runtime.snapshot();
-    final endpoint = deployment != null ? "serial" : inMemory ? "in-memory" : "simkit";
+    final endpoint = if (deployment != null) "serial" else if (inMemory) "in-memory" else "simkit";
     println('robotd: compiled ${robot.name} with ${blueprint.jointCount} joints via $endpoint; '
       + 'native position=${snapshot.q.get(0)}');
     runtime.dispose();

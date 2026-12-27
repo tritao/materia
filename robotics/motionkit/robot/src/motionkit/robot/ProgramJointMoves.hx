@@ -129,9 +129,9 @@ class ProgramJointMoves {
   /** The lower (or upper) position bound each joint is claimed to keep to, unbounded where none is claimed. */
   public static function positionBounds(compiler:ProgramCompiler, count:Int, upper:Bool):Array<Float> {
     final claims = compiler.limits.nativeValue();
-    return [for (joint in 0...count) claims.get_position_claimed(joint)
-      == 0 ? (upper ? Math.POSITIVE_INFINITY : Math.NEGATIVE_INFINITY)
-      : (upper ? claims.get_position_upper(joint) : claims.get_position_lower(joint))];
+    return [for (joint in 0...count) if (claims.get_position_claimed(joint)
+      == 0)(if (upper) Math.POSITIVE_INFINITY else Math.NEGATIVE_INFINITY) else if (upper)
+      claims.get_position_upper(joint) else claims.get_position_lower(joint)];
   }
 
   /**

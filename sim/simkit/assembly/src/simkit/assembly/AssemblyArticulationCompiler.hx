@@ -346,9 +346,8 @@ class AssemblyArticulationCompiler {
           }
 
           final mateId = incoming.mate.id;
-          final preferredId = mateId != null && mateId.trim() != ""
-            ? mateId.trim()
-            : (incoming.kind == Fixed ? 'fixed_${incoming.parentId}_$bodyId' : bodyId);
+          final preferredId = if (mateId != null && mateId.trim() != "") mateId.trim() else if (incoming.kind == Fixed)
+            'fixed_${incoming.parentId}_$bodyId' else bodyId;
 
           jointSpecs.push(AssemblyJointSpec(allocJointId(preferredId), incoming.mate.id,
             mateDisplayName(incoming.mate, incoming.index), incoming.kind, incoming.parentId, bodyId, frameA, frameB,

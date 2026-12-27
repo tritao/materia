@@ -52,7 +52,8 @@ class VallderCatalogAxisChecks {
         final requested = ComponentValues();
         final required = SupplierJson.texts(row, "required_inputs");
         final sku = SupplierJson.text(row, "sku");
-        for (name in required) requested.setNumber(name, name == "length" ? 400 : name == "raceRootDiameter" ? 13 : 10);
+        for (name in required)
+          requested.setNumber(name, if (name == "length") 400 else if (name == "raceRootDiameter") 13 else 10);
         final component = bindings.create("vallder", sku, requested);
         final type = component.componentType();
         check(type != null && type.id == row.string("type_id"), "Registered supplier binding " + sku);

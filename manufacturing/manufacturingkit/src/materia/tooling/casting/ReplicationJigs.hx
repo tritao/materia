@@ -38,11 +38,11 @@ class ReplicationJigs {
       final scheme = input.datumScheme;
       result.push(check(prefix + ".datum",
         affected,
-        scheme == null ? ToolingCheckStatus.Pending
-        : scheme.id == jig.datumSchemeId ? ToolingCheckStatus.Pass : ToolingCheckStatus.Fail,
-        scheme == null ? "Declare the source foundation datum scheme before locating this jig."
-        : scheme.id == jig.datumSchemeId ? "Jig references the source datum scheme; actual contacts remain unqualified."
-        : "Jig names a different foundation datum scheme: " + jig.datumSchemeId));
+        if (scheme == null) ToolingCheckStatus.Pending else if (scheme.id == jig.datumSchemeId) ToolingCheckStatus.Pass
+        else ToolingCheckStatus.Fail,
+        if (scheme == null) "Declare the source foundation datum scheme before locating this jig." else if (scheme.id
+        == jig.datumSchemeId) "Jig references the source datum scheme; actual contacts remain unqualified."
+        else "Jig names a different foundation datum scheme: " + jig.datumSchemeId));
       result.push(ToolingReadiness.pending(prefix + ".rigidity",
         affected,
         "Qualify the common frame, support hardware, locks, stability and measured master relationships: "
@@ -84,10 +84,12 @@ class ReplicationJigs {
         }
         result.push(check(id + ".source-members",
           ids,
-          invalid.length
-          > 0 ? ToolingCheckStatus.Fail : missing.length > 0 ? ToolingCheckStatus.Pending : ToolingCheckStatus.Pass,
-          invalid.length > 0 ? invalid.join("; ") : missing.length > 0 ? "Assembly context is needed to resolve "
-          + missing.join(", ") : "Master source members resolve and respect the source's permitted finishes."));
+          if (invalid.length
+          > 0) ToolingCheckStatus.Fail else if (missing.length > 0) ToolingCheckStatus.Pending
+          else ToolingCheckStatus.Pass,
+          if (invalid.length > 0) invalid.join("; ") else if (missing.length > 0)
+          "Assembly context is needed to resolve "
+          + missing.join(", ") else "Master source members resolve and respect the source's permitted finishes."));
         if (master.releaseSpec == null
           || master.flatnessMm == null
           || master.inspectionReference == null) {
@@ -282,9 +284,8 @@ class ReplicationJigs {
         rule: rule,
         affectedIds: ids,
         status: status,
-        severity: status == ToolingCheckStatus.Pass
-          ? ToolingSeverity.Info : status == ToolingCheckStatus.Pending
-          ? ToolingSeverity.Warning : ToolingSeverity.Error,
+        severity: if (status == ToolingCheckStatus.Pass) ToolingSeverity.Info
+          else if (status == ToolingCheckStatus.Pending) ToolingSeverity.Warning else ToolingSeverity.Error,
         message: message,
         evidence: []
       };

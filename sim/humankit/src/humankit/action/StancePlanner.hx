@@ -139,9 +139,9 @@ class StancePlanner {
       return stance.toStance();
     }
     if (-rise >= farthest) {
-      stance.failure = worker.canKneel() ? "Target is below the arm's reach even kneeling"
-        : worker.canCrouch() ? "Target is below the arm's reach even crouched"
-        : "Target is below standing arm reach; crouching is unsupported";
+      stance.failure = if (worker.canKneel()) "Target is below the arm's reach even kneeling"
+        else if (worker.canCrouch()) "Target is below the arm's reach even crouched"
+        else "Target is below standing arm reach; crouching is unsupported";
       return stance.toStance();
     }
     // Stand where the shoulder is a comfortable reach away; a point as far below the shoulder as that has
@@ -344,8 +344,8 @@ class StancePlanner {
     final hx = box.halfExtents[0];
     final hy = box.halfExtents[1];
     if (Math.abs(px) > hx || Math.abs(py) > hy) return 0.0;
-    final tx = vx > 1e-9 ? (hx - px) / vx : vx < -1e-9 ? (-hx - px) / vx : Math.POSITIVE_INFINITY;
-    final ty = vy > 1e-9 ? (hy - py) / vy : vy < -1e-9 ? (-hy - py) / vy : Math.POSITIVE_INFINITY;
+    final tx = if (vx > 1e-9)(hx - px) / vx else if (vx < -1e-9)(-hx - px) / vx else Math.POSITIVE_INFINITY;
+    final ty = if (vy > 1e-9)(hy - py) / vy else if (vy < -1e-9)(-hy - py) / vy else Math.POSITIVE_INFINITY;
     return Math.max(0.0, Math.min(tx, ty));
   }
 }

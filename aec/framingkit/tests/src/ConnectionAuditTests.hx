@@ -37,7 +37,7 @@ import std.test.Expect;
   ]) {
     final audit = ConnectionAudit(ResolvedFraming(FramingPipeline.load(input).unwrap().building));
     Expect.equal(audit.errors, 0);
-    Expect.equal(audit.verifiedPins, input.contains("WARREN") ? 126 : input.contains("west") ? 42 : 46);
+    Expect.equal(audit.verifiedPins, if (input.contains("WARREN")) 126 else if (input.contains("west")) 42 else 46);
     Expect.equal(audit.findings.exists(row -> row.code == "FLOOR_SUPPORT"), true);
     Expect.equal(audit.findings.exists(row -> row.code == "ANCHORED_PATH" || row.code == "INFERRED_PATH"), false);
   }

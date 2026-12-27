@@ -81,19 +81,19 @@ class ScrewLinearModulePart extends MachineComponent {
   static function routeFor(spec:ScrewLinearModuleSpec, role:String):ManufacturingRoute {
     final spacer = role == "scaleSpacer";
     final pad = role == "fixedPad" || role == "floatingPad";
-    final stock = spacer ? GroundStock.bar(40, 8) : pad ? GroundStock.bar(GroundStock.barWidths().filter(w -> w
-      >= padBounds(spec, role == "fixedPad" ? "fixed" : "floating").maxY * 2)[0], 3) : role == "scaleHeadCarrier"
-      ? GroundStock.bar(headCarrierStockWidth(spec),
+    final stock = if (spacer) GroundStock.bar(40, 8) else if (pad) GroundStock.bar(GroundStock.barWidths().filter(w -> w
+      >= padBounds(spec, (if (role == "fixedPad") "fixed" else "floating")).maxY * 2)[0],
+      3) else if (role == "scaleHeadCarrier") GroundStock.bar(headCarrierStockWidth(spec),
       GroundStock.atLeast("flat bar", spec.carriageBottom() - headCarrierBottom(spec)))
-      : role.startsWith("wall") ? GroundStock.bar(Math.max(spec.wallWidth, spec.wallHeight),
-      Math.min(spec.wallWidth, spec.wallHeight))
-      : role.startsWith("stop") ? GroundStock.bar(60, 20)
-      : role == "nutCarrier" ? GroundStock.bar(spec.carrierWidth, spec.carrierThickness)
-      : GroundStock.plate(GroundStock.STEEL, role == "carriage" ? spec.carriageThickness : spec.baseThickness);
+      else if (role.startsWith("wall")) GroundStock.bar(Math.max(spec.wallWidth, spec.wallHeight),
+      Math.min(spec.wallWidth, spec.wallHeight)) else if (role.startsWith("stop")) GroundStock.bar(60,
+      20) else if (role == "nutCarrier") GroundStock.bar(spec.carrierWidth,
+      spec.carrierThickness) else GroundStock.plate(GroundStock.STEEL,
+      (if (role == "carriage") spec.carriageThickness else spec.baseThickness));
     return ManufacturingRoute.groundStock(stock, [{
-      name: spacer ? "finish scale-housing packing to 7 mm from 8 mm ground stock; ASSUMED supplier capability" : pad
-        ? "finish matched support packing to 2 mm from 3 mm ground stock; ASSUMED supplier capability"
-        : "joint interfaces; inspect stock before assembly, supplier-finish failing small faces",
+      name: if (spacer) "finish scale-housing packing to 7 mm from 8 mm ground stock; ASSUMED supplier capability"
+        else if (pad) "finish matched support packing to 2 mm from 3 mm ground stock; ASSUMED supplier capability"
+        else "joint interfaces; inspect stock before assembly, supplier-finish failing small faces",
       tolerance: 0.01,
       roughnessRa: 0.8
     }]);

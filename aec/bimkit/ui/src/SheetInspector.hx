@@ -413,8 +413,8 @@ class SheetInspector {
         registerSelected = isRegister;
         tableSelected = isRegister || schedule != null;
       }
-      final label = isRegister ? "Table / Drawing register"
-        : schedule == null ? v.header.labels[0] + "   1:" + v.scale : "Schedule / " + schedule.header.labels[0];
+      final label = if (isRegister) "Table / Drawing register" else if (schedule == null) v.header.labels[0] + "   1:"
+        + v.scale else "Schedule / " + schedule.header.labels[0];
       items.push(SelectOption<String>(v.header.id ?? "", label, v.header.id ?? ""));
     }
     rows.push(Keyed("viewports", Select<String>(items, settings.selected, key -> settings.select(plan, key),

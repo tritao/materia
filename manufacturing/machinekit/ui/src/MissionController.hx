@@ -115,10 +115,11 @@ class MissionController implements Observable {
     var machiningStatus = "";
     if (machining != null) {
       final cnc = CncSessionProvider.player(simulation);
-      machiningStatus = cnc == null ? "Ready · Play to start"
-        : cnc.failure != null ? "Stopped · " + ProgramErrorMessage.fromFailure(cnc.failure).title : cnc.finished()
-        ? "Completed" : !cnc.hasStarted() ? "Ready · Play to start" : !simulation.isRunning() ? "Paused" : cnc.held()
-        ? "Held" : "Running" + (cnc.currentLine > 0 ? " · line " + cnc.currentLine : "") + cnc.statusDetail();
+      machiningStatus = if (cnc == null) "Ready · Play to start" else if (cnc.failure != null) "Stopped · "
+        + ProgramErrorMessage.fromFailure(cnc.failure).title else if (cnc.finished()) "Completed"
+        else if (!cnc.hasStarted()) "Ready · Play to start" else if (!simulation.isRunning()) "Paused"
+        else if (cnc.held()) "Held" else "Running" + (if (cnc.currentLine > 0) " · line " + cnc.currentLine else "")
+        + cnc.statusDetail();
     }
     if (mission == null) status = machining == null ? "No mission" : machining.label + " · " + machiningStatus;
     return {

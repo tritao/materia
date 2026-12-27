@@ -65,7 +65,7 @@ class ExtrusionFrameBuilder {
         for (x in 0...2) {
           for (axis in 0...2) {
             final post = 'post-$x-$y';
-            final face = axis == 0 ? (x == 0 ? 0 : 2) : (y == 0 ? 1 : 3);
+            final face = if (axis == 0)(if (x == 0) 0 else 2) else if (y == 0) 1 else 3;
             final id = 'bracket-$level-$x-$y-$axis';
             var frame = section.slotFrame(face, 0, station);
             if (level == 1) frame = AssemblyFrames.compose(frame, AssemblyFrame(0, 0, 0, 0, 1, 0, 0));

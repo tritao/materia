@@ -88,8 +88,8 @@ private class BlockPlanSegments implements TrajectoryStream.StreamSegments {
 class PlanExecutor {
   public final jointIndices:Array<Int>;
   public var elapsedSeconds:Float {
-    get return block == null ? stream.elapsedSeconds
-      : stream.elapsedSeconds - (sequence.starts.length == 0 ? 0.0 : Int64.toFloat(sequence.starts[planIndex]) * 1e-9);
+    get return if (block == null) stream.elapsedSeconds else stream.elapsedSeconds
+      - (if (sequence.starts.length == 0) 0.0 else Int64.toFloat(sequence.starts[planIndex]) * 1e-9);
   }
   public private(set) var completed:Bool = false;
   public final session:MotionSession;

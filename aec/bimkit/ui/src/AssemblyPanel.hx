@@ -64,11 +64,10 @@ class AssemblyPanel implements Observable {
     final plan = editor.plan;
     if (base != plan) return;
     final input = thickness.trim().replace(",", ".");
-    final mm:Float = face == "" ? PlanCreation.dimension(input)
-      : Patterns.compile("[0-9]+([.][0-9]+)?").matchesWhole(input)
-      ? Float.parse(input).unwrapOr(Math.NaN) : -1;
-    problem = mode == "rename" || mm > 0 ? "" : face == "" ? "Enter the thickness in whole millimetres, above 0."
-      : "Enter a thickness in mm, above 0.";
+    final mm:Float = if (face == "") PlanCreation.dimension(input) else if (Patterns.compile("[0-9]+([.][0-9]+)?")
+      .matchesWhole(input)) Float.parse(input).unwrapOr(Math.NaN) else -1;
+    problem = if (mode == "rename" || mm > 0) "" else if (face == "")
+      "Enter the thickness in whole millimetres, above 0." else "Enter a thickness in mm, above 0.";
     if (problem != "") return;
     final result = switch mode {
       case "new": AssemblyEdit.create(plan, name, material, (mm).toInt());
@@ -171,7 +170,7 @@ class AssemblyPanel implements Observable {
       if (floor) pushText(rows, "scope", "All floor panels on this level share one assembly.");
       pushText(rows, "target", label + (assigned == "" ? " · single thickness" : " · #" + assigned));
       rows.push(Keyed("assign",
-        Button(assigned == id ? "Assigned" : floor ? "Assign to entire level" : "Assign to selection", null,
+        Button(if (assigned == id) "Assigned" else if (floor) "Assign to entire level" else "Assign to selection", null,
         () -> editor.create(AssemblyEdit.assign(plan, target, id)), assigned != id)));
     } else {
       pushText(rows, "target",
@@ -192,8 +191,8 @@ class AssemblyPanel implements Observable {
     for (level in plan.levels) {
       for (wall in level.walls) {
         if (wall.id == target) {
-          order = wall.independent() ? (wall.vertical ? "Wall · east to west" : "Wall · south to north")
-            : "Wall · toward the owning room";
+          order = if (wall.independent())(if (wall.vertical) "Wall · east to west" else "Wall · south to north")
+            else "Wall · toward the owning room";
         }
       }
     }

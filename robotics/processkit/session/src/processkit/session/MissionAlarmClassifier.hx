@@ -17,8 +17,8 @@ class MissionAlarmClassifier {
       ?look:MissionPerception.PerceptionFailure):RobotCellAlarm {
     if (emergencyStopped) return EmergencyStop;
     if (step.kind == "look" || step.kind == "solveCamera") {
-      return look != null && look.missingPart ? EmptyInfeed : look != null && look.unexpectedPart ? OutfeedOccupied
-        : VisionFailure;
+      return if (look != null && look.missingPart) EmptyInfeed else if (look != null && look.unexpectedPart)
+        OutfeedOccupied else VisionFailure;
     }
     final condition = step.waitFor;
     if (step.kind == "waitFor" && condition != null) {

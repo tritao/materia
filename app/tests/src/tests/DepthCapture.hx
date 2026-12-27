@@ -342,7 +342,8 @@ import std.bytes.Bytes;
     }
     var pixels = 0, single = 0, shared = 0, crowded = 0, rgba = Bytes.alloc(width * height * 4);
     for (i in 0...width * height) {
-      final n = counts[i], colour = n == 0 ? 0x000000 : n == 1 ? 0xffffff : n < 4 ? 0xffd000 : 0xff2020;
+      final n = counts[i],
+        colour = if (n == 0) 0x000000 else if (n == 1) 0xffffff else if (n < 4) 0xffd000 else 0xff2020;
       if (n > 0) pixels++;
       if (n == 1) single++;
       if (n >= 2) shared++;

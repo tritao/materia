@@ -56,7 +56,8 @@ class BlueprintInspectorSections {
     }
     final isInt = param.spec.type == "Int" || param.spec.type == "Null<Int>";
     final range = max - min;
-    final step = isInt ? 1.0 : Math.max(0.1, range >= 100.0 ? 1.0 : (range >= 10.0 ? 0.5 : range / 100.0));
+    final step = if (isInt) 1.0 else Math.max(0.1,
+      (if (range >= 100.0) 1.0 else if (range >= 10.0) 0.5 else range / 100.0));
     final dim = BlueprintQuantityInput.dimensionOfParam(param) ?? "";
     final clamped = Math.max(min, Math.min(max, currentNum));
 
@@ -102,8 +103,9 @@ class BlueprintInspectorSections {
       enabled:Bool, tokens:ThemeTokens, caption:TextStyleOverride):View {
     final unitSystem = session.displayUnitSystem;
     final autoPosed = session.isAutoPosed(resolved.id);
-    final statusText = resolved.hasExplicitPose ? "Pinned Pose" : (autoPosed ? "Auto-Posed" : "Origin");
-    final statusColor = resolved.hasExplicitPose ? tokens.accent : (autoPosed ? tokens.success : tokens.border);
+    final statusText = if (resolved.hasExplicitPose) "Pinned Pose" else if (autoPosed) "Auto-Posed" else "Origin";
+    final statusColor = if (resolved.hasExplicitPose) tokens.accent else if (autoPosed) tokens.success
+      else tokens.border;
     final xStr = BlueprintQuantityInput.formatQuantity(resolved.pose.ox, "length", unitSystem, "mm", false);
     final yStr = BlueprintQuantityInput.formatQuantity(resolved.pose.oy, "length", unitSystem, "mm", false);
     final zStr = BlueprintQuantityInput.formatQuantity(resolved.pose.oz, "length", unitSystem, "mm", false);
@@ -195,8 +197,7 @@ class BlueprintInspectorSections {
         final title = mate.label.trim() != "" ? mate.label.trim() : (mate.id ?? 'Mate ${i + 1}');
         final toOccId = splitPortRef(mate.to)?.occId;
         final toOcc = toOccId == null ? null : assembly.occurrence(toOccId);
-        final poseTag = toOcc == null ? ""
-          : (toOcc.hasExplicitPose ? " · Pinned Pose" : " · Auto-Posed");
+        final poseTag = if (toOcc == null) "" else if (toOcc.hasExplicitPose) " · Pinned Pose" else " · Auto-Posed";
         final kindColor = mate.isKinematic() ? tokens.accent : tokens.info;
         rows.push(Keyed('mate-$i', Column([Keyed("top", Row([
           Keyed("title", Text(title, null, tokens.textPrimary)),
@@ -248,8 +249,8 @@ class BlueprintInspectorSections {
       wrap:TextStyleOverride, caption:TextStyleOverride):View {
     final report = session.lastIntegrityReport();
     final overlay = session.integrityOverlay;
-    final statusLabel = report == null ? "Not Checked" : (report.isOk() ? "Pass" : "Fail");
-    final statusColor = report == null ? tokens.border : (report.isOk() ? tokens.success : tokens.danger);
+    final statusLabel = if (report == null) "Not Checked" else if (report.isOk()) "Pass" else "Fail";
+    final statusColor = if (report == null) tokens.border else if (report.isOk()) tokens.success else tokens.danger;
 
     final sectionRows:Array<Keyed> = [
       Keyed("integrity-header", Row([

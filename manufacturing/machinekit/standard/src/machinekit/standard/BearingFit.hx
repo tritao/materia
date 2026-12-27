@@ -25,7 +25,7 @@ class BearingFit {
   /** Base diametral allowance grows with the bearing nominal diameter band. */
   static function baseAllowance(nominal:Float):Float {
     if (!(nominal > 0) || !Math.isFinite(nominal)) throw "Bearing fit nominal must be positive";
-    return nominal <= 10 ? 0.01 : nominal <= 18 ? 0.015 : nominal <= 30 ? 0.02 : 0.03;
+    return if (nominal <= 10) 0.01 else if (nominal <= 18) 0.015 else if (nominal <= 30) 0.02 else 0.03;
   }
 
   public static function shaftAllowance(fit:BearingShaftFit, nominal:Float):Float {

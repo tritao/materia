@@ -62,7 +62,8 @@ class StraightCurveReview {
     }
     clearance.world.dispose();
     final report = {
-      status: error != null ? "indeterminate" : clear ? "clear_within_stated_hull_policy" : "clearance_not_proven",
+      status: if (error != null) "indeterminate" else if (clear) "clear_within_stated_hull_policy"
+        else "clearance_not_proven",
       artifactSha256: digest(bytes),
       configSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(configPath).unwrap()))
         .toHex(),

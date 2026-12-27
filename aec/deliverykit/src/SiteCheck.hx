@@ -155,9 +155,9 @@ class SiteCheck {
     section("Conflicts", bad == 0 ? "none" : '$bad of ${pairs.length} pairs');
     for (pair in pairs) {
       if (pair.hasConflict()) {
-        final detail = pair.overlaps ? "footprints overlap" : pair.foundationOverlaps
-          ? 'foundations overlap (wall separation ${distance(pair.separationMm)})'
-          : 'separation ${distance(pair.separationMm)} < required ${distance(pair.requiredSeparationMm)}';
+        final detail = if (pair.overlaps) "footprints overlap" else if (pair.foundationOverlaps)
+          'foundations overlap (wall separation ${distance(pair.separationMm)})'
+          else 'separation ${distance(pair.separationMm)} < required ${distance(pair.requiredSeparationMm)}';
         problem('${pair.labelA} (#${pair.buildingA}) and ${pair.labelB} (#${pair.buildingB}): $detail');
       } else {
         lines.push('  ok  ${pair.labelA} <-> ${pair.labelB}: clear (${distance(pair.separationMm)})');

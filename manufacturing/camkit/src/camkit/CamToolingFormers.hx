@@ -198,8 +198,9 @@ class CamToolingFormers {
     final bottom = base + LengthUnit.mmToMetres(band.bottomMm)
       - (band.bottomMm == 0 ? settings.breakthroughAllowance : 0);
     function contour(row:CastingSectionContour):CamContour {
-      final profile = allowance == 0 ? row.contour : row.depth % 2 == 0 ? CastingProfileOffsets.outward(row.contour,
-        allowance) : CastingProfileOffsets.inward(row.contour,
+      final profile = if (allowance == 0) row.contour else if (row.depth % 2 == 0)
+        CastingProfileOffsets.outward(row.contour,
+        allowance) else CastingProfileOffsets.inward(row.contour,
         allowance);
       return CamCastingContours.fromProfile(profile,
         settings.chordTolerance,

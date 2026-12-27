@@ -59,15 +59,15 @@ import robotkit.world.RobotWorld;
     final fixtureFailure = selected == "fixture";
     final fullInterruption = selected == "interruption-full";
     final interruption = selected == "interruption" || fullInterruption;
-    final stages = fullInterruption ? [false] : (selected == "housing"
-      || supplyFailure || interruption) ? [true] : selected == "full" || fixtureFailure ? [false] : [
+    final stages = if (fullInterruption) [false] else if (selected == "housing"
+      || supplyFailure || interruption) [true] else if (selected == "full" || fixtureFailure) [false] else [
         true,
         false
       ];
     final backendChoice = backendOverride == null
       ? std.process.Environment.variable("PICK_PLACE_BACKEND") : '$backendOverride';
-    final backends = backendChoice
-      == "0" ? [ApplicationSimulation.DETERMINISTIC] : backendChoice == "1" ? [ApplicationSimulation.MUJOCO] : [
+    final backends = if (backendChoice
+      == "0") [ApplicationSimulation.DETERMINISTIC] else if (backendChoice == "1") [ApplicationSimulation.MUJOCO] else [
         ApplicationSimulation.MUJOCO,
         ApplicationSimulation.DETERMINISTIC
       ];

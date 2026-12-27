@@ -111,8 +111,8 @@ class ReferenceRobot {
   static function readStream(dir:String, mesh:ReferenceMesh, extension:String, size:Int):Bytes {
     if (!std.regex.Regex.compile("^[a-zA-Z0-9_-]+$").unwrap().isMatch(mesh.stem)) throw "Unsafe mesh stream path";
     final bytes = std.fs.Files.read(dir + "/" + mesh.stem + "." + extension).unwrap();
-    final expected:Null<String> = extension
-      == "vertices" ? mesh.sha256.vertices : extension == "normals" ? mesh.sha256.normals : mesh.sha256.indices;
+    final expected:Null<String> = if (extension
+      == "vertices") mesh.sha256.vertices else if (extension == "normals") mesh.sha256.normals else mesh.sha256.indices;
     if (expected == null) throw 'Missing hash for ${mesh.stem}.$extension';
     if (bytes.length != size || digest(bytes) != expected) throw 'Changed mesh stream: ${mesh.stem}.$extension';
     return bytes;

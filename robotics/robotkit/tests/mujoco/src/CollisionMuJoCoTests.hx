@@ -98,8 +98,8 @@ class CollisionMuJoCoTests {
   }
 
   static function cube(x:Float,
-      y:Float, z:Float, half:Float):Array<Float> return [for (i in 0...8) for (axis in 0...3)(axis
-    == 0 ? x : axis == 1 ? y : z) + (((i >> axis) & 1) == 1 ? half : -half)];
+      y:Float, z:Float, half:Float):Array<Float> return [for (i in 0...8) for (axis in 0...3)(if (axis
+    == 0) x else if (axis == 1) y else z) + (if (((i >> axis) & 1) == 1) half else -half)];
 
   static function testSharedDescription():Void {
     final model = arm();
@@ -189,8 +189,8 @@ class CollisionMuJoCoTests {
       for (contact in contactsAt(q, true)) {
         contacts++;
         final a = build.bodies[robot.bodies.bodies[contact.link]];
-        final b = contact.otherLink >= 0 ? build.bodies[robot.bodies.bodies[contact.otherLink]]
-          : contact.box >= 0 ? build.bodies[description.objects[boxes[contact.box]].body] : -2;
+        final b = if (contact.otherLink >= 0) build.bodies[robot.bodies.bodies[contact.otherLink]]
+          else if (contact.box >= 0) build.bodies[description.objects[boxes[contact.box]].body] else -2;
         final found = colliding.filter(p -> (p.bodyA == a && p.bodyB == b) || (p.bodyA == b && p.bodyB == a));
         check(found.length > 0,
           'MuJoCo contact link ${contact.link} / ${contact.otherLink >= 0 ? "link " + contact.otherLink : "box " + contact.box} at q $q (depth ${contact.distance}) is a coal collision');

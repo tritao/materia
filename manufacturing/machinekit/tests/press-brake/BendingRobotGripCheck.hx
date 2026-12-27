@@ -131,7 +131,8 @@ class BendingRobotGripCheck implements GripCheck {
               }
               if (clearance == null) {
                 final fixtures = PressCollisionGeometry.tools(press, travel);
-                for (x in clampOnly ? [gauge.registeredX] : sample == 0 ? gauge.withdrawal() : [gauge.strokeX]) {
+                for (x in if (clampOnly) [gauge.registeredX] else if (sample == 0) gauge.withdrawal()
+                  else [gauge.strokeX]) {
                   for (body in PressCollisionGeometry.machineMembers(press, travel, x, gauge.r,
                     station.ramTravel(stroke[stroke.length - 1].depth))) {
                     fixtures.push(body);

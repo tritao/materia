@@ -52,7 +52,7 @@ class RobotClientSmoke {
       final amount = encoded.length - offset < width ? encoded.length - offset : width;
       for (frame in stream.push(Bytes.view(encoded, offset, amount))) decoded.push(frame);
       offset += amount;
-      width = width == 1 ? 3 : width == 3 ? 7 : encoded.length;
+      width = if (width == 1) 3 else if (width == 3) 7 else encoded.length;
     }
     if (decoded.length != 1 || stream.pendingBytes() != 0 || decoded[0].flags != -1
       || decoded[0].attachments.length != 1) {

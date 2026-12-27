@@ -19,7 +19,7 @@ class MachineAssemblyQueries {
     for (id in assembly.mechanical.order) {
       var local = assembly.memberGroups.get(id);
       if (local == null) local = "Ungrouped";
-      final path = folder == "" ? local : local == "Ungrouped" ? folder : folder + "/" + local;
+      final path = if (folder == "") local else if (local == "Ungrouped") folder else folder + "/" + local;
       final memberId = prefix == "" ? id : prefix + "/" + id;
       if (assembly.mechanical.member(id) != null) result.set(memberId, path);
       else collectGroups(assembly.mechanical.requireSubassembly(id).assembly,
@@ -108,7 +108,8 @@ class MachineAssemblyQueries {
     requireMember(assembly, instanceId);
     final result:Array<String> = [];
     for (joint in assembly.flat().definition.joints) {
-      final other = joint.parent == instanceId ? joint.child : joint.child == instanceId ? joint.parent : null;
+      final other = if (joint.parent == instanceId) joint.child else if (joint.child == instanceId) joint.parent
+        else null;
       if (other != null && !result.contains(other)) result.push(other);
     }
     return result;

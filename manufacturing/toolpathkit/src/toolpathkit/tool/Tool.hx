@@ -67,7 +67,7 @@ class Tool {
     if (cutter != null) return cutter;
     if (diameter <= 0.0) throw 'CNC tool $number has no diameter or cutter shape';
     return CutterProfile.flat(diameter,
-      fluteLength ?? (length > 0.0 ? length : DEFAULT_FLUTE_LENGTH));
+      fluteLength ?? (if (length > 0.0) length else DEFAULT_FLUTE_LENGTH));
   }
 
   /** The same tool with a different stored length. */

@@ -108,14 +108,15 @@ class PostureState {
 
   function moveKneel(seconds:Float):Void {
     final step = posture.kneelRate * seconds;
-    kneelNow = Math.abs(kneelGoal - kneelNow) <= step ? kneelGoal : kneelNow + (kneelGoal > kneelNow ? step : -step);
+    kneelNow = if (Math.abs(kneelGoal - kneelNow) <= step) kneelGoal else kneelNow
+      + (if (kneelGoal > kneelNow) step else -step);
     if (character.canKneel() && Math.abs(character.kneel() - kneelNow) > 1e-9) character.setKneel(kneelNow);
   }
 
   function moveCrouch(seconds:Float):Void {
     final step = posture.crouchRate * seconds;
-    crouchNow = Math.abs(crouchGoal - crouchNow)
-      <= step ? crouchGoal : crouchNow + (crouchGoal > crouchNow ? step : -step);
+    crouchNow = if (Math.abs(crouchGoal - crouchNow)
+      <= step) crouchGoal else crouchNow + (if (crouchGoal > crouchNow) step else -step);
     if (character.canCrouch() && Math.abs(character.crouch() - crouchNow) > 1e-9) character.setCrouch(crouchNow);
   }
 }

@@ -321,7 +321,7 @@ class CabinetToolExchange implements std.Disposable {
       for (part in groupOf(id)) {
         if (part.id == member) {
           final swept = toolSweep.get(member);
-          return swept ?? (part.refine == null ? part.hulls : part.refine());
+          return swept ?? (if (part.refine == null) part.hulls else part.refine());
         }
       }
     }
@@ -446,8 +446,8 @@ class CabinetToolExchange implements std.Disposable {
       // The module stack also ends at the backplate bore/mating face. Check
       // actual material there at contact clearance, rather than inflating the
       // designed bore/short screw-tip gap by the free-space margin.
-      final backing = thread.clamped == "work/backplate" ? "work/enclosure" : thread.clamped == "work/cover"
-        ? null : "work/backplate";
+      final backing = if (thread.clamped == "work/backplate") "work/enclosure" else if (thread.clamped == "work/cover")
+        null else "work/backplate";
       if (backing != null) {
         for (a in scene.contacts([thread.screw])) {
           for (b in scene.contacts([backing]))
@@ -498,19 +498,19 @@ class CabinetToolExchange implements std.Disposable {
         }
       }
       final module = carried.removePrefix("work/");
-      final rests = carried == "work/backplate" ? [
+      final rests = if (carried == "work/backplate") [
         "fixture",
         "work/plate-support1",
         "work/plate-support2",
         "work/plate-support3",
         "work/plate-support4"
-      ] : carried == "work/cover" ? [
+      ] else if (carried == "work/cover") [
         "work/enclosure",
         "work/cover-boss1",
         "work/cover-boss2",
         "work/cover-boss3",
         "work/cover-boss4"
-      ] : [
+      ] else [
         'work/$module-support1',
         'work/$module-support2'
       ];

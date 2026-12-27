@@ -53,8 +53,8 @@ class EaikConfiguration {
     base = Transform3.from(g.origins[0], Quat.fromColumnMajorMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]));
     signs = [];
     for (i in 0...6) {
-      final expected = spherical ? (i == 0 || i == 3 || i == 5 ? z : y) : i == 0 ? z : i == 4
-        ? z.scale(-1) : y.scale(-1);
+      final expected = if (spherical)(if (i == 0 || i == 3 || i == 5) z else y) else if (i == 0) z else if (i == 4)
+        z.scale(-1) else y.scale(-1);
       signs.push(g.axes[i].dot(expected) < 0 ? -1.0 : 1.0);
     }
     final local = [for (origin in g.origins) base.inverse().transformPointVec(origin)];

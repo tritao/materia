@@ -93,9 +93,9 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
     inputs = v.copy();
     final tag = 'EROB110I-V6D-${ratio}-E${encoderBits}${brake ? "B" : ""}-${bus == "EtherCAT" ? "EC" : "CO"}';
     super(variant == HOUSING ? tag : tag + "-OUTPUT",
-      variant == HOUSING
-      ? 'Integrated strain-wave actuator eRob 110 (V6 rev D), $ratio:1, $encoderBits-bit output encoder, $bus, 48 V'
-      + (brake ? ", brake" : "") : 'Output flange of eRob 110 actuator $ratio:1',
+      if (variant == HOUSING)
+      'Integrated strain-wave actuator eRob 110 (V6 rev D), $ratio:1, $encoderBits-bit output encoder, $bus, 48 V'
+      + (if (brake) ", brake" else "") else 'Output flange of eRob 110 actuator $ratio:1',
       variant == HOUSING ? "aluminium 6061" : "steel",
       false,
       v);

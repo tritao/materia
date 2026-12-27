@@ -41,8 +41,8 @@ class SimulatedGripperContacts {
     final right:Array<Int> = [];
     for (contact in contacts) {
       if (contact.active && contact.otherKind == RobotContactOtherKind.Object) {
-        final pad:Null<Array<Int>> = contact.linkIndex == contactLinks[0] ? left
-          : contact.linkIndex == contactLinks[1] ? right : null;
+        final pad:Null<Array<Int>> = if (contact.linkIndex == contactLinks[0]) left
+          else if (contact.linkIndex == contactLinks[1]) right else null;
         if (pad != null && !pad.contains(contact.otherObject)) pad.push(contact.otherObject);
       }
     }

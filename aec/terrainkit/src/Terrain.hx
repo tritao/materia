@@ -251,7 +251,7 @@ class Terrain {
   }
 
   internal static function slice(vertices:Array<Vertex>, f:Triangle, axis:Int, at:Float, out:Array<Segment>):Void {
-    function coord(v:Vertex):Float return axis == 0 ? v.x : axis == 1 ? v.y : v.z;
+    function coord(v:Vertex):Float return if (axis == 0) v.x else if (axis == 1) v.y else v.z;
     final hits:Array<Vertex> = [];
     var a = vertices[f.c];
     for (i in [f.a, f.b, f.c]) {

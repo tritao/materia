@@ -115,8 +115,8 @@ class TrajectoryStream {
 
   public function beginSegments(segments:StreamSegments, durationSeconds:Float, ?previousTag:Int64):Void {
     checkedTrajectory = null;
-    tagBeforeSubmission = previousTag ?? ((programTags
-      && segments.count() > 0) ? robot.snapshot().trajectoryTag : Int64.ofInt(0));
+    tagBeforeSubmission = previousTag ?? (if (programTags
+      && segments.count() > 0) robot.snapshot().trajectoryTag else Int64.ofInt(0));
     this.segments = segments;
     this.durationSeconds = durationSeconds;
     elapsedSeconds = 0.0;

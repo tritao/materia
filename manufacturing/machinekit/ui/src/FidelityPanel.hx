@@ -71,8 +71,8 @@ class FidelityPanel {
     }
     final cursor = app.kinematicPreviewCursor();
     final danger = app.themeTokens().danger;
-    final actual = cursor != null ? "Kinematic · geometry only" : app.isSimulationActive()
-      ? app.activeFidelityLabel() : "No active session";
+    final actual = if (cursor != null) "Kinematic · geometry only" else if (app.isSimulationActive())
+      app.activeFidelityLabel() else "No active session";
     final levelsStyle = LayoutStyle {
       width = LayoutAxis.stretch(),
       wrapMode = LayoutWrapMode.Wrap,
@@ -102,14 +102,14 @@ class FidelityPanel {
     }
     if (cursor != null && transport != null) {
       final waiting = transport.waitingForInput();
-      final play = Button(cursor.playing ? "Pause preview" : cursor.completed
-        ? "Replay preview" : "Continue preview",
+      final play =
+        Button(if (cursor.playing) "Pause preview" else if (cursor.completed) "Replay preview" else "Continue preview",
         null, () -> _ = app.commands.execute("sim.toggle"), enabled: cursor.failure == null && !waiting);
       rows.push(Keyed("transport", Row([
         Keyed("play",
-          explained(play, cursor.failure != null ? "The preview stopped with an error. Scrub back or close it."
-          : waiting ? "The program waits for an input. Assume it below to go on."
-          : "Plays the program's motion, without forces or devices.")),
+          explained(play, if (cursor.failure != null) "The preview stopped with an error. Scrub back or close it."
+          else if (waiting) "The program waits for an input. Assume it below to go on."
+          else "Plays the program's motion, without forces or devices.")),
         Keyed("close", CommandButton("sim.stop", app.commands, displayLabel: "Close preview"))
       ], levelsStyle)));
       rows.push(Keyed("physics",

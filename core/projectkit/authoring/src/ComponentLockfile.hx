@@ -331,7 +331,7 @@ class ComponentLockfile {
       final authoredSha = (u.sha256 != null && u.sha256.trim() != "") ? u.sha256.trim() : null;
       if (builtAssetSha != null && authoredSha != null && builtAssetSha != authoredSha)
         return Err('Cannot capture lockfile: use "${u.alias}" sha256 "$authoredSha" does not match PinnedAsset sha256 "$builtAssetSha"');
-      final assetSha = builtAssetSha ?? (desc.sourceKind == PinnedAsset ? authoredSha : null);
+      final assetSha = builtAssetSha ?? (if (desc.sourceKind == PinnedAsset) authoredSha else null);
 
       out.append('\n  package ${Json.print(Text(u.alias))} {\n');
       out.append('    component = ${Json.print(Text(desc.id))}\n');

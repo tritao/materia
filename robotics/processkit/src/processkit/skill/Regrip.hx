@@ -66,7 +66,8 @@ class Regrip implements Skill {
             lifecycle.succeed("stock regripped from its observed support pose");
           }
         case Failed(reason):
-          fail((placing ? "regrip placement: " : transferring ? "regrip transfer: " : "regrip pickup: ") + reason);
+          fail((if (placing) "regrip placement: " else if (transferring) "regrip transfer: " else "regrip pickup: ")
+            + reason);
         case Cancelled:
           cancel();
         case _:

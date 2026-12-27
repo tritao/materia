@@ -21,7 +21,7 @@ import std.test.Expect;
       }
       final clips = parts.filter(p -> p.role == "bracket");
       brackets += clips.length;
-      Expect.equal(clips.length, o.height == 2100 ? 8 : o.height == 600 ? 4 : 6);
+      Expect.equal(clips.length, if (o.height == 2100) 8 else if (o.height == 600) 4 else 6);
       final support = parts.find(p -> p.role == (o.kind == "door" ? "threshold-support" : "sill-support"))
         ?? throw Exception("Missing bearing strip");
       Expect.equal(support.volume(), o.width * (o.kind == "door" ? 153.0 * 9 - 30 : 153.0 * 10));

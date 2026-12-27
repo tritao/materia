@@ -348,7 +348,7 @@ class WireCuttingStockTests {
       density: 20,
       mesh: {
         positions: [
-          for (i in 0...positions.length) i % 3 == 0 ? (positions[i] < 0.015 ? 0.01 : 0.0101) : positions[i]
+          for (i in 0...positions.length) if (i % 3 == 0)(if (positions[i] < 0.015) 0.01 else 0.0101) else positions[i]
         ],
         indices: indices
       }

@@ -265,7 +265,7 @@ class HxonSketchPatch {
         case "collinear", "concentric", "parallel", "perpendicular", "equal", "tangent", "coincident":
           HxonBlockWriter.block(c.kind, null, id).ref("first", first).ref("second", ref(c.second));
         case "radius", "diameter", "arcLength":
-          final label = c.kind == "radius" ? "Radius" : c.kind == "diameter" ? "Diameter" : "Arc length";
+          final label = if (c.kind == "radius") "Radius" else if (c.kind == "diameter") "Diameter" else "Arc length";
           HxonBlockWriter.block(c.kind, '$label $id', id).ref("entity", first).lengthMm("length", mmOf(c.value));
         case "horizontalDistance", "verticalDistance":
           final label = c.kind == "horizontalDistance" ? "Horizontal" : "Vertical";
@@ -276,8 +276,8 @@ class HxonSketchPatch {
             .lengthMm("length", mmOf(c.value));
         case "distance":
           final second = c.second ?? throw ParametricError("Missing distance endpoint");
-          final label = Math.abs(solved.x(c.first) - solved.x(second)) < 1e-7 ? "Height"
-            : Math.abs(solved.y(c.first) - solved.y(second)) < 1e-7 ? "Width" : "Length";
+          final label = if (Math.abs(solved.x(c.first) - solved.x(second)) < 1e-7) "Height"
+            else if (Math.abs(solved.y(c.first) - solved.y(second)) < 1e-7) "Width" else "Length";
           HxonBlockWriter.block("distance", '$label $id', id).ref("start", first).ref("end", ref(second))
             .lengthMm("length", mmOf(c.value));
         default: return Err("Unsupported constraint " + c.kind);

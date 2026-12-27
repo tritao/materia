@@ -78,8 +78,8 @@ class TransformSelection implements std.Observable {
 
   public function typedPreview():Null<archkit.TransformSnap.TransformOffset> {
     if (input == "") return null;
-    final label = typedOffset() != null ? "Enter to apply"
-      : input.contains(",") || direction == null ? "Enter X,Y offsets" : "Use whole mm or metres like 2.5m";
+    final label = if (typedOffset() != null) "Enter to apply" else if (input.contains(",")
+      || direction == null) "Enter X,Y offsets" else "Use whole mm or metres like 2.5m";
     return archkit.TransformSnap.TransformOffset(offset(dx) ?? 0, offset(dy) ?? 0, null, null,
       input + " · " + label);
   }

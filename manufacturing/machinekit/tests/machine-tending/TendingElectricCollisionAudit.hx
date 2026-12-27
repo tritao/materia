@@ -201,9 +201,9 @@ class TendingElectricCollisionAudit {
     link.exportStep(directory + "/audit-arm-link-world.step");
     cable.close();
     link.close();
-    final conclusion = overlap > 1 ? "CAD confirms physical interference"
-      : exactDistance < 0.01 ? "CAD confirms touch or very small interference; no cable clearance" : exactDistance < 5
-      ? "No solid overlap; CAD confirms less than 5 mm clearance" : "Conservative hull flag; actual CAD clears 5 mm";
+    final conclusion = if (overlap > 1) "CAD confirms physical interference" else if (exactDistance < 0.01)
+      "CAD confirms touch or very small interference; no cable clearance" else if (exactDistance < 5)
+      "No solid overlap; CAD confirms less than 5 mm clearance" else "Conservative hull flag; actual CAD clears 5 mm";
     std.fs.Files.writeText(directory + "/collision-audit.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         calibration: calibrated,

@@ -101,21 +101,20 @@ class SceneReconciler {
         else prepared.cadSessions.remove(record.id);
         if (item == null) {
           final boxKey = EditorScene.boxKey(record.type, record.width, record.height, record.depth);
-          var geometry = record.type == "cad-preview" ? owner.sharedPreviewGeometry(record.meshSnapshot,
+          var geometry = if (record.type == "cad-preview") owner.sharedPreviewGeometry(record.meshSnapshot,
             prepared.bridgeEntries,
             owner.objects,
-            prepared.objects) : boxKey != null ? boxes.get(boxKey) : null;
+            prepared.objects) else if (boxKey != null) boxes.get(boxKey) else null;
           if (geometry == null) {
             geometry = owner.scene.createGeometry();
             prepared.createdGeometry.push(geometry);
             final snapshotKey = record.meshSnapshot;
-            final geometryData = session != null ? session.geometry()
-              : (record.type == "cad-preview" && snapshotKey != null
-              ? owner.previewGeometry(snapshotKey) : owner.plainGeometry(record.id,
+            final geometryData = if (session != null) session.geometry() else if (record.type == "cad-preview"
+              && snapshotKey != null) owner.previewGeometry(snapshotKey) else owner.plainGeometry(record.id,
               record.type,
               record.width,
               record.height,
-              record.depth));
+              record.depth);
             owner.scene.setGeometryData(geometry, geometryData);
             if (boxKey != null) boxes.set(boxKey, geometry);
           }
@@ -202,22 +201,21 @@ class SceneReconciler {
           if (item.width != record.width || item.height != record.height || item.depth != record.depth
             || item.kind != record.type || item.cadGraph != storedGraph || item.meshSnapshot != record.meshSnapshot) {
             final boxKey = EditorScene.boxKey(record.type, record.width, record.height, record.depth);
-            var geometry = record.type == "cad-preview" ? owner.sharedPreviewGeometry(record.meshSnapshot,
+            var geometry = if (record.type == "cad-preview") owner.sharedPreviewGeometry(record.meshSnapshot,
               prepared.bridgeEntries,
               owner.objects,
               prepared.objects,
-              record.id) : boxKey != null ? boxes.get(boxKey) : null;
+              record.id) else if (boxKey != null) boxes.get(boxKey) else null;
             if (geometry == null) {
               geometry = owner.scene.createGeometry();
               prepared.createdGeometry.push(geometry);
               final snapshotKey = record.meshSnapshot;
-              final geometryData = session != null ? session.geometry()
-                : (record.type == "cad-preview" && snapshotKey != null
-                ? owner.previewGeometry(snapshotKey) : owner.plainGeometry(record.id,
+              final geometryData = if (session != null) session.geometry() else if (record.type == "cad-preview"
+                && snapshotKey != null) owner.previewGeometry(snapshotKey) else owner.plainGeometry(record.id,
                 record.type,
                 record.width,
                 record.height,
-                record.depth));
+                record.depth);
               owner.scene.setGeometryData(geometry, geometryData);
               if (boxKey != null) boxes.set(boxKey, geometry);
             }

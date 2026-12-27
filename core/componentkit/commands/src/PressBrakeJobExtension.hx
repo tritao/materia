@@ -366,7 +366,7 @@ class PressBrakeJobDocumentKind implements DocumentKindContribution {
           final tensileMpa = tensileRaw ?? defaultTensileMpa(material);
           sheet = PressBrakeSheet(sLabel, material, thickness, width, length, tensileMpa);
         case "bend":
-          final bid = child.id ?? (child.labels.length > 0 ? child.labels[0].trim() : "");
+          final bid = child.id ?? (if (child.labels.length > 0) child.labels[0].trim() else "");
           if (bid == "") return Err("bend block requires a label or #id");
           if (seenBends.exists(bid)) return Err('Duplicate bend "$bid"');
           seenBends.set(bid, true);

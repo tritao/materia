@@ -158,7 +158,7 @@ struct Opening {
     return (mullions + 1) * (transoms + 1) * (sliding() ? 2 : 1);
   }
 
-  public function handleStyle():String return handle == "auto" ? (sliding() ? "pull" : "lever") : handle;
+  public function handleStyle():String return if (handle == "auto")(if (sliding()) "pull" else "lever") else handle;
   public function sashWidth():Float return clearWidth() - 4;
   public function sashHeight():Float return height - 2 * frame() - 4;
   public function sashDepth(depth:Float):Float
@@ -192,7 +192,7 @@ struct Opening {
     return frame() + clearWidth() * (index == 0 ? openPercent / 100 : 1.0) / 2;
 
   public function widthBars():Int return sliding() && kind == "window" ? 4 + mullions : 2 + mullions;
-  public function heightBars():Int return kind == "door" ? 1 : (sliding() ? 3 : 2) + transoms;
+  public function heightBars():Int return if (kind == "door") 1 else (if (sliding()) 3 else 2) + transoms;
 
   public function frame():Float {
     if (frameWidth != 0) return frameWidth;
@@ -205,7 +205,7 @@ struct Opening {
     return (sliding()
       || hinged()) ? [0.0, width - frame()] : [for (i in 0...(mullions + 2))(width - frame()) * i / (mullions + 1)];
 
-  function panelLimit(depth:Float):Float return sliding() ? depth / 3 : hinged() ? sashDepth(depth) : depth;
+  function panelLimit(depth:Float):Float return if (sliding()) depth / 3 else if (hinged()) sashDepth(depth) else depth;
   public function panelDepth(depth:Float):Float
     return panelThickness > 0 ? panelThickness : Math.min(panelLimit(depth), kind == "door" ? 40 : 8);
 

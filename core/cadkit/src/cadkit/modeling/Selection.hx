@@ -180,7 +180,7 @@ class Selection implements std.Disposable {
       records.push({shape: values[i], key: k, index: i});
     }
     records.sort((a, b) -> {
-      return a.key < b.key ? -1 : (a.key > b.key ? 1 : a.index - b.index);
+      return if (a.key < b.key) -1 else if (a.key > b.key) 1 else a.index - b.index;
     });
     values = [];
     for (record in records) values.push(record.shape);

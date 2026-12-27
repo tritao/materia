@@ -105,8 +105,8 @@ class PairedHomingCycle implements HomingProcedure {
     for (i in 0...2) {
       final axis = groups[index][i];
       result = Math.min(result,
-        kind == 0 ? axis.seekSpeed : kind == 1 ? axis.backoffSpeed : capabilities[i]
-        ? axis.capturedApproachSpeed : axis.latchSpeed);
+        if (kind == 0) axis.seekSpeed else if (kind == 1) axis.backoffSpeed else if (capabilities[i])
+        axis.capturedApproachSpeed else axis.latchSpeed);
     }
     return result;
   }

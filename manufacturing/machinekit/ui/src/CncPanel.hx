@@ -106,8 +106,8 @@ class CncPanel implements Observable {
     final cnc = project?.cncJob;
     final print = project?.printJob;
     final wire = project?.wireJob;
-    final text:Null<String> = nextPlayer != null ? nextPlayer.sourceText() : cnc != null ? cnc.source : print != null
-      ? print.source : wire?.specification?.program?.source;
+    final text:Null<String> = if (nextPlayer != null) nextPlayer.sourceText() else if (cnc != null) cnc.source
+      else if (print != null) print.source else wire?.specification?.program?.source;
     final nextGeneration = project?.generation ?? -1;
     if (source != text || generation != nextGeneration) {
       source = text;
@@ -144,7 +144,7 @@ class CncPanel implements Observable {
     nextPresentation.started = nextPlayer != null && nextPlayer.hasStarted();
     nextPresentation.restart = nextPlayer != null && nextPlayer.canRestart();
     nextPresentation.speed = nextPlayer?.speedOverride ?? 1;
-    nextPresentation.title = nextPlayer != null ? nextPlayer.title() : wire != null ? "WIRE PROGRAM" : null;
+    nextPresentation.title = if (nextPlayer != null) nextPlayer.title() else if (wire != null) "WIRE PROGRAM" else null;
     nextPresentation.detail = nextPlayer?.statusDetail();
     final mask = std.Diff.mask(presentation, nextPresentation);
     if (mask != 0) {
@@ -361,9 +361,9 @@ class CncPanel implements Observable {
       }
       if (headingState.printing) {
         add("Upload & print…", "printer.send",
-          link.sendProgress() != null ? "A program is still being sent."
-          : link.connecting() ? "The printer has not answered yet."
-          : link.printing() ? "The printer is already printing." : "Send this program to the printer and start it");
+          if (link.sendProgress() != null) "A program is still being sent." else if (link.connecting())
+          "The printer has not answered yet." else if (link.printing()) "The printer is already printing."
+          else "Send this program to the printer and start it");
       }
       add("Pause print", "printer.pause", link.pauseBlocked() ?? "Pause the print on the real printer");
       add("Resume print", "printer.resume", link.resumeBlocked() ?? "Resume the print on the real printer");
@@ -396,10 +396,9 @@ class CncPanel implements Observable {
 
   /** Why the feed cannot be held now, or null when it can. */
   static function holdBlocked(controls:CncControls):Null<String> {
-    return controls.failed ? "The program stopped with an error. Reset it to run again."
-      : controls.held ? "The feed is already held."
-      : controls.finished ? "The program has finished."
-      : !controls.started ? "The program has not started. Press Play to run it." : null;
+    return if (controls.failed) "The program stopped with an error. Reset it to run again." else if (controls.held)
+      "The feed is already held." else if (controls.finished) "The program has finished." else if (!controls.started)
+      "The program has not started. Press Play to run it." else null;
   }
 
   /** Why the program cannot restart at `line`, or null when it can. */
@@ -425,9 +424,9 @@ class CncPanel implements Observable {
 
   static function statusText(value:CncStatus):String {
     final problem = value.failure == null ? null : ProgramErrorMessage.fromFailure(value.failure);
-    return problem != null ? problem.title + (value.line > 0 ? ' · line ${value.line}' : "")
-      : (value.finished ? "Completed" : !value.started ? "Ready" : !value.running ? "Paused"
-      : value.held ? "Held" : "Running") + (value.line > 0 ? ' · line ${value.line}' : "")
+    return if (problem != null) problem.title + (if (value.line > 0) ' · line ${value.line}' else "")
+      else (if (value.finished) "Completed" else if (!value.started) "Ready" else if (!value.running) "Paused"
+      else if (value.held) "Held" else "Running") + (if (value.line > 0) ' · line ${value.line}' else "")
       + value.detail + ' · speed ${Math.round(value.speed * 100)}%';
   }
 

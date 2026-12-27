@@ -88,13 +88,13 @@ class RackMountClearanceChecks {
           }
           // Whole-run booleans otherwise revisit thousands of remote tooth faces.
           // The rack is a non-overlapping compound of these exact source sections.
-          final volume = (a.component is machinekit.transmission.GearRackRun) ? sectionOverlap(a.component,
+          final volume = if (a.component is machinekit.transmission.GearRackRun) sectionOverlap(a.component,
             pa,
             b.component,
-            pb) : (b.component is machinekit.transmission.GearRackRun) ? sectionOverlap(b.component,
+            pb) else if (b.component is machinekit.transmission.GearRackRun) sectionOverlap(b.component,
             pb,
             a.component,
-            pa) : cache.overlap(a.component,
+            pa) else cache.overlap(a.component,
             pa,
             b.component,
             pb);

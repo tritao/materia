@@ -136,9 +136,9 @@ class EPSAccessNetworks {
       }
     }
     candidates = candidates.filter(box -> box.width > minimumSide + EPS && box.depth > minimumSide + EPS);
-    candidates.sort((a, b) -> a.width * a.depth != b.width * b.depth ? std.Comparison.compare(b.width * b.depth,
-      a.width * a.depth) : a.x != b.x ? std.Comparison.compare(a.x,
-      b.x) : std.Comparison.compare(a.y,
+    candidates.sort((a, b) -> if (a.width * a.depth != b.width * b.depth) std.Comparison.compare(b.width * b.depth,
+      a.width * a.depth) else if (a.x != b.x) std.Comparison.compare(a.x,
+      b.x) else std.Comparison.compare(a.y,
       b.y));
     if (candidates.length == 0) throw "EPS socket has no certified rectangular contact: " + id;
     return candidates[0];

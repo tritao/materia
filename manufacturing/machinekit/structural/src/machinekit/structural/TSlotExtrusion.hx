@@ -362,7 +362,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
 
   function nominalSlotDepth(face:Int):Float {
     if (family == null) return slotDepth;
-    final faceHalf = cellPitch != null ? cellPitch / 2 : (face % 2 == 0 ? height : size) / 2;
+    final faceHalf = if (cellPitch != null) cellPitch / 2 else (if (face % 2 == 0) height else size) / 2;
     final total = Math.min(slotDepth, faceHalf - tWidth / 2 - 0.5);
     return Math.max(0.1, total - headDepth) + headDepth;
   }

@@ -38,7 +38,7 @@ class LinearRail extends MachineComponent {
    */
   public static function metric(profile:String, length:Float, ?drawing:String):LinearRail {
     final spec = LinearRailSystem.catalog().get(profile);
-    return LinearRail(spec, length, drawing ?? (hasMeasuredSection(spec) ? MEASURED : NOMINAL));
+    return LinearRail(spec, length, drawing ?? (if (hasMeasuredSection(spec)) MEASURED else NOMINAL));
   }
 
   public static function custom(spec:LinearRailProfileSpec, length:Float):LinearRail return LinearRail(spec,

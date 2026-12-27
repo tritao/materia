@@ -429,7 +429,7 @@ class MaterialLibrary {
       low:Float,
       nominal:Float,
       high:Float):MaterialDef {
-    final spec = id == "mdf" ? "MDF" : id == "plywood-birch" ? "birch plywood" : "PMMA acrylic";
+    final spec = if (id == "mdf") "MDF" else if (id == "plywood-birch") "birch plywood" else "PMMA acrylic";
     final friction = id == "acrylic" ? 0.35 : 0.45;
     return {
       id: id,

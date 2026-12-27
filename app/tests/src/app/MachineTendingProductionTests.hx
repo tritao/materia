@@ -937,7 +937,7 @@ class MachineTendingProductionTests {
         final step = mission.mission.steps[index];
         final timeout = step.timeoutSeconds;
         final condition = step.waitFor;
-        productionDeadline += timeout ?? (condition != null ? condition.timeout : 1.0);
+        productionDeadline += timeout ?? (if (condition != null) condition.timeout else 1.0);
       }
       while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < productionDeadline) {
         try simulation.step() catch (error:Exception)

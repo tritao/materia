@@ -392,7 +392,7 @@ class PrinterProjectTests {
     }
     function along(id:String, world:Int):Void {
       final v = turned(id, 2);
-      angled(id, Math.acos(Math.min(1.0, Math.abs(world == 0 ? v.x : world == 1 ? v.y : v.z))));
+      angled(id, Math.acos(Math.min(1.0, Math.abs(if (world == 0) v.x else if (world == 1) v.y else v.z))));
     }
     for (level in ["Bottom", "Top"]) {
       final left = 'side${level}Left',

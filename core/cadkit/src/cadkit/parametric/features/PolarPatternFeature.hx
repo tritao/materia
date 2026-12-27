@@ -69,7 +69,7 @@ class PolarPatternFeature extends Feature {
     final instanceCount = count.value.toInt();
     final span = angularSpan.value;
     final fullCircle = Math.abs(Math.abs(span) - 2 * Math.PI) < 1e-10;
-    final divisor = fullCircle ? instanceCount : (instanceCount > 1 ? instanceCount - 1 : 1);
+    final divisor = if (fullCircle) instanceCount else if (instanceCount > 1) instanceCount - 1 else 1;
     final axis = Axis(axisOrigin, axisDirection);
     defer {
       for (copy in copies) copy.close();

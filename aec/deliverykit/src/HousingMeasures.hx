@@ -91,12 +91,11 @@ class HousingMeasures {
         }
         else {
           final section = part.component.section;
-          final profile:Null<steelkit.Channel> = part.role == "blocking" && section != null
-            ? steelkit.Channel(part.profile, part.component.depth, part.component.height, section.lip,
-            section.thickness)
-            : profiles.find(p -> p.profile == part.profile)
-            ?? (section == null ? null
-            : steelkit.Channel(part.profile, part.component.depth, part.component.height, section.lip,
+          final profile:Null<steelkit.Channel> = if (part.role == "blocking" && section != null)
+            steelkit.Channel(part.profile, part.component.depth, part.component.height, section.lip,
+            section.thickness) else profiles.find(p -> p.profile == part.profile)
+            ?? (if (section == null) null else steelkit.Channel(part.profile, part.component.depth,
+            part.component.height, section.lip,
             section.thickness));
           if (profile == null) return Err("Missing section mass for " + part.profile);
           kg = profile.stockKg(part.length);

@@ -85,7 +85,7 @@ class DhCustomFingers {
       for (j in 0...2) {
         final screw = fasteners[i * 2 + j];
         if (volumeOverlap(finger, screw) > 0.001) throw "Custom finger obstructs retained supplier screw";
-        final seat = variant == "sls-pa12" ? sleeves[i * 2 + (i == 0 ? 1 - j : j)].shape : finger;
+        final seat = if (variant == "sls-pa12") sleeves[i * 2 + (if (i == 0) 1 - j else j)].shape else finger;
         if (seat.distance(screw) > 0.001) throw "Supplier screw head does not seat on counterbore floor";
         if (variant == "sls-pa12") {
           if (volumeOverlap(seat, finger) > 0.001 || volumeOverlap(seat,

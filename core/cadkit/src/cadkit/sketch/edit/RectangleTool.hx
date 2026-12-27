@@ -54,8 +54,8 @@ class RectangleTool implements SketchHudTool {
     final first = corner;
     if (first == null || (lockedWidth == null && lockedHeight == null))
       return snap;
-    final x = lockedWidth == null ? snap.x : first.x + (snap.x < first.x ? -1.0 : 1.0) * lockedWidth;
-    final y = lockedHeight == null ? snap.y : first.y + (snap.y < first.y ? -1.0 : 1.0) * lockedHeight;
+    final x = if (lockedWidth == null) snap.x else first.x + (if (snap.x < first.x) -1.0 else 1.0) * lockedWidth;
+    final y = if (lockedHeight == null) snap.y else first.y + (if (snap.y < first.y) -1.0 else 1.0) * lockedHeight;
     return SketchSnap("free", x, y);
   }
 

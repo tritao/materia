@@ -170,8 +170,8 @@ class DrillTapEnclosure {
     for (m in shell.components()) {
       if ((m.component is machinekit.enclosure.EnclosurePanel)) {
         final panel = cast(m.component, machinekit.enclosure.EnclosurePanel);
-        final zones:Array<EnclosureZone> = (m.id == "door/leaf" || m.id == "door/leftLeaf") ? [Window, Impact, Splash]
-          : m.id.startsWith("tray") ? [Chute] : [Splash];
+        final zones:Array<EnclosureZone> = if (m.id == "door/leaf" || m.id == "door/leftLeaf") [Window, Impact,
+          Splash] else if (m.id.startsWith("tray")) [Chute] else [Splash];
         uses.push({
           panelId: m.id,
           construction: panel.construction,

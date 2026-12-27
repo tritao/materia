@@ -173,7 +173,7 @@ class WorktableBlueprint {
         ]));
     }
 
-    final boltSize = params.kind == "weld" ? "M10" : (params.kind == "slotted" ? "M8" : "M6");
+    final boltSize = if (params.kind == "weld") "M10" else if (params.kind == "slotted") "M8" else "M6";
     final threadMat:ThreadMaterialKind = params.kind == "slotted" ? Aluminium : Steel;
     final topBoltedFace = BoltedFaceFacet.tapped("top_surface", topPose,
       BoltedFaceFacet.rectangularHoles(Length.mm(w - 160.0), Length.mm(d - 160.0)), boltSize, Length.mm(14.0),

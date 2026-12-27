@@ -134,8 +134,8 @@ class AssemblyDrag {
     final offset:Null<Transform3> = grabPoint == null ? null : Transform3.fromTranslation(grabPoint.x,
       grabPoint.y,
       grabPoint.z);
-    final start = connector == null ? (offset == null ? snapshot.bodyPose(body)
-      : snapshot.bodyPose(body).compose(offset)) : snapshot.framePose(kinematics.connectorFrame(occurrence,
+    final start = if (connector == null)(if (offset == null) snapshot.bodyPose(body)
+      else snapshot.bodyPose(body).compose(offset)) else snapshot.framePose(kinematics.connectorFrame(occurrence,
       connector));
     final orientation = keepOrientation ? FrameOrientation.Full : FrameOrientation.Free;
     task = connector == null ? FrameTask(model,

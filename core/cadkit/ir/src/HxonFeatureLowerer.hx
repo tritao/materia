@@ -138,17 +138,13 @@ class HxonFeatureLowerer {
 
   static function lowerCylinder(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
     final eval = state.eval;
-    final radOpt = eval.hasBinding('$prefix.radius')
-      ? HxonLowererValues.resolveOptNum(eval, '$prefix.radius')
-      : (eval.hasBinding('$prefix.diameter')
-      ? HxonLowererValues.scaleOpt(HxonLowererValues.resolveOptNum(eval, '$prefix.diameter'), 0.5)
-      : null);
+    final radOpt = if (eval.hasBinding('$prefix.radius')) HxonLowererValues.resolveOptNum(eval,
+      '$prefix.radius') else if (eval.hasBinding('$prefix.diameter'))
+      HxonLowererValues.scaleOpt(HxonLowererValues.resolveOptNum(eval, '$prefix.diameter'), 0.5) else null;
     final fromVal = HxonLowererValues.resolveNum(eval, '$prefix.from', 0.0);
-    final toOpt = eval.hasBinding('$prefix.to')
-      ? HxonLowererValues.resolveOptNum(eval, '$prefix.to')
-      : (eval.hasBinding('$prefix.length')
-      ? HxonLowererValues.addOpt(HxonLowererValues.resolveOptNum(eval, '$prefix.length'), fromVal)
-      : null);
+    final toOpt = if (eval.hasBinding('$prefix.to')) HxonLowererValues.resolveOptNum(eval,
+      '$prefix.to') else if (eval.hasBinding('$prefix.length'))
+      HxonLowererValues.addOpt(HxonLowererValues.resolveOptNum(eval, '$prefix.length'), fromVal) else null;
     final daRef = HxonLowererValues.fieldRefId(node, "datum_axis");
     final da = daRef != null ? state.resolveDatumAxisRef(daRef) : null;
     if (node.field("datum_axis") != null && da == null) return false;
@@ -221,7 +217,7 @@ class HxonFeatureLowerer {
       };
 
     final solidKey = spec.solid >= 0 ? '${spec.sha256}#${spec.solid}' : spec.sha256;
-    final mesh = meshesBySha.get(solidKey) ?? (spec.solid < 0 ? meshesBySha.get(spec.sha256) : null);
+    final mesh = meshesBySha.get(solidKey) ?? (if (spec.solid < 0) meshesBySha.get(spec.sha256) else null);
     if (mesh == null) return false;
 
     var meshIndex = state.importedMeshIndexByKey.get(solidKey);
@@ -705,12 +701,9 @@ class HxonFeatureLowerer {
       "thickness" => Number(shellThick.thickness, "length"),
       "outward" => Boolean(shellThick.outward)
     ];
-    final openKey = node.field("open_faces") != null
-      ? '$prefix.open_faces'
-      : (node.field("openFaces") != null
-      ? '$prefix.openFaces'
-      : (node.field("faces") != null
-      ? '$prefix.faces' : (node.field("selector") != null ? '$prefix.selector' : null)));
+    final openKey = if (node.field("open_faces") != null) '$prefix.open_faces' else if (node.field("openFaces") != null)
+      '$prefix.openFaces' else if (node.field("faces") != null) '$prefix.faces' else if (node.field("selector") != null)
+      '$prefix.selector' else null;
     if (openKey != null) {
       final faceList = HxonLowererValues.resolveStringList(eval, openKey);
       if (faceList != null) {
@@ -979,8 +972,8 @@ class HxonFeatureLowerer {
     final selectorTokens:Array<String> = [];
 
     // 1. Direct FeatureGraph selector fields (`edges` / `selector`)
-    final edgesKey = node.field("edges") != null
-      ? '$prefix.edges' : (node.field("selector") != null ? '$prefix.selector' : null);
+    final edgesKey = if (node.field("edges") != null) '$prefix.edges' else if (node.field("selector") != null)
+      '$prefix.selector' else null;
     if (edgesKey != null) {
       final edgeList = HxonLowererValues.resolveStringList(eval, edgesKey);
       if (edgeList != null) {

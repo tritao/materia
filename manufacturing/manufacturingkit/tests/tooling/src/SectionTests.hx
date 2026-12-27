@@ -31,7 +31,7 @@ class SectionTests {
     check(report.spans.length == 3, "coplanar strips aggregate by physical endpoints");
     for (span in report.spans) {
       close(span.thicknessMm,
-        span.axis == X ? 100 : span.axis == Y ? 60 : 20,
+        if (span.axis == X) 100 else if (span.axis == Y) 60 else 20,
         "ray spans physical material, not subtraction fragments");
       close(span.volumeMm3, 120000, "each axis covers the whole block");
     }

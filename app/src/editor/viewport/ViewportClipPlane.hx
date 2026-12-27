@@ -59,7 +59,7 @@ class SectionClipState {
   public function new() {}
 
   public function enable(axis:Int = 2, offsetMetres:Float = 0.0, flipped:Bool = false):Void {
-    final clampedAxis = axis < 0 ? 0 : (axis > 2 ? 2 : axis);
+    final clampedAxis = if (axis < 0) 0 else if (axis > 2) 2 else axis;
     final safeOffset = Math.isFinite(offsetMetres) ? offsetMetres : 0.0;
     if (active && this.axis == clampedAxis && Math.abs(this.offsetMetres - safeOffset) <= 1e-9
       && this.flipped == flipped) {

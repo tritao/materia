@@ -100,7 +100,7 @@ class StockPreview {
 
   function deviationColors(target:Stock, tolerance:Float, onTarget:Int, leftover:Int, gouge:Int):Array<Int> {
     final comparison = stock.compare(target);
-    return [for (k in 0...comparison.gouge.length) comparison.largestGouge[k]
-      > tolerance ? gouge : comparison.largestLeftover[k] > tolerance ? leftover : onTarget];
+    return [for (k in 0...comparison.gouge.length) if (comparison.largestGouge[k]
+      > tolerance) gouge else if (comparison.largestLeftover[k] > tolerance) leftover else onTarget];
   }
 }

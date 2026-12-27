@@ -253,9 +253,9 @@ class MachineControlPanel implements Observable {
           }
           app.invalidateView();
         }, safe && (name != "finished" || cup.cutCompleted));
-        views.push(Keyed(name, explained(button, !safe ? "Available before the cut starts and after it completes."
-          : name == "finished" && !cup.cutCompleted ? "Available once the cut is complete."
-          : "Pauses the simulation to show the " + name + " cup.")));
+        views.push(Keyed(name, explained(button, if (!safe) "Available before the cut starts and after it completes."
+          else if (name == "finished" && !cup.cutCompleted) "Available once the cut is complete."
+          else "Pauses the simulation to show the " + name + " cup.")));
       }
       rows.push(Keyed("cup-views", Row(views, ReferenceEditorApp.actionRowStyle())));
       rows.push(Keyed("cup-views-hint",
@@ -366,13 +366,13 @@ class MachineControlPanel implements Observable {
     final keys = "\nArrow keys step; Shift+arrows step finely; Page Up and Page Down step far."
       + (minimum != null && maximum != null ? "\nHome and End go to the limits." : "");
     final controls:Array<Keyed> = [Keyed("label",
-      explained(Text((rotary ? title : title + (active ? " · design " : " · ") + number(axis.value) + " "
+      explained(Text((if (rotary) title else title + (if (active) " · design " else " · ") + number(axis.value) + " "
       + axis.unit) + (carriesSelection ? " · selected part" : "")), id + keys))];
     if (active) controls.push(Keyed("live", liveReadout(app, id)));
-    final range = wrapped ? "0 to 360°, wraps around" : minimum != null && maximum != null
-      ? "Range " + number(minimum) + unit + " to " + number(maximum) + unit
-      : minimum != null ? "Minimum " + number(minimum) + unit + ", no maximum"
-      : maximum != null ? "Maximum " + number(maximum) + unit + ", no minimum" : "No travel limits";
+    final range = if (wrapped) "0 to 360°, wraps around" else if (minimum != null && maximum != null) "Range "
+      + number(minimum) + unit + " to " + number(maximum) + unit else if (minimum != null) "Minimum " + number(minimum)
+      + unit + ", no maximum" else if (maximum != null) "Maximum " + number(maximum) + unit
+      + ", no minimum" else "No travel limits";
 
     if (rotary) {
       final clicks = freeAxes.exists(id) ? [] : axis.detents;
@@ -433,12 +433,11 @@ class MachineControlPanel implements Observable {
       if (axis.detents[i] <= axis.value + 1e-3) at = i;
     }
     final onDetent = at >= 0 && Math.abs(axis.detents[at] - axis.value) < 1e-3;
-    final place = onDetent ? "Position " + (at + 1) + " of " + count
-      : at < 0 ? "Before position 1" : at == count - 1 ? "Past position " + count
-      : "Between positions " + (at + 1) + " and " + (at + 2);
+    final place = if (onDetent) "Position " + (at + 1) + " of " + count else if (at < 0) "Before position 1"
+      else if (at == count - 1) "Past position " + count else "Between positions " + (at + 1) + " and " + (at + 2);
     final free = freeAxes.exists(id);
     controls.push(Keyed("detents",
-      Text(onDetent ? place : place + " · " + (free ? "turning freely" : "clicks to a position"))));
+      Text(if (onDetent) place else place + " · " + (if (free) "turning freely" else "clicks to a position"))));
     controls.push(Keyed("free", Checkbox("Turn freely", free, on -> {
       final next = freeAxes.copy();
       if (on) next.set(id, true);
@@ -551,11 +550,11 @@ class MachineControlPanel implements Observable {
     }
     else {
       if (active) rows.push(Keyed("lock", HierarchyPanel.simulationLockHint(app, context)));
-      rows.push(Keyed("hint", captionText(editable
-        ? "Move axes to check travel. Undoable previews do not require saving."
-        : active ? "These are the design positions. The simulated machine in the viewport moves on its own."
-        : owned ? "The project's script controls this machine, so its axes cannot be moved here."
-        : "Axes are locked until the open dialog or file operation finishes.", tokens)));
+      rows.push(Keyed("hint",
+        captionText(if (editable) "Move axes to check travel. Undoable previews do not require saving." else if (active)
+        "These are the design positions. The simulated machine in the viewport moves on its own." else if (owned)
+        "The project's script controls this machine, so its axes cannot be moved here."
+        else "Axes are locked until the open dialog or file operation finishes.", tokens)));
       if (active) {
         rows.push(Keyed("live-hint",
           captionText("Live is where each simulated axis is now. Stop returns to the design positions.", tokens)));

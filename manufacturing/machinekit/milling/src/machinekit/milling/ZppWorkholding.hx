@@ -54,7 +54,7 @@ class ZppWorkholding extends MachineAssembly {
       final id = side < 0 ? "negative-jaw" : "positive-jaw";
       final pose = F.translation(side * delta, 0, base);
       addComponent(id,
-        ZppComponent(pneumatic ? (side < 0 ? "ar-negative-carrier" : "ar-positive-carrier") : id),
+        ZppComponent(if (pneumatic)(if (side < 0) "ar-negative-carrier" else "ar-positive-carrier") else id),
         pose);
       zero.set(id, pose);
       addMemberConnector("vise", id + "Guide", F.translation(-side * rawGap / 2, 0, 0));

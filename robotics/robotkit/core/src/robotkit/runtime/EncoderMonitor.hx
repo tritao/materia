@@ -42,9 +42,10 @@ class EncoderFinding {
 
   public function describe():String {
     final where = 'encoder $encoder on $joint (${timeSeconds.roundTo(3)} s)';
-    return kind == EncoderFindingKind.LostSteps
-      ? '$where: motor $motor lost about ${steps.roundTo(1)} steps (${format(error)} off its command, bound ${format(bound)})'
-      : '$where: ${motor == "" ? "joint" : "motor " + motor} is ${format(error)} off its command, bound ${format(bound)}';
+    final subject = motor == "" ? "joint" : "motor " + motor;
+    return if (kind == EncoderFindingKind.LostSteps)
+      '$where: motor $motor lost about ${steps.roundTo(1)} steps (${format(error)} off its command, bound ${format(bound)})'
+      else '$where: $subject is ${format(error)} off its command, bound ${format(bound)}';
   }
 
   static function format(value:Float):String return '${value.roundTo(6)}';

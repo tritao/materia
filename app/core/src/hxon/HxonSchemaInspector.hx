@@ -278,8 +278,8 @@ class HxonSchemaInspector {
       if (candidate == owner) continue;
       if (filter != null && !filter(candidate)) continue;
       final id = candidate.id ?? "";
-      final label = labelFor != null ? labelFor(candidate)
-        : candidate.labels.length > 0 && candidate.labels[0] != "" ? candidate.labels[0] + " #" + id : "#" + id;
+      final label = if (labelFor != null) labelFor(candidate) else if (candidate.labels.length > 0
+        && candidate.labels[0] != "") candidate.labels[0] + " #" + id else "#" + id;
       into.push(PropertyOption(id, label));
     }
     return into;
@@ -438,8 +438,8 @@ class HxonSchemaInspector {
         if (option.key == key) return;
       }
       final target = key == NONE_KEY ? null : document.byId(key);
-      final label = key == NONE_KEY ? "None"
-        : target != null && target.labels.length > 0 ? target.labels[0] + " #" + key : key;
+      final label = if (key == NONE_KEY) "None" else if (target != null && target.labels.length > 0) target.labels[0]
+        + " #" + key else key;
       options.unshift(PropertyOption(key, label));
     }
   }
@@ -457,7 +457,7 @@ class HxonSchemaInspector {
     final fallbackExpr = inherited?.expression ?? spec.fallback;
     final fallbackVal = fallbackExpr == null ? null
       : literalPropertyValue(fallbackExpr, spec, isDropdown, isReference);
-    options.defaultValue = fallbackVal ?? (isDropdown ? PropertyValue.Enum(NONE_KEY) : current);
+    options.defaultValue = fallbackVal ?? (if (isDropdown) PropertyValue.Enum(NONE_KEY) else current);
     options.modified = () -> true;
     options.reset = () -> resetHandler(block, name, spec);
   }
@@ -469,7 +469,7 @@ class HxonSchemaInspector {
       case Boolean(b): PropertyValue.Bool(b);
       case Text(s): isDropdown ? PropertyValue.Enum(s == "" ? NONE_KEY : s) : PropertyValue.Text(s);
       case Reference(id): isDropdown ? PropertyValue.Enum(id) : PropertyValue.Text(id);
-      case Nil: isDropdown ? PropertyValue.Enum(NONE_KEY) : isReference ? PropertyValue.Text("") : null;
+      case Nil: if (isDropdown) PropertyValue.Enum(NONE_KEY) else if (isReference) PropertyValue.Text("") else null;
       case Decimal(text, _):
         PropertyValue.parse(elemType == "Int" ? PropertyType.Int : PropertyType.Float, text);
       case Negative(Decimal(text, _)):

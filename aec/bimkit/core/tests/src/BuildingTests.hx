@@ -97,7 +97,7 @@ function wallModel(offset:Int):Result<Building, String> {
   Expect.that(cross.left == -360.5 && cross.right == -239.5);
   for (z in [0, 400, 1100, 1200, 1600, 2000, 2599]) {
     final solid = z < 400 || (z >= 1200 && z < 1600) || z >= 2000;
-    final expected = solid ? "wall" : (z < 1200 ? "w1" : "w2");
+    final expected = if (solid) "wall" else if (z < 1200) "w1" else "w2";
     Expect.that(parallel.pick(0, z) == expected);
     Expect.that(cross.pick(-300, z) == expected);
     Expect.equal(cross.faces.any(face -> face.id == "wall" && face.contains(-300, z)), solid);

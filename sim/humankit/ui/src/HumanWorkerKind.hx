@@ -275,7 +275,7 @@ class HumanWorkerKind implements ObjectKindProvider {
     options.step = 0.1;
     options.unit = "m";
     result.push(PropertyDescriptor(prefix + 'worker-step-$index-$field-$axis',
-      axis == 0 ? "Point X" : axis == 1 ? "Point Y" : "Point Z", PropertyType.Float, () -> {
+      if (axis == 0) "Point X" else if (axis == 1) "Point Y" else "Point Z", PropertyType.Float, () -> {
         final point = stepPoint(parsed(scene, id).steps[index], field);
         return PropertyValue.Float(point[axis]);
       }, (_, value) -> {

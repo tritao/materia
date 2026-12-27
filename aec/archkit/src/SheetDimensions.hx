@@ -90,8 +90,8 @@ class SheetDimensions {
       final at = paper(points[i]);
       final end = i == 0 || i == points.length - 1;
       if (local || !end || overall) {
-        final from = local ? row - direction * DimensionFormat.witnessLength
-          : end || row == edge + first ? edge + 1 : row - DimensionFormat.witnessLength;
+        final from = if (local) row - direction * DimensionFormat.witnessLength else if (end
+          || row == edge + first) edge + 1 else row - DimensionFormat.witnessLength;
         line(at, from, at, row + direction * DimensionFormat.witnessOverrun, DimensionFormat.witnessPen);
       }
       switch format.marker {

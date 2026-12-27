@@ -59,7 +59,7 @@ class HomingTests {
       "A longer response and tighter jerk limit reduce safe switch approach speed");
     function home(id:String, after:Array<String>):HomingAxis {
       return HomingAxis("axis-" + id,
-        id == "lift" ? 0 : id == "rail" ? 1 : 2,
+        if (id == "lift") 0 else if (id == "rail") 1 else 2,
         [JointSwitch("switch-" + id, id, "frame", "home", -1, -0.001, 0.0002, 0.00002, 1, null, after)],
         0.1,
         1.0,

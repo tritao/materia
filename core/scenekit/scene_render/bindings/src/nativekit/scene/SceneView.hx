@@ -124,7 +124,7 @@ class SceneView {
     for (index in 0...12) value.set_studio_light_directions(index, directions[index]);
     for (index in 0...12) {
       value.set_studio_light_colors(index,
-        colors == null ? (index % 4 == 3 ? 0.0 : 1.0) : colors[index]);
+        if (colors == null)(if (index % 4 == 3) 0.0 else 1.0) else colors[index]);
     }
     for (index in 0...3) {
       value.set_studio_ambient_sky(index, sky[index]);

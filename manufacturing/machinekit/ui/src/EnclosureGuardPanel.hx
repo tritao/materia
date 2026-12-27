@@ -53,15 +53,16 @@ class EnclosureGuardPanel {
     final opened = Math.abs(axis.value - strokeMm) < 0.5;
     final open = Button("Open door", null, () -> set(config.doorJoint, strokeMm), editable && !opened);
     final close = Button("Close door", null, () -> set(config.doorJoint, 0), editable && !closed);
+    final doorLabel = if (opened) "open" else if (closed) "closed" else "partly open";
     return Column([
       Keyed("heading", Text("ENCLOSURE · DESIGN PREVIEW")),
-      Keyed("status", Text('Door ${opened?"open":closed?"closed":"partly open"}')),
+      Keyed("status", Text('Door $doorLabel')),
       Keyed("actions",
         Row([Keyed("open", open), Keyed("close", close)], actionStyle())),
       Keyed("hint",
-        paragraph(editable ? "Preview geometry only. Press Play for guarded operation."
-        : session.hasScriptOwnership() ? "The project's script controls the doors."
-        : "The doors are locked until the open dialog or file operation finishes."))
+        paragraph(if (editable) "Preview geometry only. Press Play for guarded operation."
+        else if (session.hasScriptOwnership()) "The project's script controls the doors."
+        else "The doors are locked until the open dialog or file operation finishes."))
     ],
       columnStyle());
   }
@@ -72,8 +73,8 @@ class EnclosureGuardPanel {
     final s = guard.status();
     final tokens = context.theme.tokens;
     // What the guard waits for while an action is off.
-    final waiting = s.fault ? "Clear the guard fault first." : !s.running ? "Resume the simulation first."
-      : !s.initialized ? "The guard is still waiting for its first feedback." : null;
+    final waiting = if (s.fault) "Clear the guard fault first." else if (!s.running) "Resume the simulation first."
+      else if (!s.initialized) "The guard is still waiting for its first feedback." else null;
     final controls:Array<Keyed> = [];
     function action(label:String, key:String, enabled:Bool, run:() -> Void, does:String,
         needs:String):Void {

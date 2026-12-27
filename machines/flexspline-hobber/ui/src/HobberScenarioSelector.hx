@@ -74,7 +74,7 @@ class HobberScenarioSelector {
       final groupStyle = LayoutStyle {childGap = 2, padding = Insets(1, 1, 1, 1)};
       cells.push(Keyed("selector", Row(segments, groupStyle)));
     }
-    final state = notice == null ? status : status == null ? notice : notice + " · " + status;
+    final state = if (notice == null) status else if (status == null) notice else notice + " · " + status;
     if (state != null && width >= 560) {
       cells.push(Keyed("state",
         MiddleEllipsisText(state, false,

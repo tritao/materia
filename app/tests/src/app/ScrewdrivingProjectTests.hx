@@ -503,13 +503,13 @@ class ScrewdrivingProjectTests {
   /** Buffered supply deposits each identified screw; pickup and tightening remain physical. */
   public static function checkScrewFeeder(_root:String):Void {
     final backendFilter = std.process.Environment.variable("PROJECT_SOURCE_FEEDER_BACKEND");
-    final backends = backendFilter == "mujoco"
-      ? [ApplicationSimulation.MUJOCO] : backendFilter == "deterministic" ? [ApplicationSimulation.DETERMINISTIC] : [
+    final backends = if (backendFilter == "mujoco") [ApplicationSimulation.MUJOCO]
+      else if (backendFilter == "deterministic") [ApplicationSimulation.DETERMINISTIC] else [
         ApplicationSimulation.MUJOCO,
         ApplicationSimulation.DETERMINISTIC
       ];
     final failureFilter = std.process.Environment.variable("PROJECT_SOURCE_FEEDER_FAILURE");
-    final failures = failureFilter == "normal" ? [false] : failureFilter == "jam" ? [true] : [false, true];
+    final failures = if (failureFilter == "normal") [false] else if (failureFilter == "jam") [true] else [false, true];
     for (backend in backends) {
       for (jam in failures) {
         println('Screw feeder CAD: begin backend $backend, jam $jam');
@@ -716,8 +716,8 @@ class ScrewdrivingProjectTests {
             "All four primary screws have measured receipt and the recovered cell releases the tool");
         } else if (failure == "stop") check(stopped, "Stop case reaches actual metering before explicit recovery");
         else check(mission.failure != null
-          && (failure == "missing" ? mission.failure.contains("receipt") : failure == "blocked"
-          ? mission.failure.contains("blocked") : mission.failure.contains("nosepiece")) && !feeder.model.airOn,
+          && (if (failure == "missing") mission.failure.contains("receipt") else if (failure == "blocked")
+          mission.failure.contains("blocked") else mission.failure.contains("nosepiece")) && !feeder.model.airOn,
           "Missing receipt, tube block and receiver jam stop with their own diagnosis");
         println('Blow-feed CAD: end backend $backend, $failure');
       }
@@ -754,7 +754,7 @@ class ScrewdrivingProjectTests {
   /** MuJoCo contact wrenches must drive the first named CAD fastening into an offset hole. */
   public static function checkScrewEntrySearch(_root:String):Void {
     final forceCase = std.process.Environment.variable("PROJECT_SOURCE_FORCE_CASE");
-    final offsets = forceCase == "nominal" ? [0.0] : forceCase == "offset" ? [0.001] : [0.0, 0.001];
+    final offsets = if (forceCase == "nominal") [0.0] else if (forceCase == "offset") [0.001] else [0.0, 0.001];
     for (offsetMeters in offsets) {
       println('Force-search CAD: begin lateral offset ${offsetMeters*1000} mm');
       final forceProject = ScrewdrivingSceneFixture.loadForceSearch();
@@ -1081,7 +1081,7 @@ class ScrewdrivingProjectTests {
         check(mission.finished && mission.failure == null && mission.completed == 2 * count,
           'Staged mission completes backend $backend scenario $scenario: ${mission.failure}, step ${mission.stepIndex}, time ${clock.simulationTime()}');
         check(mission.screwRuns.length == 2 * count, "Both stages retain their own reports");
-        check(injected.length == (scenario == 4 ? 2 : scenario == 1 || scenario == 3 ? 1 : 0),
+        check(injected.length == (if (scenario == 4) 2 else if (scenario == 1 || scenario == 3) 1 else 0),
           "Snug damage targets only the exact intended bodies");
         for (index in 0...count) {
           final job = jobs[index];

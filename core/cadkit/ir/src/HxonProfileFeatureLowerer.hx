@@ -56,7 +56,7 @@ class HxonProfileFeatureLowerer {
     if (node.field("target") != null && explicitTargetId == null) return false;
     final supportRef = (isPad || isPocket) && srcKey != null ? state.profileSupportLookup.get(srcKey) : null;
     final supportSolidId = explicitTargetId
-      ?? (supportRef != null ? state.resolveRef(supportRef) : (combinesTarget ? state.lastSolidId : null));
+      ?? (if (supportRef != null) state.resolveRef(supportRef) else if (combinesTarget) state.lastSolidId else null);
     if (combinesTarget && supportSolidId == null) return false;
     if (throughAll && supportSolidId == null) return false;
 
@@ -200,7 +200,7 @@ class HxonProfileFeatureLowerer {
       state.loweredFeatures.push(BlueprintFeature(toolId, "extrude", featFields));
     } else {
       final signedNormalDir = FeatureGraphCurveOps.dot3(extrudeDir, planeNormal) >= 0.0 ? 1.0 : -1.0;
-      final nudge = throughAll ? 0.0 : (isPocket ? 0.02 : (isPad ? 0.01 : 0.0));
+      final nudge = if (throughAll) 0.0 else if (isPocket) 0.02 else if (isPad) 0.01 else 0.0;
       final baseOrigin = effSymmetric
         ? HxonLowererValues.add3(effOrigin, FeatureGraphCurveOps.scale3(planeNormal, -amount * 0.5))
         : HxonLowererValues.add3(effOrigin, FeatureGraphCurveOps.scale3(planeNormal, -signedNormalDir * nudge));

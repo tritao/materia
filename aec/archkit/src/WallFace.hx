@@ -107,7 +107,7 @@ internal struct WallFace {
           final x = Math.round(Math.min(a.x, b.x));
           final y = Math.round(Math.min(a.y, b.y));
           return Ok(WallFootprint(level, x, y, w.vertical ? far - near : width, w.vertical ? width : far - near,
-            w.vertical ? (side > 0 ? West : East) : side > 0 ? North : South));
+            if (w.vertical)(if (side > 0) West else East) else if (side > 0) North else South));
         }
       }
     }

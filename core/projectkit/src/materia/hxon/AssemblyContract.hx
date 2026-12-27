@@ -100,7 +100,7 @@ class AssemblyContract {
         'conflicting blocks: "${structural.kind}" is structural and "${recipe.kind}" belongs to a recipe assembly');
     }
     final found = structural ?? recipe;
-    final evidence = structural != null ? STRUCTURAL : recipe != null ? RECIPE : null;
+    final evidence = if (structural != null) STRUCTURAL else if (recipe != null) RECIPE else null;
     if (declared != null && found != null && declared != evidence)
       return reject(found.start, 'block "${found.kind}" contradicts contract "$declared"');
 

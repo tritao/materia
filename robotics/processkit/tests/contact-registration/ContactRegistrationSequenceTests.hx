@@ -106,7 +106,7 @@ class ContactRegistrationSequenceTests {
         check(unresolved.normalTravel > 0.005,
           "Later stages retain unobserved displacement rather than a replaced zero prior");
       }
-      final start = count == 3 ? 0 : count == 2 ? 3 : 5;
+      final start = if (count == 3) 0 else if (count == 2) 3 else 5;
       final normal = planeNormals[3 - count];
       return ContactRegistrationStage(normal,
         normal.dot(points[start]),
@@ -228,14 +228,14 @@ class ContactRegistrationSequenceTests {
       Vec3(0, 0, 2 * Math.PI / 180),
       0.00001),
       (count, _, _) -> {
-        final start = count == 3 ? 0 : count == 2 ? 3 : 5, normal = normals[3 - count];
+        final start = if (count == 3) 0 else if (count == 2) 3 else 5, normal = normals[3 - count];
         return ContactRegistrationStage(normal,
           normal.dot(points[start]),
           [for (i in start...start + count) request(points[i])]);
       });
     sequence.start();
     for (i in 0...points.length) {
-      final normal = normals[i < 3 ? 0 : i < 5 ? 1 : 2];
+      final normal = normals[if (i < 3) 0 else if (i < 5) 1 else 2];
       sequence.observeMeasurement(observation(actual.transformPointVec(points[i].add(normal.scale(noises[i]))), i + 1));
       if (sequence.stageTransitionPending) sequence.selectNextStage();
     }

@@ -153,8 +153,8 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       retreat,
       weights,
       rollWeight,
-      preferenceSource == null ? null : (solver is ManipulatorKinematics)
-      ? solver : throw "Planner preference worker requires manipulator kinematics",
+      if (preferenceSource == null) null else if (solver is ManipulatorKinematics) solver
+      else throw "Planner preference worker requires manipulator kinematics",
       contactPose,
       contactGuard);
   }

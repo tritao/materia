@@ -374,7 +374,7 @@ class PlanCheckTests extends MotionKitTestSupport {
       final joint = summed.addJoint(Joint(id,
         id == "shaft" ? JointType.Continuous : JointType.Prismatic, base, link));
       joint.limits = JointLimits(-1, 1, 1);
-      joint.limits.setJerk(id == "x" ? 8 : id == "y" ? 2 : 10, "Explicit row-envelope fixture");
+      joint.limits.setJerk(if (id == "x") 8 else if (id == "y") 2 else 10, "Explicit row-envelope fixture");
     }
     summed.addCoupling(JointCoupling("x-shaft", "x", "shaft", 1, 0));
     summed.addCoupling(JointCoupling("y-shaft", "y", "shaft", 1, 0));

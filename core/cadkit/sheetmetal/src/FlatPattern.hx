@@ -108,7 +108,7 @@ class FlatPattern {
         lines));
     }
     bends.sort(function(a:FlatBend, b:FlatBend):Int {
-      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+      return if (a.id < b.id) -1 else if (a.id > b.id) 1 else 0;
     });
     final regions = OutlineBoolean.unionMany([for (domain in domains) domain.outline]);
     return FlatPattern(sheet.material, plane, domains, regions, bends);

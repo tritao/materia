@@ -234,9 +234,8 @@ internal class MissionCollision {
         final cups = tool.suctionContacts;
         if (tool.kind == "suction" && (cups == null || cups.length == 0))
           throw "Held stock lost its typed suction contacts";
-        final contacts = gripper == null
-          ? (cups == null ? [tool.contact.occurrence] : [for (cup in cups) cup.occurrence])
-          : gripper.padMembers;
+        final contacts = if (gripper == null)
+          (if (cups == null) [tool.contact.occurrence] else [for (cup in cups) cup.occurrence]) else gripper.padMembers;
         final pads = scene.contacts(contacts);
         for (name in scene.contacts([held.occurrence])) {
           scene.payload(name,

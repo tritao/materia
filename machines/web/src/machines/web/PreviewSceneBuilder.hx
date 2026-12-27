@@ -351,7 +351,7 @@ class PreviewSceneBuilder {
         final unitAxis = norm3(op.bx, op.by, op.bz);
         final unitRadial = resolvePatternRadial(unitAxis, op.cx, op.cy, op.cz);
         final fullCircle = Math.abs(op.p1 - 360.0) <= 1e-9 || op.p1 >= 360.0;
-        final stepDeg = instCount <= 1 ? 0.0 : (fullCircle ? 360.0 / instCount : op.p1 / (instCount - 1));
+        final stepDeg = if (instCount <= 1) 0.0 else if (fullCircle) 360.0 / instCount else op.p1 / (instCount - 1);
         final orient = (op.flags & FeatureGraphOpCode.FLAG_CIRCULAR_NO_ORIENT) == 0;
         var count = 0;
         for (k in 0...instCount) {
@@ -567,8 +567,8 @@ class PreviewSceneBuilder {
       });
     }
     final loopPts = if (openWeb) {
-      final leftOff = sidePos ? op.p0 : (sideNeg ? 0.0 : op.p0 * 0.5);
-      final rightOff = sideNeg ? op.p0 : (sidePos ? 0.0 : op.p0 * 0.5);
+      final leftOff = if (sidePos) op.p0 else if (sideNeg) 0.0 else op.p0 * 0.5;
+      final rightOff = if (sideNeg) op.p0 else if (sidePos) 0.0 else op.p0 * 0.5;
       FeatureGraphProgram.thickenOpenPolyline2D(rawPts, leftOff, rightOff) ?? rawPts;
     } else {
       rawPts;
@@ -711,8 +711,8 @@ class PreviewSceneBuilder {
 
   static function resolvePatternRadial(unitAxis:Vec3, rx:Float, ry:Float, rz:Float):Vec3 {
     final hasRadial = rx * rx + ry * ry + rz * rz > 1e-24;
-    final rawX = hasRadial ? rx : (Math.abs(unitAxis.x) > 0.999 ? 0.0 : 1.0);
-    final rawY = hasRadial ? ry : (Math.abs(unitAxis.x) > 0.999 ? 1.0 : 0.0);
+    final rawX = if (hasRadial) rx else if (Math.abs(unitAxis.x) > 0.999) 0.0 else 1.0;
+    final rawY = if (hasRadial) ry else if (Math.abs(unitAxis.x) > 0.999) 1.0 else 0.0;
     final rawZ = hasRadial ? rz : 0.0;
     final d = rawX * unitAxis.x + rawY * unitAxis.y + rawZ * unitAxis.z;
     return norm3(rawX - unitAxis.x * d, rawY - unitAxis.y * d, rawZ - unitAxis.z * d);

@@ -13,7 +13,8 @@ class LimitInputsTests {
       true);
     final farLimit = JointSwitch("limitX", "x", "frameX", "limit", 1, 0.5, 0.0002, 0.00002, 1);
     final plainHome = JointSwitch("homeY", "y", "frameY", "home", -1, -0.001, 0.0002, 0.00002, 1);
-    final inputs = LimitInputs([homeAndLimit, farLimit, plainHome], id -> id == "x" ? 0 : id == "y" ? 1 : -1);
+    final inputs = LimitInputs([homeAndLimit, farLimit, plainHome],
+      id -> if (id == "x") 0 else if (id == "y") 1 else -1);
     check(inputs.joint("homeX") == 0 && inputs.joint("limitX") == 0, "both of x's switches drive its limit input");
     check(inputs.joint("homeY") == null, "a home that is not a limit drives no limit input");
     final tripped = Map<String, Bool>();

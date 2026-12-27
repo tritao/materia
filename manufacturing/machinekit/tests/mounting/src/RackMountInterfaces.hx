@@ -161,9 +161,9 @@ class RackMountInterfaces {
     final holeId = fit.hole;
     final host = machine.component(hostId);
     final screw = machine.component(screwId);
-    final holes = (host is MountDrilledPlate) ? cast(host, MountDrilledPlate).holes() : (host is LinearMountNutCassette)
-      ? cast(host,
-      LinearMountNutCassette).serviceThreads() : InsertHoles.records(host.values().token("holes"));
+    final holes = if (host is MountDrilledPlate) cast(host,
+      MountDrilledPlate).holes() else if (host is LinearMountNutCassette) cast(host,
+      LinearMountNutCassette).serviceThreads() else InsertHoles.records(host.values().token("holes"));
     final matches = [for (h in holes) if (h.id == holeId) h];
     if (matches.length != 1) throw "Thread identity lost";
     final h = matches[0];

@@ -31,10 +31,10 @@ class ZeroErrArmPreview {
   public static final DIRECTORY = "manufacturing/machinekit/examples/zeroerr-arm";
   static function straight():Bool return std.process.Environment.arguments().contains("--straight");
   static function revised():Bool return straight() || std.process.Environment.arguments().contains("--revised");
-  static function buildDirectory():String return DIRECTORY + (straight()
-    ? "/build/straight" : revised() ? "/build/revised" : "/build");
-  static function layoutPath():String return straight() ? StraightArmPreparation.paths().layoutPath
-    : DIRECTORY + (revised() ? "/revised-layout.json" : "/reference-layout.json");
+  static function buildDirectory():String return DIRECTORY
+    + (if (straight()) "/build/straight" else if (revised()) "/build/revised" else "/build");
+  static function layoutPath():String return if (straight()) StraightArmPreparation.paths().layoutPath else DIRECTORY
+    + (if (revised()) "/revised-layout.json" else "/reference-layout.json");
   public static function make():ZeroErrReferenceArm return ZeroErrReferenceArm(layoutPath(),
     straight() ? StraightArmPreparation.paths().vendorDirectory : buildDirectory() + "/vendor");
 
@@ -341,8 +341,8 @@ class ZeroErrArmPreview {
         }
       }
     }
-    var reportPath = buildDirectory() + "/" + (screen ? (custom ? 'motion-screen-custom-$shard.json'
-      : (shards > 1 ? 'motion-screen-$shard.json' : "motion-screen.json")) : "clearance-report.json");
+    var reportPath = buildDirectory() + "/" + (if (screen)(if (custom) 'motion-screen-custom-$shard.json'
+      else if (shards > 1) 'motion-screen-$shard.json' else "motion-screen.json") else "clearance-report.json");
     final coversOnly = std.process.Environment.arguments().contains("--cover-regression");
     if (coversOnly) {
       if (!straight() || !screen || !custom) throw "Cover regression requires straight custom motion probes";
@@ -505,8 +505,8 @@ class ZeroErrArmPreview {
     println("Building review scene from supplier CAD");
     _ = std.io.Stdio.stdout().flush();
     var scene:materia.project.SceneArtifact.SceneArtifactData = AssemblyPreview.scene(arm,
-      straight() ? "zeroerr-straight80-prototype"
-      : revised() ? "zeroerr-wrist80-engineering-revision" : "zeroerr-erobot5-reference");
+      if (straight()) "zeroerr-straight80-prototype" else if (revised()) "zeroerr-wrist80-engineering-revision"
+      else "zeroerr-erobot5-reference");
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "ZeroErr review scene lost its assembly definition";
     var planningHash:Null<String> = null;
@@ -578,8 +578,8 @@ class ZeroErrArmPreview {
       printing: scene.printing,
       wireCutting: scene.wireCutting
     };
-    final stem = buildDirectory() + (straight()
-      ? "/zeroerr5-straight80" : revised() ? "/zeroerr5-wrist80" : "/zeroerr5") + (geometryReview ? "-geometry" : "");
+    final stem = buildDirectory() + (if (straight()) "/zeroerr5-straight80" else if (revised()) "/zeroerr5-wrist80"
+      else "/zeroerr5") + (if (geometryReview) "-geometry" else "");
     final artifact = SceneArtifact.encode(scene);
     std.fs.Files.write(stem + ".scene", artifact).unwrap();
     std.fs.Files.write(stem + ".mtrg", artifact).unwrap();

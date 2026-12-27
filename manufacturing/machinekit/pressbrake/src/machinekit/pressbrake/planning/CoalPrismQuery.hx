@@ -105,12 +105,12 @@ class CoalPrismQuery implements SheetCollisionQuery {
       var lowB = Math.POSITIVE_INFINITY;
       var highB = Math.NEGATIVE_INFINITY;
       for (point in pointsA) {
-        final value = axis == 0 ? point.x : axis == 1 ? point.y : point.z;
+        final value = if (axis == 0) point.x else if (axis == 1) point.y else point.z;
         lowA = Math.min(lowA, value);
         highA = Math.max(highA, value);
       }
       for (point in pointsB) {
-        final value = axis == 0 ? point.x : axis == 1 ? point.y : point.z;
+        final value = if (axis == 0) point.x else if (axis == 1) point.y else point.z;
         lowB = Math.min(lowB, value);
         highB = Math.max(highB, value);
       }

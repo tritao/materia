@@ -162,14 +162,14 @@ class StudHandles implements ViewportParameters implements std.Disposable {
           final conflict = affected.exists(w.id + "/" + c.id);
           if (!conflict && !layout.changed.exists(w.id)) continue;
           final horizontal = c.section?.horizontal ?? (c.width > c.height);
-          final x0 = strap != null ? strap.along(0) : m.trackSlope != 0 ? m.flangeX(0) : horizontal
-            ? c.along : m.centerX();
-          final x1 = strap != null ? strap.along(m.length) : m.trackSlope != 0 ? m.flangeX(m.length) : horizontal
-            ? c.along + c.width : m.centerX();
-          final z0 = strap != null ? strap.height(0) : m.trackSlope != 0 ? m.flangeZ(0) : horizontal
-            ? m.centerZ() : c.base;
-          final z1 = strap != null ? strap.height(m.length) : m.trackSlope != 0 ? m.flangeZ(m.length) : horizontal
-            ? m.centerZ() : c.base + c.height;
+          final x0 = if (strap != null) strap.along(0) else if (m.trackSlope != 0) m.flangeX(0) else if (horizontal)
+            c.along else m.centerX();
+          final x1 = if (strap != null) strap.along(m.length) else if (m.trackSlope != 0) m.flangeX(m.length)
+            else if (horizontal) c.along + c.width else m.centerX();
+          final z0 = if (strap != null) strap.height(0) else if (m.trackSlope != 0) m.flangeZ(0) else if (horizontal)
+            m.centerZ() else c.base;
+          final z1 = if (strap != null) strap.height(m.length) else if (m.trackSlope != 0) m.flangeZ(m.length)
+            else if (horizontal) m.centerZ() else c.base + c.height;
           final segment = camera.projectSegmentWithMatrix(matrix,
             (w.vertical ? w.x - c.offset : w.left() + x0) / 1000,
             (w.vertical ? w.bottom() + x0 : w.y + c.offset) / 1000, (base + z0) / 1000,
@@ -265,8 +265,8 @@ class StudHandles implements ViewportParameters implements std.Disposable {
     final offset = (value - g.initial) / 1000;
     final at = camera.project(g.x + (g.vertical ? 0 : offset), g.y + (g.vertical ? offset : 0), g.z, width, height);
     if (at == null) return;
-    final ink = d == null ? Color.rgba(0.10, 0.19, 0.31, 1) : d.valid ? Color.rgba(0.06, 0.34, 0.8,
-      1) : Color.rgba(0.72, 0.12, 0.1, 1);
+    final ink = if (d == null) Color.rgba(0.10, 0.19, 0.31, 1) else if (d.valid) Color.rgba(0.06, 0.34, 0.8,
+      1) else Color.rgba(0.72, 0.12, 0.1, 1);
     surface.beginPaint();
     if (d != null) {
       final line = PathBuilder();

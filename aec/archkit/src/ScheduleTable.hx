@@ -38,7 +38,8 @@ class ScheduleTable {
           case "projected": number(row.roofProjectedM2);
           case "surface": number(row.roofSurfaceM2);
           case "volume": number(row.volumeM3);
-          case "mass": row.complete ? number(row.knownKg) : total ? number(row.knownKg) + " known" : "Unknown";
+          case "mass": if (row.complete) number(row.knownKg) else if (total) number(row.knownKg)
+            + " known" else "Unknown";
           default: "";
         });
       }
@@ -50,7 +51,7 @@ class ScheduleTable {
       rows.push(cells(row, label, false));
     }
     final total = result.total;
-    final caption = rows.length == 0 ? "No matches" : total.complete ? "Total" : "Partial mass";
+    final caption = if (rows.length == 0) "No matches" else if (total.complete) "Total" else "Partial mass";
     final pages = try Table.layout(def.header.labels[0], headings, rows, cells(total, caption, true));
     return Ok(pages[0]);
   }

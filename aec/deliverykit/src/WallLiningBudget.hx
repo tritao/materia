@@ -539,8 +539,8 @@ class WallLiningBudget {
     for (m in byMaterial) {
       final board = m.supplied
         ? '${Numbers.fixed(m.boardWidthMm, 0)}×${Numbers.fixed(m.boardLengthMm, 0)} mm' : "unresolved";
-      final joint = !m.supplied ? "–"
-        : (m.needsHorizontalJoint ? 'yes (${Numbers.fixed(m.maxCoverHeightMm, 0)} mm)' : "no");
+      final joint = if (!m.supplied) "–" else if (m.needsHorizontalJoint)
+        'yes (${Numbers.fixed(m.maxCoverHeightMm, 0)} mm)' else "no";
       out.append('| ${SupplyPlan.cell(m.material)} | ${m.roomCount} | ${Numbers.fixed(m.netAreaM2, 2)} | $board | '
         + '${m.orderedSheets} | ${Numbers.fixed(m.orderedAreaM2, 2)} | ${Numbers.fixed(m.wastePercent, 1)}% | $joint | '
         + '${SupplyPlan.euros(m.materialsTotal)} | ${SupplyPlan.euros(m.labourTotal)} | '

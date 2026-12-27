@@ -170,7 +170,7 @@ class CanonicalJson {
       final difference = itA.next() - itB.next();
       if (difference != 0) return difference;
     }
-    return itA.hasNext() ? 1 : itB.hasNext() ? -1 : 0;
+    return if (itA.hasNext()) 1 else if (itB.hasNext()) -1 else 0;
   }
 
   static function quote(out:StringBuilder, text:String):Void {

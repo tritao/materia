@@ -444,8 +444,8 @@ class CellCollisionTests {
 
   /** A cube's corners (x, y, z triples) centred at (x, y, z) with half side `half`. */
   static function cube(x:Float,
-      y:Float, z:Float, half:Float):Array<Float> return [for (i in 0...8) for (axis in 0...3)(axis
-    == 0 ? x : axis == 1 ? y : z) + (((i >> axis) & 1) == 1 ? half : -half)];
+      y:Float, z:Float, half:Float):Array<Float> return [for (i in 0...8) for (axis in 0...3)(if (axis
+    == 0) x else if (axis == 1) y else z) + (if (((i >> axis) & 1) == 1) half else -half)];
 
   static function check(value:Bool, message:String):Void {
     assertions++;

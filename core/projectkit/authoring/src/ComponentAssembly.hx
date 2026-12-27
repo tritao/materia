@@ -524,7 +524,8 @@ class EvaluatedAssembly {
         if (facet.kind != "machinekit.purchasing" && facet.kind != "supplykit.item") continue;
         final pn = facetString(facet, "partNumber") ?? facetString(facet, "sku");
         if (pn == null || pn.trim() == "") continue;
-        final desc = facetString(facet, "description") ?? (occ.label.trim() != "" ? occ.label : occ.descriptor.label);
+        final desc = facetString(facet, "description")
+          ?? (if (occ.label.trim() != "") occ.label else occ.descriptor.label);
         final qty = facetFloat(facet, "quantity") ?? 1.0;
         final unit = facetString(facet, "unit") ?? "ea";
         final cat = facetString(facet, "category") ?? facetString(facet, "policy") ?? "component";
@@ -1034,8 +1035,8 @@ class ComponentAssembly {
     for (name in sorted) {
       final local = occ.authoredInputs.get(name);
       final inherited = local == null ? variant?.authoredInputs?.get(name) : null;
-      final source:ParameterSource = local != null ? Authored
-        : (occ.variantId != null ? Inherited(occ.variantId) : SchemaDefault);
+      final source:ParameterSource = if (local != null) Authored else if (occ.variantId != null)
+        Inherited(occ.variantId) else SchemaDefault;
       final value = local?.value ?? inherited?.value ?? Value.Nil;
       final formula = local?.formula ?? inherited?.formula ?? false;
       final expr:Null<String> = local?.expression ?? inherited?.expression;

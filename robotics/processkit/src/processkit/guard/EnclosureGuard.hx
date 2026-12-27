@@ -178,7 +178,8 @@ class EnclosureGuard {
     final setup = healthy && i.setupMode && i.holdToRun
       && phase == Open && i.spindleStandstill && !i.cutActive && i.axisSpeed <= setupSpeedLimit && !setupStopping;
     setupWasEnabled = setup;
-    final door:DoorCommand = !healthy ? Hold : phase == Opening ? OpenDoor : phase == Closing ? CloseDoor : Hold;
+    final door:DoorCommand = if (!healthy) Hold else if (phase == Opening) OpenDoor else if (phase == Closing) CloseDoor
+      else Hold;
     final lock = !(healthy && (phase == Unlocking || phase == Opening || phase == Open || phase == Closing));
     return GuardOutput(phase, fault, door, lock, allowCut, setup, setupSpeedLimit);
   }

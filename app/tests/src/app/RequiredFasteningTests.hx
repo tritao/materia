@@ -46,8 +46,8 @@ class RequiredFasteningTests {
         if (tools == null || tools.screwdrivers.length != 1) throw "Required fastening lost its process observer";
         final setup = @:privateAccess tools.screwdrivers[0].setups.get(first.slot);
         if (setup != null) {
-          final identity = setup.screw
-            == original ? first.screw : setup.screw == spare ? recovery.replacement.screw : null;
+          final identity = if (setup.screw
+            == original) first.screw else if (setup.screw == spare) recovery.replacement.screw else null;
           if (identity != null && !injected.contains(identity)) {
             final before = setup.work;
             setup.work = () -> before() with {damagedLeadIn: true};

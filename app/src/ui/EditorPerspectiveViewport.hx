@@ -298,7 +298,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   internal function displayPoses():Null<Array<SimulationPoseVisual>> {
     final preview = editPoses;
     if (preview != null && !simulationActive && presentation == null) return preview;
-    return presentation == null ? (simulationActive ? simulationPoses : null) : presentationPoses;
+    return if (presentation == null)(if (simulationActive) simulationPoses else null) else presentationPoses;
   }
   function presentationHidden(id:String):Bool {
     final frame = presentationResult;

@@ -86,9 +86,9 @@ class JointPathTiming {
       else [for (joint in 0...count) {
         final incoming = (path[index][joint] - path[index - 1][joint]) / restSeconds[index - 1];
         final outgoing = (path[index + 1][joint] - path[index][joint]) / restSeconds[index];
-        incoming * outgoing <= 0
-          ? 0.0 : (incoming > 0 ? 1.0 : -1.0) * Math.min(Math.min(Math.abs(incoming), Math.abs(outgoing)),
-          velocity[joint]);
+        if (incoming * outgoing <= 0)
+          0.0 else (if (incoming > 0) 1.0 else -1.0) * Math.min(Math.min(Math.abs(incoming), Math.abs(outgoing)),
+            velocity[joint]);
       }];
     }];
     final scale = [for (_ in 0...path.length) 1.0];

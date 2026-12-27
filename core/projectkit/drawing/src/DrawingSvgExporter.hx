@@ -96,8 +96,10 @@ class DrawingSvgExporter {
     final vPitches = [for (d in pitchDims) if (!d.horizontal) d];
 
     final frame = geometryFrame(drawing);
-    final padLeft = PAD_X_MM + (emitDims ? (vPitches.length > 0 ? DIM_LEFT_PITCH_EXTRA_MM : DIM_LEFT_EXTRA_MM) : 0.0);
-    final padTop = PAD_TOP_MM + (emitDims ? (hPitches.length > 0 ? DIM_TOP_PITCH_EXTRA_MM : DIM_TOP_EXTRA_MM) : 0.0);
+    final padLeft = PAD_X_MM
+      + (if (emitDims)(if (vPitches.length > 0) DIM_LEFT_PITCH_EXTRA_MM else DIM_LEFT_EXTRA_MM) else 0.0);
+    final padTop = PAD_TOP_MM
+      + (if (emitDims)(if (hPitches.length > 0) DIM_TOP_PITCH_EXTRA_MM else DIM_TOP_EXTRA_MM) else 0.0);
     final drawnWidth = frame.spanX * scaleFactor;
     final drawnHeight = frame.spanY * scaleFactor;
 
@@ -405,8 +407,8 @@ class DrawingSvgExporter {
   static function createSheetShell(views:Array<ProjectedDrawingView>, opts:MechanicalSheetOptions, format:String,
       customSize:Null<{w:Int, h:Int}>, scaleFactor:Float):Sheet {
     final first = views[0];
-    final sheetTitle = opts.title != "" ? opts.title : (views.length == 1
-      ? '${first.partId} · ${first.viewId}' : '${first.partId} · Engineering Views');
+    final sheetTitle = if (opts.title != "") opts.title else if (views.length == 1) '${first.partId} · ${first.viewId}'
+      else '${first.partId} · Engineering Views';
     final useCustomBlock = opts.titleBlock != null;
     final useDetailsOrRev = !useCustomBlock && (opts.details != null || opts.revision != null);
     final bomRows = opts.bomRows;
@@ -421,7 +423,7 @@ class DrawingSvgExporter {
         views.length == 1 ? 'View: ${first.viewId}' : 'Views: ${views.length}',
         bomCount > 0 ? 'BOM: $bomCount items' : 'Sheet ${opts.number}'
       ]);
-    final block = useCustomBlock ? opts.titleBlock : (useDetailsOrRev ? null : defaultBlock);
+    final block = if (useCustomBlock) opts.titleBlock else if (useDetailsOrRev) null else defaultBlock;
     return Sheet(opts.sheetId,
       opts.project,
       sheetTitle,

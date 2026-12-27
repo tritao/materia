@@ -134,7 +134,7 @@ class BlueprintInspectorPanel {
       final hostErr = session.parameterError(resolved.id, "host:" + hostSpec.name);
       final hostChildren:Array<Keyed> = [Keyed("label", Row([
         Keyed("name", Text(hostSpec.name + (hostSpec.required ? " *" : ""), null, tokens.textPrimary)),
-        Keyed("badge", badge(locked ? "fx · Locked" : (hostAuthored != null ? "Host" : "Unset"),
+        Keyed("badge", badge(if (locked) "fx · Locked" else if (hostAuthored != null) "Host" else "Unset",
           locked ? tokens.warning : tokens.info, tokens))
       ], rowStyle(6.0))),
         Keyed("input", TextField(display, nextText -> {

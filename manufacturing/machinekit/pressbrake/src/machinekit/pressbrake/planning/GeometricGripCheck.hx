@@ -110,7 +110,8 @@ class GeometricGripCheck implements GripCheck {
       final travel = station.ramTravel(pose.depth);
       toolsBySample.push(PressCollisionGeometry.toolContacts(press, travel));
       final machine:Array<PressCollisionBody> = [];
-      final positions = clampOnly ? [gauge.registeredX] : sample == 0 ? gauge.withdrawal() : [gauge.strokeX];
+      final positions = if (clampOnly) [gauge.registeredX] else if (sample == 0) gauge.withdrawal()
+        else [gauge.strokeX];
       for (x in positions) {
         for (body in PressCollisionGeometry.machineMembers(press,
           travel, x, gauge.r, station.ramTravel(stroke[stroke.length - 1].depth))) {

@@ -124,7 +124,8 @@ class EditorChrome {
           Spinner(loading.title)));
         text = (app.viewportWidth >= 700 ? shortenLabel(loading.title,
           app.viewportWidth >= 1000 ? 30 : 20) + " · " : "") + shortenLabel(loading.phase,
-          app.viewportWidth >= 1000 ? 40 : app.viewportWidth >= 700 ? 24 : 20) + " · " + loading.elapsedSeconds + " s";
+          if (app.viewportWidth >= 1000) 40 else if (app.viewportWidth >= 700) 24 else 20) + " · "
+          + loading.elapsedSeconds + " s";
       } else if (failure != null) {
         text = shortenLabel(failure,
           Math.max(16, Math.min(100, (app.viewportWidth - 250) / 7)).toInt());
@@ -282,9 +283,9 @@ class EditorChrome {
       running ? ButtonVariant.Secondary : ButtonVariant.Primary, null,
       [running ? EditorStyles.ToolbarButton : EditorStyles.ToolbarPrimary], running ? IconName.Pause : IconName.Play,
       accessibilityLabel: compact ? "Simulation: " + label : null);
-    final effect = app.kinematicPreview != null
-      ? (running ? ": freeze the geometry preview" : ": resume the geometry preview")
-      : running ? ": freeze time, keeping the simulation" : ": run the simulation";
+    final effect = if (app.kinematicPreview != null)
+      (if (running) ": freeze the geometry preview" else ": resume the geometry preview") else if (running)
+      ": freeze time, keeping the simulation" else ": run the simulation";
     return Tooltip(action, Text(label + shortcutHint(app, "sim.toggle") + effect), 0.0, 36.0);
   }
 
@@ -338,8 +339,8 @@ class EditorChrome {
     final mission = app.missionController.status();
     final missionFailed = mission != null && mission.progress.failure != null;
     final text = simulationStateLabel(app);
-    final dotColor = missionFailed
-      ? tokens.danger : app.simulation.isRunning() ? tokens.success : active ? tokens.warning : tokens.textSecondary;
+    final dotColor = if (missionFailed) tokens.danger else if (app.simulation.isRunning()) tokens.success
+      else if (active) tokens.warning else tokens.textSecondary;
     final chip = LayoutStyle {
       direction = LayoutDirection.LeftToRight,
       childAlignY = LayoutAlignmentY.Center,
@@ -360,9 +361,8 @@ class EditorChrome {
   public static function simulationStateLabel(app:ReferenceEditorApp):String {
     if (app.kinematicPreview != null) return "Kinematic · geometry only";
     final mission = app.missionController.status();
-    var text = mission != null && (mission.progress.failure != null || app.simulation.isRunning())
-      ? mission.label : app.simulation.isRunning() ? "Running" : app.simulation.isActive()
-      ? "Paused" : "Design";
+    var text = if (mission != null && (mission.progress.failure != null || app.simulation.isRunning())) mission.label
+      else if (app.simulation.isRunning()) "Running" else if (app.simulation.isActive()) "Paused" else "Design";
     if (app.simulation.isActive()) text += " · " + app.simulation.fidelityLabel();
     return (app.simulation.isActive()
       && app.simulation.pending(app.sensors, app.scene)) ? text + " · rebuild pending" : text;
@@ -460,10 +460,10 @@ class EditorChrome {
     if (app.projectLoadingFailure() != null) return "Project could not be opened";
     if (app.lastFailure != null) return app.lastFailure;
     final selected = app.scene.object(app.scene.selectedId);
-    var left = app.simulation.error
-      != null ? "Simulation error: " + app.simulation.error : selected == null
-      ? (app.activeDomain()?.statusSummary(app.session) ?? "Ready")
-      : SelectionReference.statusText(selected.label + " selected", app.scene.pickedFace);
+    var left = if (app.simulation.error
+      != null) "Simulation error: "
+      + app.simulation.error else if (selected == null)(app.activeDomain()?.statusSummary(app.session)
+      ?? "Ready") else SelectionReference.statusText(selected.label + " selected", app.scene.pickedFace);
     final mission = app.missionController.status();
     if (mission != null
       && app.simulation.isActive()
@@ -494,7 +494,7 @@ class EditorChrome {
       if (label != null) return label;
     }
     if (stack != "") return "Variant · " + stack;
-    var mode = app.simulation.isRunning() ? "Running" : app.simulation.isActive() ? "Paused" : "Design";
+    var mode = if (app.simulation.isRunning()) "Running" else if (app.simulation.isActive()) "Paused" else "Design";
     if (app.simulation.isActive() && app.simulation.pending(app.sensors, app.scene)) mode += " · Rebuild pending";
     final worldLabel = switch (app.world.status()) {
       case RobotStatus.Disconnected:

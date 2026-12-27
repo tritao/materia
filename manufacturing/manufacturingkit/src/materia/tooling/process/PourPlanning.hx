@@ -349,8 +349,8 @@ class PourPlanning {
     rule: "process.pour." + suffix,
     affectedIds: [id],
     status: status,
-    severity: status == ToolingCheckStatus.Pass
-      ? ToolingSeverity.Info : status == ToolingCheckStatus.Pending ? ToolingSeverity.Warning : ToolingSeverity.Error,
+    severity: if (status == ToolingCheckStatus.Pass) ToolingSeverity.Info else if (status == ToolingCheckStatus.Pending)
+      ToolingSeverity.Warning else ToolingSeverity.Error,
     message: message,
     evidence: []
   };
