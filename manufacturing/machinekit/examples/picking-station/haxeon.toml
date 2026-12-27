@@ -10,6 +10,6 @@ name = "machinekit-picking-station-example"
 [dependencies]
 cadkit = { workspace = true }
 machinekit = { workspace = true }
-manufacturingkit = { workspace = true }
+"manufacturingkit.sheet" = { workspace = true }
 projectkit = { workspace = true }
 machinekit-structural = { workspace = true }

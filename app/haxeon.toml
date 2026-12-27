@@ -52,6 +52,7 @@ machinekit-pendant-native = { workspace = true }
 machinekit-printing = { workspace = true }
 machinekit-process = { workspace = true }
 manufacturingkit = { workspace = true }
+"manufacturingkit.sheet" = { workspace = true }
 materia-automation = { workspace = true }
 motionkit = { workspace = true }
 motionkit-robot = { workspace = true }
