@@ -15,11 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 KITS = ('core', 'aec', 'manufacturing', 'robotics', 'sim', 'app/src', 'machines', 'tools')
 EXCLUDED_PARTS = {'tests', 'examples', 'build', 'out', 'vendor', 'third_party', 'node_modules', '.git'}
 UNWRAP = re.compile(r'\.\s*unwrap\s*\(\s*\)')
-ALLOWED = {
-    # Validation evidence records the hashes of these two.
-    'core/projectkit/src/materia/project/SceneArtifactProgram.hx': 1,
-    'manufacturing/manufacturingkit/sheet/src/SheetInventory.hx': 1,
-}
+ALLOWED: dict[str, int] = {}
 
 
 def counts(root: Path = ROOT) -> dict[str, int]:

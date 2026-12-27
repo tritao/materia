@@ -271,6 +271,7 @@ class SheetCuttingTests {
   static function inventoryAtomicityAndRemnantReuse():Void {
     final path = "/tmp/materia-sheet-cut-" + std.process.Environment.id() + ".json";
     if (std.fs.Files.metadata(path).isOk()) std.fs.Files.delete(path).unwrap();
+    expectThrow(() -> SheetInventory.open(path), "Cannot read sheet inventory");
     try {
       final inventory = new SheetInventory(fixture(), path);
       inventory.registerSheet("sheet-a", "small-sheet");

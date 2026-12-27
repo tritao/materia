@@ -32,9 +32,13 @@ class SheetInventory implements Observable {
     this.path = path == null ? null : absolutePath(path);
   }
 
-  public static function open(path:String):SheetInventory return new SheetInventory(SheetProjectCodec.decode(std.fs
-    .Files.readText(path).unwrap()),
-    path);
+  public static function open(path:String):SheetInventory {
+    final text = switch std.fs.Files.readText(path) {
+      case Ok(content): content;
+      case Err(e): throw 'Cannot read sheet inventory "$path": ${e.describe()}';
+    };
+    return new SheetInventory(SheetProjectCodec.decode(text), path);
+  }
 
   public function save(?destination:String):Void {
     var target = destination == null ? path : absolutePath(destination);

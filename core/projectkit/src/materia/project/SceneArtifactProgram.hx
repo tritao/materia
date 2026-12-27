@@ -1,6 +1,5 @@
 package materia.project;
 
-
 import materia.project.SceneArtifact.SceneArtifactMachining;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
@@ -22,10 +21,21 @@ class SceneArtifactProgram {
       for (segment in path.split("/")) if (segment == ""
         || segment == "." || segment == "..") throw "Invalid relative machining program path";
       var sha = job.programSha256;
-      if (sha == null
-        || !std.regex.Regex.compile("^[a-f0-9]{64}$").unwrap().isMatch(sha))
+      if (sha == null || !isLowerHexSha256(sha))
         throw "External machining program needs its SHA-256";
     } else if (job.programSha256 != null) throw "Inline program cannot declare an external digest";
+  }
+
+  static function isLowerHexSha256(text:String):Bool {
+    final bytes = text.utf8Bytes();
+    if (bytes.length != 64) return false;
+    for (i in 0...64) {
+      final b = bytes.get(i);
+      final isDigit = b >= "0".code && b <= "9".code;
+      final isHexLower = b >= "a".code && b <= "f".code;
+      if (!isDigit && !isHexLower) return false;
+    }
+    return true;
   }
 
   public static function digest(bytes:Bytes):String {

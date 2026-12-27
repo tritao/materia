@@ -523,6 +523,12 @@ class SceneMachineTests {
     rejects(() -> materia.project.SceneArtifactProgram.resolve(sheet), "missing program reader");
     rejects(() -> SceneArtifact.encode(jobScene(withJob(sidecarJob, null, false, null, null, null, null, null, false,
       null, false, null, null, null, null, "../cabinet.nc"))), "program path traversal");
+    rejects(() -> SceneArtifact.encode(jobScene(withJob(sidecarJob, null, false, null, null, null, null, null, false,
+      null, false, null, null, null, null, null, sha.toUpperCase()))), "uppercase SHA-256 digest");
+    rejects(() -> SceneArtifact.encode(jobScene(withJob(sidecarJob, null, false, null, null, null, null, null, false,
+      null, false, null, null, null, null, null, sha.substr(0, 63)))), "short SHA-256 digest");
+    rejects(() -> SceneArtifact.encode(jobScene(withJob(sidecarJob, null, false, null, null, null, null, null, false,
+      null, false, null, null, null, null, null, "g" + sha.substr(1)))), "non-hex SHA-256 digest");
     rejects(() -> SceneArtifact.encode(jobScene(withJob(sidecarJob, "M2"))), "ambiguous program source");
     rejects(() -> SceneArtifact.encode(jobScene(sheetJob, true)), "machining job without its machine");
   }
