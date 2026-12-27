@@ -3,32 +3,13 @@ package app.bim;
 import app.plugins.LgsWorkbench;
 import app.workbench.ArchitectureWorkbenchAdapter;
 import bimkit.core.Building;
-import framingkit.ConnectionAudit;
+import deliverykit.BuildingWarnings;
+import deliverykit.BuildingWarnings.BuildingWarning;
 import framingkit.ResolvedFraming;
 
-/** Where a warning leads. */
-enum WarningTarget {
-  /** A room or an opening on the plan. */
-  PlanElement;
-  /** An entry of the building's drainage issues. */
-  DrainageIssue(index:Int);
-  /** An entry of the connection audit's errors and reviews. */
-  FramingIssue(index:Int);
-}
-
-/** A check of the whole building that did not pass, and the element it is about. The site and the frame are levels. */
-typedef BuildingWarning = {
-  final target:WarningTarget;
-  final levelId:String;
-  final levelLabel:String;
-  final elementId:String;
-  final elementLabel:String;
-  final reason:String;
-}
-
 /**
- * The checks of the whole building: the warnings of its levels, drainage and steel frame, and the way from a warning to
- * the element it is about. The session holds what is shown; this class only moves it there.
+ * Editor navigation controller for building warnings. Delegates warning aggregation and counting to
+ * `deliverykit.BuildingWarnings` and moves the active editor session to the selected element.
  */
 class BuildingChecks {
   final state:ArchitectureSession;
@@ -49,92 +30,18 @@ class BuildingChecks {
 
   /** The warnings of every level, from the lowest level up, then those of the site and of the steel frame. */
   public function all():Array<BuildingWarning>
-    return planWarnings().concat(drainageWarnings()).concat(framingWarnings());
+    return BuildingWarnings.planWarnings(state.plan)
+      .concat(BuildingWarnings.drainageWarnings(state.plan.building))
+      .concat(framingWarnings());
 
   function framingWarnings():Array<BuildingWarning> {
     final current = state.plan.building;
     if (audited != current) {
-      framing = ResolvedFraming.connected(current) ? list(current, FramingInspector.audit(state)) : [];
+      framing = ResolvedFraming.connected(current)
+        ? BuildingWarnings.framingWarnings(current, FramingInspector.audit(state)) : [];
       audited = current;
     }
     return framing;
-  }
-
-  /** One warning for each kind of issue on a wall, floor or roof, however many of its members have it. */
-  static function list(building:Building, audit:ConnectionAudit):Array<BuildingWarning> {
-    final issues = audit.findings.filter(f -> f.severity != "info");
-    final groups = new Map<String, {first:Int, count:Int}>();
-    for (i => issue in issues) {
-      final key = host(issue) + "/" + issue.code;
-      final group = groups.get(key);
-      if (group == null) groups.set(key, {first: i, count: 1});
-      else groups.set(key, {first: group.first, count: group.count + 1});
-    }
-    return [for (key => group in groups) {
-      final issue = issues[group.first];
-      {
-        target: FramingIssue(group.first),
-        levelId: "framing",
-        levelLabel: "Steel framing",
-        elementId: key,
-        elementLabel: hostLabel(building, host(issue)),
-        reason: FramingInspector.words(issue.code) + (group.count > 1 ? " (" + group.count + ")" : "")
-          + ": " + issue.detail
-      }
-    }];
-  }
-
-  static function host(issue:AuditFinding):String return issue.host.split("/")[0];
-
-  static function hostLabel(building:Building, id:String):String {
-    for (level in building.storeys) {
-      final wall = level.walls.find(w -> w.id == id);
-      if (wall != null) return level.label + " / " + wall.label;
-      final panel = level.horizontalPanels().find(p -> p.id == id);
-      if (panel != null) return level.label + " / " + panel.space.label + " floor";
-    }
-    return building.roofs.find(r -> r.spec.id == id)?.spec?.label ?? "Steel frame";
-  }
-
-  function drainageWarnings():Array<BuildingWarning>
-    return [for (i => issue in state.plan.building.drainageIssues) {
-      target: DrainageIssue(i),
-      levelId: "site",
-      levelLabel: "Site & Drainage",
-      elementId: "" + (i + 1),
-      elementLabel: ArchitectureInspector.drainageSummary(issue.kind),
-      reason: issue.message
-    }];
-
-  function planWarnings():Array<BuildingWarning>
-    return [for (level in state.plan.levels) for (entry in state.plan.warnings(level).entries()) {
-      target: PlanElement,
-      levelId: level.id,
-      levelLabel: level.label,
-      elementId: entry.id,
-      elementLabel: warnedLabel(level, entry.id),
-      reason: entry.reason
-    }];
-
-  function warnedLabel(level:bimkit.core.Storey, id:String):String {
-    final room = level.spaces.find(s -> s.id == id);
-    if (room != null) return state.plan.roomLabel(level, room);
-    final tag = state.plan.openingTag(id);
-    for (wall in level.walls) {
-      for (cut in wall.openings) {
-        if (cut.id == id)
-          return tag == "" ? cut.label : cut.label + " " + tag;
-      }
-    }
-    for (polygon in level.polygons) {
-      for (part in polygon.parts) {
-        for (cut in part.openings) {
-          if (cut.id == id)
-            return tag == "" ? cut.label : cut.label + " " + tag;
-        }
-      }
-    }
-    return "#" + id;
   }
 
   /** Shows the warned element's level and centres the plan on the element. Returns what to select, or null. */

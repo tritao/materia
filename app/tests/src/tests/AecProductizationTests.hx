@@ -1,6 +1,5 @@
 package tests;
 
-import app.bim.AecDeliveryState;
 import app.bim.ArchKitPanel;
 import app.bim.FloorPlanEdit.PlanFrame;
 import app.bim.FloorPlanRenderer;
@@ -28,6 +27,7 @@ import archkit.Sheets;
 import archkit.WallDimensions;
 import cabinetrykit.KitchenCabinetBlueprint;
 import componentkit.ComponentRegistry;
+import deliverykit.AecDeliveryState;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.theme.Theme;

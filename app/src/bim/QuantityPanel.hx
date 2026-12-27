@@ -15,6 +15,10 @@ import bimkit.core.QuantitySchedule.QuantityOption;
 import bimkit.core.QuantitySchedule.QuantityRow;
 import bimkit.core.QuantitySchedule.QuantitySummary;
 import cabinetrykit.BaseCabinets;
+import deliverykit.HousingCostState;
+import materia.project.FileAccess;
+import std.Exception;
+import std.fs.Path;
 
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -315,6 +319,68 @@ class QuantityPanel {
     }, style, accessibilityLabel: label));
   }
 
+  function saveCostTemplate(files:Null<SceneFileDialogs>):Void {
+    if (files == null) return;
+    files.chooseExport("Save default prices", "pataias-pt.tsv", (path, error) -> {
+      if (error != null) costs.message = error;
+      else if (path != null) {
+        costs.message = switch HousingCostState.saveTemplate(path) {
+          case Ok(msg): msg;
+          case Err(msg): msg;
+        };
+      }
+    });
+  }
+
+  function loadCostFile(editor:ArchitectureSession, files:Null<SceneFileDialogs>, design:Bool):Void {
+    if (files == null) return;
+    final snapshot = costs.current;
+    files.chooseImport(design ? "Comparison baseline · HXON" : "Pataias prices · TSV", (path, error) -> {
+      if (error != null) {
+        costs.message = error;
+        return;
+      }
+      if (path == null) return;
+      if (!costs.active || editor.tool != "Quantities" || costs.current != snapshot || editor.draft != editor.accepted)
+        {
+        costs.message = "Model changed. Choose the file again.";
+        return;
+      }
+      try {
+        final source = FileAccess.readText(path);
+        final name = Path.of(path).name();
+        if (design) costs.loadBaselineSource(source, name);
+        else costs.loadPricesSource(source, name);
+      } catch (e:Exception) costs.message = "Cannot load file · " + '${e}';
+    });
+  }
+
+  function exportCosts(editor:ArchitectureSession, files:Null<SceneFileDialogs>, panels:Bool = false):Void {
+    final snapshot = costs.current, base = costs.baseline;
+    if (files == null || snapshot == null || base == null || editor.sheets.exporting) return;
+    if (panels && snapshot.measures.panels == null) return;
+    final dialogs = files;
+    final plan = editor.plan;
+    dialogs.chooseExport(panels ? "Export roof panel cuts" : "Export cost comparison",
+      panels ? "Roof-panels.csv" : "Costs.csv", (path, error) -> {
+        if (editor.sheets.exporting) return;
+        if (error != null) costs.message = error;
+        else if (path != null) {
+          if (!costs.active || editor.tool != "Quantities" || costs.current != snapshot || base != costs.baseline
+            || editor.draft != editor.accepted) {
+            costs.message = "Comparison changed. Export again.";
+            return;
+          }
+          costs.message = "";
+          editor.sheets.export(dialogs, panels ? "Exporting roof panel cuts…" : "Exporting costs…",
+            () -> HousingCostState.saveCsv(snapshot, base, panels, path), result -> costs.message = switch result {
+              case Ok(): SheetSettings.BackgroundExport.saved(path, editor.plan != plan);
+              case Err(reason): reason;
+            });
+        }
+      });
+  }
+
   function buildCostsView(editor:ArchitectureSession, files:Null<SceneFileDialogs>, pending:Bool,
       exporting:Bool):View {
     final rows:Array<Keyed> = [];
@@ -323,12 +389,12 @@ class QuantityPanel {
       new Keyed("back", new Button("Schedules", null, () -> costs.active = false)),
       new Keyed("plan", new Button("Back to plan", null, () -> editor.setTool("Select"))),
       new Keyed("rates",
-        new Button("Load rates", null, () -> costs.load(editor, files, false), files != null && !pending))
+        new Button("Load rates", null, () -> loadCostFile(editor, files, false), files != null && !pending))
     ]);
     pushLine(rows, "costFiles", [
       new Keyed("openBase",
-        new Button("Load baseline", null, () -> costs.load(editor, files, true), files != null && !pending)),
-      new Keyed("template", new Button("Save rate template", null, () -> costs.saveTemplate(files), files != null))
+        new Button("Load baseline", null, () -> loadCostFile(editor, files, true), files != null && !pending)),
+      new Keyed("template", new Button("Save rate template", null, () -> saveCostTemplate(files), files != null))
     ]);
     pushText(rows, "priceName", costs.priceName + " · EUR gross");
     pushText(rows, "scope", "Casa Pátio study only. Fixed allowances stay constant. Both designs use the same rates.");
@@ -337,20 +403,19 @@ class QuantityPanel {
     if (costs.message != "") pushText(rows, "costStatus", costs.message);
     if (current != null && baseline != null) {
       final before = new deliverykit.HousingCost(baseline, current.prices);
-      pushLine(rows, "compareTools", [new Keyed("pin", new Button("Replace baseline", null, () -> {
-        costs.baseline = current.measures;
-        costs.baselineName = "Session baseline";
-        costs.message = "Current design pinned for this session.";
-      }, !pending && baseline != current.measures)),
+      pushLine(rows, "compareTools", [
+        new Keyed("pin", new Button("Replace baseline", null,
+          () -> costs.pinCurrentAsBaseline(), !pending && baseline != current.measures)),
         new Keyed("export",
-        new Button("Export costs", null, () -> costs.exportCosts(editor, files),
-        files != null && !pending && !exporting))]);
+          new Button("Export costs", null, () -> exportCosts(editor, files),
+          files != null && !pending && !exporting))
+      ]);
       final layout = current.measures.panels;
       if (layout != null) {
         pushText(rows, "product", layout.product.material + " · " + layout.pieces.length + " panels · "
           + number(layout.ordered) + " m² ordered");
         pushLine(rows, "panelTools", [new Keyed("cuts", new Button("Export roof panel cuts", null,
-          () -> costs.exportCosts(editor, files, true), files != null && !pending && !exporting))]);
+          () -> exportCosts(editor, files, true), files != null && !pending && !exporting))]);
       }
       pushText(rows, "comparison", costs.baselineName + " → current · change");
       function comparison(key:String, name:String, a:Float, b:Float):Void {

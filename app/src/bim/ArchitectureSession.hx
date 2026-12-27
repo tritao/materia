@@ -1,7 +1,5 @@
 package app.bim;
 
-import app.bim.BuildingChecks.BuildingWarning;
-import app.bim.BuildingChecks.WarningTarget;
 import app.cad.HxonCodePanel;
 import app.cad.HxonCodePanel.HxonCodeState;
 import app.cad.HxonSourceLinks;
@@ -19,6 +17,8 @@ import app.workbench.Workbench.WorkbenchContext;
 import archkit.Plan;
 import bimkit.geometry.LiveModel;
 import cadkit.parametric.CompiledBlueprintCache;
+import deliverykit.AecDeliveryState;
+import deliverykit.BuildingWarnings.BuildingWarning;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import std.Observable;
 import std.document.Block;

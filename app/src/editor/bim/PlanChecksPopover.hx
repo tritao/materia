@@ -1,8 +1,8 @@
 package app.editor.bim;
 
 import app.bim.ArchitectureSession;
-import app.bim.BuildingChecks.BuildingWarning;
 import app.editor.viewport.ViewportOverlayCard;
+import deliverykit.BuildingWarnings.BuildingWarning;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

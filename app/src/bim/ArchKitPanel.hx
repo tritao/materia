@@ -7,6 +7,7 @@ import app.editor.viewport.ViewportOverlayCard;
 import app.project.ProjectDocumentSession;
 import app.project.SceneFileDialogs;
 import app.ui.EditorScene;
+import deliverykit.BuildingWarnings.BuildingWarning;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -448,7 +449,7 @@ class ArchKitPanel {
   }
 
   static function floorPlanTopControls(state:ArchitectureSession, level:bimkit.core.Storey,
-      warnings:Array<BuildingChecks.BuildingWarning>, tokens:ThemeTokens, floors:LayoutStyle):Array<Keyed> {
+      warnings:Array<BuildingWarning>, tokens:ThemeTokens, floors:LayoutStyle):Array<Keyed> {
     final camera = state.camera;
     final choicesByLevel = [for (l in state.plan.levels)
       new SelectOption<String>(l.id, l.label + " · " + (l.elevation / 1000) + " m", l.id)];

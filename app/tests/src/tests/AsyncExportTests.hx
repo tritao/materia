@@ -3,7 +3,6 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import app.bim.ArchitectureSession;
 import app.bim.FramingInspector;
-import app.bim.HousingCostState;
 import app.bim.QuantityPanel;
 import app.bim.SheetInspector;
 import app.bim.SheetSettings.BackgroundExport;
@@ -18,6 +17,7 @@ import bimkit.geometry.LiveModel;
 import cabinetrykit.BaseCabinets;
 import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
+import deliverykit.HousingCostState;
 import deliverykit.HousingMeasures;
 import drawingkit.dxf.Drawing2D;
 import drawingkit.dxf.DrawingEntity;
@@ -39,7 +39,7 @@ import std.time.Instant;
  * The exports that run on a worker thread: each goes through the real event queue, and its file has what the same export
  * gives on this thread. The system's file chooser needs a window, so the tests start where it has answered.
  */
-@:access(app.bim.SheetInspector) @:access(app.bim.FramingInspector) @:access(app.bim.QuantityPanel) @:access(app.bim.HousingCostState)
+@:access(app.bim.SheetInspector) @:access(app.bim.FramingInspector) @:access(app.bim.QuantityPanel)
 class AsyncExportTests {
   static inline final LIMIT_SECONDS = 300.0;
 
@@ -275,8 +275,8 @@ class AsyncExportTests {
     final cost = new HousingCost(measures, HousingPrices.parse(HousingPrices.defaults()).unwrap());
     final layout = measures.panels ?? throw new Exception("The study has no roof panels");
     final path = folder.join("costs.csv").toString(), cuts = folder.join("panels.csv").toString();
-    written(events, "Costs", () -> HousingCostState.save(cost, measures, false, path));
-    written(events, "Roof panels", () -> HousingCostState.save(cost, measures, true, cuts));
+    written(events, "Costs", () -> HousingCostState.saveCsv(cost, measures, false, path));
+    written(events, "Roof panels", () -> HousingCostState.saveCsv(cost, measures, true, cuts));
     check(text(path) == cost.csv(measures), "the cost comparison matches");
     check(text(cuts) == layout.csv() && layout.pieces.length > 0, "the roof panel cuts match");
   }

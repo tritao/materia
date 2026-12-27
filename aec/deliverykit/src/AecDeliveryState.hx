@@ -1,34 +1,26 @@
-package app.bim;
+package deliverykit;
 
-import app.blueprint.BlueprintAssemblySession;
 import archkit.Plan;
 import archkit.ServiceReview;
 import archkit.ServiceReview.ServiceClash;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
-import deliverykit.BuildingBudget;
-import deliverykit.HouseCheck;
-import deliverykit.HousingAccounting;
-import deliverykit.HousingCost;
-import deliverykit.KitLockfile;
 import deliverykit.KitLockfile.KitBlueprintPin;
 import deliverykit.KitLockfile.KitLockReport;
-import deliverykit.SiteBudget;
-import deliverykit.SiteCheck;
-import deliverykit.SiteDocument;
-import deliverykit.WallLiningBudget;
 import framingkit.ConnectionAudit;
 import framingkit.ConnectionAudit.AuditFinding;
 import framingkit.ResolvedFraming;
+import framingkit.authoring.FramingAuthoring;
 import std.Exception;
 import std.Observable;
+import std.document.Document;
 import std.fs.Files;
 import std.fs.Path;
 import supplykit.SupplyAccounting.QuantityAccount;
 
 /**
- * Headless-testable live AEC delivery, compliance, accounting, wall-linings, ADR-006 kit lockfile,
- * and multi-building site review state for Materia's desktop editor.
+ * Headless, WASM-safe live AEC delivery, compliance, accounting, wall-linings, ADR-006 kit lockfile,
+ * and multi-building site review state.
  */
 class AecDeliveryState implements Observable {
   public private(set) var revision:Int = 0;
@@ -164,7 +156,7 @@ class AecDeliveryState implements Observable {
     var detectedLockPath:Null<String> = lockfilePath;
     var detectedLockSource:Null<String> = lockfileSource;
     if (documentPath != null && documentPath.trim() != "") {
-      final sibling = BlueprintAssemblySession.siblingLockfilePath(documentPath);
+      final sibling = siblingLockfilePath(documentPath);
       if (Files.metadata(sibling).isOk()) {
         if (Files.readText(sibling) is Ok(content)) {
           detectedLockPath = sibling;
@@ -198,11 +190,10 @@ class AecDeliveryState implements Observable {
       houseCheckError = e.message;
     }
 
-    serviceClashes = switch ServiceReview.clashes(plan,
-      plan.framing ?? componentkit.commands.ExtensionCatalog.builtin().framingExtension()) {
-        case Ok(found): found;
-        case Err(_): [];
-      };
+    serviceClashes = switch ServiceReview.clashes(plan, plan.framing ?? FramingAuthoring.extension()) {
+      case Ok(found): found;
+      case Err(_): [];
+    };
     clashCount = serviceClashes.length;
 
     try {
@@ -459,11 +450,15 @@ class AecDeliveryState implements Observable {
 
   /** Detect whether an HXON source file is a multi-building `Site` document. */
   public static function isSiteSource(source:String):Bool {
-    return switch std.document.Document.parse(source) {
-      case Ok(doc): doc.roots.length == 1 && doc.roots[0].kind == "Site";
+    return switch Document.parse(source) {
+      case Ok(doc): doc.roots.length == 1 && doc.roots[0].kind.toLowerCase() == "site";
       case Err(_): false;
     };
   }
+
+  /** Conventional sibling lockfile path (`materia.lock.hxon`) beside a document path. */
+  public static function siblingLockfilePath(filePath:String):String
+    return siblingPath(filePath, "materia.lock.hxon");
 
   /** Resolve a relative path against a sibling directory, helper for site loading. */
   public static function siblingPath(baseFile:String, relative:String):String {
