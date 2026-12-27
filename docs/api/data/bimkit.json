@@ -29,145 +29,169 @@
        "name": "ElementClass",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "DefinitionClass",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "HostOutput",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "GlobalId",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Project",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Site",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Building",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Storey",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Space",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Wall",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Window",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Door",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Stair",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Roof",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Beam",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Column",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Slab",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "WindowType",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "DoorType",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Aggregates",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Contains",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Hosts",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "BaseLevel",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TopLevel",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -8946,7 +8970,8 @@
        "name": "SourceProperty",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "place",

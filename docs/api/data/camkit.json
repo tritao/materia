@@ -1200,6 +1200,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How far inside the region the level above cleared a ring's start must be for the tool to rapid down to just above\nthat level, millimetres. A start on the region's edge has its cutter flush with the wall that level left, where any\ndrive displacement during the rapid grazes it; such a ring comes down twice this far off the wall and feeds across,\nor guarded when there is no room."
       },
       {

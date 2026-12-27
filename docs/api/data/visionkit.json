@@ -46,13 +46,15 @@
        "name": "CHESSBOARD",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CHARUCO",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "kind",

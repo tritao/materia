@@ -271,7 +271,8 @@
        "name": "SEARCH_AGE_SECONDS",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "motion",
@@ -890,7 +891,8 @@
        "name": "NAME",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "arm",
@@ -1440,7 +1442,8 @@
        "name": "ALIGNMENT_TIMEOUT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ORIENTATION_POLICY",
@@ -1546,6 +1549,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The part of the wrist's speed and acceleration a turn may use."
       },
       {
@@ -1553,6 +1557,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The shortest turn on each side of a corner, in metres."
       },
       {
@@ -1560,6 +1565,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The longest turn on each side of a corner, in metres."
       },
       {
@@ -1567,6 +1573,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The most of a segment a corner may take, as a fraction of its length."
       },
       {
@@ -1574,6 +1581,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Orientations closer than this, in radians, are the same."
       },
       {
@@ -1581,25 +1589,29 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "The ways to turn, in the order a planner tries them: around the corner's edge, along the shortest arc of the wire, and by the rotations' own interpolation."
       },
       {
        "name": "ARC",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ROTATION",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "STYLES",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "turnTime",
@@ -1648,13 +1660,15 @@
        "name": "ARC_ESTABLISHED",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "IGNITION_TIMEOUT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "preparation",
@@ -1871,6 +1885,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Spacing of the poses checked along a straight stretch, in metres."
       },
       {
@@ -1878,6 +1893,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The tip is working the seam within this distance of the weld path, in metres."
       },
       {
@@ -1885,6 +1901,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How far over the approach pose a high entry comes from, in metres."
       },
       {
@@ -1892,6 +1909,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How far the torch lifts while the arc burns back, in metres."
       },
       {
@@ -1899,6 +1917,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "The most segment tries from each reachable entry configuration."
       },
       {
@@ -1906,6 +1925,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The welding cell's margin for arm and air motions, in metres."
       },
       {
@@ -1913,6 +1933,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How far a revolute arm joint prefers to stay from its stops while welding, in radians: a radian\nleaves the torch room to reorient through corners and recoveries without reaching a stop."
       },
       {
@@ -2493,49 +2514,57 @@
        "name": "POSITION_GAIN",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ORIENTATION_GAIN",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MAX_FEEDBACK_SPEED",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MAX_FEEDBACK_ANGULAR_SPEED",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MAX_POSITION_ERROR",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "POSITION_TOLERANCE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ORIENTATION_TOLERANCE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "COMMAND_LIFETIME",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "new",
@@ -3023,13 +3052,15 @@
        "name": "FRAME",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ARC_ESTABLISHED",
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The name the program's input wait reads the established arc under."
       },
       {
@@ -3037,6 +3068,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How long the program waits for the arc to establish, in seconds."
       },
       {
@@ -3044,6 +3076,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How far before the stop a restart begins, in metres."
       },
       {
@@ -3051,6 +3084,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How far the torch lifts while the arc burns back, in metres."
       },
       {
@@ -3058,6 +3092,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Speed of the approach to the start and of the retract, in metres per second."
       },
       {
@@ -3065,6 +3100,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How long the welder may take to become ready before the weld is given up, in seconds."
       },
       {
@@ -3072,6 +3108,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How long a fault may stay up after the arm has stopped before the weld is given up, in seconds."
       },
       {
@@ -3079,6 +3116,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The most the torch turns within one straight piece of a corner's turn, in radians."
       },
       {
@@ -3086,6 +3124,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Cartesian accuracy the seam is followed to, in metres."
       },
       {
@@ -4536,7 +4575,7 @@
       {
        "name": "check",
        "kind": "method",
-       "signature": "(manipulator:Manipulator, toolpath:Toolpath, base_T_work:Transform3, seed:Array<Float>, positionTolerance:Float = 1e-4, orientationTolerance:Float = 1e-3, maxIterations:Int = 100, damping:Float = 0.02, ?toolClearance:CollisionClearance, ?toolJointStep:Null<Float>, maxToolStep:Float = 0.005, checkApproach:Bool = false):ReachabilityResult",
+       "signature": "(manipulator:Manipulator, toolpath:Toolpath, base_T_work:Transform3, seed:Array<Float>, positionTolerance:Float = 1e-4, orientationTolerance:Float = 1e-3, maxIterations:Int = 100, damping:Float = 0.02, ?toolClearance:CollisionClearance, ?toolJointStep:Float, maxToolStep:Float = 0.005, checkApproach:Bool = false):ReachabilityResult",
        "static": true
       }
      ]
@@ -4648,7 +4687,7 @@
       {
        "name": "plan",
        "kind": "method",
-       "signature": "(design:WorkSurface, map_T_surface:Transform3, manipulator:Manipulator, maxPatchWidth:Float, toolWidth:Float, overlap:Float, standoff:Float, feedRate:Float, leadInOut:Float, standoffDistanceMin:Float, standoffDistanceMax:Float, seed:Array<Float>, standoffSteps:Int = 3, lateralSteps:Int = 5, clearance:Float = 0.4, ?obstacles:CollisionDescription, positionTolerance:Float = 1e-4, orientationTolerance:Float = 1e-3, ?toolCollision:Array<CollisionShape>, ?toolObstacles:CollisionDescription, toolClearance:Float = 0.0, ?toolJointStep:Null<Float>, maxToolStep:Float = 0.005, ?makeWorld:() -> CollisionWorld, checkApproach:Bool = false):WorkPatchPlanResult",
+       "signature": "(design:WorkSurface, map_T_surface:Transform3, manipulator:Manipulator, maxPatchWidth:Float, toolWidth:Float, overlap:Float, standoff:Float, feedRate:Float, leadInOut:Float, standoffDistanceMin:Float, standoffDistanceMax:Float, seed:Array<Float>, standoffSteps:Int = 3, lateralSteps:Int = 5, clearance:Float = 0.4, ?obstacles:CollisionDescription, positionTolerance:Float = 1e-4, orientationTolerance:Float = 1e-3, ?toolCollision:Array<CollisionShape>, ?toolObstacles:CollisionDescription, toolClearance:Float = 0.0, ?toolJointStep:Float, maxToolStep:Float = 0.005, ?makeWorld:() -> CollisionWorld, checkApproach:Bool = false):WorkPatchPlanResult",
        "static": true
       }
      ]
@@ -5243,7 +5282,7 @@
       {
        "name": "start",
        "kind": "method",
-       "signature": "(now:Float):Void",
+       "signature": "(_now:Float):Void",
        "doc": "Begins: the first question goes out with the client's next turn."
       },
       {
@@ -5264,6 +5303,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Relative tolerance of two numbers: Klipper reads a decimal and writes a double."
       },
       {
@@ -5893,6 +5933,7 @@
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The same asked of an HTTP `printer/objects/query`."
       },
       {
@@ -9344,7 +9385,8 @@
        "name": "MAXIMUM_SILENCE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "new",
@@ -11970,6 +12012,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Map cells, in metres: fine enough that a wall a tenth of a metre thick covers whole cells."
       },
       {
@@ -11977,6 +12020,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Room left round the obstacles' extent so the robot's own place is always on the map."
       },
       {
@@ -11984,32 +12028,37 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Boxes this far above the floor or higher pass over the robot."
       },
       {
        "name": "FRAME",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "POSITION_TOLERANCE",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How close a `goTo` stands to its pose, in metres and radians."
       },
       {
        "name": "HEADING_TOLERANCE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ARM_ACCELERATION",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed acceleration only for arm joints whose drive model supplies no cap, rad/s²."
       },
       {
@@ -12017,6 +12066,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "A lidar return this close (m) to a mapped cell belongs to the map: it is the room, not an obstacle."
       },
       {
@@ -12024,6 +12074,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Radius (m) of the disk a lidar return stands for: a scan samples the face of what it sees."
       },
       {
@@ -12031,25 +12082,29 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The guard's reaction time (s), the clearance (m) it stops at, and the further distance (m) over which it slows."
       },
       {
        "name": "GUARD_MARGIN",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "GUARD_SLOWDOWN",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MEMORY_SECONDS",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "An obstacle the lidar has lost sight of stays on the map this long (s), unless a scan sees through its place."
       },
       {
@@ -15082,6 +15137,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "Stations in one mesh chunk."
       },
       {
@@ -15089,6 +15145,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Simulation seconds between meshings of what grew."
       },
       {
@@ -18134,6 +18191,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Positions of consecutive segments this close are joined, in metres."
       },
       {
@@ -18141,6 +18199,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The least time the arc burns back with the wire stopped before it is switched off, in seconds. With none, wire and\narc would stop at the same instant and the wire would stick in the pool (the arc model does not flag that, a real\nsupply's burnback does it)."
       },
       {
@@ -18296,6 +18355,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How long the sensor may stay silent before the weld is given up, in seconds."
       },
       {
@@ -18690,6 +18750,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Wire feed speeds below this cannot strike or hold an arc, in metres per minute."
       },
       {
@@ -18697,6 +18758,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How far ahead of the wire tip the work may be for the wire to scratch-start on it, in metres."
       },
       {
@@ -18704,6 +18766,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Time from the strike conditions being met to the arc being established, in seconds."
       },
       {
@@ -18711,6 +18774,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How long the arc may be commanded without lighting before the supply faults, in seconds."
       },
       {
@@ -18718,6 +18782,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The arc's length with the wire tip on the work, in metres."
       },
       {
@@ -18725,6 +18790,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The longest arc that burns, in metres."
       },
       {
@@ -18732,6 +18798,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The wire tip touches the work within this distance, in metres."
       },
       {
@@ -18739,6 +18806,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Open-circuit sensing voltage with the arc off, in volts."
       },
       {
@@ -18746,13 +18814,15 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Rise of the arc voltage with arc length, in volts per metre (1.2 V/mm)."
       },
       {
        "name": "MIN_ARC_VOLTAGE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "config",
@@ -18809,6 +18879,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Length of one station along the seam, in metres."
       },
       {
@@ -18816,6 +18887,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How far from the seam line the wire tip may be and still deposit into the seam, in metres."
       },
       {
@@ -18823,6 +18895,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How far past an end of the seam the tip may be and still deposit into its end station, in metres."
       },
       {
@@ -19056,19 +19129,22 @@
        "name": "ARC_KEEPS_ON_STOP",
        "kind": "var",
        "signature": ":Bool",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "WIRE_SPEED_KEEPS_ON_STOP",
        "kind": "var",
        "signature": ":Bool",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "VOLTAGE_KEEPS_ON_STOP",
        "kind": "var",
        "signature": ":Bool",
-       "static": true
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -19127,49 +19203,57 @@
        "name": "SENSOR_KIND",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ARC",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CURRENT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "VOLTAGE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TOUCH",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "FAULT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "POWER",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "SENSOR_COUNT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "declarations",
@@ -19347,49 +19431,57 @@
        "name": "KIND",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ARC",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CURRENT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "VOLTAGE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TOUCH",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "FAULT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "POWER",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "COUNT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "idle",

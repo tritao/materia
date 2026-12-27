@@ -217,13 +217,15 @@
        "name": "METRES_PER_MM",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MM_PER_METRE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "mmToMetres",

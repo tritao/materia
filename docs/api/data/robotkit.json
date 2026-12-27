@@ -1765,6 +1765,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The distance bodies must keep, in metres."
       },
       {
@@ -1772,6 +1773,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The distance a tool body must keep from fixed bodies where it works, in metres."
       },
       {
@@ -2507,6 +2509,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "Coil pulse that shifts the latched spool."
       },
       {
@@ -7876,7 +7879,8 @@
        "name": "GRAVITY",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "checkPath",
@@ -8015,7 +8019,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(tool:Tool, obstacles:CollisionDescription, makeWorld:() -> CollisionWorld, clearance:Float = 0.0, ?maxJointStep:Null<Float>, maxToolStep:Float = 0.005)"
+       "signature": "(tool:Tool, obstacles:CollisionDescription, makeWorld:() -> CollisionWorld, clearance:Float = 0.0, ?maxJointStep:Float, maxToolStep:Float = 0.005)"
       }
      ]
     }
@@ -11358,7 +11362,8 @@
        "name": "CURRENT_VERSION",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "schemaVersion",
@@ -11511,7 +11516,7 @@
        "name": "coupledLimits",
        "kind": "method",
        "signature": "(id:JointId, ?steady:SteadyLoads, motorSpaceBounds:Bool = false, ?accelerationSpeed:Float):JointLimits",
-       "doc": "When `accelerationSpeed` is supplied, a constant acceleration envelope must fit\nevery motor's torque curve over [0, accelerationSpeed], rather than its zero-speed peak.\nThe speed is in this axis's units; coupled motor speed sums use the same box as velocity caps."
+       "doc": "Joint `id`'s limits, tightened by every joint that moves with it through couplings and by\nthe actuators that drive them, in `id`'s units. A lead screw's speed limit caps the axis it\nturns with; a motor caps it at its rate through the ratios. For a sliding joint driven by\nactuators, acceleration is also capped at their summed force, through each coupling's\nefficiency, over the mass the joint carries plus every coupled joint's turning inertia (rotor\narmature included) seen through the ratio. Gravity and friction are left out. A missing limit is null; zero is a stopped joint. With `steady` loads, the force left for acceleration is what the motors give\nless their drag, the axis's rail friction and its weight (see `SteadyLoads`).\n\nA follower that sums several leaders (a CoreXY motor) binds each leader inside a box: the axis's\nspeed is limited to the follower's limit over the sum of the ratios' magnitudes (through chains,\n`couplingWeight`), so every combination of moves within the per-axis limits stays inside it.\n`motorSpaceBounds` returns the single-axis velocity and jerk envelopes instead: callers must enforce\nthe coupled motor rows in their planner and retain follower limits in the runtime. Acceleration\nstill uses the load-sharing envelope below, with torque checked against the complete drive model.\nEach axis likewise gets only its share of such a motor's force, in proportion to its ratio.\n\nWhen `accelerationSpeed` is supplied, a constant acceleration envelope must fit\nevery motor's torque curve over [0, accelerationSpeed], rather than its zero-speed peak.\nThe speed is in this axis's units; coupled motor speed sums use the same box as velocity caps."
       },
       {
        "name": "materializeLimits",
@@ -12350,6 +12355,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Mass given to a link without an `inertial`, which the runtime requires to be positive."
       },
       {
@@ -12558,19 +12564,22 @@
        "name": "DEFAULT_RESOLUTION",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "DEFAULT_MARGIN",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "DEFAULT_CLEARANCE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "navigationMargin",
@@ -25138,6 +25147,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How far from the link an object may be for the vacuum to seal on it, in metres."
       },
       {
@@ -25145,6 +25155,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed tilt of the sealed body against the cup that a bellows cup still seals through, in radians (5 degrees)."
       },
       {
@@ -26052,13 +26063,15 @@
        "name": "ROBOT_BASE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ROBOT_LINK",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "stepIndex",
@@ -26162,6 +26175,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "The deterministic, dependency-free test backend."
       },
       {
@@ -26169,6 +26183,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "The MuJoCo backend; must be built in."
       },
       {
@@ -26189,6 +26204,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "Most no-slip friction passes per MuJoCo contact solve, in every MuJoCo world. Soft-contact friction creeps\nunder any tangential load, even far below its limit (a clamped blank crept 0.87 mm under a 120 N cutting\nload), so the no-slip pass makes static friction hold. The pass stops once its residual meets MuJoCo's\ntolerance, so the cap costs time only where it is needed. A small scene converges in a few passes, but the\nmachine tending cell's coupled contacts (pads, vise, trays and resting blanks) did not in 10: a gripped\nblank swung up to 61 mrad about the jaw axis during transport and was seated 124 mrad off. With 100,\nMuJoCo's own default solver budget, it holds and seats within 0.25 mrad."
       },
       {
@@ -26335,31 +26351,36 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "`input` kinds of `setInput`."
       },
       {
        "name": "SENSOR_ATTACHED",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "BLAST",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "SENSOR_OPEN",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "SENSOR_SHORT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "new",
@@ -26415,6 +26436,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Reserve 2% of acceleration for clock fitting (up to 0.5% rate error) and float polynomial conversion."
       },
       {
@@ -27657,7 +27679,8 @@
        "name": "ITERATIONS",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "between",
@@ -27679,6 +27702,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "Hulls with more vertices than this are boxed (the triple search is cubic)."
       },
       {
@@ -27686,6 +27710,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "The most sweeps over the planes the nearest-point search makes."
       },
       {
@@ -27762,7 +27787,8 @@
        "name": "KEEPS_ON_STOP",
        "kind": "var",
        "signature": ":Bool",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "channel",
@@ -27857,13 +27883,15 @@
        "name": "TARGET_KEEPS_ON_STOP",
        "kind": "var",
        "signature": ":Bool",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "FAN_KEEPS_ON_STOP",
        "kind": "var",
        "signature": ":Bool",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "target",
@@ -27955,86 +27983,100 @@
        "name": "KIND",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TEMPERATURE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TARGET",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "DUTY",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "AT_TARGET",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "FAULT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "COUNT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "SENSOR_OPEN",
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "Fault codes, as the controller latches them: the numbers of `fault` in `robotkit/device_protocol/boards/heater.rs`."
       },
       {
        "name": "SENSOR_SHORT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "OVER_TEMPERATURE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "NOT_HEATING",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "LEFT_BAND",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "COLD_EXTRUSION",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "INVALID",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "off",
@@ -28233,151 +28275,176 @@
        "name": "SENSOR_KIND",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TORQUE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ANGLE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "SPEED",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "STROKE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "PHASE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "RESULT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "VACUUM",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "SENSOR_COUNT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "IDLE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ENGAGE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "RUN_DOWN",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "SNUG",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "FINAL",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "COMPLETE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "NONE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "OK",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "NO_SCREW",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "NO_START",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CROSS_THREAD",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "STRIPPED",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "EARLY_HIGH_TORQUE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ANGLE_OUT_OF_WINDOW",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "RUN_DOWN_TOO_LONG",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "SCREW_LOST",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "valid",
@@ -28791,7 +28858,8 @@
        "name": "GRAVITY",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "checkPath",
@@ -28870,7 +28938,8 @@
        "name": "KEEPS_ON_STOP",
        "kind": "var",
        "signature": ":Bool",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "channel",

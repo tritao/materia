@@ -562,25 +562,29 @@
        "name": "AXIS_X",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "AXIS_Y",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "AXIS_Z",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ALL_AXES",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "body",
@@ -977,6 +981,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "`jointSource` of a joint that sums several DOF terms."
       },
       {
@@ -1966,6 +1971,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "A stop is stationary when ‖Jᵀe‖ <= this × ‖J‖‖e‖ (plus a tiny absolute floor). A large-residual problem,\nsuch as an unclosable loop, approaches its least-squares point only linearly, so an absolute test let it run\nout of iterations there: an unclosable four-bar ends at ≈ 1e-6 while unfinished solves sit at 0.1–1."
       },
       {

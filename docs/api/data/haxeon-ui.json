@@ -4624,6 +4624,7 @@
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The scope that is always active: a command registered in it runs wherever no more specific scope binds its\nshortcut."
       },
       {
@@ -9575,6 +9576,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "The format version this build writes and reads."
       },
       {
@@ -10271,6 +10273,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "A swipe toward the left: a swipe event's `direction`."
       },
       {
@@ -10278,6 +10281,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "A swipe toward the right: a swipe event's `direction`."
       },
       {
@@ -10391,6 +10395,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How far back, in seconds, samples count."
       },
       {
@@ -10806,7 +10811,7 @@
       {
        "name": "fromSettings",
        "kind": "method",
-       "signature": "(enabled:Bool, variable:(String) -> Null<String>, ?mode:Null<CollectorMode>):FrameGcScheduler",
+       "signature": "(enabled:Bool, variable:(String) -> Null<String>, ?mode:CollectorMode):FrameGcScheduler",
        "static": true,
        "doc": "The scheduler the host asks for: `enabled` from its options (`HostDiagnostics.frameCollection`), and `mode` from\n`UiHostOptions.collectorMode`. Applies `mode` while respecting explicit `HL_GC_*` environment variables; when\n`mode` is null and `enabled` is true, sets the collector's minimum trigger to `MinTriggerBytes` unless\n`HL_GC_MIN_TRIGGER` was set."
       },
@@ -12503,6 +12508,7 @@
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The custom property type id it edits."
       },
       {
@@ -12527,6 +12533,7 @@
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The custom property type id it edits."
       },
       {
@@ -13729,6 +13736,7 @@
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The custom property type id it edits."
       },
       {
@@ -14942,6 +14950,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "The version of the saved file's format."
       },
       {
@@ -15091,6 +15100,7 @@
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The store state key the bindings are saved under."
       },
       {
@@ -27655,6 +27665,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "Lines longer than this many code points are cut into bounded pieces."
       },
       {
@@ -27662,6 +27673,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "Target code-point length for each piece."
       },
       {
@@ -27669,6 +27681,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "Edited pieces shorter than this merge with an adjacent piece of the same line."
       },
       {

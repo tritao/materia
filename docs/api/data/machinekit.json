@@ -1481,6 +1481,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Standard annealed copper (100% IACS) resistivity at 20 C, ohm m."
       },
       {
@@ -1488,6 +1489,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Standard annealed copper temperature coefficient of resistance at 20 C, 1/K."
       },
       {
@@ -1872,6 +1874,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Minimum ratio of PWM switching frequency to fundamental electrical frequency for FOC."
       },
       {
@@ -2079,25 +2082,29 @@
        "name": "CONTACT_TOLERANCE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "OVERLAP_LIMIT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MESH_OVERLAP_LIMIT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "RUNNING_GAP",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Default running gap between bodies that move relative to each other, mm."
       },
       {
@@ -2105,6 +2112,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Default contact area for a fixed mate that carries other members, mm² (25 x 25)."
       },
       {
@@ -4298,7 +4306,8 @@
        "name": "ENGAGEMENT_DIAMETERS",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "housing",
@@ -4574,6 +4583,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed power efficiency of a single lubricated spur mesh."
       },
       {
@@ -5013,13 +5023,15 @@
        "name": "TOLERANCE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "EDGE_DIAMETERS",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Centre-to-edge distance of a derived hole in a footprint, in nominal diameters."
       },
       {
@@ -5027,6 +5039,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Lead's 2026-11-07 made-steel thread rule: centre >=d and wall beyond major >=d/2."
       },
       {
@@ -5034,6 +5047,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Centre-to-centre distance of holes derived in one footprint, in nominal diameters."
       },
       {
@@ -5041,6 +5055,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Back wall left behind a blind drilling, mm."
       },
       {
@@ -5048,6 +5063,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The driver's way in along the axis beyond a head or nut: a hex key's short arm, mm."
       },
       {
@@ -5055,6 +5071,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Nuts stand this many pitches beyond the plate's washer: the screw shows at least this far past the nut."
       },
       {
@@ -5070,6 +5087,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The share of a hole's diameter the clearance volumes take, so a modelled hole's polygons and rounding do not catch."
       },
       {
@@ -5212,31 +5230,36 @@
        "name": "FRICTION",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "UTILISATION",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "PEAK_FACTOR",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MOMENTARY_FACTOR",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "PIN_SHEAR_STRENGTH",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "ASSUMED shear strength of a hardened dowel pin, MPa."
       },
       {
@@ -5244,6 +5267,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "ASSUMED shear strength of a milled step in mild or C45 steel (0.58 of a 240 MPa yield), MPa."
       },
       {
@@ -5251,6 +5275,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "ASSUMED bearing yield of the weaker part (6061-T6 aluminium), MPa."
       },
       {
@@ -5458,6 +5483,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "Current MachineKit assembly format; older descriptions must be regenerated."
       },
       {
@@ -7238,13 +7264,15 @@
        "name": "MINIMUM_ENGAGEMENT_DIAMETERS",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TIP_CLEARANCE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "motor",
@@ -8517,6 +8545,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Distance between the sampled poses of a removal, mm."
       },
       {
@@ -8524,6 +8553,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The most clearance a removal path keeps from the members that were farther away when it starts, mm: a part is slid out of a fit (a cartridge out of\nits clamp, a belt off its pulleys), so the running gap of the machine in operation does not apply: the path may touch what it passes, but not enter it.\nRaise it to hold removal paths to a clearance (at most the check's running gap)."
       },
       {
@@ -8531,12 +8561,13 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Least fall of a channel floor toward its drain, mm per mm."
       },
       {
        "name": "run",
        "kind": "method",
-       "signature": "(assembly:MachineAssembly, flat:FlatAssembly, state:AssemblyState, posed:PosedParts, diagnostics:Diagnostics, overlapLimit:Float, runningGap:Null<Float>, rest:Map<String, Float>, ?allowed:(String, String) -> Float, ?procedures:Array<String>):Void",
+       "signature": "(_assembly:MachineAssembly, flat:FlatAssembly, state:AssemblyState, posed:PosedParts, diagnostics:Diagnostics, overlapLimit:Float, runningGap:Null<Float>, rest:Map<String, Float>, ?allowed:(String, String) -> Float, ?procedures:Array<String>):Void",
        "static": true
       }
      ]
@@ -8665,37 +8696,43 @@
        "name": "SHAFT_Y",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "SCREW_Z",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "RAIL_Z",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CARRIAGE_Z",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CARRIAGE_Y",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "PLATE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "new",
@@ -16473,6 +16510,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "DIN-rail contactors and miniature circuit breakers, 1040–1460: Schneider TeSys D LC1D09 (45×77×95 mm, 0.48 kg,\nhttps://www.farnell.com/datasheets/3449660.pdf), Schneider Acti9 iC60N 3P (54×85×78.5 mm, 0.375 kg,\nhttps://123elec.com/media/wysiwyg/telechargement/document/Fiche-technique-disjoncteur-Schneider-Acti9-iC60-A9F74316.pdf),\nABB S203 (52.5×88×69 mm, 0.375 kg)."
       },
       {
@@ -16480,6 +16518,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "DIN-rail electronic modules such as safety relays: Pilz PNOZ s4 (22.5×98×120 mm, 185 g,\nhttps://www.pilz.com/download/open/OM_PNOZ_s4_21396-EN-23.pdf), about 700."
       },
       {
@@ -16487,6 +16526,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Enclosed switch-mode DC power supplies and rectifiers, 910–1150: Mean Well LRS-150-24, LRS-350-24 and SDR-240-24\n(https://www.meanwell.com/Upload/PDF/LRS-350/LRS-350-SPEC.PDF and the LRS-150 and SDR-240 sheets)."
       },
       {
@@ -16494,6 +16534,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Variable-frequency drives of 1.5–5.5 kW, 490–810: Delta MS300 frames B3 to D2\n(https://www.farnell.com/datasheets/3171459.pdf), ABB ACS580-01 frames R1 and R2 (hardware manual\n3AXD50000044794). Book-style drives sit near 750, wall-mount drives with cable boxes near 500."
       },
       {
@@ -16501,6 +16542,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Aluminium-housed braking resistors, 1400–1950: Delta BR080W200 to BR1K0W020\n(https://www.mouser.lt/datasheet/3/1208/1/Delta_Brake_Resistors_Data_Sheet.pdf)."
       },
       {
@@ -16508,6 +16550,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Equipped robot and machine controller cabinets, 230–750: ABB IRC5 single cabinet and IRC5 Compact\n(https://library.e.abb.com/public/c13e1c5490c61230c125796000515137/IRC5%20datasheet%20PR10258%20EN_R13.pdf),\nYaskawa YRC1000micro, Universal Robots UR5e control box. Floor cabinets near 300, compact controllers near 450."
       }
      ]
@@ -17226,7 +17269,7 @@
       {
        "name": "record",
        "kind": "method",
-       "signature": "(builder:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "signature": "(_builder:DocumentBuilder, _detail:ComponentDetail):Null<Feature>",
        "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
@@ -17562,13 +17605,15 @@
        "name": "MAX_SETUPS",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MAX_EXTENT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "kind",
@@ -18296,6 +18341,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Diameters of engagement each part gives a dowel, at least."
       },
       {
@@ -18303,6 +18349,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Air relief left at the bottom of a blind dowel hole, mm."
       },
       {
@@ -21549,19 +21596,22 @@
        "name": "CLEARANCE_POLICY_ID",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "STEEL_POLICY_ID",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ASSEMBLY_PRELOAD_REFERENCE",
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "Existing published maximum assembly preload, class 8.8, mu=0.125.\nThis is the demand/sizing reference, not measured tightening evidence.\nThe table source is Optimas; VDI 2230 is the engagement basis below."
       },
       {
@@ -21569,6 +21619,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "VDI 2230 Part 1 theoretical 1.3D for Rm >500 MPa / class 8.8,\nconservatively using that strength band for C45 bright Rm >=580 MPa.\nBossard, Length of engaged thread, 01-2025, bracketed VDI values:\nhttps://assets.eu.ctfassets.net/0vp0u5uh75zd/3wPlDC2XQOYT3XOdwCk6lz/9a9282ffd29746a7a7f6b0149509f1cf/052_Length_engaged_thread_Fastening_EN_01_2025.pdf\nEffective full-thread overlap excludes runout and chamfer."
       },
       {
@@ -21576,6 +21627,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "In-house machining allowance: two pitches for a bottoming tap runout.\nUsable full thread ends before this zone; drill depth includes it."
       },
       {
@@ -21583,6 +21635,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "In-house: one pitch of free usable thread beyond the screw tip."
       },
       {
@@ -21590,6 +21643,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "In-house: a quarter diameter of intact steel closes the resin path."
       },
       {
@@ -21597,6 +21651,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "In-house: one diameter of radial steel limits edge breakout and dilation;\nthis geometric rule does not establish anchorage capacity in the casting."
       },
       {
@@ -21604,6 +21659,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "In-house minimum separation between machined features; not bolt clearance."
       },
       {
@@ -21706,7 +21762,8 @@
        "name": "PORT_CONNECTION",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "defineAssembly",
@@ -22227,7 +22284,8 @@
        "name": "KEY",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "encode",
@@ -22918,43 +22976,50 @@
        "name": "BRACKET",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "SHA256",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CAD_URL",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "DRAWING_URL",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "NUT",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CAP20",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CAP2040",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ids",
@@ -26507,25 +26572,29 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed SFU1605 race root; not a formula for other nominal sizes."
       },
       {
        "name": "JOURNAL_DIAMETER",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "JOURNAL_LENGTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "INPUT_JOURNAL_LENGTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "inputJournalLength",
@@ -26619,7 +26688,8 @@
        "name": "STATION",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "recipeType",
@@ -26901,13 +26971,15 @@
        "name": "SHEET",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CLEARANCE",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Room either side of the links, millimetres."
       },
       {
@@ -28821,6 +28893,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The damping of a steel screw drive, as a ratio of critical damping (assumed: a ball screw shaft rings a little)."
       },
       {
@@ -28828,6 +28901,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed axial stiffness of the fixed end's support bearings (an angular-contact pair, preloaded), N/mm: about 200 N/um."
       },
       {
@@ -28847,6 +28921,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Young's modulus of steel, Pa."
       },
       {
@@ -28854,6 +28929,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Density of steel, kg/m³."
       },
       {
@@ -29228,6 +29304,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed rolling efficiency for the generic ball-race family."
       },
       {
@@ -29431,6 +29508,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Bearing and seal losses outside the copper loss: not published, assumed as for the generic servos."
       },
       {
@@ -30235,13 +30313,15 @@
        "name": "NOMINAL",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MEASURED",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "spec",
@@ -30372,13 +30452,15 @@
        "name": "NOMINAL",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "SUPPLIER",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "spec",
@@ -30683,19 +30765,22 @@
        "name": "HIWIN_MG",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "HIWIN_2008",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "HIWIN_2024",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "spec",
@@ -30869,7 +30954,7 @@
        "name": "record",
        "kind": "method",
        "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The strip's section along +Z: chamfered edges and the shallow reading track in the top face; the envelope is the plain strip."
+       "doc": "The tape: chamfered top edges and a 4 mm graduation track recessed 0.1 mm along its middle. Envelope detail is its box, which also sets the mass.\nThe strip's section along +Z: chamfered edges and the shallow reading track in the top face; the envelope is the plain strip."
       },
       {
        "name": "massGeometry",
@@ -30976,7 +31061,7 @@
        "name": "record",
        "kind": "method",
        "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The square plate with its spigot; the preview bores it, recesses the motor's pilot and taps the four bolts as one holes step."
+       "doc": "Undimensioned recess depth is a visual approximation from the drawing.\nThe square plate with its spigot; the preview bores it, recesses the motor's pilot and taps the four bolts as one holes step."
       },
       {
        "name": "recipeType",
@@ -31080,7 +31165,8 @@
        "name": "NOMINAL",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "spec",
@@ -31826,6 +31912,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Material kept beyond the flange rim at the top, and between a flange hole and the bar edge, mm."
       },
       {
@@ -31833,19 +31920,22 @@
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "Thread and depth of the carriage holes in the base end."
       },
       {
        "name": "BASE_DEPTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MIN_THICKNESS",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Least thickness, mm: the pilot engagement, and the base holes' edge distance."
       },
       {
@@ -31853,25 +31943,29 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The dowels of a pinned block (`pinned`): two Ø6 H7 on the base end, 10 mm either side of the screw axis, `PIN_DEPTH` deep in the block (one diameter\nof engagement plus the 1 mm relief of a blind hole). They carry the thrust the screws' friction cannot (a crash), so the block is located against it."
       },
       {
        "name": "PIN_OFFSET",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "PIN_DEPTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "BASE_EDGE",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Distance from the block's side to the base holes' centres, mm, unless a machine asks for another (`baseEdge`)."
       },
       {
@@ -32562,7 +32656,7 @@
        "name": "record",
        "kind": "method",
        "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "Turned: the connector plug and collar, the threaded barrel and the sensing face; the envelope is the barrel's cylinder."
+       "doc": "The envelope is the barrel's cylinder. The preview has a connector end at the mount (z = 0), a fine-pitch\nmetric threaded barrel (a cosmetic thread, M8x1 or M12x1) and the sensing cap at the face (z = length).\nTurned: the connector plug and collar, the threaded barrel and the sensing face; the envelope is the barrel's cylinder."
       },
       {
        "name": "massGeometry",
@@ -33913,7 +34007,8 @@
        "name": "NOMINAL",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "spec",
@@ -34807,6 +34902,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Room left round a flange screw head for its driver, mm (assumed: no maker's drawing gives the corner relief)."
       },
       {
@@ -35093,32 +35189,37 @@
        "name": "COUPLING_DIAMETER",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "COUPLING_LENGTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "LOCK_LENGTH",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "M25 x 1.5 lock thread, root envelope, and its relief."
       },
       {
        "name": "LOCK_ROOT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "FLOAT_MARGIN",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Floating journal beyond the bearing and the ring groove."
       },
       {
@@ -36727,13 +36828,15 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Dowel diameter and how far inboard of the two farthest bolts it sits (assumed: the catalogue feet carry no dowel holes)."
       },
       {
        "name": "DOWEL_INBOARD",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "new",
@@ -37615,6 +37718,7 @@
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The source name a model gives a display that the pendant firmware's core fills."
       },
       {
@@ -37622,6 +37726,7 @@
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The axis selector: its detent index is the pendant's position (0 is OFF)."
       },
       {
@@ -37629,6 +37734,7 @@
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The step selector: its detent index is x1, x10 or x100."
       },
       {
@@ -37636,62 +37742,72 @@
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The hand wheel's rotation; 400 counts per turn."
       },
       {
        "name": "WHEEL_ENABLE",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ESTOP",
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The E-stop's head: pushed in, the chain is open. The pendant only reads it back; the chain itself is hard wired."
       },
       {
        "name": "START",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "HOLD",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "STOP",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "F1",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "F2",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "F3",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "LED_SOURCE",
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The source name of a key's LED; its output is the key's own signal name (`keys()`)."
       },
       {
@@ -39133,31 +39249,36 @@
        "name": "WIDTH",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "HEIGHT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "POWER_ON",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "POWER_DIM",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "POWER_OFF",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "new",
@@ -39802,7 +39923,8 @@
        "name": "CUSTOM",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "stockRow",
@@ -40017,7 +40139,8 @@
        "name": "CUSTOM",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "row",
@@ -40331,7 +40454,8 @@
        "name": "CUSTOM",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "row",
@@ -40743,25 +40867,29 @@
        "name": "DEFAULT_LENGTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "DEFAULT_WIDTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "DEFAULT_HEIGHT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "DEFAULT_MASS_KG",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "nominalVolts",
@@ -41280,19 +41408,22 @@
        "name": "RAIL_WIDTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "RAIL_DEPTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "FRONT_WINDOW",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "view",
@@ -41470,6 +41601,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Copper's resistivity at 20 °C, ohm mm² / m."
       },
       {
@@ -45886,6 +46018,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Klipper keeps PID gains times 255, as a duty of 0 to 255."
       },
       {
@@ -46334,7 +46467,8 @@
        "name": "MARKER",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "new",
@@ -46401,7 +46535,8 @@
        "name": "KELVIN",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "spec",
@@ -49513,31 +49648,36 @@
        "name": "LENGTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "WIDTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "HEIGHT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MASS",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "WINDOW_INSET",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Window centre inset from the housing's -Y edge, millimetres."
       },
       {
@@ -49545,6 +49685,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Installation clearance between the central optical ray and the gas nozzle, millimetres."
       },
       {
@@ -49857,7 +49998,8 @@
        "name": "TCP_PART",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "spec",
@@ -50640,19 +50782,22 @@
        "name": "WALL",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CAP",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "PORT_RADIUS",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "seat",
@@ -50812,13 +50957,15 @@
        "name": "RATIO",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "EFFICIENCY",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "size",
@@ -50994,13 +51141,15 @@
        "name": "GAP",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "THICKNESS",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "length",
@@ -51130,25 +51279,29 @@
        "name": "WALL",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "END_DEPTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CLOCKING",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ACCESS_RADIUS",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "length",
@@ -51288,19 +51441,22 @@
        "name": "CLEARANCE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "WALL",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "HUB_DEPTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "seat",
@@ -51360,31 +51516,36 @@
        "name": "COUNT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "PILOT_DEPTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "PILOT_CLEARANCE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "HOLE_RADIUS",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ENGAGEMENT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "hubRadius",
@@ -51525,43 +51686,50 @@
        "name": "VALVE_COUNT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "VALVE_COIL_OUTPUTS",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "GRIPPER_A_BODY",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "GRIPPER_B_BODY",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TOOL_CHANNEL_A",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TOOL_CHANNEL_B",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "INTER_GRIPPER_CLEARANCE_MM",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed free edge clearance between the two separately valved gripper envelopes."
       },
       {
@@ -52372,13 +52540,15 @@
        "name": "OUTER_DIAMETER_MM",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "PORT_STAND_OFF_MM",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "sideReach",
@@ -52709,13 +52879,15 @@
        "name": "FINGER_LEFT",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "FINGER_RIGHT",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "spec",
@@ -52909,6 +53081,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed side clearance between the housing and the open-jaw envelope."
       },
       {
@@ -52916,32 +53089,37 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed carriage tongue running on the housing's relieved guide floor."
       },
       {
        "name": "GUIDE_TONGUE_HEIGHT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CYLINDER_BRACKET_THICKNESS",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed side bracket plate thickness and attachment overlap on the housing."
       },
       {
        "name": "CYLINDER_BRACKET_LAP",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "SWITCH_EDGE_CLEARANCE",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Nominal endpoint switch window and clearance between it and width feedback, in mm."
       },
       {
@@ -52949,6 +53127,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed static/kinetic rubber-to-workpiece contact coefficient for the replaceable pads."
       },
       {
@@ -52956,6 +53135,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Legacy hard-contact assumption; replace with calibrated pad response when available."
       },
       {
@@ -52963,6 +53143,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Inward reach of each optional support step beneath the blank."
       },
       {
@@ -52970,6 +53151,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Small overlap joins the step to the finger without leaving a collision seam."
       },
       {
@@ -54489,7 +54671,8 @@
        "name": "TOLERANCE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "find",
@@ -56134,13 +56317,15 @@
        "name": "STEEL_SOURCE",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "STAINLESS_SOURCE",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "catalog",
@@ -56616,19 +56801,22 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "ISO 4162 Figure 1 note 2: incomplete thread u < 2P. Exclude that\nupper runout from the full-thread interval used by the hole policy."
       },
       {
        "name": "DIMENSION_SOURCE",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "STANDARD_SOURCE",
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "BIS IS 15582:2005, identical adoption of ISO 4162:1990, Table 1:\nc_min, da(Type F)_max, dw_min, b and the M14/M16 rows. The manufacturer's\ncurrent ISO 4162 table confirms the M5..M12 head/flange dimensions."
       },
       {
@@ -59081,69 +59269,80 @@
        "name": "PFEIFER_REFERENCE",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "PFEIFER_REVISION",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "PFEIFER_DOCUMENT",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "LENGTH",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "PFEIFER fixing socket, crimped end: M6 x 40, a=25, e=6; grade 1.4571.\nCatalogue concrete capacity is not mineral-cast anchorage evidence."
       },
       {
        "name": "BORE_DEPTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "THREAD_LENGTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "POLICY",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TIP_GAP_PITCHES",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "In-house study rules: one pitch at the blind bottom; >=0.8 mm sleeve\nligament and >=0.5 mm closed-end material to avoid a resin path. They screen\ngeometry only, not strength. The unverified exterior cannot qualify them."
       },
       {
        "name": "MINIMUM_SLEEVE_WALL",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MINIMUM_CLOSED_END",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "FEATURE_SEPARATION_DIAMETERS",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "In-house machining separation, independently of ISO 273 bolt clearance."
       },
       {
@@ -59391,7 +59590,8 @@
        "name": "ELEMENTS",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "STEEL",
@@ -60259,6 +60459,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Axial gap between the coupling's end and flange bearing A's housing."
       },
       {
@@ -60266,6 +60467,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Gap between the rail and the widest part around the screw."
       },
       {
@@ -64351,6 +64553,7 @@
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The maker the catalogue sections are bought from."
       },
       {
@@ -64436,13 +64639,15 @@
        "name": "SOURCE",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "PDF_SHA256",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "catalog",
@@ -65022,6 +65227,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed power efficiency of a lubricated rack and pinion."
       },
       {
@@ -65262,13 +65468,15 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed chain efficiency and bearing drag; chain stretch and chordal variation are not modelled."
       },
       {
        "name": "DEFAULT_DRAG",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "chain",
@@ -65403,20 +65611,23 @@
        "name": "STANDARD_PRESSURE_ANGLE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MIN_PRESSURE_ANGLE",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Accepted pressure-angle range, 14.5 to 25 degrees: the standard involute systems."
       },
       {
        "name": "MAX_PRESSURE_ANGLE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "moduleSize",
@@ -65633,6 +65844,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed power efficiency of a timing belt drive."
       },
       {
@@ -65640,6 +65852,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed belt-drive drag at a powered pulley, N m."
       },
       {
@@ -65647,6 +65860,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Assumed rolling-bearing drag at a free idler, N m."
       },
       {
@@ -65654,6 +65868,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The damping of a rubber timing belt, as a ratio of critical damping: a carriage on one rings (assumed, not a datasheet value)."
       },
       {
@@ -66355,19 +66570,22 @@
        "name": "HOUSING_MM",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "DEPTH_MM",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MASS_KG",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "model",
@@ -66605,19 +66823,22 @@
        "name": "DIAMETER",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "BOTTLE_HEIGHT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "HEIGHT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "mixture",
@@ -67077,7 +67298,8 @@
        "name": "SIZE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "new",
@@ -67477,6 +67699,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Default push angle for MIG welding, in radians."
       },
       {
@@ -67637,6 +67860,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Two surfaces this close are touching, in millimetres: a bigger gap is a gap, not a seam."
       },
       {
@@ -67787,6 +68011,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Millimetres of air travel one radian of torch reorientation costs."
       },
       {
@@ -67904,6 +68129,7 @@
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The port the work lead leaves by, which the work clamp's lead plugs into."
       },
       {
@@ -67996,7 +68222,8 @@
        "name": "MAX_LEG",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "wireSpeed",
@@ -68193,37 +68420,43 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The breakaway collar, the straight handle, the neck, the nozzle and the tip's reach beyond the\nnozzle, along their axes. The bend sits at the end of the handle."
       },
       {
        "name": "BEND_Z",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "NECK_LENGTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "NOZZLE_LENGTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TIP_PROTRUSION",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "STICKOUT",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Wire past the contact tip when the arc is lit."
       },
       {
@@ -68231,19 +68464,22 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The torch's mass, kg, and the neck's part of it."
       },
       {
        "name": "NECK_MASS",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "NOZZLE_MASS",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "bendDegrees",
@@ -68257,19 +68493,22 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The radii of the neck's parts, for `WeldingTorchNeck`."
       },
       {
        "name": "NOZZLE_R",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TIP_R",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "new",
@@ -68616,7 +68855,8 @@
        "name": "SOLID_WIRE_EFFICIENCY",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "new",

@@ -556,6 +556,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "How many numbers a matrix has: four rows of five, the fifth an offset."
       },
       {

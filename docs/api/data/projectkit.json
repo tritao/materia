@@ -547,7 +547,8 @@
        "name": "VERSION",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "validateStop",
@@ -921,6 +922,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How far a rotation matrix may be from orthonormal (the largest entry of RᵀR − I) and still be taken as a\nrotation: the rounding of entries written to six decimal places. Computed matrices are within 1e-15."
       },
       {
@@ -1942,7 +1944,8 @@
        "name": "METHOD",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "validate",
@@ -2213,1909 +2216,6 @@
       }
      ],
      "doc": "Results of a validated capture, before model-dependent mass/geometry inference."
-    }
-   ]
-  },
-  {
-   "name": "materia.commands",
-   "types": [
-    {
-     "name": "ApplyPresentationEditRequest",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "edit",
-       "kind": "var",
-       "signature": ":PresentationEdit",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(edit:PresentationEdit)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyCheck",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "valid",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "problem",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "What is wrong with an invalid source."
-      },
-      {
-       "name": "summary",
-       "kind": "var",
-       "signature": ":Null<ProjectSummary>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(valid:Bool, problem:Null<String>, summary:Null<ProjectSummary>)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblySource",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(source:String)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblySourceRequest",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "Inline text of an `.assembly.hxon` file (provide either `source` or `path`)."
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "Filesystem path to an `.assembly.hxon` file (resolves relative `import` directives)."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(source:Null<String> = null, path:Null<String> = null)"
-      }
-     ]
-    },
-    {
-     "name": "CommandError",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/CommandError.hx",
-     "doc": "Why a command refused: a stable `code` for programs, and a `message` for people.",
-     "fields": [
-      {
-       "name": "code",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "details",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "toString",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "What a caller over JSON reads, such as `unknown_occurrence: No occurrence \"arm\"`."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(code:String, message:String, details:Null<String> = null)",
-       "doc": "Why a command refused: a stable `code` for programs, and a `message` for people."
-      }
-     ]
-    },
-    {
-     "name": "CommandRegistry",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/CommandRegistry.hx",
-     "doc": "The commands a program offers by name, gathered from the tables `std.rpc.ServiceDispatch.of<Service>(handler)` makes. Only a\nJSON boundary such as `McpProtocol` calls through it: code in the same process calls the handlers themselves, with typed values.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "register",
-       "kind": "method",
-       "signature": "(methods:Array<ServiceMethodInfo>):Void",
-       "doc": "Adds a service's methods under their own names (`@:name(\"domain.verb\")`). Throws, adding none, when a name is taken."
-      },
-      {
-       "name": "list",
-       "kind": "method",
-       "signature": "():Array<ServiceMethodInfo>",
-       "doc": "Every command, in the order they were registered."
-      },
-      {
-       "name": "find",
-       "kind": "method",
-       "signature": "(name:String):Null<ServiceMethodInfo>"
-      },
-      {
-       "name": "dispatchJson",
-       "kind": "method",
-       "signature": "(name:String, args:JsonValue, ?listener:(ProgressEvent) -> Void):Result<JsonValue, DispatchError>",
-       "doc": "Calls a command with a JSON object of arguments. The `Err` is `InvalidArgs` for an unknown name or a bad argument, which\ncalls nothing, and `HandlerError` for the command's own refusal. `listener` hears, during the call, what a command that takes\na `ProgressReporter` reports."
-      }
-     ]
-    },
-    {
-     "name": "DrawingAssemblyInput",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/commands/DrawingCommandHandler.hx",
-     "fields": [
-      {
-       "name": "items",
-       "kind": "var",
-       "signature": ":Array<{componentId:String, frame:AssemblyFrame, label:String, part:SceneArtifactPart}>"
-      },
-      {
-       "name": "metresPerUnit",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "title",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Prepared multi-part assembly payload for generic `DrawingCommandHandler`."
-    },
-    {
-     "name": "DrawingCommandHandler",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/DrawingCommandHandler.hx",
-     "implements": [
-      "DrawingCommandService"
-     ],
-     "doc": "Generic Materia command handler for `cad.export_drawing` (parts and posed/exploded assemblies).",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(provider:DrawingSourceProvider)"
-      },
-      {
-       "name": "exportDrawing",
-       "kind": "method",
-       "signature": "(request:ExportDrawingRequest):Result<ExportDrawingResult, CommandError>",
-       "doc": "Project the open CAD part or assembly into orthographic / isometric / section views with hidden-line\nremoval, ISO 6410-1 thread callouts, title block, and BOM table, and export to `.pdf`, `.svg`, or `.dxf`."
-      }
-     ]
-    },
-    {
-     "name": "DrawingCommandService",
-     "kind": "interface",
-     "file": "core/projectkit/src/materia/commands/DrawingCommandService.hx",
-     "doc": "Generic Materia 2D mechanical engineering drawing command service (routed to MCP, CLI, and app).\nWorks over both open CAD parts and open multi-part assemblies with optional radial explode.",
-     "fields": [
-      {
-       "name": "exportDrawing",
-       "kind": "method",
-       "signature": "(request:ExportDrawingRequest):Result<ExportDrawingResult, CommandError>",
-       "doc": "Project the open CAD part or assembly into orthographic / isometric / section views with hidden-line\nremoval, ISO 6410-1 thread callouts, title block, and BOM table, and export to `.pdf`, `.svg`, or `.dxf`."
-      }
-     ]
-    },
-    {
-     "name": "DrawingCommandService",
-     "kind": "module",
-     "file": "core/projectkit/src/materia/commands/DrawingCommandService.hx",
-     "fields": [
-      {
-       "name": "drawingCommands",
-       "kind": "method",
-       "signature": "(handler:DrawingCommandService):Array<ServiceMethodInfo>",
-       "static": true,
-       "doc": "Returns the service dispatch table for `DrawingCommandService`."
-      }
-     ]
-    },
-    {
-     "name": "DrawingPartInput",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/commands/DrawingCommandHandler.hx",
-     "fields": [
-      {
-       "name": "artifact",
-       "kind": "var",
-       "signature": ":SceneArtifactPart"
-      },
-      {
-       "name": "boundsCenter",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "material",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "metresPerUnit",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "title",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Prepared single-part geometry payload for generic `DrawingCommandHandler`."
-    },
-    {
-     "name": "DrawingSourceProvider",
-     "kind": "interface",
-     "file": "core/projectkit/src/materia/commands/DrawingCommandHandler.hx",
-     "doc": "Host-supplied geometry source bridge for `DrawingCommandHandler`.\nKeeps `projectkit` free of `cadkit` dependencies while letting MCP, CLI, and app reuse one command handler.",
-     "fields": [
-      {
-       "name": "resolvePart",
-       "kind": "method",
-       "signature": "():Null<DrawingPartInput>"
-      },
-      {
-       "name": "resolveAssembly",
-       "kind": "method",
-       "signature": "():Null<DrawingAssemblyInput>"
-      }
-     ]
-    },
-    {
-     "name": "ExportDrawingRequest",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/DrawingCommandService.hx",
-     "doc": "Parameters for `cad.export_drawing` (full HLR/section/ISO-thread/BOM 2D engineering drawing).",
-     "fields": [
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "Destination file path ending in `.pdf`, `.svg`, or `.dxf`."
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "Geometry source: `\"auto\"` (default: open CAD part, else open assembly), `\"part\"`, or `\"assembly\"`."
-      },
-      {
-       "name": "format",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "ISO paper format (`A4`, `A3`, `A2`, `A1`, `A0`). Defaults to `A3`."
-      },
-      {
-       "name": "portrait",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Portrait orientation when true; landscape (default) when false."
-      },
-      {
-       "name": "includeSection",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Include Section A-A cut view alongside Front/Top/Right/Isometric."
-      },
-      {
-       "name": "sectionAxis",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Section plane axis when `includeSection` is true: 0 = X, 1 = Y (default), 2 = Z."
-      },
-      {
-       "name": "showHiddenLines",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Show dashed hidden edges (default true)."
-      },
-      {
-       "name": "showDimensions",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Show overall view dimensions (default true)."
-      },
-      {
-       "name": "showBom",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Include PARTS LIST BOM table (default true)."
-      },
-      {
-       "name": "explodeFactor",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Optional radial explode factor (`0.0 .. 1.0`) for multi-part assembly drawings."
-      },
-      {
-       "name": "scale",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Optional explicit model-to-paper scale factor (<= 0 for automatic best fit)."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(path:String, source:String = \"auto\", format:String = \"A3\", portrait:Bool = false, includeSection:Bool = false, sectionAxis:Int = 1, showHiddenLines:Bool = true, showDimensions:Bool = true, showBom:Bool = true, explodeFactor:Float = 0.0, scale:Float = 0.0)",
-       "doc": "Parameters for `cad.export_drawing` (full HLR/section/ISO-thread/BOM 2D engineering drawing)."
-      }
-     ]
-    },
-    {
-     "name": "ExportDrawingResult",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/DrawingCommandService.hx",
-     "doc": "Result returned by `cad.export_drawing`.",
-     "fields": [
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "sourceKind",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "format",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "scale",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "viewCount",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "views",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(path:String, sourceKind:String, format:String, scale:Float, viewCount:Int, views:Array<String>)",
-       "doc": "Result returned by `cad.export_drawing`."
-      }
-     ]
-    },
-    {
-     "name": "InspectOccurrenceRequest",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The occurrence's ID, with the path of the assemblies it is nested in."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(occurrence:String)"
-      }
-     ]
-    },
-    {
-     "name": "ListOccurrencesRequest",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "under",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "Only this occurrence and those nested in it, such as `cell/gripper`."
-      },
-      {
-       "name": "offset",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "How many matches to skip."
-      },
-      {
-       "name": "limit",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "The most to return."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(under:Null<String> = null, offset:Int = 0, limit:Int = 200)"
-      }
-     ]
-    },
-    {
-     "name": "McpProtocol",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/McpProtocol.hx",
-     "doc": "The server side of the Model Context Protocol over any transport: one JSON-RPC message in, at most one answer out, and\nbefore it the progress of a call that asks for it. It offers each command of a registry as a tool, and keeps no session state.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(registry:CommandRegistry, version:String)",
-       "doc": "Serves the commands of `registry` as version `version` of Materia."
-      },
-      {
-       "name": "handle",
-       "kind": "method",
-       "signature": "(message:String, ?notify:(String) -> Void):Null<String>",
-       "doc": "The answer to a message, or null for a notification, which gets none. A `tools/call` whose `_meta` has a `progressToken` first\npasses `notify` a `notifications/progress` message for each step the command reports, while it runs."
-      }
-     ]
-    },
-    {
-     "name": "OccurrenceDetails",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":AssemblyComponentOccurrence",
-       "final": true
-      },
-      {
-       "name": "connectors",
-       "kind": "var",
-       "signature": ":Array<AssemblyConnector>",
-       "final": true
-      },
-      {
-       "name": "joints",
-       "kind": "var",
-       "signature": ":Array<KinematicJoint>",
-       "final": true,
-       "doc": "The joints that move it or that it carries."
-      },
-      {
-       "name": "mates",
-       "kind": "var",
-       "signature": ":Array<AssemblyMate>",
-       "final": true
-      },
-      {
-       "name": "part",
-       "kind": "var",
-       "signature": ":Null<PartSummary>",
-       "final": true,
-       "doc": "Its geometry, when the document has any."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(occurrence:AssemblyComponentOccurrence, connectors:Array<AssemblyConnector>, joints:Array<KinematicJoint>, mates:Array<AssemblyMate>, part:Null<PartSummary>)"
-      }
-     ]
-    },
-    {
-     "name": "OccurrenceList",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "total",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "How many match, returned or not."
-      },
-      {
-       "name": "occurrences",
-       "kind": "var",
-       "signature": ":Array<OccurrenceSummary>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(total:Int, occurrences:Array<OccurrenceSummary>)"
-      }
-     ]
-    },
-    {
-     "name": "OccurrenceSummary",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "component",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The component it places."
-      },
-      {
-       "name": "visible",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "group",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, component:String, visible:Bool, group:Null<String>)"
-      }
-     ]
-    },
-    {
-     "name": "OpenPartSummary",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "doc": "The parametric CAD document that is open, which the `cad` commands edit.",
-     "fields": [
-      {
-       "name": "lengthUnit",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "features",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "The active features."
-      },
-      {
-       "name": "size",
-       "kind": "var",
-       "signature": ":Null<AssemblyVector>",
-       "final": true,
-       "doc": "The extent of the document's result along each axis; null while it has no shape."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(lengthUnit:String, features:Int, size:Null<AssemblyVector>)",
-       "doc": "The parametric CAD document that is open, which the `cad` commands edit."
-      }
-     ]
-    },
-    {
-     "name": "OpenPlanSummary",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "doc": "The building plan that is open, which the `arch` commands edit.",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "levels",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "rooms",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, label:String, levels:Int, rooms:Int)",
-       "doc": "The building plan that is open, which the `arch` commands edit."
-      }
-     ]
-    },
-    {
-     "name": "OpenProgramSummary",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "doc": "The CNC program that is open, which the `cnc` commands read and the `stock` commands cut.",
-     "fields": [
-      {
-       "name": "operations",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Moves and everything else it does."
-      },
-      {
-       "name": "tools",
-       "kind": "var",
-       "signature": ":ReadonlyArray<Int>",
-       "final": true,
-       "doc": "The tools it changes to, by number."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(operations:Int, tools:ReadonlyArray<Int>)",
-       "doc": "The CNC program that is open, which the `cnc` commands read and the `stock` commands cut."
-      }
-     ]
-    },
-    {
-     "name": "PartSummary",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "material",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "massKg",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "triangles",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(name:String, material:Null<String>, massKg:Null<Float>, triangles:Int)"
-      }
-     ]
-    },
-    {
-     "name": "PresentationEdit",
-     "kind": "enum",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "doc": "A change to the authored views and display offsets.",
-     "fields": [
-      {
-       "name": "SaveView",
-       "kind": "case",
-       "signature": "(view:PresentationView)",
-       "doc": "Adds a view, or replaces the authored one with its ID."
-      },
-      {
-       "name": "RemoveView",
-       "kind": "case",
-       "signature": "(view:String)"
-      },
-      {
-       "name": "SetExplode",
-       "kind": "case",
-       "signature": "(offset:ExplodeOffset)",
-       "doc": "Sets how the selected parts move apart in exploded views."
-      },
-      {
-       "name": "ClearExplode",
-       "kind": "case",
-       "signature": "(select:PartSelector)"
-      }
-     ]
-    },
-    {
-     "name": "PresentationList",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "defaultView",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "views",
-       "kind": "var",
-       "signature": ":Array<ViewSummary>",
-       "final": true
-      },
-      {
-       "name": "procedures",
-       "kind": "var",
-       "signature": ":Array<ProcedureSummary>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(defaultView:String, views:Array<ViewSummary>, procedures:Array<ProcedureSummary>)"
-      }
-     ]
-    },
-    {
-     "name": "ProcedureSummary",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "authored",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "steps",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "The steps' titles, in order."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, label:String, authored:Bool, steps:Array<String>)"
-      }
-     ]
-    },
-    {
-     "name": "ProjectCommandHandler",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandHandler.hx",
-     "implements": [
-      "ProjectCommandService"
-     ],
-     "doc": "Holds the open document and its undo history, and carries out the project commands on it.",
-     "fields": [
-      {
-       "name": "document",
-       "kind": "var",
-       "signature": "(default, null):Null<ProjectDocument>",
-       "doc": "The open document, for a caller to show or save."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?document:ProjectDocument, ?beside:SessionDocuments, ?written:(String, String) -> Result<String, String>)",
-       "doc": "A document composed from several files passes `written`, so that saving it does not merge them into one."
-      },
-      {
-       "name": "open",
-       "kind": "method",
-       "signature": "(next:ProjectDocument):Void",
-       "doc": "Makes `next` the open document, as a change that can be undone."
-      },
-      {
-       "name": "listOccurrences",
-       "kind": "method",
-       "signature": "(request:ListOccurrencesRequest):Result<OccurrenceList, CommandError>",
-       "doc": "Lists the occurrences of the open assembly, those of nested assemblies included."
-      },
-      {
-       "name": "inspectOccurrence",
-       "kind": "method",
-       "signature": "(request:InspectOccurrenceRequest):Result<OccurrenceDetails, CommandError>",
-       "doc": "Describes one occurrence: its placement, connectors, joints, mates and part."
-      },
-      {
-       "name": "summarizeScene",
-       "kind": "method",
-       "signature": "():Result<ProjectSummary, CommandError>",
-       "doc": "Counts what the open document holds."
-      },
-      {
-       "name": "inspectSession",
-       "kind": "method",
-       "signature": "():SessionSummary",
-       "doc": "Reports every document the session has open, with the changes made to each: the project, the CAD part, the plan\nand the CNC program."
-      },
-      {
-       "name": "listPresentations",
-       "kind": "method",
-       "signature": "():Result<PresentationList, CommandError>",
-       "doc": "Lists the open document's views and its assembly and service procedures."
-      },
-      {
-       "name": "validateAssemblyHxon",
-       "kind": "method",
-       "signature": "(request:AssemblySourceRequest):AssemblyCheck",
-       "doc": "Checks the source of an HXON assembly without opening it."
-      },
-      {
-       "name": "readAssemblyHxon",
-       "kind": "method",
-       "signature": "():Result<AssemblySource, CommandError>",
-       "doc": "Returns the HXON source of the open assembly, with the changes made to it."
-      },
-      {
-       "name": "compileAssemblyHxon",
-       "kind": "method",
-       "signature": "(request:AssemblySourceRequest):Result<ProjectSummary, CommandError>",
-       "doc": "Compiles the source of an HXON assembly and opens it in place of the current document."
-      },
-      {
-       "name": "setOccurrenceVisibility",
-       "kind": "method",
-       "signature": "(request:SetOccurrenceVisibilityRequest):Result<OccurrenceSummary, CommandError>",
-       "doc": "Shows or hides an occurrence by default. It stays in the assembly's physics and wiring."
-      },
-      {
-       "name": "applyPresentationEdit",
-       "kind": "method",
-       "signature": "(request:ApplyPresentationEditRequest):Result<PresentationList, CommandError>",
-       "doc": "Adds, replaces or removes an authored view or exploded-view offset."
-      },
-      {
-       "name": "save",
-       "kind": "method",
-       "signature": "(request:SaveProjectRequest):Result<SavedProject, CommandError>",
-       "doc": "Writes the open document to a file, with the changes made to it."
-      },
-      {
-       "name": "undo",
-       "kind": "method",
-       "signature": "():Result<ProjectSummary, CommandError>",
-       "doc": "Takes back the last change, or the opening of a document over another."
-      },
-      {
-       "name": "redo",
-       "kind": "method",
-       "signature": "():Result<ProjectSummary, CommandError>",
-       "doc": "Repeats the change last undone."
-      }
-     ]
-    },
-    {
-     "name": "ProjectCommandService",
-     "kind": "interface",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "doc": "What can be asked of an open project document and done to it, without a user interface. A change applies whole or not at all,\nand `project.undo` takes it back.",
-     "fields": [
-      {
-       "name": "listOccurrences",
-       "kind": "method",
-       "signature": "(request:ListOccurrencesRequest):Result<OccurrenceList, CommandError>",
-       "doc": "Lists the occurrences of the open assembly, those of nested assemblies included."
-      },
-      {
-       "name": "inspectOccurrence",
-       "kind": "method",
-       "signature": "(request:InspectOccurrenceRequest):Result<OccurrenceDetails, CommandError>",
-       "doc": "Describes one occurrence: its placement, connectors, joints, mates and part."
-      },
-      {
-       "name": "summarizeScene",
-       "kind": "method",
-       "signature": "():Result<ProjectSummary, CommandError>",
-       "doc": "Counts what the open document holds."
-      },
-      {
-       "name": "inspectSession",
-       "kind": "method",
-       "signature": "():SessionSummary",
-       "doc": "Reports every document the session has open, with the changes made to each: the project, the CAD part, the plan\nand the CNC program."
-      },
-      {
-       "name": "listPresentations",
-       "kind": "method",
-       "signature": "():Result<PresentationList, CommandError>",
-       "doc": "Lists the open document's views and its assembly and service procedures."
-      },
-      {
-       "name": "validateAssemblyHxon",
-       "kind": "method",
-       "signature": "(request:AssemblySourceRequest):AssemblyCheck",
-       "doc": "Checks the source of an HXON assembly without opening it."
-      },
-      {
-       "name": "readAssemblyHxon",
-       "kind": "method",
-       "signature": "():Result<AssemblySource, CommandError>",
-       "doc": "Returns the HXON source of the open assembly, with the changes made to it."
-      },
-      {
-       "name": "compileAssemblyHxon",
-       "kind": "method",
-       "signature": "(request:AssemblySourceRequest):Result<ProjectSummary, CommandError>",
-       "doc": "Compiles the source of an HXON assembly and opens it in place of the current document."
-      },
-      {
-       "name": "setOccurrenceVisibility",
-       "kind": "method",
-       "signature": "(request:SetOccurrenceVisibilityRequest):Result<OccurrenceSummary, CommandError>",
-       "doc": "Shows or hides an occurrence by default. It stays in the assembly's physics and wiring."
-      },
-      {
-       "name": "applyPresentationEdit",
-       "kind": "method",
-       "signature": "(request:ApplyPresentationEditRequest):Result<PresentationList, CommandError>",
-       "doc": "Adds, replaces or removes an authored view or exploded-view offset."
-      },
-      {
-       "name": "save",
-       "kind": "method",
-       "signature": "(request:SaveProjectRequest):Result<SavedProject, CommandError>",
-       "doc": "Writes the open document to a file, with the changes made to it."
-      },
-      {
-       "name": "undo",
-       "kind": "method",
-       "signature": "():Result<ProjectSummary, CommandError>",
-       "doc": "Takes back the last change, or the opening of a document over another."
-      },
-      {
-       "name": "redo",
-       "kind": "method",
-       "signature": "():Result<ProjectSummary, CommandError>",
-       "doc": "Repeats the change last undone."
-      }
-     ]
-    },
-    {
-     "name": "ProjectCommandService",
-     "kind": "module",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "projectCommands",
-       "kind": "method",
-       "signature": "(service:ProjectCommandService):Array<ServiceMethodInfo>",
-       "static": true,
-       "doc": "The project commands as a table for `CommandRegistry.register`."
-      }
-     ]
-    },
-    {
-     "name": "ProjectDocument",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandHandler.hx",
-     "doc": "One immutable state of an open project. A change makes another, which shares what it leaves alone.",
-     "fields": [
-      {
-       "name": "origin",
-       "kind": "var",
-       "signature": ":ProjectDocumentOrigin",
-       "final": true
-      },
-      {
-       "name": "definition",
-       "kind": "var",
-       "signature": ":AssemblyDefinition",
-       "final": true,
-       "doc": "The assembly as authored, with its nested assemblies."
-      },
-      {
-       "name": "flat",
-       "kind": "var",
-       "signature": ":AssemblyDefinition",
-       "final": true,
-       "doc": "The assembly with its nested assemblies expanded."
-      },
-      {
-       "name": "presentation",
-       "kind": "var",
-       "signature": ":AssemblyPresentation",
-       "final": true
-      },
-      {
-       "name": "ofScene",
-       "kind": "method",
-       "signature": "(scene:SceneArtifactData):Result<ProjectDocument, CommandError>",
-       "static": true,
-       "doc": "The document of a scene, whose records the caller must not change afterwards."
-      },
-      {
-       "name": "ofAssembly",
-       "kind": "method",
-       "signature": "(assembly:AssemblyHxon, ?presentation:AssemblyPresentation):Result<ProjectDocument, CommandError>",
-       "static": true,
-       "doc": "The document of a compiled HXON assembly, with the default view unless `presentation` gives others."
-      },
-      {
-       "name": "ofDefinition",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, ?presentation:AssemblyPresentation):Result<ProjectDocument, CommandError>",
-       "static": true,
-       "doc": "The document of a bare definition, which may still be empty and which the caller must not change afterwards."
-      },
-      {
-       "name": "withPresentation",
-       "kind": "method",
-       "signature": "(next:AssemblyPresentation):Result<ProjectDocument, CommandError>"
-      },
-      {
-       "name": "withDefinition",
-       "kind": "method",
-       "signature": "(next:AssemblyDefinition):Result<ProjectDocument, CommandError>",
-       "doc": "The document with its assembly changed to `next`: in its HXON source, or in the scene, which must have the geometry of\nevery component. Authored views stay."
-      },
-      {
-       "name": "hxon",
-       "kind": "method",
-       "signature": "():Result<String, CommandError>",
-       "doc": "The HXON source of the assembly, written anew for one that was not opened from HXON."
-      },
-      {
-       "name": "encode",
-       "kind": "method",
-       "signature": "(path:String, ?written:(String, String) -> Result<String, String>):Result<Bytes, CommandError>",
-       "doc": "The bytes of the file `path`, in the format its name asks for. `written` gives the text to keep there for HXON source."
-      },
-      {
-       "name": "withVisibility",
-       "kind": "method",
-       "signature": "(id:String, visible:Bool):Result<ProjectDocument, CommandError>",
-       "doc": "The document with an occurrence shown or hidden by default: in its HXON source, or in the scene's assembly."
-      },
-      {
-       "name": "occurrence",
-       "kind": "method",
-       "signature": "(id:String):Result<AssemblyComponentOccurrence, CommandError>"
-      },
-      {
-       "name": "summary",
-       "kind": "method",
-       "signature": "():ProjectSummary"
-      }
-     ]
-    },
-    {
-     "name": "ProjectDocumentOrigin",
-     "kind": "enum",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandHandler.hx",
-     "doc": "Where a document's assembly was read from, and so where a change to it is written.",
-     "fields": [
-      {
-       "name": "Hxon",
-       "kind": "case",
-       "signature": "(assembly:AssemblyHxon)"
-      },
-      {
-       "name": "Scene",
-       "kind": "case",
-       "signature": "(scene:SceneArtifactData)"
-      },
-      {
-       "name": "Definition",
-       "kind": "case",
-       "signature": "",
-       "doc": "Nowhere yet: it was made, or opened as a bare definition."
-      }
-     ]
-    },
-    {
-     "name": "ProjectSummary",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "assembly",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The assembly's ID."
-      },
-      {
-       "name": "lengthUnit",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "occurrences",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Occurrences, those of nested assemblies included."
-      },
-      {
-       "name": "hiddenOccurrences",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "components",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "joints",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "mates",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "parts",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Parts with geometry; an assembly opened from HXON has none."
-      },
-      {
-       "name": "views",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "procedures",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(assembly:String, lengthUnit:String, occurrences:Int, hiddenOccurrences:Int, components:Int, joints:Int, mates:Int, parts:Int, views:Int, procedures:Int)"
-      }
-     ]
-    },
-    {
-     "name": "SaveProjectRequest",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The file to write: `.mtrg` for a scene, else `.assembly.hxon`, or `.assembly.json` for the bare definition. An open\nvariant keeps any `.hxon` name."
-      },
-      {
-       "name": "overwrite",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Replace a file that is already there."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(path:String, overwrite:Bool = false)"
-      }
-     ]
-    },
-    {
-     "name": "SavedProject",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "leftOut",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "What the document has that the file's format cannot hold, and so was not saved."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(path:String, leftOut:Null<String>)"
-      }
-     ]
-    },
-    {
-     "name": "SessionDocuments",
-     "kind": "interface",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandHandler.hx",
-     "doc": "What the session has open beside the project, which other kits' commands edit. Asked anew each time, so it is current.",
-     "fields": [
-      {
-       "name": "part",
-       "kind": "method",
-       "signature": "():Null<OpenPartSummary>"
-      },
-      {
-       "name": "plan",
-       "kind": "method",
-       "signature": "():Null<OpenPlanSummary>"
-      },
-      {
-       "name": "program",
-       "kind": "method",
-       "signature": "():Null<OpenProgramSummary>"
-      }
-     ]
-    },
-    {
-     "name": "SessionSummary",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "doc": "Every document the session has open; null for what it has not.",
-     "fields": [
-      {
-       "name": "project",
-       "kind": "var",
-       "signature": ":Null<ProjectSummary>",
-       "final": true,
-       "doc": "The project, whose assembly the `project` and `assembly` commands share."
-      },
-      {
-       "name": "part",
-       "kind": "var",
-       "signature": ":Null<OpenPartSummary>",
-       "final": true
-      },
-      {
-       "name": "plan",
-       "kind": "var",
-       "signature": ":Null<OpenPlanSummary>",
-       "final": true
-      },
-      {
-       "name": "program",
-       "kind": "var",
-       "signature": ":Null<OpenProgramSummary>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(project:Null<ProjectSummary>, part:Null<OpenPartSummary>, plan:Null<OpenPlanSummary>, program:Null<OpenProgramSummary>)",
-       "doc": "Every document the session has open; null for what it has not."
-      }
-     ]
-    },
-    {
-     "name": "SetOccurrenceVisibilityRequest",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "An occurrence of the document's own assembly, not of one nested in it."
-      },
-      {
-       "name": "visible",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(occurrence:String, visible:Bool)"
-      }
-     ]
-    },
-    {
-     "name": "ViewSummary",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "authored",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Written by a person, not by the project's generator: only these can be replaced or removed."
-      },
-      {
-       "name": "explode",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "How far apart it shows the parts, from 0 to 1."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, label:String, authored:Bool, explode:Float)"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "materia.drawing",
-   "types": [
-    {
-     "name": "DrawingBomRow",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/drawing/DrawingSvgExporter.hx",
-     "doc": "One row in a mechanical drawing parts list / bill of materials table.",
-     "fields": [
-      {
-       "name": "item",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "partId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "description",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "quantity",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "material",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(item:String, partId:String, description:String, quantity:String, material:String = \"\")",
-       "doc": "One row in a mechanical drawing parts list / bill of materials table."
-      }
-     ]
-    },
-    {
-     "name": "DrawingBounds",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/drawing/DrawingProjection.hx",
-     "fields": [
-      {
-       "name": "minX",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "minY",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "maxX",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "maxY",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(minX:Float, minY:Float, maxX:Float, maxY:Float)"
-      }
-     ]
-    },
-    {
-     "name": "DrawingCallout",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/drawing/DrawingProjection.hx",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "leaderX",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "leaderY",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "text",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "faceName",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, leaderX:Float, leaderY:Float, text:String, faceName:String)"
-      }
-     ]
-    },
-    {
-     "name": "DrawingLine",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/drawing/DrawingProjection.hx",
-     "fields": [
-      {
-       "name": "faceName",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "style",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "x1",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "x2",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y1",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y2",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Projected drawing primitives are in millimetres, with +Y upward."
-    },
-    {
-     "name": "DrawingProjection",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/drawing/DrawingProjection.hx",
-     "doc": "Builds vector orthographic views from the portable CAD mesh and its named thread packets.",
-     "fields": [
-      {
-       "name": "standardViewSpecs",
-       "kind": "method",
-       "signature": "(?center:Array<Float>, includeFront:Bool = true, includeTop:Bool = true, includeRight:Bool = true, includeIso:Bool = true, includeSection:Bool = false, sectionAxis:Int = 1, showHiddenLines:Bool = true):Array<DrawingViewSpec>",
-       "static": true,
-       "doc": "Builds standard mechanical engineering drawing view specs (Front, Top, Right, Isometric,\nand an optional center-plane Section A-A along X=0, Y=1, or Z=2)."
-      },
-      {
-       "name": "project",
-       "kind": "method",
-       "signature": "(part:SceneArtifactPart, metresPerUnit:Float, view:DrawingViewSpec):ProjectedDrawingView",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "DrawingSectionSpec",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/drawing/DrawingProjection.hx",
-     "doc": "A section keeps the selected half-space of the source part.",
-     "fields": [
-      {
-       "name": "origin",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "normal",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "keepPositive",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(origin:Array<Float>, normal:Array<Float>, keepPositive:Bool)",
-       "doc": "A section keeps the selected half-space of the source part."
-      }
-     ]
-    },
-    {
-     "name": "DrawingSvgExporter",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/drawing/DrawingSvgExporter.hx",
-     "doc": "Composes projected mechanical drawing views onto DrawingKit sheets and exports SVG / PDF via SheetSvg and SheetPdf.",
-     "fields": [
-      {
-       "name": "toViewport",
-       "kind": "method",
-       "signature": "(drawing:ProjectedDrawingView, x:Float, y:Float, scaleFactor:Float = 1.0, ?title:String, showDimensions:Bool = false, ?viewportId:String):Result<Viewport, String>",
-       "static": true,
-       "doc": "Converts a projected mechanical view into a DrawingKit Viewport in paper millimetres."
-      },
-      {
-       "name": "toSheet",
-       "kind": "method",
-       "signature": "(views:Array<ProjectedDrawingView>, ?options:MechanicalSheetOptions):Result<Sheet, String>",
-       "static": true,
-       "doc": "Composes one or more projected views onto a full DrawingKit Sheet with title block and optional BOM Table."
-      },
-      {
-       "name": "toSheetWithScale",
-       "kind": "method",
-       "signature": "(views:Array<ProjectedDrawingView>, ?options:MechanicalSheetOptions):Result<{scale:Float, sheet:Sheet}, String>",
-       "static": true,
-       "doc": "Composes views onto a DrawingKit Sheet and also returns the exact resolved model-to-paper scale factor."
-      },
-      {
-       "name": "singleViewSheet",
-       "kind": "method",
-       "signature": "(drawing:ProjectedDrawingView, widthMm:Float = 210, heightMm:Float = 148, ?options:MechanicalSheetOptions):Result<Sheet, String>",
-       "static": true,
-       "doc": "Builds a single-view DrawingKit Sheet sized to the requested physical width and height in millimetres."
-      },
-      {
-       "name": "svg",
-       "kind": "method",
-       "signature": "(drawing:ProjectedDrawingView, widthMm:Float = 210, heightMm:Float = 148):String",
-       "static": true,
-       "doc": "Renders a single projected mechanical view to physical-size SVG via DrawingKit SheetSvg."
-      },
-      {
-       "name": "svgSheet",
-       "kind": "method",
-       "signature": "(views:Array<ProjectedDrawingView>, ?options:MechanicalSheetOptions):Result<String, String>",
-       "static": true,
-       "doc": "Composes views onto a DrawingKit Sheet and renders SVG text via SheetSvg."
-      },
-      {
-       "name": "pdf",
-       "kind": "method",
-       "signature": "(views:Array<ProjectedDrawingView>, ?options:MechanicalSheetOptions):Result<Bytes, String>",
-       "static": true,
-       "doc": "Composes views onto a DrawingKit Sheet and renders PDF/A-2b bytes via SheetPdf."
-      },
-      {
-       "name": "writePdf",
-       "kind": "method",
-       "signature": "(views:Array<ProjectedDrawingView>, destination:String, ?options:MechanicalSheetOptions):Result<Void, String>",
-       "static": true,
-       "doc": "Composes views onto a DrawingKit Sheet and writes a PDF/A-2b file via SheetPdf."
-      },
-      {
-       "name": "dxf",
-       "kind": "method",
-       "signature": "(views:Array<ProjectedDrawingView>, ?options:MechanicalSheetOptions):Result<String, String>",
-       "static": true,
-       "doc": "Composes views onto a DrawingKit Sheet and renders R12 ASCII DXF text via SheetDxf."
-      },
-      {
-       "name": "writeDxf",
-       "kind": "method",
-       "signature": "(views:Array<ProjectedDrawingView>, destination:String, ?options:MechanicalSheetOptions):Result<Void, String>",
-       "static": true,
-       "doc": "Composes views onto a DrawingKit Sheet and writes an R12 ASCII DXF file via SheetDxf."
-      },
-      {
-       "name": "writeFile",
-       "kind": "method",
-       "signature": "(sheet:Sheet, destination:String):Result<Void, String>",
-       "static": true,
-       "doc": "Serializes and writes an already-composed `drawingkit.Sheet` to `.pdf`, `.svg`, or `.dxf` (safe off-thread)."
-      }
-     ]
-    },
-    {
-     "name": "DrawingViewSpec",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/drawing/DrawingProjection.hx",
-     "fields": [
-      {
-       "name": "direction",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "section",
-       "kind": "var",
-       "signature": ":DrawingSectionSpec",
-       "optional": true
-      },
-      {
-       "name": "showHiddenLines",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "up",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      }
-     ],
-     "doc": "Orthographic view inputs use the part's model units; direction points toward the viewer."
-    },
-    {
-     "name": "MechanicalSheetOptions",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/drawing/DrawingSvgExporter.hx",
-     "doc": "Options for composing one or more projected mechanical views onto a DrawingKit Sheet.",
-     "fields": [
-      {
-       "name": "sheetId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "project",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "title",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "number",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "format",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "portrait",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "scale",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "titleBlock",
-       "kind": "var",
-       "signature": ":Null<TitleBlock>",
-       "final": true
-      },
-      {
-       "name": "details",
-       "kind": "var",
-       "signature": ":Null<SheetDetails>",
-       "final": true
-      },
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":Null<DrawingRevision>",
-       "final": true
-      },
-      {
-       "name": "bomTitle",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "bomRows",
-       "kind": "var",
-       "signature": ":Null<Array<DrawingBomRow>>",
-       "final": true
-      },
-      {
-       "name": "showDimensions",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(sheetId:String = \"M101\", project:String = \"Materia\", title:String = \"\", number:String = \"M101\", format:String = \"A4\", portrait:Bool = false, scale:Null<Float> = null, titleBlock:Null<TitleBlock> = null, details:Null<SheetDetails> = null, revision:Null<DrawingRevision> = null, bomTitle:String = \"PARTS LIST\", bomRows:Null<Array<DrawingBomRow>> = null, showDimensions:Bool = false)",
-       "doc": "Options for composing one or more projected mechanical views onto a DrawingKit Sheet."
-      }
-     ]
-    },
-    {
-     "name": "ProjectedDrawingView",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/drawing/DrawingProjection.hx",
-     "fields": [
-      {
-       "name": "bounds",
-       "kind": "var",
-       "signature": ":DrawingBounds"
-      },
-      {
-       "name": "callouts",
-       "kind": "var",
-       "signature": ":Array<DrawingCallout>"
-      },
-      {
-       "name": "lengthUnit",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "lines",
-       "kind": "var",
-       "signature": ":Array<DrawingLine>"
-      },
-      {
-       "name": "partId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "viewId",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
     }
    ]
   },
@@ -5266,39 +3366,6 @@
      ]
     },
     {
-     "name": "AuthoredPresentation",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/presentation/PresentationEdits.hx",
-     "fields": [
-      {
-       "name": "definition",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "explode",
-       "kind": "var",
-       "signature": ":Array<ExplodeOffset>"
-      },
-      {
-       "name": "procedures",
-       "kind": "var",
-       "signature": ":Array<Procedure>"
-      },
-      {
-       "name": "schemaVersion",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "views",
-       "kind": "var",
-       "signature": ":Array<PresentationView>"
-      }
-     ],
-     "doc": "Only authored entries are persisted; generated entries are regenerated on every load."
-    },
-    {
      "name": "CheckStatus",
      "kind": "enum",
      "file": "core/projectkit/src/materia/presentation/AssemblyPresentation.hx",
@@ -5312,37 +3379,6 @@
        "name": "Failed",
        "kind": "case",
        "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "CompiledPresentation",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/presentation/CompiledPresentation.hx",
-     "doc": "Immutable validated presentation snapshot. Publish a new instance when authoring changes.",
-     "fields": [
-      {
-       "name": "definition",
-       "kind": "var",
-       "signature": ":AssemblyDefinition",
-       "final": true,
-       "doc": "Read-only after publication, including nested records."
-      },
-      {
-       "name": "record",
-       "kind": "var",
-       "signature": ":AssemblyPresentation",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, record:AssemblyPresentation)"
-      },
-      {
-       "name": "evaluate",
-       "kind": "method",
-       "signature": "(solved:Map<String, AssemblyFrame>, cursor:PresentationCursor, fingerprint:String, playing:Bool = false):PresentationFrame"
       }
      ]
     },
@@ -5444,7 +3480,8 @@
        "name": "VERSION",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "encode",
@@ -5468,181 +3505,6 @@
        "name": "validate",
        "kind": "method",
        "signature": "(definition:AssemblyDefinition, value:AssemblyPresentation):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "PresentationCursor",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/presentation/PresentationEvaluator.hx",
-     "implements": [
-      "Equatable"
-     ],
-     "fields": [
-      {
-       "name": "view",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "explode",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "procedure",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "step",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Completed step count; the following step is active."
-      },
-      {
-       "name": "progress",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(view:String, explode:Float, procedure:Null<String>, step:Int, progress:Float)"
-      },
-      {
-       "name": "withExplode",
-       "kind": "method",
-       "signature": "(amount:Float):PresentationCursor",
-       "doc": "The same view and procedure position with another explode amount."
-      }
-     ]
-    },
-    {
-     "name": "PresentationEdits",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/presentation/PresentationEdits.hx",
-     "fields": [
-      {
-       "name": "empty",
-       "kind": "method",
-       "signature": "(definition:String):AuthoredPresentation",
-       "static": true
-      },
-      {
-       "name": "decode",
-       "kind": "method",
-       "signature": "(text:String):AuthoredPresentation",
-       "static": true
-      },
-      {
-       "name": "encode",
-       "kind": "method",
-       "signature": "(value:AuthoredPresentation):String",
-       "static": true
-      },
-      {
-       "name": "merge",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, generated:Null<AssemblyPresentation>, authored:Null<AuthoredPresentation>):AssemblyPresentation",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "PresentationEvaluator",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/presentation/PresentationEvaluator.hx",
-     "doc": "Stateless evaluation. Input poses and engineering records are never modified.",
-     "fields": [
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "(value:AssemblyPresentation):PresentationCursor",
-       "static": true
-      },
-      {
-       "name": "badge",
-       "kind": "method",
-       "signature": "(evidence:MotionEvidence, fingerprint:String):String",
-       "static": true
-      },
-      {
-       "name": "evaluate",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, solved:Map<String, AssemblyFrame>, value:AssemblyPresentation, cursor:PresentationCursor, fingerprint:String, playing:Bool = false):PresentationFrame",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "PresentationFrame",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/presentation/PresentationEvaluator.hx",
-     "fields": [
-      {
-       "name": "activeStep",
-       "kind": "var",
-       "signature": ":Null<ProcedureStep>"
-      },
-      {
-       "name": "camera",
-       "kind": "var",
-       "signature": ":ViewCamera"
-      },
-      {
-       "name": "evidence",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "highlight",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "jointOverrides",
-       "kind": "var",
-       "signature": ":Map<String, Float>"
-      },
-      {
-       "name": "poses",
-       "kind": "var",
-       "signature": ":Map<String, AssemblyFrame>"
-      },
-      {
-       "name": "sections",
-       "kind": "var",
-       "signature": ":Array<SectionPlane>"
-      },
-      {
-       "name": "view",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "visibility",
-       "kind": "var",
-       "signature": ":Map<String, VisibilityMode>"
-      }
-     ]
-    },
-    {
-     "name": "PresentationGeometry",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/presentation/PresentationGeometry.hx",
-     "doc": "A producer and viewer share this fingerprint; presentation records are deliberately excluded.",
-     "fields": [
-      {
-       "name": "fingerprint",
-       "kind": "method",
-       "signature": "(artifact:SceneArtifactData):String",
        "static": true
       }
      ]
@@ -5737,20 +3599,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(id:String, label:String, camera:ViewCamera, visibility:Array<VisibilityRule>, sections:Array<SectionPlane>, explode:Float, ?source:PresentationSource)"
-      }
-     ]
-    },
-    {
-     "name": "Presentations",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/presentation/Presentations.hx",
-     "doc": "Shared producer defaults; authored and generated records use the same format.",
-     "fields": [
-      {
-       "name": "assembled",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, yaw:Float = -1.1, pitch:Float = 0.35, producer:String = \"assembly\"):AssemblyPresentation",
-       "static": true
       }
      ]
     },
@@ -5866,21 +3714,6 @@
        "kind": "var",
        "signature": ":String",
        "optional": true
-      }
-     ]
-    },
-    {
-     "name": "Procedures",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/presentation/Procedures.hx",
-     "doc": "Producer helper. The viewer always consumes explicit steps in the stored order.",
-     "fields": [
-      {
-       "name": "reverse",
-       "kind": "method",
-       "signature": "(procedure:Procedure, id:String, label:String, initial:Array<AssemblyJointCoordinate>):Procedure",
-       "static": true,
-       "doc": "Initial coordinates are required for every SetJoints key so reversal never guesses engineering state."
       }
      ]
     },
@@ -6075,6 +3908,13 @@
        "kind": "method",
        "signature": "(id:String):Null<Appearance>",
        "static": true
+      },
+      {
+       "name": "forMaterial",
+       "kind": "method",
+       "signature": "(id:String):Appearance",
+       "static": true,
+       "doc": "Surface finish derived from a material's catalog visual properties."
       },
       {
        "name": "neutral",
@@ -6554,147 +4394,6 @@
      ]
     },
     {
-     "name": "MaterialDef",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/MaterialDef.hx",
-     "alias": "MaterialDef",
-     "doc": "Compatibility imports for existing project records and consumers."
-    },
-    {
-     "name": "MaterialKFactorRow",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/MaterialDef.hx",
-     "alias": "MaterialKFactorRow"
-    },
-    {
-     "name": "MaterialLibrary",
-     "kind": "class",
-     "file": "core/projectkit/src/materia/project/MaterialLibrary.hx",
-     "doc": "Legacy project API. MaterialKit owns the catalog and validation rules.",
-     "fields": [
-      {
-       "name": "all",
-       "kind": "method",
-       "signature": "():Array<MaterialDef>",
-       "static": true
-      },
-      {
-       "name": "sheetMaterials",
-       "kind": "method",
-       "signature": "():Array<MaterialDef>",
-       "static": true
-      },
-      {
-       "name": "get",
-       "kind": "method",
-       "signature": "(id:String):Null<MaterialDef>",
-       "static": true
-      },
-      {
-       "name": "require",
-       "kind": "method",
-       "signature": "(id:String):MaterialDef",
-       "static": true
-      },
-      {
-       "name": "resolve",
-       "kind": "method",
-       "signature": "(id:String, custom:Null<Array<MaterialDef>>):MaterialDef",
-       "static": true
-      },
-      {
-       "name": "frictionOf",
-       "kind": "method",
-       "signature": "(item:MaterialDef):Float",
-       "static": true
-      },
-      {
-       "name": "isInsulator",
-       "kind": "method",
-       "signature": "(item:MaterialDef):Bool",
-       "static": true
-      },
-      {
-       "name": "validateMachiningProperties",
-       "kind": "method",
-       "signature": "(item:MaterialDef):Void",
-       "static": true
-      },
-      {
-       "name": "specs",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "static": true
-      },
-      {
-       "name": "validateCustom",
-       "kind": "method",
-       "signature": "(items:Array<MaterialDef>):Void",
-       "static": true
-      },
-      {
-       "name": "validateSheetProperties",
-       "kind": "method",
-       "signature": "(item:MaterialDef):Void",
-       "static": true
-      },
-      {
-       "name": "fromSpec",
-       "kind": "method",
-       "signature": "(spec:Null<String>):String",
-       "static": true
-      },
-      {
-       "name": "appearance",
-       "kind": "method",
-       "signature": "(id:String):Appearance",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "MaterialMachining",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/MaterialDef.hx",
-     "alias": "MaterialMachining"
-    },
-    {
-     "name": "MaterialMechanical",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/MaterialDef.hx",
-     "alias": "MaterialMechanical"
-    },
-    {
-     "name": "MaterialPhysical",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/MaterialDef.hx",
-     "alias": "MaterialPhysical"
-    },
-    {
-     "name": "MaterialRouterChipLoad",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/MaterialDef.hx",
-     "alias": "MaterialRouterChipLoad"
-    },
-    {
-     "name": "MaterialRouterCutting",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/MaterialDef.hx",
-     "alias": "MaterialRouterCutting"
-    },
-    {
-     "name": "MaterialSheet",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/MaterialDef.hx",
-     "alias": "MaterialSheet"
-    },
-    {
-     "name": "MaterialVisual",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/project/MaterialDef.hx",
-     "alias": "MaterialVisual"
-    },
-    {
      "name": "MeshClosure",
      "kind": "class",
      "file": "core/projectkit/src/materia/project/MeshClosure.hx",
@@ -6784,19 +4483,22 @@
        "name": "VERSION",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MAX_BYTES",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MAX_ASSEMBLY_BYTES",
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "Assembly definition and state records grow with the assembly, about 1.8 kB per occurrence (a 2000-part sheet router\nis 3.6 MB): room for about 17 000 occurrences, well inside the whole artifact's limit."
       },
       {
@@ -7113,19 +4815,22 @@
        "name": "MAX_VERTICES",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MAX_TRIANGLES",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MAX_FACE_RANGES",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "encode",
@@ -9226,19 +6931,22 @@
        "name": "KNURL",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "GRADUATION",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "DISPLAY",
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "A live picture on a planar face: the frame's z is the face normal, and `width` by `height` the picture."
       }
      ]
@@ -13377,7 +11085,8 @@
        "name": "VERSION",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "validateVersion",
@@ -17039,6 +14748,1520 @@
        "kind": "method",
        "signature": "(other:VariantLayer):Bool",
        "doc": "Whether the file was written knowing `other`, so that its changes take precedence over the ones there."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "projectkit.drawing",
+   "types": [
+    {
+     "name": "ComposedMechanicalSheet",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "fields": [
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sectionCutParentViewId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "sheet",
+       "kind": "var",
+       "signature": ":Sheet"
+      },
+      {
+       "name": "snapTargets",
+       "kind": "var",
+       "signature": ":Array<SheetSnapTarget>"
+      }
+     ],
+     "doc": "Output of `MechanicalDrawingDocument.composeSheet`."
+    },
+    {
+     "name": "DrawingAssocDimInput",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "doc": "Typed schema contract for one model-space associative `assoc_dim` child block inside `.drawing.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "view",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "x2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, view:String = \"Front\", x1:Float = 0.0, y1:Float = 0.0, x2:Float = 0.0, y2:Float = 0.0, offset:Float = 8.0)",
+       "doc": "Typed schema contract for one model-space associative `assoc_dim` child block inside `.drawing.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "DrawingBalloonInput",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "doc": "Typed schema contract for one `balloon` child block inside `.drawing.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "item",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, item:String = \"1\", x:Float = 0.0, y:Float = 0.0, targetX:Float = 0.0, targetY:Float = 0.0)",
+       "doc": "Typed schema contract for one `balloon` child block inside `.drawing.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "DrawingBomRow",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/DrawingSvgExporter.hx",
+     "doc": "One row in a mechanical drawing parts list / bill of materials table.",
+     "fields": [
+      {
+       "name": "item",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "partId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(item:String, partId:String, description:String, quantity:String, material:String = \"\")",
+       "doc": "One row in a mechanical drawing parts list / bill of materials table."
+      }
+     ]
+    },
+    {
+     "name": "DrawingBounds",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/DrawingProjection.hx",
+     "fields": [
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minX:Float, minY:Float, maxX:Float, maxY:Float)"
+      }
+     ]
+    },
+    {
+     "name": "DrawingCallout",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/DrawingProjection.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "leaderX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "leaderY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "faceName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, leaderX:Float, leaderY:Float, text:String, faceName:String)"
+      }
+     ]
+    },
+    {
+     "name": "DrawingDetailInput",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "doc": "Typed schema contract for one circular magnified `detail` child block inside `.drawing.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "parent",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "r",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "mag",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, parent:String = \"Top\", cx:Float = 0.0, cy:Float = 0.0, r:Float = 14.0, mag:Float = 2.5)",
+       "doc": "Typed schema contract for one circular magnified `detail` child block inside `.drawing.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "DrawingDiameterDimInput",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "doc": "Typed schema contract for one associative `diameter_dim` child block inside `.drawing.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "view",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "r",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "dx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, view:String = \"Top\", cx:Float = 0.0, cy:Float = 0.0, r:Float = 5.0, diameter:Bool = true, dx:Float = 12.0, dy:Float = -10.0)",
+       "doc": "Typed schema contract for one associative `diameter_dim` child block inside `.drawing.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "DrawingDimInput",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "doc": "Typed schema contract for one paper-space `dim` child block inside `.drawing.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "x1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "x2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, x1:Float = 0.0, y1:Float = 0.0, x2:Float = 0.0, y2:Float = 0.0, offset:Float = 8.0, label:String = \"\")",
+       "doc": "Typed schema contract for one paper-space `dim` child block inside `.drawing.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "DrawingGdtInput",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "doc": "Typed schema contract for one `gdt` child block inside `.drawing.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "symbol",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "datumA",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "datumB",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, symbol:String = \"⌖\", tolerance:String = \"∅0.1\", datumA:String = \"A\", datumB:String = \"\", x:Float = 0.0, y:Float = 0.0, targetX:Float = 0.0, targetY:Float = 0.0)",
+       "doc": "Typed schema contract for one `gdt` child block inside `.drawing.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "DrawingLine",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/DrawingProjection.hx",
+     "fields": [
+      {
+       "name": "faceName",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "style",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "x1",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x2",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y1",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y2",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Projected drawing primitives are in millimetres, with +Y upward."
+    },
+    {
+     "name": "DrawingOffsetInput",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "doc": "Typed schema contract for one `offset` child block inside `.drawing.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "dx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, dx:Float = 0.0, dy:Float = 0.0)",
+       "doc": "Typed schema contract for one `offset` child block inside `.drawing.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "DrawingProjection",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/DrawingProjection.hx",
+     "doc": "Builds vector orthographic views from the portable CAD mesh and its named thread packets.",
+     "fields": [
+      {
+       "name": "standardViewSpecs",
+       "kind": "method",
+       "signature": "(?center:Array<Float>, includeFront:Bool = true, includeTop:Bool = true, includeRight:Bool = true, includeIso:Bool = true, includeSection:Bool = false, sectionAxis:Int = 1, showHiddenLines:Bool = true):Array<DrawingViewSpec>",
+       "static": true,
+       "doc": "Builds standard mechanical engineering drawing view specs (Front, Top, Right, Isometric,\nand an optional center-plane Section A-A along X=0, Y=1, or Z=2)."
+      },
+      {
+       "name": "project",
+       "kind": "method",
+       "signature": "(part:SceneArtifactPart, metresPerUnit:Float, view:DrawingViewSpec):ProjectedDrawingView",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "DrawingSectionSpec",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/DrawingProjection.hx",
+     "doc": "A section keeps the selected half-space of the source part.",
+     "fields": [
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "keepPositive",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(origin:Array<Float>, normal:Array<Float>, keepPositive:Bool)",
+       "doc": "A section keeps the selected half-space of the source part."
+      }
+     ]
+    },
+    {
+     "name": "DrawingSvgExporter",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/DrawingSvgExporter.hx",
+     "doc": "Composes projected mechanical drawing views onto DrawingKit sheets and exports SVG / PDF via SheetSvg and SheetPdf.",
+     "fields": [
+      {
+       "name": "toViewport",
+       "kind": "method",
+       "signature": "(drawing:ProjectedDrawingView, x:Float, y:Float, scaleFactor:Float = 1.0, ?title:String, showDimensions:Bool = false, ?viewportId:String):Result<Viewport, String>",
+       "static": true,
+       "doc": "Converts a projected mechanical view into a DrawingKit Viewport in paper millimetres."
+      },
+      {
+       "name": "toSheet",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, ?options:MechanicalSheetOptions):Result<Sheet, String>",
+       "static": true,
+       "doc": "Composes one or more projected views onto a full DrawingKit Sheet with title block and optional BOM Table."
+      },
+      {
+       "name": "toSheetWithScale",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, ?options:MechanicalSheetOptions):Result<{scale:Float, sheet:Sheet}, String>",
+       "static": true,
+       "doc": "Composes views onto a DrawingKit Sheet and also returns the exact resolved model-to-paper scale factor."
+      },
+      {
+       "name": "singleViewSheet",
+       "kind": "method",
+       "signature": "(drawing:ProjectedDrawingView, widthMm:Float = 210, heightMm:Float = 148, ?options:MechanicalSheetOptions):Result<Sheet, String>",
+       "static": true,
+       "doc": "Builds a single-view DrawingKit Sheet sized to the requested physical width and height in millimetres."
+      },
+      {
+       "name": "svg",
+       "kind": "method",
+       "signature": "(drawing:ProjectedDrawingView, widthMm:Float = 210, heightMm:Float = 148):String",
+       "static": true,
+       "doc": "Renders a single projected mechanical view to physical-size SVG via DrawingKit SheetSvg."
+      },
+      {
+       "name": "svgSheet",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, ?options:MechanicalSheetOptions):Result<String, String>",
+       "static": true,
+       "doc": "Composes views onto a DrawingKit Sheet and renders SVG text via SheetSvg."
+      },
+      {
+       "name": "pdf",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, ?options:MechanicalSheetOptions):Result<Bytes, String>",
+       "static": true,
+       "doc": "Composes views onto a DrawingKit Sheet and renders PDF/A-2b bytes via SheetPdf."
+      },
+      {
+       "name": "writePdf",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, destination:String, ?options:MechanicalSheetOptions):Result<Void, String>",
+       "static": true,
+       "doc": "Composes views onto a DrawingKit Sheet and writes a PDF/A-2b file via SheetPdf."
+      },
+      {
+       "name": "dxf",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, ?options:MechanicalSheetOptions):Result<String, String>",
+       "static": true,
+       "doc": "Composes views onto a DrawingKit Sheet and renders R12 ASCII DXF text via SheetDxf."
+      },
+      {
+       "name": "writeDxf",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, destination:String, ?options:MechanicalSheetOptions):Result<Void, String>",
+       "static": true,
+       "doc": "Composes views onto a DrawingKit Sheet and writes an R12 ASCII DXF file via SheetDxf."
+      },
+      {
+       "name": "writeFile",
+       "kind": "method",
+       "signature": "(sheet:Sheet, destination:String):Result<Void, String>",
+       "static": true,
+       "doc": "Serializes and writes an already-composed `drawingkit.Sheet` to `.pdf`, `.svg`, or `.dxf` (safe off-thread)."
+      }
+     ]
+    },
+    {
+     "name": "DrawingViewSpec",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/DrawingProjection.hx",
+     "fields": [
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "section",
+       "kind": "var",
+       "signature": ":DrawingSectionSpec",
+       "optional": true
+      },
+      {
+       "name": "showHiddenLines",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "up",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Orthographic view inputs use the part's model units; direction points toward the viewer."
+    },
+    {
+     "name": "MechanicalDrawingDocument",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "doc": "Declarative `.drawing.hxon` serializer, schema-validated parser, and shared `drawingkit.Sheet`\ncomposer backed by `std.schema.Schema.fromType<MechanicalDrawingInput>()` and `SheetAnnotations`.\nShared across the desktop app, `DrawingCommandHandler` (MCP), and direct headless CLI.",
+     "fields": [
+      {
+       "name": "schema",
+       "kind": "method",
+       "signature": "():Schema",
+       "static": true,
+       "doc": "Struct-derived HXON schema for `.drawing.hxon` files (supports `HxonAssist` completion & hover)."
+      },
+      {
+       "name": "enabledViews",
+       "kind": "method",
+       "signature": "(s:MechanicalDrawingState):Array<String>",
+       "static": true,
+       "doc": "Enabled standard view names for a parsed drawing state."
+      },
+      {
+       "name": "annotationCount",
+       "kind": "method",
+       "signature": "(s:MechanicalDrawingState):Int",
+       "static": true,
+       "doc": "Total count of explicit annotations and detail callouts authored in the sheet."
+      },
+      {
+       "name": "toHxon",
+       "kind": "method",
+       "signature": "(s:MechanicalDrawingState):String",
+       "static": true,
+       "doc": "Serialize a `MechanicalDrawingState` to canonical `.drawing.hxon` source text."
+      },
+      {
+       "name": "parseFile",
+       "kind": "method",
+       "signature": "(path:String):Result<MechanicalDrawingState, String>",
+       "static": true,
+       "doc": "Read, parse, and schema-validate a `.drawing.hxon` file from disk."
+      },
+      {
+       "name": "parseHxon",
+       "kind": "method",
+       "signature": "(source:String):Result<MechanicalDrawingState, String>",
+       "static": true,
+       "doc": "Parse and schema-validate `.drawing.hxon` source text into a `MechanicalDrawingState`."
+      },
+      {
+       "name": "composeSheet",
+       "kind": "method",
+       "signature": "(state:MechanicalDrawingState, views:Array<ProjectedDrawingView>, boundsCenter:Array<Float>, title:String, bomRows:Array<DrawingBomRow>, ?sheetTitleSuffix:String, ?revisionNote:String):Result<ComposedMechanicalSheet, String>",
+       "static": true,
+       "doc": "Compose a complete `drawingkit.Sheet` from projected views and a `MechanicalDrawingState`,\napplying persisted viewport offsets, section cut arrows, circular detail views, snap extraction,\nauto-balloons, and all user annotations via `drawingkit.SheetAnnotations`."
+      }
+     ]
+    },
+    {
+     "name": "MechanicalDrawingInput",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "doc": "Root typed schema contract for `.drawing.hxon` mechanical engineering drawing sheets.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "explode",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "portrait",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sectionAxis",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "front",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "right",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "iso",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "section",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "hiddenLines",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "dimensions",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "bom",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "autoBalloons",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "drawnBy",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "checkedBy",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Array<DrawingOffsetInput>",
+       "final": true
+      },
+      {
+       "name": "balloon",
+       "kind": "var",
+       "signature": ":Array<DrawingBalloonInput>",
+       "final": true
+      },
+      {
+       "name": "gdt",
+       "kind": "var",
+       "signature": ":Array<DrawingGdtInput>",
+       "final": true
+      },
+      {
+       "name": "dim",
+       "kind": "var",
+       "signature": ":Array<DrawingDimInput>",
+       "final": true
+      },
+      {
+       "name": "assocDim",
+       "kind": "var",
+       "signature": ":Array<DrawingAssocDimInput>",
+       "final": true
+      },
+      {
+       "name": "diameterDim",
+       "kind": "var",
+       "signature": ":Array<DrawingDiameterDimInput>",
+       "final": true
+      },
+      {
+       "name": "detail",
+       "kind": "var",
+       "signature": ":Array<DrawingDetailInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, source:String = \"\", explode:Float = 0.0, format:String = \"A3\", portrait:Bool = false, scale:Float = 0.0, sectionAxis:Int = 1, front:Bool = true, top:Bool = true, right:Bool = true, iso:Bool = true, section:Bool = false, hiddenLines:Bool = true, dimensions:Bool = true, bom:Bool = true, autoBalloons:Bool = false, drawnBy:String = \"Materia\", checkedBy:String = \"\", revision:String = \"A\", offset:Array<DrawingOffsetInput>, balloon:Array<DrawingBalloonInput>, gdt:Array<DrawingGdtInput>, dim:Array<DrawingDimInput>, assocDim:Array<DrawingAssocDimInput>, diameterDim:Array<DrawingDiameterDimInput>, detail:Array<DrawingDetailInput>)",
+       "doc": "Root typed schema contract for `.drawing.hxon` mechanical engineering drawing sheets."
+      }
+     ]
+    },
+    {
+     "name": "MechanicalDrawingState",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "fields": [
+      {
+       "name": "assocDimensions",
+       "kind": "var",
+       "signature": ":Array<AssocDimSpec>"
+      },
+      {
+       "name": "balloons",
+       "kind": "var",
+       "signature": ":Array<BalloonSpec>"
+      },
+      {
+       "name": "checkedBy",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "detailViews",
+       "kind": "var",
+       "signature": ":Array<DetailCalloutSpec>"
+      },
+      {
+       "name": "diameterDims",
+       "kind": "var",
+       "signature": ":Array<DiameterDimSpec>"
+      },
+      {
+       "name": "dimensions",
+       "kind": "var",
+       "signature": ":Array<LinearDimSpec>"
+      },
+      {
+       "name": "drawnBy",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "explodeFactor",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "gdtFrames",
+       "kind": "var",
+       "signature": ":Array<GdtSpec>"
+      },
+      {
+       "name": "includeFront",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "includeIso",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "includeRight",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "includeSection",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "includeTop",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "portrait",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "revisionCode",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "scaleFactor",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sectionAxis",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "sheetNumber",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "showBalloons",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showBom",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showDimensions",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showHiddenLines",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "viewportOffsets",
+       "kind": "var",
+       "signature": ":Array<{dx:Float, dy:Float, id:String}>"
+      }
+     ],
+     "doc": "Plain declarative snapshot of a 2D mechanical engineering drawing sheet (`.drawing.hxon`)."
+    },
+    {
+     "name": "MechanicalSheetOptions",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/DrawingSvgExporter.hx",
+     "doc": "Options for composing one or more projected mechanical views onto a DrawingKit Sheet.",
+     "fields": [
+      {
+       "name": "sheetId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "project",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "number",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "portrait",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "titleBlock",
+       "kind": "var",
+       "signature": ":Null<TitleBlock>",
+       "final": true
+      },
+      {
+       "name": "details",
+       "kind": "var",
+       "signature": ":Null<SheetDetails>",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":Null<DrawingRevision>",
+       "final": true
+      },
+      {
+       "name": "bomTitle",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bomRows",
+       "kind": "var",
+       "signature": ":Null<Array<DrawingBomRow>>",
+       "final": true
+      },
+      {
+       "name": "showDimensions",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sheetId:String = \"M101\", project:String = \"Materia\", title:String = \"\", number:String = \"M101\", format:String = \"A4\", portrait:Bool = false, scale:Null<Float> = null, titleBlock:Null<TitleBlock> = null, details:Null<SheetDetails> = null, revision:Null<DrawingRevision> = null, bomTitle:String = \"PARTS LIST\", bomRows:Null<Array<DrawingBomRow>> = null, showDimensions:Bool = false)",
+       "doc": "Options for composing one or more projected mechanical views onto a DrawingKit Sheet."
+      }
+     ]
+    },
+    {
+     "name": "ProjectedDrawingView",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/DrawingProjection.hx",
+     "fields": [
+      {
+       "name": "bounds",
+       "kind": "var",
+       "signature": ":DrawingBounds"
+      },
+      {
+       "name": "callouts",
+       "kind": "var",
+       "signature": ":Array<DrawingCallout>"
+      },
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "lines",
+       "kind": "var",
+       "signature": ":Array<DrawingLine>"
+      },
+      {
+       "name": "partId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "viewId",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "projectkit.presentation",
+   "types": [
+    {
+     "name": "AuthoredPresentation",
+     "kind": "typedef",
+     "file": "core/projectkit/presentation/src/PresentationEdits.hx",
+     "fields": [
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "explode",
+       "kind": "var",
+       "signature": ":Array<ExplodeOffset>"
+      },
+      {
+       "name": "procedures",
+       "kind": "var",
+       "signature": ":Array<Procedure>"
+      },
+      {
+       "name": "schemaVersion",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Array<PresentationView>"
+      }
+     ],
+     "doc": "Only authored entries are persisted; generated entries are regenerated on every load."
+    },
+    {
+     "name": "CompiledPresentation",
+     "kind": "class",
+     "file": "core/projectkit/presentation/src/CompiledPresentation.hx",
+     "doc": "Immutable validated presentation snapshot. Publish a new instance when authoring changes.",
+     "fields": [
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":AssemblyDefinition",
+       "final": true,
+       "doc": "Read-only after publication, including nested records."
+      },
+      {
+       "name": "record",
+       "kind": "var",
+       "signature": ":AssemblyPresentation",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, record:AssemblyPresentation)"
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(solved:Map<String, AssemblyFrame>, cursor:PresentationCursor, fingerprint:String, playing:Bool = false):PresentationFrame"
+      }
+     ]
+    },
+    {
+     "name": "PresentationCursor",
+     "kind": "class",
+     "file": "core/projectkit/presentation/src/PresentationEvaluator.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "fields": [
+      {
+       "name": "view",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "explode",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "procedure",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "step",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Completed step count; the following step is active."
+      },
+      {
+       "name": "progress",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(view:String, explode:Float, procedure:Null<String>, step:Int, progress:Float)"
+      },
+      {
+       "name": "withExplode",
+       "kind": "method",
+       "signature": "(amount:Float):PresentationCursor",
+       "doc": "The same view and procedure position with another explode amount."
+      }
+     ]
+    },
+    {
+     "name": "PresentationEdits",
+     "kind": "class",
+     "file": "core/projectkit/presentation/src/PresentationEdits.hx",
+     "fields": [
+      {
+       "name": "empty",
+       "kind": "method",
+       "signature": "(definition:String):AuthoredPresentation",
+       "static": true
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(text:String):AuthoredPresentation",
+       "static": true
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(value:AuthoredPresentation):String",
+       "static": true
+      },
+      {
+       "name": "merge",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, generated:Null<AssemblyPresentation>, authored:Null<AuthoredPresentation>):AssemblyPresentation",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PresentationEvaluator",
+     "kind": "class",
+     "file": "core/projectkit/presentation/src/PresentationEvaluator.hx",
+     "doc": "Stateless evaluation. Input poses and engineering records are never modified.",
+     "fields": [
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "(value:AssemblyPresentation):PresentationCursor",
+       "static": true
+      },
+      {
+       "name": "badge",
+       "kind": "method",
+       "signature": "(evidence:MotionEvidence, fingerprint:String):String",
+       "static": true
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, solved:Map<String, AssemblyFrame>, value:AssemblyPresentation, cursor:PresentationCursor, fingerprint:String, playing:Bool = false):PresentationFrame",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PresentationFrame",
+     "kind": "typedef",
+     "file": "core/projectkit/presentation/src/PresentationEvaluator.hx",
+     "fields": [
+      {
+       "name": "activeStep",
+       "kind": "var",
+       "signature": ":Null<ProcedureStep>"
+      },
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":ViewCamera"
+      },
+      {
+       "name": "evidence",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "highlight",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "jointOverrides",
+       "kind": "var",
+       "signature": ":Map<String, Float>"
+      },
+      {
+       "name": "poses",
+       "kind": "var",
+       "signature": ":Map<String, AssemblyFrame>"
+      },
+      {
+       "name": "sections",
+       "kind": "var",
+       "signature": ":Array<SectionPlane>"
+      },
+      {
+       "name": "view",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "visibility",
+       "kind": "var",
+       "signature": ":Map<String, VisibilityMode>"
+      }
+     ]
+    },
+    {
+     "name": "PresentationGeometry",
+     "kind": "class",
+     "file": "core/projectkit/presentation/src/PresentationGeometry.hx",
+     "doc": "A producer and viewer share this fingerprint; presentation records are deliberately excluded.",
+     "fields": [
+      {
+       "name": "fingerprint",
+       "kind": "method",
+       "signature": "(artifact:SceneArtifactData):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "Presentations",
+     "kind": "class",
+     "file": "core/projectkit/presentation/src/Presentations.hx",
+     "doc": "Shared producer defaults; authored and generated records use the same format.",
+     "fields": [
+      {
+       "name": "assembled",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, yaw:Float = -1.1, pitch:Float = 0.35, producer:String = \"assembly\"):AssemblyPresentation",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "Procedures",
+     "kind": "class",
+     "file": "core/projectkit/presentation/src/Procedures.hx",
+     "doc": "Producer helper. The viewer always consumes explicit steps in the stored order.",
+     "fields": [
+      {
+       "name": "reverse",
+       "kind": "method",
+       "signature": "(procedure:Procedure, id:String, label:String, initial:Array<AssemblyJointCoordinate>):Procedure",
+       "static": true,
+       "doc": "Initial coordinates are required for every SetJoints key so reversal never guesses engineering state."
       }
      ]
     }

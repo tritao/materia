@@ -1267,7 +1267,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:Null<String>, defaults:Bool, bracket:String, ?id:Null<String>, headerIndex:Int = -1)"
+       "signature": "(kind:Null<String>, defaults:Bool, bracket:String, ?id:String, headerIndex:Int = -1)"
       }
      ]
     },
@@ -1772,7 +1772,8 @@
        "name": "DEFAULT_MAX_HISTORY",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "path",

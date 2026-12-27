@@ -1079,37 +1079,43 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "The fingers, in the order curls are given."
       },
       {
        "name": "INDEX",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MIDDLE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "RING",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "PINKY",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "FINGERS",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "curl",
@@ -1204,6 +1210,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "The height of the bundled worker rig the lengths below were tuned on, as its bounds measure it, in metres."
       },
       {
@@ -2658,13 +2665,15 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Boxes whose vertical span lies wholly outside this band, in metres above the floor, are walked over or under."
       },
       {
        "name": "BODY_TOP",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "paddingFor",
@@ -3420,13 +3429,15 @@
        "name": "LEFT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "RIGHT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "samples",
@@ -3467,20 +3478,23 @@
        "name": "PLANTED_HEIGHT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "PLANTED_SPEED",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Slower than this a low foot is planted; faster than `UNPLANTED_SPEED` it has left the floor."
       },
       {
        "name": "UNPLANTED_SPEED",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "maxSlide",
@@ -3564,7 +3578,8 @@
       {
        "name": "sample",
        "kind": "method",
-       "signature": "(body:HumanBody, seconds:Float):Void"
+       "signature": "(body:HumanBody, seconds:Float):Void",
+       "doc": "Takes one sample of a body whose pose is current; `seconds` is the time since the last."
       },
       {
        "name": "summary",
@@ -4017,7 +4032,7 @@
       {
        "name": "publishRuntimeNodes",
        "kind": "method",
-       "signature": "(nodes:Array<NodeId>, ?changes:Null<ChangeSet>):Void",
+       "signature": "(nodes:Array<NodeId>, ?changes:ChangeSet):Void",
        "doc": "Publishes the given runtime nodes after a change."
       }
      ]

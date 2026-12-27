@@ -5,6 +5,230 @@
    "name": "drawingkit",
    "types": [
     {
+     "name": "AssocDimSpec",
+     "kind": "class",
+     "file": "core/drawingkit/src/SheetAnnotations.hx",
+     "doc": "Associative linear dimension anchored to model millimetres inside a named viewport.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "viewId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x1Model",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y1Model",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "x2Model",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y2Model",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offsetMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, viewId:String, x1Model:Float, y1Model:Float, x2Model:Float, y2Model:Float, offsetMm:Float = 8.0)",
+       "doc": "Associative linear dimension anchored to model millimetres inside a named viewport."
+      }
+     ]
+    },
+    {
+     "name": "BalloonSpec",
+     "kind": "class",
+     "file": "core/drawingkit/src/SheetAnnotations.hx",
+     "doc": "Circular BOM / part callout balloon in sheet paper millimetres.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "itemNumber",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, itemNumber:String, x:Float, y:Float, targetX:Float, targetY:Float)",
+       "doc": "Circular BOM / part callout balloon in sheet paper millimetres."
+      }
+     ]
+    },
+    {
+     "name": "DetailCalloutSpec",
+     "kind": "class",
+     "file": "core/drawingkit/src/SheetAnnotations.hx",
+     "doc": "Circular magnified detail view cropped from a parent viewport in model millimetres.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "parentViewId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "cxModel",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cyModel",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "radiusModel",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "magnification",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, parentViewId:String, cxModel:Float, cyModel:Float, radiusModel:Float, magnification:Float = 2.5)",
+       "doc": "Circular magnified detail view cropped from a parent viewport in model millimetres."
+      }
+     ]
+    },
+    {
+     "name": "DiameterDimSpec",
+     "kind": "class",
+     "file": "core/drawingkit/src/SheetAnnotations.hx",
+     "doc": "Associative diameter (`∅`) or radius (`R`) callout anchored to a circle in a named viewport.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "viewId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "cxModel",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cyModel",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "radiusModel",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "isDiameter",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "leaderDx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "leaderDy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, viewId:String, cxModel:Float, cyModel:Float, radiusModel:Float, isDiameter:Bool = true, leaderDx:Float = 12.0, leaderDy:Float = -10.0)",
+       "doc": "Associative diameter (`∅`) or radius (`R`) callout anchored to a circle in a named viewport."
+      }
+     ]
+    },
+    {
      "name": "DrawingRevision",
      "kind": "class",
      "file": "core/drawingkit/src/Sheet.hx",
@@ -37,10 +261,134 @@
      ]
     },
     {
+     "name": "GdtSpec",
+     "kind": "class",
+     "file": "core/drawingkit/src/SheetAnnotations.hx",
+     "doc": "ISO 1101 GD&T feature-control frame in sheet paper millimetres.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "symbol",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "datumA",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "datumB",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, symbol:String, tolerance:String, datumA:String = \"\", datumB:String = \"\", x:Float, y:Float, targetX:Float, targetY:Float)",
+       "doc": "ISO 1101 GD&T feature-control frame in sheet paper millimetres."
+      }
+     ]
+    },
+    {
+     "name": "LinearDimSpec",
+     "kind": "class",
+     "file": "core/drawingkit/src/SheetAnnotations.hx",
+     "doc": "Point-to-point linear dimension in sheet paper millimetres.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "x2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offsetMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, x1:Float, y1:Float, x2:Float, y2:Float, offsetMm:Float = 8.0, label:String = \"\")",
+       "doc": "Point-to-point linear dimension in sheet paper millimetres."
+      }
+     ]
+    },
+    {
      "name": "Mark",
      "kind": "enum",
      "file": "core/drawingkit/src/Sheet.hx",
-     "doc": "Paper millimetres, origin at the upper left.",
+     "doc": "Paper millimetres, origin at the upper left (Y down).\n\nAngle convention for `Arc`:\n- Angles are in paper-space degrees where `0°` points along `+X` (right) and `90°` points along `+Y` (down).\n- Positive `sweepDeg` sweeps clockwise in paper space (increasing paper angle: `endDeg = startDeg + sweepDeg`),\nwhich corresponds to counter-clockwise in Y-up model space.\n- All renderers (`SheetSvg`, `SheetPdf`, `SheetDxf`, and UI `Canvas`) interpret `Arc` identically.",
      "fields": [
       {
        "name": "Polygon",
@@ -56,6 +404,16 @@
        "name": "Line",
        "kind": "case",
        "signature": "(x:Float, y:Float, endX:Float, endY:Float, ink:String, stroke:Float)"
+      },
+      {
+       "name": "Circle",
+       "kind": "case",
+       "signature": "(cx:Float, cy:Float, r:Float, ink:String, stroke:Float)"
+      },
+      {
+       "name": "Arc",
+       "kind": "case",
+       "signature": "(cx:Float, cy:Float, r:Float, startDeg:Float, sweepDeg:Float, ink:String, stroke:Float)"
       },
       {
        "name": "VerticalLabel",
@@ -178,6 +536,68 @@
      ]
     },
     {
+     "name": "SectionCutSpec",
+     "kind": "class",
+     "file": "core/drawingkit/src/SheetAnnotations.hx",
+     "doc": "ISO 128-40 cutting-plane line (`A—A`) with viewing direction arrows in a parent viewport.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "parentViewId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "startModelX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "startModelY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "endModelX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "endModelY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lookDirX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lookDirY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, parentViewId:String, startModelX:Float, startModelY:Float, endModelX:Float, endModelY:Float, lookDirX:Float, lookDirY:Float)",
+       "doc": "ISO 128-40 cutting-plane line (`A—A`) with viewing direction arrows in a parent viewport."
+      }
+     ]
+    },
+    {
      "name": "Sheet",
      "kind": "class",
      "file": "core/drawingkit/src/Sheet.hx",
@@ -186,13 +606,15 @@
        "name": "dark",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "accent",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "id",
@@ -270,9 +692,78 @@
        "doc": "Match like edges and centres. Each axis is independent and rounds to paper millimetres."
       },
       {
+       "name": "viewportById",
+       "kind": "method",
+       "signature": "(id:String):Null<Viewport>"
+      },
+      {
        "name": "pick",
        "kind": "method",
        "signature": "(x:Float, y:Float):Null<Viewport>"
+      }
+     ]
+    },
+    {
+     "name": "SheetAnnotations",
+     "kind": "class",
+     "file": "core/drawingkit/src/SheetAnnotations.hx",
+     "doc": "Pure 2D drafting annotation, section-cut, and detail-view emitters operating on `drawingkit.Sheet`.\nWorks identically for architectural and mechanical sheets on both host and Wasm targets.",
+     "fields": [
+      {
+       "name": "appendLinearDim",
+       "kind": "method",
+       "signature": "(sheet:Sheet, dim:LinearDimSpec, ?scaleFactor:Float):Void",
+       "static": true,
+       "doc": "Emit a linear dimension on `sheet` in paper mm (auto-formatting text via `scaleFactor` if `label == \"\"`)."
+      },
+      {
+       "name": "appendAssocDim",
+       "kind": "method",
+       "signature": "(sheet:Sheet, dim:AssocDimSpec):Bool",
+       "static": true,
+       "doc": "Resolve `dim` through its viewport's `ViewportTransform` and emit a model-accurate linear dimension."
+      },
+      {
+       "name": "appendDiameterDim",
+       "kind": "method",
+       "signature": "(sheet:Sheet, dim:DiameterDimSpec):Bool",
+       "static": true,
+       "doc": "Resolve `dim` through its viewport's `ViewportTransform` and emit an associative `∅` or `R` callout."
+      },
+      {
+       "name": "appendBalloon",
+       "kind": "method",
+       "signature": "(sheet:Sheet, b:BalloonSpec):Void",
+       "static": true,
+       "doc": "Emit a circular numbered callout balloon using native `Mark.Circle` plus leader line and label."
+      },
+      {
+       "name": "appendGdtFrame",
+       "kind": "method",
+       "signature": "(sheet:Sheet, g:GdtSpec):Void",
+       "static": true,
+       "doc": "Emit an ISO 1101 GD&T feature-control frame with leader line on `sheet`."
+      },
+      {
+       "name": "appendSectionCut",
+       "kind": "method",
+       "signature": "(sheet:Sheet, cut:SectionCutSpec):Bool",
+       "static": true,
+       "doc": "Emit an ISO 128-40 cutting-plane line (`A—A`) with thick end segments, viewing-direction arrows,\nand labels on `cut.parentViewId`. Supports horizontal, vertical, and arbitrarily angled cuts."
+      },
+      {
+       "name": "buildDetailViewport",
+       "kind": "method",
+       "signature": "(sheet:Sheet, spec:DetailCalloutSpec, ?dx:Float, ?dy:Float):Null<Viewport>",
+       "static": true,
+       "doc": "Build a magnified circular Detail `Viewport` clipped from `spec.parentViewId`, attach its own\n`ViewportTransform` and native `Mark.Circle` border, and draw the dashed callout ring + leader\non the parent viewport. Caller pushes the returned viewport onto `sheet.views`."
+      },
+      {
+       "name": "clipSegmentToCircle",
+       "kind": "method",
+       "signature": "(x1:Float, y1:Float, x2:Float, y2:Float, cx:Float, cy:Float, r:Float):Null<{x1:Float, x2:Float, y1:Float, y2:Float}>",
+       "static": true,
+       "doc": "Exact line-segment to circle `(cx, cy, r)` clip returning the inside portion, or null if disjoint."
       }
      ]
     },
@@ -355,6 +846,107 @@
        "kind": "method",
        "signature": "(pages:Array<Sheet>, destination:String, ?names:Array<String>):Result<Void, String>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "SheetSnap",
+     "kind": "class",
+     "file": "core/drawingkit/src/SheetSnap.hx",
+     "doc": "Pure 2D snap target extraction and query helpers over any `drawingkit.Sheet` whose viewports\ncarry a `ViewportTransform` (both architectural and mechanical drawings).",
+     "fields": [
+      {
+       "name": "extract",
+       "kind": "method",
+       "signature": "(sheet:Sheet, ?includeViewport:(Viewport) -> Bool):Array<SheetSnapTarget>",
+       "static": true,
+       "doc": "Extract vertex, midpoint, and circular snap targets from viewports with a `ViewportTransform`."
+      },
+      {
+       "name": "nearest",
+       "kind": "method",
+       "signature": "(targets:Array<SheetSnapTarget>, paperX:Float, paperY:Float, maxPaperRadiusMm:Float = 6.0, ?viewId:String):Null<SheetSnapTarget>",
+       "static": true,
+       "doc": "Find the nearest snap target within `maxPaperRadiusMm` (optionally restricted to `viewId`)."
+      },
+      {
+       "name": "nearestCircle",
+       "kind": "method",
+       "signature": "(targets:Array<SheetSnapTarget>, paperX:Float, paperY:Float, maxPaperRadiusMm:Float = 10.0):Null<SheetSnapTarget>",
+       "static": true,
+       "doc": "Find the nearest circular snap target by clicking near either its center or its projected rim."
+      },
+      {
+       "name": "detectCircles",
+       "kind": "method",
+       "signature": "(segs:Array<{x1:Float, x2:Float, y1:Float, y2:Float}>):Array<{cx:Float, cy:Float, r:Float}>",
+       "static": true,
+       "doc": "Detect circular features (holes, bosses, fillets) from short chained tessellated edge segments."
+      }
+     ]
+    },
+    {
+     "name": "SheetSnapTarget",
+     "kind": "class",
+     "file": "core/drawingkit/src/SheetSnap.hx",
+     "doc": "A geometry snap target extracted from a `drawingkit.Sheet` viewport.",
+     "fields": [
+      {
+       "name": "viewId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`\"vertex\"`, `\"midpoint\"`, or `\"circle\"`."
+      },
+      {
+       "name": "modelX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "modelY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "paperX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "paperY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "radiusModel",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Circle radius in model millimetres when `kind == \"circle\"`, otherwise `0.0`."
+      },
+      {
+       "name": "radiusPaper",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Circle radius in paper millimetres when `kind == \"circle\"`, otherwise `0.0`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(viewId:String, kind:String, modelX:Float, modelY:Float, paperX:Float, paperY:Float, radiusModel:Float = 0.0, radiusPaper:Float = 0.0)",
+       "doc": "A geometry snap target extracted from a `drawingkit.Sheet` viewport."
       }
      ]
     },
@@ -460,6 +1052,12 @@
        "final": true
       },
       {
+       "name": "transform",
+       "kind": "var",
+       "signature": ":Null<ViewportTransform>",
+       "final": true
+      },
+      {
        "name": "marks",
        "kind": "var",
        "signature": ":Array<Mark>",
@@ -474,14 +1072,14 @@
       {
        "name": "paper",
        "kind": "method",
-       "signature": "(id:String, x:Float, y:Float, content:PaperContent):Viewport",
+       "signature": "(id:String, x:Float, y:Float, content:PaperContent, ?transform:ViewportTransform):Viewport",
        "static": true,
-       "doc": "Paper content has no model scale, dimension margins or drawing caption."
+       "doc": "Paper content has no model scale, dimension margins or drawing caption unless `transform` is supplied."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, title:String, x:Float, y:Float, scale:Int, left:Float, bottom:Float, right:Float, top:Float, extraRight:Float = 0, extraBottom:Float = 0, ?content:PaperContent, ?captionInset:(Float) -> Float)",
+       "signature": "(id:String, title:String, x:Float, y:Float, scale:Int, left:Float, bottom:Float, right:Float, top:Float, extraRight:Float = 0, extraBottom:Float = 0, ?content:PaperContent, ?captionInset:(Float) -> Float, ?transform:ViewportTransform)",
        "doc": "Bounds are in model millimetres with Y up. Keep annotations in paper units."
       },
       {
@@ -493,6 +1091,18 @@
        "name": "py",
        "kind": "method",
        "signature": "(value:Float):Float"
+      },
+      {
+       "name": "modelToPaper",
+       "kind": "method",
+       "signature": "(mx:Float, my:Float):Null<{x:Float, y:Float}>",
+       "doc": "Map a model-space point `(mx, my)` (mm, Y up) to sheet paper millimetres `(x, y)` (Y down)."
+      },
+      {
+       "name": "paperToModel",
+       "kind": "method",
+       "signature": "(px:Float, py:Float):Null<{x:Float, y:Float}>",
+       "doc": "Map a sheet paper coordinate `(px, py)` (mm, Y down) back to model millimetres `(x, y)` (Y up)."
       },
       {
        "name": "label",
@@ -513,6 +1123,636 @@
        "name": "contains",
        "kind": "method",
        "signature": "(u:Float, v:Float):Bool"
+      }
+     ]
+    },
+    {
+     "name": "ViewportTransform",
+     "kind": "class",
+     "file": "core/drawingkit/src/Sheet.hx",
+     "doc": "Affine mapping between model millimetres (Y up) and viewport-local paper millimetres (Y down).",
+     "fields": [
+      {
+       "name": "scaleFactor",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Paper millimetres per model millimetre (e.g. `1.0 / scale`)."
+      },
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Model X coordinate mapped to `originX`."
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Model Y coordinate (Y up) mapped to `originY`."
+      },
+      {
+       "name": "originX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Viewport-local paper X coordinate of `minX`."
+      },
+      {
+       "name": "originY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Viewport-local paper Y coordinate of `maxY`."
+      },
+      {
+       "name": "localX",
+       "kind": "method",
+       "signature": "(mx:Float):Float",
+       "doc": "Map model X (mm) to viewport-local paper X (mm)."
+      },
+      {
+       "name": "localY",
+       "kind": "method",
+       "signature": "(my:Float):Float",
+       "doc": "Map model Y (mm, Y up) to viewport-local paper Y (mm, Y down)."
+      },
+      {
+       "name": "modelX",
+       "kind": "method",
+       "signature": "(lx:Float):Float",
+       "doc": "Map viewport-local paper X (mm) back to model X (mm)."
+      },
+      {
+       "name": "modelY",
+       "kind": "method",
+       "signature": "(ly:Float):Float",
+       "doc": "Map viewport-local paper Y (mm, Y down) back to model Y (mm, Y up)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scaleFactor:Float, minX:Float, maxY:Float, originX:Float, originY:Float)",
+       "doc": "Affine mapping between model millimetres (Y up) and viewport-local paper millimetres (Y down)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "drawingkit.dxf",
+   "types": [
+    {
+     "name": "Drawing2D",
+     "kind": "class",
+     "file": "core/drawingkit/src/dxf/Drawing2D.hx",
+     "doc": "Format-independent exact drawing data; exporting never changes the sheet.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(entities:ReadonlyArray<DrawingEntity>)"
+      },
+      {
+       "name": "entities",
+       "kind": "method",
+       "signature": "():ReadonlyArray<DrawingEntity>"
+      },
+      {
+       "name": "bounds",
+       "kind": "method",
+       "signature": "():DrawingBounds2",
+       "doc": "Geometry and explicitly sized annotation extents, with no native query."
+      },
+      {
+       "name": "textWidth",
+       "kind": "method",
+       "signature": "(height:Float, value:String):Float",
+       "static": true
+      },
+      {
+       "name": "layerName",
+       "kind": "method",
+       "signature": "(layer:DrawingLayer):String",
+       "static": true
+      },
+      {
+       "name": "layers",
+       "kind": "method",
+       "signature": "():Array<DrawingLayer>",
+       "static": true
+      },
+      {
+       "name": "usedLayers",
+       "kind": "method",
+       "signature": "():Array<DrawingLayer>",
+       "doc": "Existing sheet layers plus named layers actually used by this drawing."
+      }
+     ]
+    },
+    {
+     "name": "DrawingBounds2",
+     "kind": "class",
+     "file": "core/drawingkit/src/dxf/DrawingBounds2.hx",
+     "doc": "Derived 2D drawing bounds in millimetres.",
+     "fields": [
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "include",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Void"
+      }
+     ]
+    },
+    {
+     "name": "DrawingEntity",
+     "kind": "enum",
+     "file": "core/drawingkit/src/dxf/DrawingEntity.hx",
+     "doc": "Exact planar curves and upright annotations, in millimetres.",
+     "fields": [
+      {
+       "name": "Curve",
+       "kind": "case",
+       "signature": "(layer:DrawingLayer, segment:Segment)"
+      },
+      {
+       "name": "Label",
+       "kind": "case",
+       "signature": "(layer:DrawingLayer, position:Vec2, height:Float, value:String)"
+      }
+     ]
+    },
+    {
+     "name": "DrawingLayer",
+     "kind": "enum",
+     "file": "core/drawingkit/src/dxf/DrawingLayer.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Manufacturing layers shared by drawing formats.",
+     "fields": [
+      {
+       "name": "Outline",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "BendUp",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "BendDown",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Etch",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Text",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Process",
+       "kind": "case",
+       "signature": "(name:String)",
+       "doc": "Named manufacturing process layer, independent of a particular consumer."
+      }
+     ]
+    },
+    {
+     "name": "Dxf",
+     "kind": "class",
+     "file": "core/drawingkit/src/dxf/Dxf.hx",
+     "doc": "ASCII R12 drawing writer. Curves remain exact; clockwise arcs use the negative-Z OCS.",
+     "fields": [
+      {
+       "name": "tryRead",
+       "kind": "method",
+       "signature": "(source:String, ?options:DxfReadOptions):Result<DxfDocument, DxfError>",
+       "static": true
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(source:String, ?options:DxfReadOptions):DxfDocument",
+       "static": true
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(drawing:Drawing2D):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "DxfCurve",
+     "kind": "class",
+     "file": "core/drawingkit/src/dxf/DxfReader.hx",
+     "fields": [
+      {
+       "name": "layer",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "segment",
+       "kind": "var",
+       "signature": ":Segment",
+       "final": true
+      },
+      {
+       "name": "entity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(layer:String, segment:Segment, entity:String)"
+      }
+     ]
+    },
+    {
+     "name": "DxfDocument",
+     "kind": "typedef",
+     "file": "core/drawingkit/src/dxf/DxfReader.hx",
+     "fields": [
+      {
+       "name": "assumedUnits",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "curves",
+       "kind": "var",
+       "signature": ":Array<DxfCurve>"
+      },
+      {
+       "name": "labels",
+       "kind": "var",
+       "signature": ":Array<DxfLabel>"
+      },
+      {
+       "name": "millimetresPerUnit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>"
+      }
+     ]
+    },
+    {
+     "name": "DxfError",
+     "kind": "enum",
+     "file": "core/drawingkit/src/dxf/DxfError.hx",
+     "doc": "Typed parse and conversion failures returned by `DxfReader.tryRead` and `DxfReader.tryDrawing`.",
+     "fields": [
+      {
+       "name": "InvalidDocument",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "UnsupportedUnits",
+       "kind": "case",
+       "signature": "(code:Int)"
+      },
+      {
+       "name": "UnsupportedContent",
+       "kind": "case",
+       "signature": "(message:String)"
+      }
+     ]
+    },
+    {
+     "name": "DxfErrors",
+     "kind": "class",
+     "file": "core/drawingkit/src/dxf/DxfError.hx",
+     "doc": "Human-readable formatting helpers for `DxfError`.",
+     "fields": [
+      {
+       "name": "format",
+       "kind": "method",
+       "signature": "(error:DxfError):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "DxfLabel",
+     "kind": "class",
+     "file": "core/drawingkit/src/dxf/DxfReader.hx",
+     "fields": [
+      {
+       "name": "layer",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Vec2",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(layer:String, position:Vec2, height:Float, text:String, angle:Float)"
+      }
+     ]
+    },
+    {
+     "name": "DxfReadOptions",
+     "kind": "typedef",
+     "file": "core/drawingkit/src/dxf/DxfReader.hx",
+     "fields": [
+      {
+       "name": "allowUnsupported",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "millimetresPerUnit",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "DxfReader",
+     "kind": "class",
+     "file": "core/drawingkit/src/dxf/DxfReader.hx",
+     "doc": "Planar ASCII DXF import. Unsupported cutting entities fail unless the caller requests diagnostics.",
+     "fields": [
+      {
+       "name": "tryRead",
+       "kind": "method",
+       "signature": "(source:String, ?options:DxfReadOptions):Result<DxfDocument, DxfError>",
+       "static": true
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(source:String, ?options:DxfReadOptions):DxfDocument",
+       "static": true
+      },
+      {
+       "name": "tryDrawing",
+       "kind": "method",
+       "signature": "(document:DxfDocument):Result<Drawing2D, DxfError>",
+       "static": true
+      },
+      {
+       "name": "drawing",
+       "kind": "method",
+       "signature": "(document:DxfDocument):Drawing2D",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "DxfSpline",
+     "kind": "class",
+     "file": "core/drawingkit/src/dxf/DxfSpline.hx",
+     "doc": "Positive-weight rational B-splines, split into Bezier spans before tolerance-bounded flattening.",
+     "fields": [
+      {
+       "name": "sample",
+       "kind": "method",
+       "signature": "(points:Array<Vec2>, weights:Array<Float>, knots:Array<Float>, degree:Int, tolerance:Float):Array<Segment>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "Segment",
+     "kind": "class",
+     "file": "core/drawingkit/src/dxf/Segment.hx",
+     "doc": "An exact directed line or circular arc. Positive arc sweep is counterclockwise.",
+     "fields": [
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Vec2",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Vec2",
+       "final": true
+      },
+      {
+       "name": "center",
+       "kind": "var",
+       "signature": ":Null<Vec2>",
+       "final": true
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "startAngle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sweep",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "line",
+       "kind": "method",
+       "signature": "(start:Vec2, end:Vec2):Segment",
+       "static": true
+      },
+      {
+       "name": "arc",
+       "kind": "method",
+       "signature": "(center:Vec2, radius:Float, startAngle:Float, sweep:Float):Segment",
+       "static": true
+      },
+      {
+       "name": "isLine",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "arcCenter",
+       "kind": "method",
+       "signature": "():Vec2"
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "area",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Signed Green integral, including the circular sector rather than its chord."
+      },
+      {
+       "name": "point",
+       "kind": "method",
+       "signature": "(fraction:Float):Vec2"
+      },
+      {
+       "name": "fractionAt",
+       "kind": "method",
+       "signature": "(point:Vec2):Float",
+       "doc": "Parameter of a point already known to lie on this curve; full-circle endpoints use zero."
+      },
+      {
+       "name": "extrema",
+       "kind": "method",
+       "signature": "():Array<Vec2>",
+       "doc": "Endpoints and cardinal extrema, sufficient for exact projected bounds of this arc."
+      }
+     ]
+    },
+    {
+     "name": "SegmentError",
+     "kind": "class",
+     "file": "core/drawingkit/src/dxf/SegmentError.hx",
+     "extends": [
+      "Exception"
+     ],
+     "doc": "Domain-neutral geometry error for exact 2D line and circular-arc segments.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":SegmentErrorKind",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:SegmentErrorKind, message:String)"
+      }
+     ]
+    },
+    {
+     "name": "SegmentErrorKind",
+     "kind": "enum",
+     "file": "core/drawingkit/src/dxf/SegmentError.hx",
+     "doc": "Typed geometry failure kind for exact 2D line and circular-arc segments.",
+     "fields": [
+      {
+       "name": "NonFinitePoint",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "ZeroLengthLine",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "InvalidArc",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "NotAnArc",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "FractionOutOfRange",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "Svg",
+     "kind": "class",
+     "file": "core/drawingkit/src/dxf/Svg.hx",
+     "doc": "Millimetre SVG drawing with the same manufacturing layers and exact circular curves as DXF.",
+     "fields": [
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(drawing:Drawing2D):String",
+       "static": true
       }
      ]
     }

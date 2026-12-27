@@ -177,6 +177,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "How many clip layers an instance blends at once."
       },
       {
@@ -184,6 +185,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "How many two-bone IK chains an instance solves."
       },
       {

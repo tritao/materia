@@ -1734,7 +1734,7 @@
       {
        "name": "rateAt",
        "kind": "method",
-       "signature": "(distance:Float, leaving:Bool = true):Float",
+       "signature": "(distance:Float, _leaving:Bool = true):Float",
        "doc": "d(position)/d(distance); `leaving` picks the side at a station (the rate is continuous, so it matters not)."
       },
       {
@@ -6759,50 +6759,58 @@
        "name": "DEFAULT_TRAVEL_SPEED",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "DEFAULT_CONTACT_SPEED",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "DEFAULT_DWELL",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "FRAME",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "DEFAULT_APPROACH_HEIGHT",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Default vertical clearance between the grasp plane and the transport pose."
       },
       {
        "name": "CARTESIAN_RESOLUTION",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MAX_JOINT_JUMP",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ANGULAR_RESOLUTION",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "motion",
@@ -9053,7 +9061,7 @@
       {
        "name": "begin",
        "kind": "method",
-       "signature": "(?axis:Null<String>):Void"
+       "signature": "(?axis:String):Void"
       },
       {
        "name": "hold",
@@ -11963,7 +11971,7 @@
       {
        "name": "advanceStreaming",
        "kind": "method",
-       "signature": "(compiler:ProgramCompiler, c:ProgramCompilation):Void",
+       "signature": "(_compiler:ProgramCompiler, c:ProgramCompilation):Void",
        "static": true
       },
       {
@@ -12319,7 +12327,7 @@
       {
        "name": "solve",
        "kind": "method",
-       "signature": "(solver:KinematicsSolver, request:PathRequest):PathSolution",
+       "signature": "(_solver:KinematicsSolver, request:PathRequest):PathSolution",
        "doc": "The path for `request` and, when the route was smoothed, the exact rate of its redundancy along it."
       }
      ]
@@ -15345,6 +15353,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "The most impulses one joint's shaper may have (`MK_MAX_SHAPER_IMPULSES`)."
       },
       {

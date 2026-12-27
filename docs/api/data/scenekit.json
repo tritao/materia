@@ -147,6 +147,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Largest depth step at the focus, in pixel footprints there."
       },
       {
@@ -218,7 +219,8 @@
        "name": "EDGE_SUBELEMENT_TAG",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "new",
@@ -614,13 +616,15 @@
        "name": "FOV_Y",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MAX_PITCH",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How far the camera may tip towards straight up or down: a hair short of the pole, where the up vector (world Z) would vanish."
       },
       {
@@ -1465,7 +1469,7 @@
       {
        "name": "render",
        "kind": "method",
-       "signature": "(snapshot:SceneSnapshot, view:SceneView, ?changes:Null<ChangeSet>):nkscene_render_execution_stats",
+       "signature": "(snapshot:SceneSnapshot, view:SceneView, ?changes:ChangeSet):nkscene_render_execution_stats",
        "doc": "Compiles, refreshes, or incrementally updates the plan, then executes it."
       },
       {
@@ -1489,7 +1493,7 @@
       {
        "name": "renderImageStep",
        "kind": "method",
-       "signature": "(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int, sampleCount:Int, clearRed:Float = 0.025, clearGreen:Float = 0.035, clearBlue:Float = 0.055, clearAlpha:Float = 1.0, ?changes:Null<ChangeSet>):SurfaceFrameStep",
+       "signature": "(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int, sampleCount:Int, clearRed:Float = 0.025, clearGreen:Float = 0.035, clearBlue:Float = 0.055, clearAlpha:Float = 1.0, ?changes:ChangeSet):SurfaceFrameStep",
        "doc": "Queues a render of the scene into this renderer's retained GPU image, at `sampleCount` samples clamped to what the\nGPU supports, and returns it as a frame step. Submit the step with the next frame of the surface whose GPU renderer\nthis one borrows, ahead of the work that draws the image (`UiHostContext.submitFrameStep`): it runs on the render\nexecutor, which owns that renderer, and renders the scene as it is now. `renderedImage()` gives what it rendered."
       },
       {
@@ -2105,7 +2109,7 @@
       {
        "name": "apply",
        "kind": "method",
-       "signature": "(snapshot:SceneSnapshot, policy:SceneViewPolicy):SceneViewPolicy",
+       "signature": "(_snapshot:SceneSnapshot, policy:SceneViewPolicy):SceneViewPolicy",
        "doc": "Applies declarative source rules to a view policy."
       }
      ]
@@ -2727,7 +2731,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(eye:Vec3, target:Vec3, worldUp:Vec3, width:Float, height:Float, fovDegrees:Float = 50, near:Float = 0.000001, far:Float = 1e300)"
+       "signature": "(eye:Vec3, target:Vec3, worldUp:Vec3, width:Float, height:Float, fovDegrees:Float = 50, near:Float = 0.000001, far:Float = Math.POSITIVE_INFINITY)"
       },
       {
        "name": "depth",

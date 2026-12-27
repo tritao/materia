@@ -260,165 +260,6 @@
      ]
     },
     {
-     "name": "ArchCommandHandler",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandHandler.hx",
-     "implements": [
-      "ArchCommandService"
-     ],
-     "doc": "Holds the open plan and its undo history, and carries out the building commands on it.",
-     "fields": [
-      {
-       "name": "plan",
-       "kind": "var",
-       "signature": "(default, null):Null<Plan>",
-       "doc": "The open plan, for a caller to show or save."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?plan:Plan, ?written:(String, String) -> Result<String, String>)",
-       "doc": "A plan composed from several files passes `written`, so that saving it does not merge them into one."
-      },
-      {
-       "name": "open",
-       "kind": "method",
-       "signature": "(next:Plan):Void",
-       "doc": "Makes `next` the open plan, as a change that can be undone."
-      },
-      {
-       "name": "listRooms",
-       "kind": "method",
-       "signature": "(request:ListRoomsRequest):Result<RoomList, String>",
-       "doc": "Lists the rooms of the open plan with their areas and bounds."
-      },
-      {
-       "name": "inspectPlan",
-       "kind": "method",
-       "signature": "():Result<PlanSummary, String>",
-       "doc": "Summarizes the open plan storey by storey."
-      },
-      {
-       "name": "validatePlan",
-       "kind": "method",
-       "signature": "(request:ValidatePlanRequest):Result<PlanCheck, String>",
-       "doc": "Checks HXON building source, or the open plan, and lists its warnings."
-      },
-      {
-       "name": "readHxon",
-       "kind": "method",
-       "signature": "():Result<PlanSource, String>",
-       "doc": "Returns the HXON source of the open plan, with the changes made to it."
-      },
-      {
-       "name": "applyHxon",
-       "kind": "method",
-       "signature": "(request:PlanInput):Result<PlanSummary, String>",
-       "doc": "Opens HXON building source or file path in place of the current plan."
-      },
-      {
-       "name": "resizeRoom",
-       "kind": "method",
-       "signature": "(request:ResizeRoomRequest):Result<ResizeRoomResult, String>",
-       "doc": "Moves one side of a rectangular room. Rooms that share the side, and dimensions tied to it, follow."
-      },
-      {
-       "name": "savePlan",
-       "kind": "method",
-       "signature": "(request:SavePlanRequest):Result<SavedPlan, String>",
-       "doc": "Writes the open plan to a file, with the changes made to it."
-      },
-      {
-       "name": "undo",
-       "kind": "method",
-       "signature": "():Result<PlanSummary, String>",
-       "doc": "Takes back the last change, or the opening of a plan over another."
-      },
-      {
-       "name": "redo",
-       "kind": "method",
-       "signature": "():Result<PlanSummary, String>",
-       "doc": "Repeats the change last undone."
-      }
-     ]
-    },
-    {
-     "name": "ArchCommandService",
-     "kind": "interface",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "doc": "What can be asked of an open building plan and done to it, without a user interface. A change applies whole or not at all, and\n`arch.undo` takes it back.",
-     "fields": [
-      {
-       "name": "listRooms",
-       "kind": "method",
-       "signature": "(request:ListRoomsRequest):Result<RoomList, String>",
-       "doc": "Lists the rooms of the open plan with their areas and bounds."
-      },
-      {
-       "name": "inspectPlan",
-       "kind": "method",
-       "signature": "():Result<PlanSummary, String>",
-       "doc": "Summarizes the open plan storey by storey."
-      },
-      {
-       "name": "validatePlan",
-       "kind": "method",
-       "signature": "(request:ValidatePlanRequest):Result<PlanCheck, String>",
-       "doc": "Checks HXON building source, or the open plan, and lists its warnings."
-      },
-      {
-       "name": "readHxon",
-       "kind": "method",
-       "signature": "():Result<PlanSource, String>",
-       "doc": "Returns the HXON source of the open plan, with the changes made to it."
-      },
-      {
-       "name": "applyHxon",
-       "kind": "method",
-       "signature": "(request:PlanInput):Result<PlanSummary, String>",
-       "doc": "Opens HXON building source or file path in place of the current plan."
-      },
-      {
-       "name": "resizeRoom",
-       "kind": "method",
-       "signature": "(request:ResizeRoomRequest):Result<ResizeRoomResult, String>",
-       "doc": "Moves one side of a rectangular room. Rooms that share the side, and dimensions tied to it, follow."
-      },
-      {
-       "name": "savePlan",
-       "kind": "method",
-       "signature": "(request:SavePlanRequest):Result<SavedPlan, String>",
-       "doc": "Writes the open plan to a file, with the changes made to it."
-      },
-      {
-       "name": "undo",
-       "kind": "method",
-       "signature": "():Result<PlanSummary, String>",
-       "doc": "Takes back the last change, or the opening of a plan over another."
-      },
-      {
-       "name": "redo",
-       "kind": "method",
-       "signature": "():Result<PlanSummary, String>",
-       "doc": "Repeats the change last undone."
-      }
-     ]
-    },
-    {
-     "name": "ArchCommandService",
-     "kind": "module",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "fields": [
-      {
-       "name": "archCommands",
-       "kind": "method",
-       "signature": "(service:ArchCommandService):Array<ServiceMethodInfo>",
-       "static": true,
-       "doc": "The building commands as a table for `CommandRegistry.register`."
-      }
-     ]
-    },
-    {
      "name": "AssemblyEdit",
      "kind": "class",
      "file": "aec/archkit/src/AssemblyEdit.hx",
@@ -2747,49 +2588,57 @@
        "name": "linePen",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "witnessPen",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "witnessLength",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "witnessOverrun",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "tickPen",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "tickHalf",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "dotRadius",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "screenScale",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "arrowLength",
@@ -5698,87 +5547,6 @@
      ]
     },
     {
-     "name": "LevelSummary",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "elevation",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Millimetres."
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Millimetres."
-      },
-      {
-       "name": "rooms",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "walls",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "openings",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "areaM2",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, label:String, elevation:Int, height:Int, rooms:Int, walls:Int, openings:Int, areaM2:Float)"
-      }
-     ]
-    },
-    {
-     "name": "ListRoomsRequest",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "fields": [
-      {
-       "name": "level",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "Only the rooms of this storey ID."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(level:Null<String> = null)"
-      }
-     ]
-    },
-    {
      "name": "LockInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -8150,37 +7918,6 @@
      ]
     },
     {
-     "name": "PlanCheck",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "fields": [
-      {
-       "name": "valid",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "problem",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "What is wrong with an invalid plan."
-      },
-      {
-       "name": "warnings",
-       "kind": "var",
-       "signature": ":Array<PlanWarning>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(valid:Bool, problem:Null<String>, warnings:Array<PlanWarning>)"
-      }
-     ]
-    },
-    {
      "name": "PlanDrawing",
      "kind": "class",
      "file": "aec/archkit/src/PlanDrawing.hx",
@@ -8319,32 +8056,6 @@
        "kind": "method",
        "signature": "(vertical:Bool, at:Int)",
        "doc": "A vertical guide fixes X, a horizontal guide fixes Y. Coordinates are in mm."
-      }
-     ]
-    },
-    {
-     "name": "PlanInput",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "fields": [
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "Inline text of a building `.hxon` file (provide either `source` or `path`)."
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "Filesystem path to a building `.hxon` file."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(source:Null<String> = null, path:Null<String> = null)"
       }
      ]
     },
@@ -8525,62 +8236,6 @@
      ]
     },
     {
-     "name": "PlanSource",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "fields": [
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The text of a building `.hxon` file."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(source:String)"
-      }
-     ]
-    },
-    {
-     "name": "PlanSummary",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "usableAreaM2",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Floor area inside the walls."
-      },
-      {
-       "name": "levels",
-       "kind": "var",
-       "signature": ":Array<LevelSummary>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, label:String, usableAreaM2:Float, levels:Array<LevelSummary>)"
-      }
-     ]
-    },
-    {
      "name": "PlanTransform",
      "kind": "class",
      "file": "aec/archkit/src/PlanTransform.hx",
@@ -8692,40 +8347,6 @@
        "kind": "method",
        "signature": "(plan:Plan):Result<Plan, String>",
        "doc": "Allocate all IDs from one source and resolve the complete array once."
-      }
-     ]
-    },
-    {
-     "name": "PlanWarning",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "doc": "Advice about a valid plan, such as a door whose swing is blocked.",
-     "fields": [
-      {
-       "name": "level",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The storey's ID."
-      },
-      {
-       "name": "element",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The ID of the room or opening."
-      },
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(level:String, element:String, message:String)",
-       "doc": "Advice about a valid plan, such as a door whose swing is blocked."
       }
      ]
     },
@@ -9202,71 +8823,6 @@
        "kind": "method",
        "signature": "(plan:Plan, rain:RainwaterBasis):Result<String, String>",
        "static": true
-      }
-     ]
-    },
-    {
-     "name": "ResizeRoomRequest",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "fields": [
-      {
-       "name": "room",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The room's ID."
-      },
-      {
-       "name": "side",
-       "kind": "var",
-       "signature": ":RoomSide",
-       "final": true,
-       "doc": "The side to move."
-      },
-      {
-       "name": "target",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Where the side goes: its x (east, west) or y (north, south) in building coordinates, in millimetres."
-      },
-      {
-       "name": "keepOutline",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Move only a side shared with other rooms, and refuse a move that changes the building's outline."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(room:String, side:RoomSide, target:Int, keepOutline:Bool = false)"
-      }
-     ]
-    },
-    {
-     "name": "ResizeRoomResult",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "fields": [
-      {
-       "name": "room",
-       "kind": "var",
-       "signature": ":RoomSummary",
-       "final": true
-      },
-      {
-       "name": "alsoChanged",
-       "kind": "var",
-       "signature": ":Array<RoomSummary>",
-       "final": true,
-       "doc": "The other rooms that moved or changed size with it."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(room:RoomSummary, alsoChanged:Array<RoomSummary>)"
       }
      ]
     },
@@ -9795,47 +9351,6 @@
      ]
     },
     {
-     "name": "RoomBounds",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "implements": [
-      "Equatable"
-     ],
-     "doc": "The rectangle around a room in building coordinates, in millimetres.",
-     "fields": [
-      {
-       "name": "west",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "south",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "east",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "north",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(west:Int, south:Int, east:Int, north:Int)",
-       "doc": "The rectangle around a room in building coordinates, in millimetres."
-      }
-     ]
-    },
-    {
      "name": "RoomCheck",
      "kind": "class",
      "file": "aec/archkit/src/RoomNumbering.hx",
@@ -10058,24 +9573,6 @@
        "kind": "method",
        "signature": "(id:String, name:String, number:String, level:String, storey:String, use:String, gross:Float, usable:Float, perimeter:Float, height:Float, volume:Float, floorFinish:String = \"\", skirting:String = \"\", ceiling:String = \"\", wallFinish:String = \"\", wallArea:Float = 0)",
        "doc": "Measurements are in metres, square metres and cubic metres. A blank ID\ndenotes a subtotal or grand total, never an editable spatial object."
-      }
-     ]
-    },
-    {
-     "name": "RoomList",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "fields": [
-      {
-       "name": "rooms",
-       "kind": "var",
-       "signature": ":Array<RoomSummary>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(rooms:Array<RoomSummary>)"
       }
      ]
     },
@@ -10354,85 +9851,6 @@
      ]
     },
     {
-     "name": "RoomSide",
-     "kind": "enum",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "doc": "A side of a rectangular room, by compass point.",
-     "fields": [
-      {
-       "name": "South",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "East",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "North",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "West",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "RoomSummary",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "number",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The room number, empty when it has none."
-      },
-      {
-       "name": "level",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The storey's ID."
-      },
-      {
-       "name": "areaM2",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "bounds",
-       "kind": "var",
-       "signature": ":Null<RoomBounds>",
-       "final": true,
-       "doc": "Null for a room drawn as a polygon, which `arch.resize_room` does not resize."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, label:String, number:String, level:String, areaM2:Float, bounds:Null<RoomBounds>)"
-      }
-     ]
-    },
-    {
      "name": "SanitaryFixtureBlueprint",
      "kind": "class",
      "file": "aec/archkit/src/SanitaryFixtureBlueprint.hx",
@@ -10514,50 +9932,6 @@
        "kind": "method",
        "signature": "(kind:String = \"basin\", width:Length = 600mm, depth:Length = 460mm, height:Length = 850mm, mountingHeight:Length = 0mm, finish:String = \"white_ceramic\")",
        "doc": "Single-source parameter contract for the ADR-006 sanitary and wet-zone fixture component."
-      }
-     ]
-    },
-    {
-     "name": "SavePlanRequest",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "fields": [
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The building file to write, ending in `.hxon`."
-      },
-      {
-       "name": "overwrite",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Replace a file that is already there."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(path:String, overwrite:Bool = false)"
-      }
-     ]
-    },
-    {
-     "name": "SavedPlan",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "fields": [
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(path:String)"
       }
      ]
     },
@@ -12100,13 +11474,15 @@
        "name": "registerView",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "roofPlanView",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "isTable",
@@ -13708,32 +13084,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, component:String, version:Null<String>, sha256:Null<String>)"
-      }
-     ]
-    },
-    {
-     "name": "ValidatePlanRequest",
-     "kind": "class",
-     "file": "aec/archkit/src/ArchCommandService.hx",
-     "fields": [
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "Inline HXON text to check (provide `source`, `path`, or omit both to check the open plan)."
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "Filesystem path to a building `.hxon` file to validate without opening it."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(source:Null<String> = null, path:Null<String> = null)"
       }
      ]
     },

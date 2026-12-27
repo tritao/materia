@@ -527,7 +527,8 @@
        "name": "VERSION",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "records",
@@ -1176,7 +1177,8 @@
        "name": "TOL",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "tangent",
@@ -1642,13 +1644,15 @@
        "name": "MAX_NODES",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MAX_DEPTH",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "snapshot",
@@ -3517,13 +3521,15 @@
        "name": "BEARING_MODEL",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CONE_MODEL",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "materialChecks",
@@ -4035,7 +4041,8 @@
        "name": "EPS_MM",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "assess",
@@ -4467,6 +4474,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "Procurement minimum for C45 +C flat bar, also required of ground stock.\nTrafital, C45 mechanical properties, EN ISO 683-7, Rm 580–820 MPa.\nhttps://www.trafital.it/en/trafilati.html\nNot the >800 MPa quenched-and-tempered C45 condition."
       },
       {
@@ -4474,6 +4482,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "Procurement floor, not a supplier certificate or socket capacity.\nOutokumpu Supra datasheet, EN 10088-2 table 5: 1.4571 minimum Rm\n540 MPa in coil/sheet, 520 MPa in plate; use the lower published floor.\nhttps://www.outokumpu.com/-/media/files/products/supra/outokumpu-supra-range-datasheet.pdf\nThe finished product still needs material/geometry evidence."
       },
       {
@@ -5756,7 +5765,7 @@
     {
      "name": "SheetBlankOutput",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetCutExecution.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetCutExecution.hx",
      "fields": [
       {
        "name": "heightMm",
@@ -5818,7 +5827,7 @@
     {
      "name": "SheetBounds2",
      "kind": "class",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetPolygon.hx",
      "fields": [
       {
        "name": "minX",
@@ -5854,7 +5863,7 @@
     {
      "name": "SheetCut",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetCut.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetCut.hx",
      "fields": [
       {
        "name": "axis",
@@ -5892,7 +5901,7 @@
     {
      "name": "SheetCutExecution",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetCutExecution.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetCutExecution.hx",
      "fields": [
       {
        "name": "blanks",
@@ -5955,7 +5964,7 @@
     {
      "name": "SheetCutLine",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetCutLine.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetCutLine.hx",
      "fields": [
       {
        "name": "axis",
@@ -5997,7 +6006,7 @@
     {
      "name": "SheetCutPlan",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetCutPlan.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetCutPlan.hx",
      "fields": [
       {
        "name": "batchId",
@@ -6106,7 +6115,7 @@
     {
      "name": "SheetCutRegion",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetCutRegion.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetCutRegion.hx",
      "fields": [
       {
        "name": "heightMm",
@@ -6149,7 +6158,7 @@
     {
      "name": "SheetFreeLayout",
      "kind": "class",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetFreeLayout.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetFreeLayout.hx",
      "doc": "Independent polygon validation for version-2 free-form layouts; no nesting heuristic is trusted here.",
      "fields": [
       {
@@ -6193,7 +6202,7 @@
     {
      "name": "SheetInventory",
      "kind": "class",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetInventory.hx",
      "implements": [
       "Observable"
      ],
@@ -6326,7 +6335,7 @@
     {
      "name": "SheetPartPlacement",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPartPlacement.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetPartPlacement.hx",
      "fields": [
       {
        "name": "height",
@@ -6374,7 +6383,7 @@
     {
      "name": "SheetPartRequirement",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPartRequirement.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetPartRequirement.hx",
      "fields": [
       {
        "name": "allowedAngles",
@@ -6484,7 +6493,7 @@
     {
      "name": "SheetPlanExporter",
      "kind": "class",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanExporter.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetPlanExporter.hx",
      "doc": "CSV cut list and SVG planning drawing. Exports require a currently valid cut plan.",
      "fields": [
       {
@@ -6504,7 +6513,7 @@
     {
      "name": "SheetPlanValidation",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanValidation.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetPlanValidation.hx",
      "fields": [
       {
        "name": "areaBalanceErrorMm2",
@@ -6566,20 +6575,22 @@
     {
      "name": "SheetPlanValidator",
      "kind": "class",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanValidator.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetPlanValidator.hx",
      "doc": "Pure rectangular sheet-plan validation and guillotine-cut geometry. All result dimensions\nare normalized to millimetres. Plan coordinates use a lower-left origin on the full sheet.\nThe numerical acceptance tolerance is 1e-7 mm for coordinates and max(1e-6 mm²,\nsourceArea × 1e-9) for area balance.",
      "fields": [
       {
        "name": "VERSION",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "COORDINATE_TOLERANCE_MM",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "millimetres",
@@ -6616,7 +6627,7 @@
     {
      "name": "SheetPoint",
      "kind": "class",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetPolygon.hx",
      "fields": [
       {
        "name": "x",
@@ -6640,7 +6651,7 @@
     {
      "name": "SheetPolygon",
      "kind": "class",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetPolygon.hx",
      "doc": "Polygonal layouts in mm on a 1 µm grid. Predicates use exact integer products within the bounded domain.",
      "fields": [
       {
@@ -6764,20 +6775,22 @@
     {
      "name": "SheetProjectCodec",
      "kind": "class",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetProjectCodec.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetProjectCodec.hx",
      "doc": "Versioned JSON codec for authored sheet plans and separate physical inventory history.",
      "fields": [
       {
        "name": "VERSION",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "FORMAT",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "empty",
@@ -6808,7 +6821,7 @@
     {
      "name": "SheetProjectRecord",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetProjectRecord.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetProjectRecord.hx",
      "fields": [
       {
        "name": "customMaterials",
@@ -6852,7 +6865,7 @@
     {
      "name": "SheetRemnant",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetPolygon.hx",
      "fields": [
       {
        "name": "height",
@@ -6884,7 +6897,7 @@
     {
      "name": "SheetRequirementReference",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetRequirementReference.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetRequirementReference.hx",
      "fields": [
       {
        "name": "fingerprint",
@@ -6906,13 +6919,13 @@
     {
      "name": "SheetShape",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetPolygon.hx",
      "alias": "Array<Array<SheetPoint>>"
     },
     {
      "name": "SheetShapePlacement",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetPolygon.hx",
      "fields": [
       {
        "name": "angle",
@@ -6949,7 +6962,7 @@
     {
      "name": "SheetStockSpec",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetStockSpec.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/SheetStockSpec.hx",
      "fields": [
       {
        "name": "height",
@@ -7004,7 +7017,7 @@
     {
      "name": "StockPiece",
      "kind": "typedef",
-     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/StockPiece.hx",
+     "file": "manufacturing/manufacturingkit/sheet/src/StockPiece.hx",
      "fields": [
       {
        "name": "allocationFingerprint",
@@ -7920,25 +7933,29 @@
        "name": "FORMAT",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "VERSION",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MAX_RECORDS",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MAX_TEXT_BYTES",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "encode",
@@ -10527,7 +10544,7 @@
       {
        "name": "cutter",
        "kind": "method",
-       "signature": "(recipe:FormerRecipe, draftDegrees:Float, id:String):Null<FormerCutter>",
+       "signature": "(recipe:FormerRecipe, draftDegrees:Float, _id:String):Null<FormerCutter>",
        "static": true
       }
      ]

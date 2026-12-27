@@ -323,13 +323,15 @@
        "name": "NONE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "RELATIVE",
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "The same element once split pieces, ordinals and input slots are set aside."
       },
       {
@@ -337,13 +339,15 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "Equal, but the name is weak: only the geometry can confirm it."
       },
       {
        "name": "EXACT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "match",
@@ -2223,6 +2227,7 @@
        "kind": "var",
        "signature": ":String",
        "static": true,
+       "final": true,
        "doc": "The file in an OCCT install that identifies its build."
       },
       {
@@ -2443,7 +2448,7 @@
     {
      "name": "AddBoxRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "doc": "A box centred on x and y that rests on z = 0.",
      "fields": [
       {
@@ -2481,7 +2486,7 @@
     {
      "name": "AddCylinderRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "doc": "A cylinder up z from the origin.",
      "fields": [
       {
@@ -2513,7 +2518,7 @@
     {
      "name": "AssemblyAxis",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "fields": [
       {
        "name": "x",
@@ -2543,7 +2548,7 @@
     {
      "name": "AssemblyCommandHandler",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandHandler.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandHandler.hx",
      "implements": [
       "AssemblyCommandService"
      ],
@@ -2638,7 +2643,7 @@
     {
      "name": "AssemblyCommandService",
      "kind": "interface",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "doc": "What can be asked of an open assembly definition and done to it, without a user interface. Each change leaves a valid\ndefinition or is refused; `assembly.undo` takes it back. In a program with a project open, the assembly is the project's.",
      "fields": [
       {
@@ -2724,7 +2729,7 @@
     {
      "name": "AssemblyCommandService",
      "kind": "module",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "fields": [
       {
        "name": "assemblyCommands",
@@ -2738,7 +2743,7 @@
     {
      "name": "AssemblyConnectorPose",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "fields": [
       {
        "name": "name",
@@ -2763,7 +2768,7 @@
     {
      "name": "AssemblyDefinitionSource",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "fields": [
       {
        "name": "source",
@@ -2782,7 +2787,7 @@
     {
      "name": "AssemblyDocument",
      "kind": "interface",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandHandler.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandHandler.hx",
      "doc": "Where the open assembly lives, with its undo history. A program that already has one, such as a project, lets the\nassembly commands edit that one. A change replaces the definition and never edits it in place.",
      "fields": [
       {
@@ -2820,7 +2825,7 @@
     {
      "name": "AssemblyHistory",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandHandler.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandHandler.hx",
      "implements": [
       "AssemblyDocument"
      ],
@@ -2867,7 +2872,7 @@
     {
      "name": "AssemblyMateRecord",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "fields": [
       {
        "name": "id",
@@ -2928,7 +2933,7 @@
     {
      "name": "AssemblyMateReport",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "doc": "What solving the mates found.",
      "fields": [
       {
@@ -2996,7 +3001,7 @@
     {
      "name": "AssemblyOccurrenceDetails",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "fields": [
       {
        "name": "id",
@@ -3047,7 +3052,7 @@
     {
      "name": "AssemblyOccurrenceRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "fields": [
       {
        "name": "occurrence",
@@ -3066,7 +3071,7 @@
     {
      "name": "AssemblyOccurrenceSummary",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "fields": [
       {
        "name": "id",
@@ -3105,7 +3110,7 @@
     {
      "name": "AssemblyPose",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "doc": "A position in the assembly's length unit and a rotation as a unit quaternion.",
      "fields": [
       {
@@ -3161,7 +3166,7 @@
     {
      "name": "AssemblySummary",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "fields": [
       {
        "name": "id",
@@ -3205,7 +3210,7 @@
     {
      "name": "CadBounds",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "minimum",
@@ -3236,7 +3241,7 @@
     {
      "name": "CadCommandError",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "doc": "Why a CAD or assembly command refused: a stable `code` for programs, and a `message` for people.",
      "fields": [
       {
@@ -3274,7 +3279,7 @@
     {
      "name": "CadCommandHandler",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandHandler.hx",
+     "file": "core/cadkit/commands/src/CadCommandHandler.hx",
      "implements": [
       "CadCommandService",
       "Disposable"
@@ -3460,7 +3465,7 @@
     {
      "name": "CadCommandService",
      "kind": "interface",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "doc": "What can be asked of an open parametric document and done to it, without a user interface. A change applies whole, with its\nshapes evaluated, or not at all; `cad.undo` takes it back.",
      "fields": [
       {
@@ -3606,7 +3611,7 @@
     {
      "name": "CadCommandService",
      "kind": "module",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "cadCommands",
@@ -3620,7 +3625,7 @@
     {
      "name": "CadDocumentSource",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "source",
@@ -3639,7 +3644,7 @@
     {
      "name": "CadDocumentSummary",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "lengthUnit",
@@ -3679,7 +3684,7 @@
     {
      "name": "CadEdgeInfo",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "index",
@@ -3727,7 +3732,7 @@
     {
      "name": "CadExportHelpers",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadExportHelpers.hx",
+     "file": "core/cadkit/commands/src/CadExportHelpers.hx",
      "doc": "Headless STL binary export and 4-view orthographic SVG rendering helpers for `CadCommandHandler`.",
      "fields": [
       {
@@ -3763,7 +3768,7 @@
     {
      "name": "CadFaceInfo",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "index",
@@ -3817,7 +3822,7 @@
     {
      "name": "CadFastPreviewCheck",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "lowered",
@@ -3877,7 +3882,7 @@
     {
      "name": "CadFastPreviewRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "circularSegments",
@@ -3896,7 +3901,7 @@
     {
      "name": "CadFeature",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "id",
@@ -3940,7 +3945,7 @@
     {
      "name": "CadHxonInput",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "doc": "Input for `.part.hxon` load or validation commands: supply either a filesystem `path` or inline `source`.",
      "fields": [
       {
@@ -3968,7 +3973,7 @@
     {
      "name": "CadHxonParam",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "id",
@@ -4010,7 +4015,7 @@
     {
      "name": "CadHxonSource",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "source",
@@ -4029,7 +4034,7 @@
     {
      "name": "CadHxonStep",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "id",
@@ -4065,7 +4070,7 @@
     {
      "name": "CadHxonSummary",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "partId",
@@ -4131,7 +4136,7 @@
     {
      "name": "CadHxonValidation",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "doc": "Result of stateless `.part.hxon` parse and OCCT evaluation (`cad.validate_hxon`).",
      "fields": [
       {
@@ -4163,7 +4168,7 @@
     {
      "name": "CadInertia",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "doc": "Moments and products of inertia about the centre of mass, in kg m².",
      "fields": [
       {
@@ -4213,7 +4218,7 @@
     {
      "name": "CadMassProperties",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "massKg",
@@ -4256,7 +4261,7 @@
     {
      "name": "CadMassRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "density",
@@ -4282,7 +4287,7 @@
     {
      "name": "CadParameter",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "doc": "A number of the model that can be read, and set unless it is derived or fixed.",
      "fields": [
       {
@@ -4335,7 +4340,7 @@
     {
      "name": "CadPoint",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "x",
@@ -4365,7 +4370,7 @@
     {
      "name": "CadShapeRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "feature",
@@ -4384,7 +4389,7 @@
     {
      "name": "CadSheetBend",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "id",
@@ -4432,7 +4437,7 @@
     {
      "name": "CadTopologyRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "feature",
@@ -4463,7 +4468,7 @@
     {
      "name": "CadTopologySummary",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "solidCount",
@@ -4517,7 +4522,7 @@
     {
      "name": "EditHxonFieldRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "blockId",
@@ -4550,7 +4555,7 @@
     {
      "name": "ExportSheetFlatRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "path",
@@ -4576,7 +4581,7 @@
     {
      "name": "ExportStepRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "path",
@@ -4602,7 +4607,7 @@
     {
      "name": "ExportStlRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "path",
@@ -4635,7 +4640,7 @@
     {
      "name": "ExportedFile",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "path",
@@ -4653,7 +4658,7 @@
     {
      "name": "MateKind",
      "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "doc": "How a mate places its second connector against its first.",
      "fields": [
       {
@@ -4709,7 +4714,7 @@
     {
      "name": "NewAssemblyRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "fields": [
       {
        "name": "id",
@@ -4727,7 +4732,7 @@
     {
      "name": "RemoveAssemblyMateRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "fields": [
       {
        "name": "mate",
@@ -4745,7 +4750,7 @@
     {
      "name": "RenderViewsRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "width",
@@ -4769,7 +4774,7 @@
     {
      "name": "RenderedViewsSvg",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "svg",
@@ -4811,7 +4816,7 @@
     {
      "name": "SaveCadDocumentRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "path",
@@ -4837,7 +4842,7 @@
     {
      "name": "SetAssemblyConnectorRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "doc": "A named frame of a component, which every occurrence of it has.",
      "fields": [
       {
@@ -4870,7 +4875,7 @@
     {
      "name": "SetAssemblyMateRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "fields": [
       {
        "name": "mate",
@@ -4934,7 +4939,7 @@
     {
      "name": "SetAssemblyOccurrenceRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "file": "core/cadkit/commands/src/AssemblyCommandService.hx",
      "fields": [
       {
        "name": "occurrence",
@@ -4974,7 +4979,7 @@
     {
      "name": "SetCadParameterRequest",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "file": "core/cadkit/commands/src/CadCommandService.hx",
      "fields": [
       {
        "name": "name",
@@ -5009,146 +5014,6 @@
   {
    "name": "cadkit.drawing",
    "types": [
-    {
-     "name": "Drawing2D",
-     "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/Drawing2D.hx",
-     "doc": "Format-independent exact drawing data; exporting never changes the sheet.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(entities:ReadonlyArray<DrawingEntity>)"
-      },
-      {
-       "name": "entities",
-       "kind": "method",
-       "signature": "():ReadonlyArray<DrawingEntity>"
-      },
-      {
-       "name": "bounds",
-       "kind": "method",
-       "signature": "():SheetBounds",
-       "doc": "Geometry and explicitly sized annotation extents, with no native query."
-      },
-      {
-       "name": "textWidth",
-       "kind": "method",
-       "signature": "(height:Float, value:String):Float",
-       "static": true
-      },
-      {
-       "name": "layerName",
-       "kind": "method",
-       "signature": "(layer:DrawingLayer):String",
-       "static": true
-      },
-      {
-       "name": "layers",
-       "kind": "method",
-       "signature": "():Array<DrawingLayer>",
-       "static": true
-      },
-      {
-       "name": "usedLayers",
-       "kind": "method",
-       "signature": "():Array<DrawingLayer>",
-       "doc": "Existing sheet layers plus named layers actually used by this drawing."
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(flat:FlatPattern):Drawing2D",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "DrawingEntity",
-     "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/DrawingEntity.hx",
-     "doc": "Exact planar curves and upright annotations, in millimetres.",
-     "fields": [
-      {
-       "name": "Curve",
-       "kind": "case",
-       "signature": "(layer:DrawingLayer, segment:Segment)"
-      },
-      {
-       "name": "Label",
-       "kind": "case",
-       "signature": "(layer:DrawingLayer, position:Vec2, height:Float, value:String)"
-      }
-     ]
-    },
-    {
-     "name": "DrawingLayer",
-     "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/DrawingLayer.hx",
-     "implements": [
-      "Equatable"
-     ],
-     "doc": "Manufacturing layers shared by drawing formats.",
-     "fields": [
-      {
-       "name": "Outline",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "BendUp",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "BendDown",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Etch",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Text",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Process",
-       "kind": "case",
-       "signature": "(name:String)",
-       "doc": "Named manufacturing process layer, independent of a particular consumer."
-      }
-     ]
-    },
-    {
-     "name": "Dxf",
-     "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/Dxf.hx",
-     "doc": "ASCII R12 drawing writer. Curves remain exact; clockwise arcs use the negative-Z OCS.",
-     "fields": [
-      {
-       "name": "tryRead",
-       "kind": "method",
-       "signature": "(source:String, ?options:DxfReadOptions):Result<DxfDocument, DxfError>",
-       "static": true
-      },
-      {
-       "name": "read",
-       "kind": "method",
-       "signature": "(source:String, ?options:DxfReadOptions):DxfDocument",
-       "static": true
-      },
-      {
-       "name": "write",
-       "kind": "method",
-       "signature": "(drawing:Drawing2D):String",
-       "static": true
-      }
-     ]
-    },
     {
      "name": "DxfContour",
      "kind": "typedef",
@@ -5218,110 +5083,6 @@
      ]
     },
     {
-     "name": "DxfCurve",
-     "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/DxfReader.hx",
-     "fields": [
-      {
-       "name": "layer",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "segment",
-       "kind": "var",
-       "signature": ":Segment",
-       "final": true
-      },
-      {
-       "name": "entity",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(layer:String, segment:Segment, entity:String)"
-      }
-     ]
-    },
-    {
-     "name": "DxfDocument",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/DxfReader.hx",
-     "fields": [
-      {
-       "name": "assumedUnits",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "curves",
-       "kind": "var",
-       "signature": ":Array<DxfCurve>"
-      },
-      {
-       "name": "labels",
-       "kind": "var",
-       "signature": ":Array<DxfLabel>"
-      },
-      {
-       "name": "millimetresPerUnit",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "tolerance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "warnings",
-       "kind": "var",
-       "signature": ":Array<String>"
-      }
-     ]
-    },
-    {
-     "name": "DxfError",
-     "kind": "enum",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/DxfError.hx",
-     "doc": "Typed parse and conversion failures returned by `DxfReader.tryRead` and `DxfReader.tryDrawing`.",
-     "fields": [
-      {
-       "name": "InvalidDocument",
-       "kind": "case",
-       "signature": "(message:String)"
-      },
-      {
-       "name": "UnsupportedUnits",
-       "kind": "case",
-       "signature": "(code:Int)"
-      },
-      {
-       "name": "UnsupportedContent",
-       "kind": "case",
-       "signature": "(message:String)"
-      }
-     ]
-    },
-    {
-     "name": "DxfErrors",
-     "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/DxfError.hx",
-     "doc": "Human-readable formatting helpers for `DxfError`.",
-     "fields": [
-      {
-       "name": "format",
-       "kind": "method",
-       "signature": "(error:DxfError):String",
-       "static": true
-      }
-     ]
-    },
-    {
      "name": "DxfGap",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/drawing/DxfContours.hx",
@@ -5364,48 +5125,6 @@
      ]
     },
     {
-     "name": "DxfLabel",
-     "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/DxfReader.hx",
-     "fields": [
-      {
-       "name": "layer",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Vec2",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "text",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "angle",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(layer:String, position:Vec2, height:Float, text:String, angle:Float)"
-      }
-     ]
-    },
-    {
      "name": "DxfPart",
      "kind": "typedef",
      "file": "core/cadkit/haxe/src/cadkit/drawing/DxfContours.hx",
@@ -5424,91 +5143,6 @@
        "name": "outline",
        "kind": "var",
        "signature": ":WallOutline"
-      }
-     ]
-    },
-    {
-     "name": "DxfReadOptions",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/DxfReader.hx",
-     "fields": [
-      {
-       "name": "allowUnsupported",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "millimetresPerUnit",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "tolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      }
-     ]
-    },
-    {
-     "name": "DxfReader",
-     "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/DxfReader.hx",
-     "doc": "Planar ASCII DXF import. Unsupported cutting entities fail unless the caller requests diagnostics.",
-     "fields": [
-      {
-       "name": "tryRead",
-       "kind": "method",
-       "signature": "(source:String, ?options:DxfReadOptions):Result<DxfDocument, DxfError>",
-       "static": true
-      },
-      {
-       "name": "read",
-       "kind": "method",
-       "signature": "(source:String, ?options:DxfReadOptions):DxfDocument",
-       "static": true
-      },
-      {
-       "name": "tryDrawing",
-       "kind": "method",
-       "signature": "(document:DxfDocument):Result<Drawing2D, DxfError>",
-       "static": true
-      },
-      {
-       "name": "drawing",
-       "kind": "method",
-       "signature": "(document:DxfDocument):Drawing2D",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "DxfSpline",
-     "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/DxfSpline.hx",
-     "doc": "Positive-weight rational B-splines, split into Bezier spans before tolerance-bounded flattening.",
-     "fields": [
-      {
-       "name": "sample",
-       "kind": "method",
-       "signature": "(points:Array<Vec2>, weights:Array<Float>, knots:Array<Float>, degree:Int, tolerance:Float):Array<Segment>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "Svg",
-     "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/drawing/Svg.hx",
-     "doc": "Millimetre SVG drawing with the same manufacturing layers and exact circular curves as DXF.",
-     "fields": [
-      {
-       "name": "write",
-       "kind": "method",
-       "signature": "(drawing:Drawing2D):String",
-       "static": true
       }
      ]
     }
@@ -6539,6 +6173,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How far a witness pose is moved: radians, or this share of the assembly scale."
       },
       {
@@ -8093,19 +7728,22 @@
        "name": "CELL_WIDTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CELL_HEIGHT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "GAP",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "strokes",
@@ -8289,19 +7927,22 @@
        "name": "JOINT",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "COUPLING",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MATE",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "fromDefinition",
@@ -8338,13 +7979,15 @@
        "name": "RECIPE",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "NESTED_RECIPE",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "register",
@@ -9508,7 +9151,8 @@
        "name": "SubgraphRecipe",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "document",
@@ -9873,13 +9517,15 @@
        "name": "Geometry",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Tool",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "name",
@@ -10929,13 +10575,15 @@
        "name": "FORMAT",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "VERSION",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "encode",
@@ -12235,31 +11883,36 @@
        "name": "Geometry",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Instance",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Level",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ReferencePlane",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Object",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -12348,25 +12001,29 @@
        "name": "Resolved",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "UnresolvedDocument",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "UnresolvedElement",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "IncompatibleKind",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "documentId",
@@ -12845,6 +12502,11 @@
        "name": "parameter",
        "kind": "method",
        "signature": "(name:String):Parameter"
+      },
+      {
+       "name": "registeredParameters",
+       "kind": "method",
+       "signature": "():ReadonlyArray<Parameter>"
       },
       {
        "name": "dependencies",
@@ -14965,7 +14627,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(owner:Feature, name:String, value:Float, minimum:Float, integer:Bool = false, maximum:Float = 1e300, kind:String = ParameterKind.Scalar)"
+       "signature": "(owner:Feature, name:String, value:Float, minimum:Float, integer:Bool = false, maximum:Float = Math.POSITIVE_INFINITY, kind:String = ParameterKind.Scalar)"
       },
       {
        "name": "set",
@@ -15095,37 +14757,43 @@
        "name": "Scalar",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Length",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Angle",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Count",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Area",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Volume",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "validate",
@@ -15305,19 +14973,22 @@
        "name": "ElementTarget",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "DefinitionTarget",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "FeatureTarget",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "documentId",
@@ -15840,37 +15511,43 @@
        "name": "Scalar",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Length",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Angle",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Count",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Area",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "Volume",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "validate",
@@ -17737,49 +17414,57 @@
        "name": "TypeBoolean",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TypeInteger",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TypeText",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TypeToken",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TypeElementReference",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TypeDefinitionReference",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TypeFeatureReference",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TypePlacement",
        "kind": "var",
        "signature": ":String",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "name",
@@ -19196,6 +18881,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How long an axis is drawn (millimetres, each way from the origin): an axis is a construction line, not an infinite one."
       },
       {
@@ -23086,100 +22772,6 @@
      ]
     },
     {
-     "name": "Segment",
-     "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/Segment.hx",
-     "doc": "An exact directed line or circular arc. Positive arc sweep is counterclockwise.",
-     "fields": [
-      {
-       "name": "start",
-       "kind": "var",
-       "signature": ":Vec2",
-       "final": true
-      },
-      {
-       "name": "end",
-       "kind": "var",
-       "signature": ":Vec2",
-       "final": true
-      },
-      {
-       "name": "center",
-       "kind": "var",
-       "signature": ":Null<Vec2>",
-       "final": true
-      },
-      {
-       "name": "radius",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "startAngle",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "sweep",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "line",
-       "kind": "method",
-       "signature": "(start:Vec2, end:Vec2):Segment",
-       "static": true
-      },
-      {
-       "name": "arc",
-       "kind": "method",
-       "signature": "(center:Vec2, radius:Float, startAngle:Float, sweep:Float):Segment",
-       "static": true
-      },
-      {
-       "name": "isLine",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "arcCenter",
-       "kind": "method",
-       "signature": "():Vec2"
-      },
-      {
-       "name": "length",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "area",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Signed Green integral, including the circular sector rather than its chord."
-      },
-      {
-       "name": "point",
-       "kind": "method",
-       "signature": "(fraction:Float):Vec2"
-      },
-      {
-       "name": "fractionAt",
-       "kind": "method",
-       "signature": "(point:Vec2):Float",
-       "doc": "Parameter of a point already known to lie on this curve; full-circle endpoints use zero."
-      },
-      {
-       "name": "extrema",
-       "kind": "method",
-       "signature": "():Array<Vec2>",
-       "doc": "Endpoints and cardinal extrema, sufficient for exact projected bounds of this arc."
-      }
-     ]
-    },
-    {
      "name": "SegmentDistance",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SegmentDistance.hx",
@@ -24033,6 +23625,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Authored reference-part radius; process-driven parts derive theirs from selected tooling."
       },
       {
@@ -24119,6 +23712,20 @@
        "name": "new",
        "kind": "method",
        "signature": "(wall:Int, tool:WallOutline, owner:String, ?origin:BoundaryOrigin)"
+      }
+     ]
+    },
+    {
+     "name": "SheetDrawing",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetDrawing.hx",
+     "doc": "Builds an exact 2D drawing from a developed sheet-metal flat pattern.",
+     "fields": [
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(flat:FlatPattern):Drawing2D",
+       "static": true
       }
      ]
     },
@@ -26690,6 +26297,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "A gap is two open ends no farther apart than this fraction of the sketch's size."
       },
       {
@@ -26697,6 +26305,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "A curve shorter than this fraction of the sketch's size is tiny."
       },
       {
@@ -26725,6 +26334,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Smaller than this (of a normalized measure of 1) counts as zero: a sign that small means nothing."
       },
       {
@@ -27116,13 +26726,13 @@
       {
        "name": "comb",
        "kind": "method",
-       "signature": "(sketch:ConstrainedSketch, solved:SolvedSketch, entity:SketchEntity, scale:Float, samples:Int = 64):CurvatureComb",
+       "signature": "(_sketch:ConstrainedSketch, solved:SolvedSketch, entity:SketchEntity, scale:Float, samples:Int = 64):CurvatureComb",
        "static": true
       },
       {
        "name": "at",
        "kind": "method",
-       "signature": "(sketch:ConstrainedSketch, solved:SolvedSketch, entity:SketchEntity, t:Float):Float",
+       "signature": "(_sketch:ConstrainedSketch, solved:SolvedSketch, entity:SketchEntity, t:Float):Float",
        "static": true,
        "doc": "The signed curvature of an entity at t, 0 to 1 along it."
       }
@@ -27281,6 +26891,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "The gradient variables of `onEllipse`, in order: P.x, P.y, C.x, C.y, M.x, M.y, b."
       },
       {
@@ -27288,6 +26899,7 @@
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "The gradient variables of `tangentLine`: A.x, A.y, B.x, B.y (the line), C.x, C.y, M.x, M.y, b."
       },
       {
@@ -28449,38 +28061,44 @@
        "name": "LINE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "CIRCLE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ARC",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "ELLIPSE",
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "A whole ellipse, and part of one (its entity says which ellipse)."
       },
       {
        "name": "ELLIPSE_ARC",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "SPLINE",
        "kind": "var",
        "signature": ":Int",
        "static": true,
+       "final": true,
        "doc": "Part of a spline: its `startT` and `endT` say which part."
       },
       {
@@ -30222,6 +29840,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How near, in degrees, a segment must be to horizontal, vertical, parallel or perpendicular to be made so."
       },
       {
@@ -32013,6 +31632,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How close, in pixels, a candidate must be to take hold."
       },
       {
@@ -32020,6 +31640,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How close, in pixels, an x or y must be to another point's to align with it."
       },
       {
@@ -32115,6 +31736,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How near, in pixels, a click must be to a curve (or a line's end, to extend it)."
       },
       {
@@ -32311,6 +31933,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "How close, in pixels, the pointer must be to pick."
       },
       {
@@ -33091,6 +32714,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Thresholds, in one place (sketches and assembly closures both use these defaults):\n- rank tolerance, default 1e-6: rows closer than this (relative, after equilibration) are dependent. It is\nalso the smallest tolerance the sparse path can decide (`SPARSE_TOLERANCE`): a Gram pivot is about the\nsquare of a row's distance and is accurate to ~1e-16.\n- `MEMBER_TOLERANCE` 1e-7: a circuit coefficient below this share of the largest is not a member.\n- `NEAR_DEGENERATE_RATIO` 1e3: a kept row within this factor of the rank threshold is flagged near-degenerate.\n- `INDEPENDENT_PIVOT` 1e-8: with a smaller rank tolerance, the Gram pivot that still proves independence.\nElsewhere: `SolverSettings.tolerance` (sketch residual), `LevenbergMarquardt.STATIONARY_RATIO` (when a stop\nis a least-squares point), and the witness steps (`SketchSolver`: 2% of the sketch size;\n`AssemblyLoopSolver.WITNESS_STEP`: 1e-3 of driven coordinates)."
       },
       {
@@ -33098,6 +32722,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Below this rank tolerance a Gram pivot cannot be told from rounding, so only clear independence is decided here."
       },
       {
@@ -33105,6 +32730,7 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "A variable is still free when its `freedom` exceeds this."
       },
       {
@@ -33380,7 +33006,8 @@
        "name": "DEFAULT_TOLERANCE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "compare",
@@ -33546,69 +33173,80 @@
        "name": "KNURL_SIZE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "SCALE_WIDTH",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "SCALE_HEIGHT",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TICK_START",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Fractions of the surface line, from its start: where the ticks begin, how far each length reaches, where numbers sit."
       },
       {
        "name": "TICK_LONG",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TICK_MEDIUM",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TICK_SHORT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "NUMBER_BASELINE",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "NUMBER_HEIGHT",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "TICK_HALF_WIDTH",
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true,
        "doc": "Half the width of a tick and of a numeral stroke, millimetres."
       },
       {
        "name": "STROKE_HALF_WIDTH",
        "kind": "var",
        "signature": ":Float",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "knurl",
@@ -34069,13 +33707,15 @@
        "name": "SIZE",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "MIPS",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "final": true
       },
       {
        "name": "pixels",
