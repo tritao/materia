@@ -15,12 +15,13 @@ import drawingkit.SheetAnnotations.GdtSpec;
 import drawingkit.SheetAnnotations.LinearDimSpec;
 import drawingkit.SheetAnnotations.SectionCutSpec;
 import drawingkit.SheetDxf;
+import drawingkit.SheetPdf;
 import drawingkit.SheetSnap;
 import drawingkit.SheetSvg;
 import drawingkit.dxf.DxfReader;
-#if !wasm
-import drawingkit.SheetPdf;
-#end
+import std.bytes.Bytes;
+import std.fs.Files;
+import std.fs.TempDir;
 import std.test.Expect;
 
 function approx(a:Float, b:Float, eps:Float = 1e-3):Bool return Math.abs(a - b) <= eps;
@@ -125,11 +126,116 @@ function approx(a:Float, b:Float, eps:Float = 1e-3):Bool return Math.abs(a - b) 
   Expect.that(dxf.contains("0\nCIRCLE\n8\nVISIBLE\n10\n155\n20\n110\n30\n0\n40\n5\n"));
   Expect.that(dxf.contains("0\nCIRCLE\n8\nDIMENSION\n10\n175\n20\n110\n30\n0\n40\n0.8\n"));
 
-  #if !wasm
   final pdfBytes = SheetPdf.render([sheet], "CirclesAndArcs").unwrap();
   final header = pdfBytes.length >= 7 ? pdfBytes.sub(0, 7).toString() : "";
   Expect.that(pdfBytes.length > 1000 && header == "%PDF-1.");
-  #end
+}
+
+function bytesContainAscii(haystack:Bytes, needle:String):Bool {
+  final n = Bytes.ofString(needle);
+  if (n.length == 0) return true;
+  if (n.length > haystack.length) return false;
+  final limit = haystack.length - n.length + 1;
+  final first = n.get(0);
+  for (i in 0...limit) {
+    if (haystack.get(i) != first) continue;
+    var ok = true;
+    for (j in 1...n.length) {
+      if (haystack.get(i + j) != n.get(j)) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+
+@:test function sheetPdfRendersPureHaxePdfA2bAcrossAllMarksUnicodeAndTargets():Void {
+  final a3 = new Sheet("P1", "Casa Pátio", "Planta T2 · 84.5 m²", "A101", "A3", false);
+  final a4 = new Sheet("P2", "Casa Pátio", "Corte A–A · ∅12 · 90°", "A201", "A4", true);
+
+  // Exercise all 7 Mark variants + styles + Unicode symbols.
+  a3.addMark(Line(20.0, 25.0, 120.0, 25.0, Sheet.dark, 0.35),
+    new MarkStyle(dashArray: "4.0 1.5", lineCap: "round", styleName: "center"));
+  a3.addMark(Box(20.0, 35.0, 45.0, 22.0, "#dbe4eb", 0.25), new MarkStyle(dashArray: "2.0 1.0"));
+  a3.addMark(Polygon([{x: 80.0, y: 35.0}, {x: 115.0, y: 35.0}, {x: 97.5, y: 58.0}], "#f2e5d5", 0.3));
+  a3.addMark(Circle(42.0, 82.0, 10.0, Sheet.accent, 0.25));
+  a3.addMark(Circle(72.0, 82.0, 6.0, Sheet.dark, 0.2), new MarkStyle(fill: "#c89262"));
+  a3.addMark(Circle(92.0, 82.0, 1.5, Sheet.accent, 0.0), new MarkStyle(fill: Sheet.accent));
+  a3.addMark(Arc(120.0, 82.0, 12.0, 0.0, 90.0, Sheet.dark, 0.25));
+  a3.addMark(Arc(150.0, 82.0, 12.0, 30.0, 240.0, Sheet.accent, 0.25));
+  a3.addMark(Label(30.0, 110.0, "Casa Pátio T2 · 84.5 m² · ∅12 · 90° · ⌖", 3.2, Sheet.dark),
+    new MarkStyle(textAnchor: "start"));
+  a3.addMark(Label(180.0, 110.0, "ALINHADO À DIREITA", 3.0, Sheet.accent),
+    new MarkStyle(textAnchor: "end"));
+  a3.addMark(VerticalLabel(18.0, 140.0, "EIXO VERTICAL 90°", 2.8, Sheet.dark));
+
+  // Reject empty or invalid sheets cleanly.
+  Expect.that(SheetPdf.render([]).isErr());
+  Expect.that(SheetPdf.write([a3], "wrong.txt").isErr());
+  Expect.that(SheetPdf.write([a3], "mismatch.zip", ["one", "two"]).isErr());
+
+  final pdf = SheetPdf.render([a3, a4], "Casa Pátio T2").unwrap();
+  // Binary PDF 1.7 header + binary comment bytes >= 0x80.
+  Expect.equal(pdf.sub(0, 8).toString(), "%PDF-1.7");
+  Expect.that(pdf.get(9) == "%".code && pdf.get(10) >= 0x80 && pdf.get(11) >= 0x80);
+
+  // PDF/A-2b structural markers, embedded CIDFontType2, ToUnicode, and exact MediaBox points.
+  Expect.that(bytesContainAscii(pdf, "/Type /OutputIntent"));
+  Expect.that(bytesContainAscii(pdf, "/S /GTS_PDFA1"));
+  Expect.that(bytesContainAscii(pdf, "<pdfaid:part>2</pdfaid:part>"));
+  Expect.that(bytesContainAscii(pdf, "<pdfaid:conformance>B</pdfaid:conformance>"));
+  Expect.that(bytesContainAscii(pdf, "<xmp:CreatorTool>Materia</xmp:CreatorTool>"));
+  Expect.that(bytesContainAscii(pdf, "/Subtype /Type0"));
+  Expect.that(bytesContainAscii(pdf, "/Subtype /CIDFontType2"));
+  Expect.that(bytesContainAscii(pdf, "/Encoding /Identity-H"));
+  Expect.that(bytesContainAscii(pdf, "/CIDToGIDMap /Identity"));
+  Expect.that(bytesContainAscii(pdf, "/ToUnicode "));
+  Expect.that(bytesContainAscii(pdf, "/FontFile2 "));
+  Expect.that(bytesContainAscii(pdf, "/Length1 410820"));
+  Expect.that(bytesContainAscii(pdf, "/Count 2"));
+  // A3 landscape: 420 x 297 mm => 1190.5512 x 841.8898 pt
+  Expect.that(bytesContainAscii(pdf, "/MediaBox [ 0 0 1190.5512 841.8898 ]"));
+  // A4 portrait: 210 x 297 mm => 595.2756 x 841.8898 pt
+  Expect.that(bytesContainAscii(pdf, "/MediaBox [ 0 0 595.2756 841.8898 ]"));
+  Expect.that(bytesContainAscii(pdf, "xref\n"));
+  Expect.that(bytesContainAscii(pdf, "%%EOF\n"));
+}
+
+@:test function sheetPdfWritesValidZipWithSanitizedUniqueNames():Void {
+  final s1 = new Sheet("Z1", "Casa Pátio", "Planta", "A101", "A4", false);
+  final s2 = new Sheet("Z2", "Casa Pátio", "Corte", "A201", "A4", false);
+  final s3 = new Sheet("Z3", "Casa Pátio", "Alçado", "A301", "A4", false);
+
+  final dir = TempDir.create("drawingkit-zip-").unwrap();
+  defer dir.dispose();
+
+  // Single multi-page PDF write.
+  final pdfPath = dir.path.join("bundle.pdf").toString();
+  SheetPdf.write([s1, s2], pdfPath).unwrap();
+  final pdfBytes = Files.read(pdfPath).unwrap();
+  Expect.equal(pdfBytes.sub(0, 8).toString(), "%PDF-1.7");
+
+  // Batch ZIP write with reserved name, duplicate case-insensitive name, and forbidden characters.
+  final zipPath = dir.path.join("sheets.zip").toString();
+  SheetPdf.write([s1, s2, s3], zipPath, ["CON", "Casa: Pátio/T2", "casa- pátio-t2"]).unwrap();
+  final zipBytes = Files.read(zipPath).unwrap();
+
+  // PKZIP local file header magic ("PK\x03\x04") and EOCD signature ("PK\x05\x06").
+  Expect.that(zipBytes.length > 2000);
+  Expect.equal(zipBytes.get(0), 0x50);
+  Expect.equal(zipBytes.get(1), 0x4B);
+  Expect.equal(zipBytes.get(2), 0x03);
+  Expect.equal(zipBytes.get(3), 0x04);
+  Expect.that(bytesContainAscii(zipBytes, "_CON.pdf"));
+  Expect.that(bytesContainAscii(zipBytes, "Casa- Pátio-T2.pdf"));
+  Expect.that(bytesContainAscii(zipBytes, "casa- pátio-t2 (2).pdf"));
+  // Check EOCD sits at the final 22 bytes with entry count == 3.
+  final eocd = zipBytes.length - 22;
+  Expect.equal(zipBytes.getInt32(eocd), 0x06054B50);
+  Expect.equal(zipBytes.getUInt16(eocd + 8), 3);
+  Expect.equal(zipBytes.getUInt16(eocd + 10), 3);
 }
 
 @:test function sheetSnapExtractsGeometrySkipsAnnotationsAndDetectsCircles():Void {

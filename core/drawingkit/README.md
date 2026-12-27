@@ -23,7 +23,7 @@ Mechanical `DrawingProjection` views now compose natively onto `drawingkit.Sheet
 
 ## Export the Riverside example
 
-Run from the repository root with Haxeon and, for PDF only, uv installed.
+Run from the repository root with Haxeon installed.
 
 ```sh
 haxeon/scripts/haxeon run --project archkit/examples -- "$PWD/archkit/examples/house.hxon" "$PWD/A101.svg" f10
@@ -34,8 +34,8 @@ haxeon/scripts/haxeon run --project archkit/examples -- "$PWD/archkit/examples/h
 
 For separate one-page PDFs in a ZIP, pass an output path ending in `.zip` to the Archkit example. Supply sheet IDs to limit the export, for example `house.hxon Drawings.zip f10 f20`. Omit IDs for all sheets. The archive follows document order. Layout errors on selected sheets prevent the entire export.
 
-The optional host adapter embeds the ReportLab script and uses uv to render trusted DrawingKit SVGs in a private temporary directory. The destination is replaced atomically once all pages succeed. To combine existing SVG files directly, use `uv run drawingkit/tools/print_sheets.py Riverside.pdf A101.svg A201.svg`. Use actual size (100%) when printing. The 10,300 mm overall dimension on A101 measures 206 mm at 1:50 and 103 mm at 1:100. Export rejects overlapping or out-of-bounds viewports. It never shrinks the drawings to fit.
+`SheetPdf` writes vector PDF/A-2b documents and ZIP bundles directly in pure Haxe (host, `wasm32`, and `wasm-gc`) with no external subprocess or Python dependency. The destination is replaced atomically once all pages succeed. Use actual size (100%) when printing. The 10,300 mm overall dimension on A101 measures 206 mm at 1:50 and 103 mm at 1:100. Export rejects overlapping or out-of-bounds viewports. It never shrinks the drawings to fit.
 
-PDF files follow PDF/A-2b, the archive format that public bodies ask for. They use the embedded Liberation Sans font, so a page looks the same on every machine. When running the script directly, give a TrueType file with `--font`.
+PDF files follow PDF/A-2b, the archive format that public bodies ask for. They embed Liberation Sans (CIDFontType2 / Identity-H with `/ToUnicode`) and an sRGB ICC `OutputIntent`, so every page looks identical on every machine.
 
 Pass a `TitleBlock` to `Sheet` to add up to three lines on each side of the title block, such as the applicant, place, author and date.
