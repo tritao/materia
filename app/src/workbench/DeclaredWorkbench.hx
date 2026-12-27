@@ -91,7 +91,9 @@ class DeclaredWorkbench implements Workbench implements SessionProviderContribut
 
   public function registerPanels(workspace:DockWorkspaceModel, contents:Array<DockPanelContent>,
       host:WorkbenchHost):Void {
-    for (descriptor in panels) workspace.register(descriptor);
+    for (descriptor in panels) {
+      if (workspace.get(descriptor.id) == null) workspace.register(descriptor);
+    }
     final fn = registerPanelsFn;
     if (fn != null) fn(workspace, contents, host);
   }

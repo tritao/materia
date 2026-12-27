@@ -29,12 +29,13 @@ class SheetRouterAxesTests {
       {name: 'overhead-arm', machine: OverheadArmChecks.OverheadArmFixture()},
       {name: 'corexy', machine: machinekit.testing.CoreXyPlotterFixture()}
     ];
+    // Recorded-geometry baselines (updated after migrating immediate-geometry components onto DocumentBuilder).
     final expected = [
-      "82e8008761a4bf985e320626521eafc9df207b24bd5e193092de4a2b19e9b7c8",
-      "b9854c105938c6f7ca4f151db30751a6de72de78b644bcb701ddc9a484a4dd5c",
-      "97d5ac3ddae1134cddbab076953e7b33afcdb68054fdacc6f4ebd26a9f787508",
-      "4171d380ed6f94b349ce53781da0d64b53bdad5424af0cb0cf6237a5f07b3017",
-      "792d54e9ef55cbcea614966abbd8126170a94207c8cffad8c2258c414772150a"
+      "58e1f50b4273fbaf426a8f289628578b2f356fd67cf3427d10200cf2cd05e889",
+      "baaad74349b966eb2f8256b5724b72c81e973d5539bed138d897a2f06c986fdd",
+      "1fd51cbfd08af3aea4bc70a19f2a1778549a3b464b019c47d4aef807365fc7d0",
+      "87500f6285320fa73465c97c1535695effb5875f6983abb7e0d5ab2c98e34b8b",
+      "67e01ec924697ef3e626028465eb4abbd5b7b80683eaef0efd4a54c17e2d20ea"
     ];
     var index = 0;
     for (entry in machines) {

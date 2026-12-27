@@ -29,6 +29,8 @@ import processkit.session.SimulatedToolsSessionProvider;
 
 /** Built-in Simulation workbench: robots, tools, missions, laser profiles, and workforce orchestration. */
 class SimulationWorkbench {
+  static final workerKind = HumanWorkerKind();
+
   public static function create():Workbench {
     var telemetry:Null<TelemetryPanel> = null;
     return DeclaredWorkbench(WorkbenchDescriptor("simulation", "Simulation", Simulation,
@@ -51,7 +53,7 @@ class SimulationWorkbench {
       ], [
         Cad,
         Assembly
-      ]), SimulationCommands.register, [HumanWorkerKind()], [
+      ]), SimulationCommands.register, [workerKind], [
         RobotMotionSessionProvider(),
         SimulatedToolsSessionProvider(),
         MissionSessionProvider(),

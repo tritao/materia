@@ -19,6 +19,8 @@ import machinekit.process.program.MachineProgramSessionProvider;
 
 /** Built-in CNC / Machining workbench: stock cutting, printing, wire-cut, press-brake, and hobbing providers. */
 class CncWorkbench {
+  static final stockKind = StockSimulationKind();
+
   public static function create():Workbench {
     return DeclaredWorkbench(WorkbenchDescriptor("cnc", "CNC", Machining,
       "Run machining programs and prints, and cut stock", true, [
@@ -40,7 +42,7 @@ class CncWorkbench {
       ], [
         Cad,
         Assembly
-      ]), MachiningCommands.register, [StockSimulationKind()], [
+      ]), MachiningCommands.register, [stockKind], [
         SheetStockSessionProvider(),
         CncSessionProvider(),
         PressBrakeSessionProvider(),

@@ -13,6 +13,8 @@ import haxeon.ui.widgets.layout.Stack.StackChild;
 
 /** Built-in Assembly workbench: mates, interference checks, exports, and extrusion framing. */
 class AssemblyWorkbench {
+  static final extrusionKind = ExtrusionObjectKind();
+
   public static function create():Workbench {
     return DeclaredWorkbench(WorkbenchDescriptor("assembly", "Assembly", Assembly,
       "Join parts and mount extrusion accessories", true, [
@@ -36,7 +38,7 @@ class AssemblyWorkbench {
         "extrusion.mount-selected",
         "extrusion.detach",
         "motedis.browse"
-      ]), AssemblyCommands.register, [ExtrusionObjectKind()], null, [
+      ]), AssemblyCommands.register, [extrusionKind], null, [
         DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube)
       ], (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {
