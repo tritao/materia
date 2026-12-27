@@ -59,7 +59,9 @@ class SheetExport {
           }
           function label(view:String):String {
             final v = s.viewport.find(item -> item.header.id == view);
-            return v == null ? '#$view' : '${v.header.labels[0]} (#$view)';
+            if (v != null) return '${v.header.labels[0]} (#$view)';
+            final d = s.detail.find(item -> item.header.id == view);
+            return d == null ? '#$view' : 'Detail ${d.header.labels[0]} (#$view)';
           }
           for (issue in page.problems(label)) report.errors.push(prefix + issue);
       }

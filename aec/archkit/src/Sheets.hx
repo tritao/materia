@@ -9,6 +9,10 @@ import drawingkit.Sheet.PaperContent;
 import drawingkit.Sheet.SheetDetails;
 import drawingkit.Sheet.TitleBlock;
 import drawingkit.Sheet.Viewport;
+import drawingkit.SheetAnnotations;
+import drawingkit.SheetAnnotations.AssocDimSpec;
+import drawingkit.SheetAnnotations.DetailCalloutSpec;
+import drawingkit.SheetAnnotations.SectionCutSpec;
 import std.text.Numbers;
 
 /** Resolve stable drawing IDs against one immutable building snapshot. */
@@ -62,8 +66,10 @@ class Sheets {
         if (entry.description.trim() == "" || entry.description.contains("\n") || entry.description.contains("\r"))
           return Err("Enter a one-line revision description");
       }
+      final viewportIds = new Map<String, Bool>();
       for (v in sheet.viewport) {
         final id = try Plan.identity(v.header);
+        viewportIds.set(id, true);
         _ = try Plan.mm(v.x, 'Viewport #$id x');
         _ = try Plan.mm(v.y, 'Viewport #$id y');
         if (v.services != "" && !plan.levels.exists(l -> l.id == v.view))
@@ -87,13 +93,91 @@ class Sheets {
           return Err('Viewport #$id references missing view #${v.view}');
         }
       }
+      final detailIds = new Map<String, Bool>();
+      for (d in sheet.detail) {
+        final id = try Plan.identity(d.header);
+        if (!viewportIds.exists(d.parent))
+          return Err('Detail #$id references missing parent viewport #${d.parent}');
+        _ = try finiteMm(d.cx, 'Detail #$id cx');
+        _ = try finiteMm(d.cy, 'Detail #$id cy');
+        final r = try finiteMm(d.r, 'Detail #$id r');
+        if (r <= 0.1) return Err('Detail #$id needs a positive radius');
+        if (!d.mag.isFinite() || d.mag < 1.2) return Err('Detail #$id magnification must be at least 1.2');
+        _ = try finiteMm(d.dx, 'Detail #$id dx');
+        _ = try finiteMm(d.dy, 'Detail #$id dy');
+        detailIds.set(id, true);
+      }
+      for (c in sheet.sectionCut) {
+        final id = try Plan.identity(c.header);
+        if (!viewportIds.exists(c.view))
+          return Err('Section cut #$id references missing viewport #${c.view}');
+        final x1 = try finiteMm(c.x1, 'Section cut #$id x1');
+        final y1 = try finiteMm(c.y1, 'Section cut #$id y1');
+        final x2 = try finiteMm(c.x2, 'Section cut #$id x2');
+        final y2 = try finiteMm(c.y2, 'Section cut #$id y2');
+        final dx = x2 - x1, dy = y2 - y1;
+        if (dx * dx + dy * dy <= 1e-4) return Err('Section cut #$id needs distinct endpoints');
+        if (!c.lookX.isFinite() || !c.lookY.isFinite())
+          return Err('Section cut #$id look direction must be finite');
+      }
+      for (a in sheet.assocDim) {
+        final id = try Plan.identity(a.header);
+        final viewId = a.header.labels[0].trim();
+        if (!viewportIds.exists(viewId) && !detailIds.exists(viewId))
+          return Err('Associative dimension #$id references missing viewport #$viewId');
+        _ = try finiteMm(a.x1, 'Associative dimension #$id x1');
+        _ = try finiteMm(a.y1, 'Associative dimension #$id y1');
+        _ = try finiteMm(a.x2, 'Associative dimension #$id x2');
+        _ = try finiteMm(a.y2, 'Associative dimension #$id y2');
+        _ = try finiteMm(a.offset, 'Associative dimension #$id offset');
+      }
     }
     return Ok(plan);
   }
 
+  static function finiteMm(q:std.schema.Quantity, key:String):Result<Float, String> {
+    final n = q.amount;
+    if (q.dimension != "length" || !n.isFinite()) return Err('$key must be a finite length');
+    return Ok(n);
+  }
+
   public static function move(plan:Plan, id:String, x:Int, y:Int):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
-    if (block == null || block.kind != "viewport") return Err('Missing viewport #$id');
+    if (block == null) return Err('Missing viewport #$id');
+    if (block.kind == "detail") {
+      var sheetId = "";
+      var curDx = 0.0, curDy = 0.0;
+      for (s in plan.binding.value.sheet) {
+        for (d in s.detail) {
+          if (d.header.id == id) {
+            sheetId = s.header.id ?? "";
+            curDx = d.dx.amount;
+            curDy = d.dy.amount;
+          }
+        }
+      }
+      if (sheetId == "") return Err('Missing detail #$id');
+      final page = try compose(plan, sheetId);
+      final cur = page.viewportById(id);
+      if (cur == null) return Err('Detail #$id is not placed on sheet');
+      final nextDx = Math.round(curDx + (x - cur.x));
+      final nextDy = Math.round(curDy + (y - cur.y));
+      var doc = plan.binding.document;
+      for (entry in [{name: "dx", val: nextDx}, {name: "dy", val: nextDy}]) {
+        final existing = block.field(entry.name);
+        if (existing != null) {
+          switch existing.expression {
+            case Decimal(_, _), Negative(Decimal(_, _)):
+            default: return Err('Detail #$id has a formula-driven offset');
+          }
+        }
+        final target = doc.byId(id);
+        if (target == null) return Err('Missing detail #$id');
+        doc = try doc.setField(target, entry.name, '${entry.val}mm').mapErr(p -> p.message);
+      }
+      return Plan.resolve(try plan.binding.rebind(doc), plan.idHighWater, plan.framing);
+    }
+    if (block.kind != "viewport") return Err('Missing viewport #$id');
     final edits:Array<{field:std.document.Field, value:std.expression.Value}> = [];
     for (axis in ["x", "y"]) {
       final field = block.field(axis);
@@ -173,6 +257,24 @@ class Sheets {
         page.views.push(SectionDetail.cropped(v) ? SectionDetail.compose(drawing, v) : vertical(drawing, v,
           plan.dimensions));
       }
+    }
+    for (cut in def.sectionCut) {
+      _ = SheetAnnotations.appendSectionCut(page,
+        new SectionCutSpec(cut.header.labels[0], cut.view, cut.x1.amount, cut.y1.amount, cut.x2.amount,
+        cut.y2.amount, cut.lookX, cut.lookY));
+    }
+    for (d in def.detail) {
+      final detailId = d.header.id ?? "";
+      final spec = new DetailCalloutSpec(detailId, d.header.labels[0], d.parent, d.cx.amount, d.cy.amount,
+        d.r.amount, d.mag);
+      final detailVp = SheetAnnotations.buildDetailViewport(page, spec, d.dx.amount, d.dy.amount);
+      if (detailVp != null) page.views.push(detailVp);
+    }
+    for (ad in def.assocDim) {
+      final viewId = ad.header.labels[0].trim();
+      _ = SheetAnnotations.appendAssocDim(page,
+        new AssocDimSpec(ad.header.id ?? "", viewId, ad.x1.amount, ad.y1.amount, ad.x2.amount, ad.y2.amount,
+        ad.offset.amount));
     }
     return Ok(page);
   }

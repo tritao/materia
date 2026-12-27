@@ -1,5 +1,6 @@
 package app;
 
+import app.drawing.SheetToolController.SheetAnnotationTool;
 import archkit.Plan;
 import archkit.SheetEdit;
 import archkit.SheetExport;
@@ -14,6 +15,7 @@ import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.controls.Checkbox;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
@@ -375,6 +377,30 @@ class SheetInspector {
     return target;
   }
 
+  static function appendDraftingToolsSection(editor:ArchitectureSession, settings:SheetSettings, plan:Plan,
+      sheet:archkit.BuildingInput.SheetInput, rows:Array<Keyed>):Void {
+    final count = sheet.assocDim.length + sheet.detail.length + sheet.sectionCut.length;
+    if (sheet.viewport.length == 0 && count == 0) return;
+    rows.push(new Keyed("draftingHeading", new Text(count > 0 ? 'Drafting tools ($count)' : "Drafting tools")));
+    final buttons:Array<Keyed> = [
+      new Keyed("tool-select", new Button("Select", null, () -> settings.setTool(SheetAnnotationTool.Select), null,
+        settings.tool == SheetAnnotationTool.Select ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+      new Keyed("tool-dim", new Button("Snap dim", null, () -> settings.setTool(SheetAnnotationTool.SnappedDim),
+        sheet.viewport.length > 0,
+        settings.tool == SheetAnnotationTool.SnappedDim ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+      new Keyed("tool-detail", new Button("Detail", null, () -> settings.setTool(SheetAnnotationTool.Detail),
+        sheet.viewport.length > 0,
+        settings.tool == SheetAnnotationTool.Detail ? ButtonVariant.Primary : ButtonVariant.Secondary))
+    ];
+    if (count > 0) {
+      buttons.push(new Keyed("tool-clear", new Button('Clear annotations ($count)', null, () -> {
+        settings.pendingDimStart = null;
+        _ = editor.create(SheetEdit.clearAnnotations(plan, settings.active));
+      })));
+    }
+    pushRow(rows, "draftingTools", buttons);
+  }
+
   static function appendViewportControls(editor:ArchitectureSession, settings:SheetSettings, plan:Plan,
       sheet:archkit.BuildingInput.SheetInput, target:String, rows:Array<Keyed>):Void {
     if (sheet.viewport.length == 0) return;
@@ -448,6 +474,7 @@ class SheetInspector {
     final target = appendPlaceViewControls(editor, settings, plan, rows);
     // Above the viewport and export controls, so a refusal shows beside its cause in a short window.
     pushNote(rows, "message", editor.message);
+    appendDraftingToolsSection(editor, settings, plan, sheet, rows);
     appendViewportControls(editor, settings, plan, sheet, target, rows);
     appendReviewSection(settings, plan, rows);
     appendExportNotes(settings, plan, rows);

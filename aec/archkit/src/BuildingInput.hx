@@ -1461,6 +1461,59 @@ struct RevisionInput {
 }
 
 @:Labels(1)
+struct SheetAssocDimInput {
+  public final header:BlockHeader;
+  @:Quantity("length")
+  public final x1:QuantityValue;
+  @:Quantity("length")
+  public final y1:QuantityValue;
+  @:Quantity("length")
+  public final x2:QuantityValue;
+  @:Quantity("length")
+  public final y2:QuantityValue;
+  @:Quantity("length")
+  @:Default("8mm")
+  public final offset:QuantityValue;
+}
+
+@:Labels(1)
+struct SheetDetailInput {
+  public final header:BlockHeader;
+  @:Doc("Parent viewport ID on the same sheet.")
+  public final parent:String;
+  @:Quantity("length")
+  public final cx:QuantityValue;
+  @:Quantity("length")
+  public final cy:QuantityValue;
+  @:Quantity("length")
+  public final r:QuantityValue;
+  public final mag:Float = 2.5;
+  @:Quantity("length")
+  @:Default("0mm")
+  public final dx:QuantityValue;
+  @:Quantity("length")
+  @:Default("0mm")
+  public final dy:QuantityValue;
+}
+
+@:Labels(1)
+struct SheetSectionCutInput {
+  public final header:BlockHeader;
+  @:Doc("Viewport ID on the same sheet where the cutting-plane line is drawn.")
+  public final view:String;
+  @:Quantity("length")
+  public final x1:QuantityValue;
+  @:Quantity("length")
+  public final y1:QuantityValue;
+  @:Quantity("length")
+  public final x2:QuantityValue;
+  @:Quantity("length")
+  public final y2:QuantityValue;
+  public final lookX:Float = 0.0;
+  public final lookY:Float = 1.0;
+}
+
+@:Labels(1)
 struct SheetInput {
   public final revision:Array<RevisionInput>;
   public final drawnBy:String = "";
@@ -1473,6 +1526,11 @@ struct SheetInput {
   /** The project the sheet belongs to, such as `electrical`. Blank is architecture. */
   public final discipline:String = "";
   public final viewport:Array<ViewportInput>;
+  @:rename("assoc_dim")
+  public final assocDim:Array<SheetAssocDimInput>;
+  public final detail:Array<SheetDetailInput>;
+  @:rename("section_cut")
+  public final sectionCut:Array<SheetSectionCutInput>;
 }
 
 @:Labels(1)

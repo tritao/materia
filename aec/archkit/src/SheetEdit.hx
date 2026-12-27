@@ -41,8 +41,12 @@ class SheetEdit {
         "status"
       ]);
       if (settings != "") source += " " + settings + "\n";
+      final idMap = new Map<String, String>();
       for (v in original.viewport) {
-        final values = fields(v.header.id ?? "", [
+        final oldId = v.header.id ?? "";
+        final newId = allocate();
+        idMap.set(oldId, newId);
+        final values = fields(oldId, [
           "view",
           "scale",
           "x",
@@ -55,7 +59,28 @@ class SheetEdit {
           "cropWidth",
           "cropHeight"
         ]);
-        source += '  viewport ${quote(v.header.labels[0])} #${allocate()} {$values }\n';
+        source += '  viewport ${quote(v.header.labels[0])} #$newId {$values }\n';
+      }
+      for (d in original.detail) {
+        final oldId = d.header.id ?? "";
+        final newId = allocate();
+        idMap.set(oldId, newId);
+        final mappedParent = idMap.get(d.parent) ?? d.parent;
+        final values = fields(oldId, ["cx", "cy", "r", "mag", "dx", "dy"]);
+        source += '  detail ${quote(d.header.labels[0])} #$newId { parent = ${quote(mappedParent)}$values }\n';
+      }
+      for (c in original.sectionCut) {
+        final oldId = c.header.id ?? "";
+        final mappedView = idMap.get(c.view) ?? c.view;
+        final values = fields(oldId, ["x1", "y1", "x2", "y2", "lookX", "lookY"]);
+        source += '  section_cut ${quote(c.header.labels[0])} #${allocate()} { view = ${quote(mappedView)}$values }\n';
+      }
+      for (a in original.assocDim) {
+        final oldId = a.header.id ?? "";
+        final oldView = a.header.labels[0].trim();
+        final mappedView = idMap.get(oldView) ?? oldView;
+        final values = fields(oldId, ["x1", "y1", "x2", "y2", "offset"]);
+        source += '  assoc_dim ${quote(mappedView)} #${allocate()} {$values }\n';
       }
     }
     return plan.resolveBinding(try plan.binding.restructure([Insert(plan.binding.document.roots[0], source + "}")]));
@@ -123,8 +148,42 @@ class SheetEdit {
 
   public static function remove(plan:Plan, id:String):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
-    if (block == null || (block.kind != "sheet" && block.kind != "viewport")) return Err("Missing sheet or viewport");
-    return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
+    if (block == null
+      || (block.kind != "sheet" && block.kind != "viewport" && block.kind != "detail" && block.kind != "assoc_dim"
+      && block.kind != "section_cut")) {
+      return Err("Missing sheet or viewport");
+    }
+    final deletes:Array<std.document.StructureEdit> = [Delete(block)];
+    if (block.kind == "viewport" || block.kind == "detail") {
+      final removedIds = [id => true];
+      for (sheet in plan.binding.value.sheet) {
+        for (d in sheet.detail) {
+          if (d.parent == id) {
+            final did = d.header.id;
+            if (did != null) {
+              removedIds.set(did, true);
+              final child = plan.binding.document.byId(did);
+              if (child != null) deletes.push(Delete(child));
+            }
+          }
+        }
+        for (c in sheet.sectionCut) {
+          if (c.view == id) {
+            final cid = c.header.id;
+            final child = cid == null ? null : plan.binding.document.byId(cid);
+            if (child != null) deletes.push(Delete(child));
+          }
+        }
+        for (a in sheet.assocDim) {
+          if (removedIds.exists(a.header.labels[0].trim())) {
+            final aid = a.header.id;
+            final child = aid == null ? null : plan.binding.document.byId(aid);
+            if (child != null) deletes.push(Delete(child));
+          }
+        }
+      }
+    }
+    return plan.resolveBinding(try plan.binding.restructure(deletes));
   }
 
   public static function rescale(plan:Plan, id:String, scale:Int):Result<Plan, String> {
@@ -175,13 +234,99 @@ class SheetEdit {
       'viewport ${quote(title)} #$key { view = ${quote(view)} scale = $scale$option x = 12mm y = 12mm }';
     final inserted = try plan.resolveBinding(try plan.binding.restructure([Insert(sheet, text)]));
     final page = try Sheets.compose(inserted, id);
-    final item = page.views.pop();
-    if (item == null || item.id != key) return Err("Missing new viewport");
+    final item = page.viewportById(key);
+    if (item == null) return Err("Missing new viewport");
+    page.views.remove(item);
     final position = page.available(item.width, item.height);
     if (position == null && view == Sheets.registerView)
       return Err("No room for the drawing register. Place it on a new sheet or choose larger paper.");
     if (position == null && table) return Err("No room for this schedule. Move other views or choose a larger sheet.");
     if (position == null) return Err("No room at this scale. Choose a smaller drawing or larger paper.");
     return Sheets.move(inserted, key, position.x, position.y);
+  }
+
+  /** Add a model-space associative linear dimension anchored to `viewId` on `sheetId`. */
+  public static function addAssocDim(plan:Plan, sheetId:String, viewId:String, x1ModelMm:Float, y1ModelMm:Float,
+      x2ModelMm:Float, y2ModelMm:Float, offsetMm:Float = 8.0):Result<Plan, String> {
+    final sheet = plan.binding.document.byId(sheetId);
+    if (sheet == null || sheet.kind != "sheet") return Err("Missing sheet");
+    if (!x1ModelMm.isFinite() || !y1ModelMm.isFinite() || !x2ModelMm.isFinite() || !y2ModelMm.isFinite()
+      || !offsetMm.isFinite()) {
+      return Err("Dimension coordinates must be finite");
+    }
+    final key = Authoring.allocator(plan)();
+    final text = 'assoc_dim ${quote(viewId.trim())} #$key { '
+      + 'x1 = ${fmt(x1ModelMm)}mm y1 = ${fmt(y1ModelMm)}mm '
+      + 'x2 = ${fmt(x2ModelMm)}mm y2 = ${fmt(y2ModelMm)}mm offset = ${fmt(offsetMm)}mm }';
+    return plan.resolveBinding(try plan.binding.restructure([Insert(sheet, text)]));
+  }
+
+  /** Add a magnified circular detail callout cropped from `parentViewId` on `sheetId`. */
+  public static function addDetailCallout(plan:Plan, sheetId:String, parentViewId:String, cxModelMm:Float,
+      cyModelMm:Float, radiusModelMm:Float = 1200.0, magnification:Float = 2.5, ?label:String):Result<Plan, String> {
+    final sheet = plan.binding.document.byId(sheetId);
+    final def = plan.binding.value.sheet.find(s -> s.header.id == sheetId);
+    if (sheet == null || sheet.kind != "sheet" || def == null) return Err("Missing sheet");
+    if (!cxModelMm.isFinite() || !cyModelMm.isFinite() || !radiusModelMm.isFinite() || !magnification.isFinite())
+      return Err("Detail parameters must be finite");
+    final chosen = nextCalloutLetter([for (d in def.detail) d.header.labels[0]], label);
+    final key = Authoring.allocator(plan)();
+    final text = 'detail ${quote(chosen)} #$key { '
+      + 'parent = ${quote(parentViewId.trim())} cx = ${fmt(cxModelMm)}mm cy = ${fmt(cyModelMm)}mm '
+      + 'r = ${fmt(radiusModelMm)}mm mag = ${fmt(magnification)} }';
+    final inserted = try plan.resolveBinding(try plan.binding.restructure([Insert(sheet, text)]));
+    final page = try Sheets.compose(inserted, sheetId);
+    if (page.viewportById(key) == null)
+      return Err("No room on the sheet for this detail callout. Move views or choose larger paper.");
+    return Ok(inserted);
+  }
+
+  /** Add an ISO 128-40 cutting-plane callout on `viewId` inside `sheetId`. */
+  public static function addSectionCut(plan:Plan, sheetId:String, viewId:String, x1ModelMm:Float, y1ModelMm:Float,
+      x2ModelMm:Float, y2ModelMm:Float, lookX:Float = 0.0, lookY:Float = 1.0, ?label:String):Result<Plan, String> {
+    final sheet = plan.binding.document.byId(sheetId);
+    final def = plan.binding.value.sheet.find(s -> s.header.id == sheetId);
+    if (sheet == null || sheet.kind != "sheet" || def == null) return Err("Missing sheet");
+    if (!x1ModelMm.isFinite() || !y1ModelMm.isFinite() || !x2ModelMm.isFinite() || !y2ModelMm.isFinite()
+      || !lookX.isFinite() || !lookY.isFinite()) {
+      return Err("Section cut coordinates must be finite");
+    }
+    final chosen = nextCalloutLetter([for (c in def.sectionCut) c.header.labels[0]], label);
+    final key = Authoring.allocator(plan)();
+    final text = 'section_cut ${quote(chosen)} #$key { '
+      + 'view = ${quote(viewId.trim())} x1 = ${fmt(x1ModelMm)}mm y1 = ${fmt(y1ModelMm)}mm '
+      + 'x2 = ${fmt(x2ModelMm)}mm y2 = ${fmt(y2ModelMm)}mm lookX = ${fmt(lookX)} lookY = ${fmt(lookY)} }';
+    return plan.resolveBinding(try plan.binding.restructure([Insert(sheet, text)]));
+  }
+
+  /** Remove all `assoc_dim`, `detail`, and `section_cut` annotations from `sheetId`. */
+  public static function clearAnnotations(plan:Plan, sheetId:String):Result<Plan, String> {
+    final sheet = plan.binding.document.byId(sheetId);
+    if (sheet == null || sheet.kind != "sheet") return Err("Missing sheet");
+    final deletes:Array<std.document.StructureEdit> = [];
+    for (child in sheet.children) {
+      if (child.kind == "assoc_dim" || child.kind == "detail" || child.kind == "section_cut") {
+        deletes.push(Delete(child));
+      }
+    }
+    if (deletes.length == 0) return Ok(plan);
+    return plan.resolveBinding(try plan.binding.restructure(deletes));
+  }
+
+  static function nextCalloutLetter(existing:Array<String>, ?explicit:String):String {
+    final trimmed = explicit?.trim() ?? "";
+    if (trimmed != "") return trimmed;
+    final used = new Map<String, Bool>();
+    for (item in existing) used.set(item.trim().toUpperCase(), true);
+    for (i in 0...26) {
+      final candidate = String.fromCharCode("A".code + i);
+      if (!used.exists(candidate)) return candidate;
+    }
+    return 'D${existing.length + 1}';
+  }
+
+  static function fmt(v:Float):String {
+    final r = v.roundTo(2);
+    return '${Math.abs(r) < 1e-6 ? 0.0 : r}';
   }
 }

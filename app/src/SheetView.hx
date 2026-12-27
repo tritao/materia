@@ -2,11 +2,15 @@ package app;
 
 import app.drawing.PaperSheetCanvas;
 import app.drawing.PaperSheetCanvas.PaperSheetCanvasState;
+import app.drawing.SheetToolController;
+import app.drawing.SheetToolController.SheetAnnotationTool;
 import app.editor.ViewportOverlayCard;
 import archkit.Plan;
 import archkit.SheetEdit;
 import archkit.Sheets;
 import drawingkit.Sheet;
+import drawingkit.SheetSnap;
+import drawingkit.SheetSnap.SheetSnapTarget;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -41,6 +45,7 @@ class SheetState implements Observable implements Disposable {
 class SheetCache {
   var previous:Null<Plan>;
   var cached:Null<Sheet>;
+  var cachedSnaps:Array<SheetSnapTarget> = [];
   public function new() {}
 
   public function page(plan:Plan, id:String):Sheet {
@@ -52,7 +57,13 @@ class SheetCache {
     };
     previous = plan;
     cached = result;
+    cachedSnaps = SheetSnap.extract(result);
     return result;
+  }
+
+  public function snapTargets(plan:Plan, id:String):Array<SheetSnapTarget> {
+    _ = page(plan, id);
+    return cachedSnaps;
   }
 }
 
@@ -138,14 +149,25 @@ private class SheetCanvas implements Stateful<SheetState> {
   public function body(context:BuildContext, state:SheetState):ViewRoot {
     final plan = editor.plan;
     final page = state.cache.page(plan, id);
-    final hint = (page.views.length == 0 ? "" : "Drag views   ·   ") + "Scroll to zoom   ·   Middle drag to pan";
+    final snaps = state.cache.snapTargets(plan, id);
+    final activeTool = editor.sheets.tool;
+    final hint = switch activeTool {
+      case SnappedDim:
+        editor.sheets.pendingDimStart == null
+          ? "Click first snap point for dimension   ·   Esc to cancel"
+          : "Click second snap point to place dimension   ·   Esc to cancel";
+      case Detail:
+        "Click a view to place circular detail callout   ·   Esc to cancel";
+      default:
+        (page.views.length == 0 ? "" : "Drag views   ·   ") + "Scroll to zoom   ·   Middle drag to pan";
+    };
     return PaperSheetCanvas.buildNode(context, state.canvas, page, editor.sheetCamera, {rootKey: "sheet",
       accessibilityLabel: "Drawing sheet view",
       footerHeight: 32.0,
       marginPx: 14.0,
       selectedViewportId: editor.sheets.selected,
       snapEnabled: editor.sheets.snap,
-      dragEnabled: true,
+      dragEnabled: activeTool == SheetAnnotationTool.Select,
       footerMessage: editor.message,
       footerIsError: editor.message != "",
       defaultHint: hint,
@@ -155,8 +177,49 @@ private class SheetCanvas implements Stateful<SheetState> {
         if (plan == editor.plan && (rdx != 0 || rdy != 0))
           editor.create(Sheets.move(plan, v.id, Math.round(v.x) + rdx, Math.round(v.y) + rdy));
       },
-        onEscape: wasDragging -> {
-      if (!wasDragging) editor.setTool("Select");
+        resolveHoverSnap: (paperX, paperY) -> SheetToolController.resolveReticle(page, snaps, activeTool, paperX,
+        paperY,
+        editor.sheets.pendingDimStart, "Detail callout"),
+        onToolPointerDown: (paperX, paperY) -> {
+      if (plan != editor.plan) return;
+      switch activeTool {
+        case SnappedDim:
+          final first = editor.sheets.pendingDimStart;
+          if (first == null) {
+            final hit = SheetSnap.nearest(snaps, paperX, paperY, 7.0);
+            editor.sheets.pendingDimStart = hit != null ? {x: hit.paperX, y: hit.paperY} : {x: paperX, y: paperY};
+            editor.reportSheetStatus("");
+          } else {
+            editor.sheets.pendingDimStart = null;
+            switch SheetToolController.resolveSnappedDim(page, snaps, first.x, first.y, paperX, paperY, 8.0) {
+              case Assoc(viewId, x1, y1, x2, y2, offsetMm):
+                _ = editor.create(SheetEdit.addAssocDim(plan, id, viewId, x1, y1, x2, y2, offsetMm));
+              case Paper(_, _, _, _, _):
+                editor.reportSheetStatus("Pick both dimension points inside the same scaled view");
+            }
+          }
+        case Detail:
+          final target = SheetToolController.resolveDetailTarget(page, snaps, paperX, paperY);
+          if (target == null) {
+            editor.reportSheetStatus("Click inside a scaled view to place a detail callout");
+          } else {
+            final vp = page.viewportById(target.viewId);
+            final tr = vp?.transform;
+            final radiusMm = tr != null && tr.scaleFactor > 1e-9
+              ? Math.max(400.0, 12.0 / tr.scaleFactor)
+              : 1200.0;
+            _ = editor.create(SheetEdit.addDetailCallout(plan, id, target.viewId, target.cxModel, target.cyModel,
+              radiusMm, 2.5));
+          }
+        default:
+      }
+    },
+      onEscape: wasDragging -> {
+      if (editor.sheets.pendingDimStart != null || editor.sheets.tool != SheetAnnotationTool.Select) {
+        editor.sheets.resetTool();
+      } else if (!wasDragging) {
+        editor.setTool("Select");
+      }
     }
     });
   }

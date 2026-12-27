@@ -4,6 +4,8 @@ import app.BlueprintAssemblySession;
 import app.EditorScene;
 import app.drawing.DrawingCamera;
 import app.drawing.PaperSheetCanvas.PaperSnapReticle;
+import app.drawing.SheetToolController;
+import app.drawing.SheetToolController.SheetAnnotationTool;
 import app.editor.FastPreviewController.LatestWinsAsyncWorker;
 import cadkit.Mesh;
 import cadkit.commands.CadExportHelpers;
@@ -312,36 +314,19 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     invalidateSheet();
   }
 
+  function annotationTool():SheetAnnotationTool return switch activeTool {
+    case Select: SheetAnnotationTool.Select;
+    case LinearDimension: SheetAnnotationTool.SnappedDim;
+    case DetailView: SheetAnnotationTool.Detail;
+    case Diameter: SheetAnnotationTool.Diameter;
+    case Balloon: SheetAnnotationTool.Balloon;
+    case Gdt: SheetAnnotationTool.Gdt;
+  };
+
   /** Resolve a live snap reticle for the active placement tool at paper coordinate `(paperX, paperY)`. */
   public function resolveSnapReticle(paperX:Float, paperY:Float):Null<PaperSnapReticle> {
-    return switch activeTool {
-      case LinearDimension:
-        final hit = findSnapAt(paperX, paperY, 7.0);
-        if (hit == null) null else {
-          kind: hit.kind,
-          paperX: hit.paperX,
-          paperY: hit.paperY,
-          label: hit.kind == "circle" ? 'Center ∅${formatNum(hit.radiusModel * 2.0)}'
-            : (hit.kind == "midpoint" ? "Midpoint" : "Vertex")
-        };
-      case Diameter:
-        final hit = SheetSnap.nearestCircle(lastSnapTargets, paperX, paperY, 10.0);
-        if (hit == null) null else {
-          kind: "circle",
-          paperX: hit.paperX,
-          paperY: hit.paperY,
-          label: '∅${formatNum(hit.radiusModel * 2.0)} mm'
-        };
-      case DetailView:
-        final vp = (cachedSheet ?? lastComposedSheet)?.pick(paperX, paperY);
-        if (vp != null && vp.transform != null) {
-          {kind: "detail", paperX: paperX, paperY: paperY, label: "Detail crop"};
-        } else {
-          null;
-        }
-      default:
-        null;
-    };
+    return SheetToolController.resolveReticle(cachedSheet ?? lastComposedSheet, lastSnapTargets, annotationTool(),
+      paperX, paperY, pendingDimStart);
   }
 
   /**
@@ -441,16 +426,17 @@ class MechanicalDrawingSession implements Observable implements Disposable {
    */
   public function addSnappedLinearDimension(x1Paper:Float, y1Paper:Float, x2Paper:Float, y2Paper:Float,
       offsetMm:Float = 8.0):String {
-    final s1 = findSnapAt(x1Paper, y1Paper, 7.0);
-    final s2 = s1 == null ? null : SheetSnap.nearest(lastSnapTargets, x2Paper, y2Paper, 7.0, s1.viewId);
-    if (s1 != null && s2 != null && s1.viewId == s2.viewId) {
-      pushUndo();
-      final id = "adim_" + (nextAnnotationId++);
-      assocDimensions.push(new AssocDimSpec(id, s1.viewId, s1.modelX, s1.modelY, s2.modelX, s2.modelY, offsetMm));
-      invalidateSheet();
-      return id;
-    }
-    return addLinearDimension(x1Paper, y1Paper, x2Paper, y2Paper, offsetMm);
+    return switch SheetToolController.resolveSnappedDim(cachedSheet ?? lastComposedSheet, lastSnapTargets, x1Paper,
+      y1Paper, x2Paper, y2Paper, offsetMm) {
+        case Assoc(viewId, x1Model, y1Model, x2Model, y2Model, off):
+          pushUndo();
+          final id = "adim_" + (nextAnnotationId++);
+          assocDimensions.push(new AssocDimSpec(id, viewId, x1Model, y1Model, x2Model, y2Model, off));
+          invalidateSheet();
+          id;
+        case Paper(sx1, sy1, sx2, sy2, off):
+          addLinearDimension(sx1, sy1, sx2, sy2, off);
+      };
   }
 
   /**
@@ -474,17 +460,15 @@ class MechanicalDrawingSession implements Observable implements Disposable {
    */
   public function addDetailViewAt(paperX:Float, paperY:Float, radiusModelMm:Float = 14.0,
       magnification:Float = 2.5):Null<String> {
-    final sheet = cachedSheet ?? lastComposedSheet;
-    if (sheet == null) return null;
-    final picked = sheet.pick(paperX, paperY);
-    if (picked == null || picked.transform == null) return null;
-    final modelPt = picked.paperToModel(paperX, paperY);
-    if (modelPt == null) return null;
+    final target = SheetToolController.resolveDetailTarget(cachedSheet ?? lastComposedSheet, lastSnapTargets, paperX,
+      paperY);
+    if (target == null) return null;
     pushUndo();
     final letterCode = "B".code + (detailViews.length % 24);
     final label = String.fromCharCode(letterCode);
     final id = "Detail " + label;
-    detailViews.push(new DetailCalloutSpec(id, label, picked.id, modelPt.x, modelPt.y, radiusModelMm, magnification));
+    detailViews.push(new DetailCalloutSpec(id, label, target.viewId, target.cxModel, target.cyModel, radiusModelMm,
+      magnification));
     invalidateSheet();
     return id;
   }

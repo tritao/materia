@@ -1,5 +1,6 @@
 package app;
 
+import app.drawing.SheetToolController.SheetAnnotationTool;
 import archkit.BuildingInput.SheetInput;
 import archkit.DrawingSet;
 import archkit.Plan;
@@ -80,6 +81,8 @@ class SheetSettings implements Observable {
   public var target = "";
   public var scale = "100";
   public var snap = true;
+  public var tool:SheetAnnotationTool = SheetAnnotationTool.Select;
+  public var pendingDimStart:Null<{x:Float, y:Float}> = null;
   public var exported = "";
 
   /** Whether the next IFC file has the building's steel framing, which can take minutes to model. */
@@ -150,8 +153,19 @@ class SheetSettings implements Observable {
     if (id != active || !edited(plan)) load(plan, id);
   }
 
+  public function setTool(next:SheetAnnotationTool):Void {
+    tool = next;
+    pendingDimStart = null;
+  }
+
+  public function resetTool():Void {
+    tool = SheetAnnotationTool.Select;
+    pendingDimStart = null;
+  }
+
   function load(plan:Plan, id:String):Void {
     exported = "";
+    resetTool();
     active = id;
     final pages = plan.binding.value.sheet;
     final sheet = pages.length == 0 ? null : current(plan) ?? pages[0];
@@ -184,6 +198,7 @@ class SheetSettings implements Observable {
 
   public function reconcile(old:Plan, next:Plan):Void {
     exported = "";
+    pendingDimStart = null;
     final before = current(old), after = current(next);
     if (after == null || before == null) {
       load(next, active);

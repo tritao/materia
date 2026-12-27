@@ -943,7 +943,7 @@ schema "Building" {
   }
   block "sheet" {
     labels = 1
-    children = ["revision", "viewport"]
+    children = ["revision", "viewport", "assoc_dim", "detail", "section_cut"]
     field "drawnBy" { type = "String" default = "" }
     field "checkedBy" { type = "String" default = "" }
     field "status" { type = "String" default = "" }
@@ -981,6 +981,37 @@ schema "Building" {
     field "scale" { type = "Int" }
     field "x" { type = "quantity:length" }
     field "y" { type = "quantity:length" }
+  }
+  block "assoc_dim" {
+    labels = 1
+    field "x1" { type = "quantity:length" }
+    field "y1" { type = "quantity:length" }
+    field "x2" { type = "quantity:length" }
+    field "y2" { type = "quantity:length" }
+    field "offset" { type = "quantity:length" default = 8mm }
+  }
+  block "detail" {
+    labels = 1
+    field "parent" { type = "String" description = "Parent viewport ID on the same sheet." }
+    field "cx" { type = "quantity:length" }
+    field "cy" { type = "quantity:length" }
+    field "r" { type = "quantity:length" }
+    field "mag" { type = "Float" default = 2.5 }
+    field "dx" { type = "quantity:length" default = 0mm }
+    field "dy" { type = "quantity:length" default = 0mm }
+  }
+  block "section_cut" {
+    labels = 1
+    field "view" {
+      type = "String"
+      description = "Viewport ID on the same sheet where the cutting-plane line is drawn."
+    }
+    field "x1" { type = "quantity:length" }
+    field "y1" { type = "quantity:length" }
+    field "x2" { type = "quantity:length" }
+    field "y2" { type = "quantity:length" }
+    field "lookX" { type = "Float" default = 0 }
+    field "lookY" { type = "Float" default = 1 }
   }
   block "schedule" {
     labels = 1

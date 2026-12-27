@@ -309,7 +309,7 @@ class SheetAnnotations {
     var vpW = 0.0;
     var vpH = 0.0;
     var pos:Null<PaperPosition> = null;
-    for (candidateR in [idealPaperR, idealPaperR * 0.8, idealPaperR * 0.65, 15.0, 12.0, 9.0]) {
+    for (candidateR in [idealPaperR, idealPaperR * 0.8, idealPaperR * 0.65, 15.0, 12.0, 9.0, 8.0]) {
       final r = Math.min(idealPaperR, candidateR);
       final w = Math.max(42.0, r * 2.0 + pad * 2.0);
       final h = r * 2.0 + pad * 2.0 + captionH;
@@ -366,12 +366,13 @@ class SheetAnnotations {
         case Line(x1, y1, x2, y2, ink, stroke):
           if (isCaptionRule(parentVp, x1, y1, x2, y2)) continue;
           emitClippedSeg(x1, y1, x2, y2, ink, stroke, style);
-        case Box(bx, by, bw, bh, _, stroke):
-          if (stroke <= 0 || bw <= 1e-5 || bh <= 1e-5) continue;
-          emitClippedSeg(bx, by, bx + bw, by, Sheet.dark, stroke, style);
-          emitClippedSeg(bx + bw, by, bx + bw, by + bh, Sheet.dark, stroke, style);
-          emitClippedSeg(bx + bw, by + bh, bx, by + bh, Sheet.dark, stroke, style);
-          emitClippedSeg(bx, by + bh, bx, by, Sheet.dark, stroke, style);
+        case Box(bx, by, bw, bh, ink, stroke):
+          if ((stroke <= 0 && ink != Sheet.dark) || bw <= 1e-5 || bh <= 1e-5) continue;
+          final edgeStroke = stroke > 0 ? stroke : 0.22;
+          emitClippedSeg(bx, by, bx + bw, by, Sheet.dark, edgeStroke, style);
+          emitClippedSeg(bx + bw, by, bx + bw, by + bh, Sheet.dark, edgeStroke, style);
+          emitClippedSeg(bx + bw, by + bh, bx, by + bh, Sheet.dark, edgeStroke, style);
+          emitClippedSeg(bx, by + bh, bx, by, Sheet.dark, edgeStroke, style);
         case Polygon(points, _, stroke):
           if (points.length < 2) continue;
           final edgeStroke = stroke > 0 ? stroke : 0.2;
@@ -522,7 +523,7 @@ class SheetAnnotations {
   }
 
   static function formatNum(v:Float):String {
-    final r = Math.fround(v * 10.0) / 10.0;
+    final r = v.roundTo(1);
     return '${Math.abs(r) < 1e-6 ? 0.0 : r}';
   }
 }

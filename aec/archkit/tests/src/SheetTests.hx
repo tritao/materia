@@ -1,8 +1,10 @@
 import archkit.Plan;
+import archkit.SheetEdit;
 import archkit.SheetExport;
 import archkit.Sheets;
 import drawingkit.Sheet;
 import drawingkit.Sheet.SheetDetails;
+import drawingkit.SheetSnap;
 import drawingkit.SheetSvg;
 import std.fs.Files;
 import std.fs.TempDir;
@@ -68,27 +70,27 @@ function sheetHouse():Plan return Plan.load(Embed.text("../../examples/house.hxo
 
 @:test function sheetAuthoring():Void {
   final base = sheetHouse();
-  final added = archkit.SheetEdit.create(base).unwrap();
+  final added = SheetEdit.create(base).unwrap();
   final id = added.binding.value.sheet[2].header.id ?? "";
-  final named = archkit.SheetEdit.update(added, id, "P07", 'Entry "detail"', "A4", true).unwrap();
-  Expect.that(archkit.SheetEdit.update(named, id, "A101", "Duplicate", "A3", false).isErr());
-  Expect.that(archkit.SheetEdit.place(named, id, "10", 50).isErr());
-  final placed = archkit.SheetEdit.place(named, id, "10", 100).unwrap();
-  final more = archkit.SheetEdit.place(placed, id, "f2", 100).unwrap();
+  final named = SheetEdit.update(added, id, "P07", 'Entry "detail"', "A4", true).unwrap();
+  Expect.that(SheetEdit.update(named, id, "A101", "Duplicate", "A3", false).isErr());
+  Expect.that(SheetEdit.place(named, id, "10", 50).isErr());
+  final placed = SheetEdit.place(named, id, "10", 100).unwrap();
+  final more = SheetEdit.place(placed, id, "f2", 100).unwrap();
   final page = Sheets.compose(more, id).unwrap();
   Expect.equal(page.problem(), "");
   Expect.equal(page.width, 210);
   final viewport = page.views[1];
   Expect.equal(page.align(viewport, 14, viewport.y, 3).x, 12);
-  final smaller = archkit.SheetEdit.rescale(more, viewport.id, 200).unwrap();
-  final copy = archkit.SheetEdit.create(smaller, id).unwrap();
+  final smaller = SheetEdit.rescale(more, viewport.id, 200).unwrap();
+  final copy = SheetEdit.create(smaller, id).unwrap();
   final cloned = copy.binding.value.sheet[3];
   Expect.that(cloned.portrait && cloned.paper == "A4" && cloned.viewport[1].scale == 200);
   Expect.that(cloned.viewport[1].header.id != viewport.id && cloned.viewport[1].view == "f2");
-  final removed = archkit.SheetEdit.remove(copy, viewport.id).unwrap();
+  final removed = SheetEdit.remove(copy, viewport.id).unwrap();
   Expect.equal(Sheets.compose(removed, id).unwrap().views.length, 1);
-  Expect.equal(archkit.SheetEdit.remove(removed, id).unwrap().binding.value.sheet.length, 3);
-  Expect.that(archkit.SheetEdit.remove(base, "10").isErr());
+  Expect.equal(SheetEdit.remove(removed, id).unwrap().binding.value.sheet.length, 3);
+  Expect.that(SheetEdit.remove(base, "10").isErr());
   Expect.equal(base.binding.value.sheet.length, 2);
 }
 
@@ -98,34 +100,34 @@ function sheetHouse():Plan return Plan.load(Embed.text("../../examples/house.hxo
     .replace("x = 26mm", "x = 20mm + 6mm")
     .replace("scale = 50", "scale = 25 + 25");
   final base = Plan.load(original).unwrap();
-  final revised = archkit.SheetEdit.update(base, "f10", "D-1", "Café", "A2", true).unwrap();
+  final revised = SheetEdit.update(base, "f10", "D-1", "Café", "A2", true).unwrap();
   Expect.that(revised.binding.document.source.contains('// keep this comment'));
-  Expect.that(archkit.SheetEdit.rescale(revised, "f11", 100).isErr());
-  Expect.that(archkit.SheetEdit.rescale(revised, "f12", 0).isErr());
-  final next = archkit.SheetEdit.create(revised, "f10").unwrap();
+  Expect.that(SheetEdit.rescale(revised, "f11", 100).isErr());
+  Expect.that(SheetEdit.rescale(revised, "f12", 0).isErr());
+  final next = SheetEdit.create(revised, "f10").unwrap();
   Expect.equal(next.binding.document.source.split("x = 20mm + 6mm").length,
     original.split("x = 20mm + 6mm").length + 1);
   Expect.that(next.binding.document.source.contains('scale = 25 + 25'));
   Expect.equal(base.binding.document.source, original);
   final page = Sheets.compose(base, "f10").unwrap();
   Expect.equal(page.align(page.views[0], 24, 22, 0).x, 24);
-  Expect.that(archkit.SheetEdit.place(base, "f10", "f20", 50).isErr());
+  Expect.that(SheetEdit.place(base, "f10", "f20", 50).isErr());
 }
 
 @:test function dimensionChains():Void {
   final base = sheetHouse();
-  final enabled = archkit.SheetEdit.dimensions(base, "f11", true).unwrap();
+  final enabled = SheetEdit.dimensions(base, "f11", true).unwrap();
   final page = Sheets.compose(enabled, "f10").unwrap();
   final svg = SheetSvg.render(page).unwrap();
   Expect.that(svg.contains("rotate(-90)") && svg.contains(">900</text>") && svg.contains(">10300</text>"));
   final resized = enabled.setLength("d1", "width", 850).unwrap();
   Expect.that(SheetSvg.render(Sheets.compose(resized, "f10").unwrap()).unwrap().contains(">850</text>"));
-  final copied = archkit.SheetEdit.create(enabled, "f10").unwrap();
+  final copied = SheetEdit.create(enabled, "f10").unwrap();
   Expect.that(copied.binding.value.sheet[2].viewport[0].dimensions);
-  final off = archkit.SheetEdit.dimensions(enabled, "f11", false).unwrap();
+  final off = SheetEdit.dimensions(enabled, "f11", false).unwrap();
   Expect.equal(SheetSvg.render(Sheets.compose(off, "f10").unwrap()).unwrap(),
     SheetSvg.render(Sheets.compose(base, "f10").unwrap()).unwrap());
-  Expect.that(archkit.SheetEdit.dimensions(base, "f13", true).isErr());
+  Expect.that(SheetEdit.dimensions(base, "f13", true).isErr());
 }
 
 /** Every sheet must print, and must keep its views apart and clear of the title block. */
@@ -217,11 +219,11 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   Expect.that(views.length == 4 && views.exists(e -> e.name == "North 2" && e.side == North));
 
   // An untouched blank sheet is replaced. A renamed one stays, with its number.
-  final blank = archkit.SheetEdit.create(base).unwrap();
+  final blank = SheetEdit.create(base).unwrap();
   final replaced = archkit.DrawingSet.create(blank).unwrap().binding.value.sheet;
   Expect.equal([for (s in replaced) s.number].join(" "), "A101 A201");
   Expect.that(!replaced.exists(s -> s.header.id == blank.binding.value.sheet[0].header.id));
-  final cover = archkit.SheetEdit.update(blank, blank.binding.value.sheet[0].header.id ?? "", "A101", "Cover", "A3",
+  final cover = SheetEdit.update(blank, blank.binding.value.sheet[0].header.id ?? "", "A101", "Cover", "A3",
     false).unwrap();
   final kept = archkit.DrawingSet.create(cover).unwrap().binding.value.sheet;
   Expect.equal([for (s in kept) s.number + " " + s.header.labels[0]].join("|"),
@@ -265,15 +267,15 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
 }
 
 @:test function issueDetails():Void {
-  final plan = archkit.SheetEdit.create(sheetHouse()).unwrap();
+  final plan = SheetEdit.create(sheetHouse()).unwrap();
   final id = plan.binding.value.sheet[2].header.id ?? "";
   final blank = SheetExport.review(plan, id);
   Expect.equal(blank.errors.length, 0);
   Expect.that(blank.warnings.join(" ").contains("No views") && blank.warnings.join(" ").contains("title"));
-  final updated = archkit.SheetEdit.update(plan, id, "A000", "Index", "A3", false,
+  final updated = SheetEdit.update(plan, id, "A000", "Index", "A3", false,
     new SheetDetails("JS", "AM", "Draft")).unwrap();
-  final revised = archkit.SheetEdit.revise(updated, id, "P01", "2026-12-23", "Review").unwrap();
-  final ready = archkit.SheetEdit.place(revised, id, Sheets.registerView, 1).unwrap();
+  final revised = SheetEdit.revise(updated, id, "P01", "2026-12-23", "Review").unwrap();
+  final ready = SheetEdit.place(revised, id, Sheets.registerView, 1).unwrap();
   final review = SheetExport.review(ready, id);
   Expect.equal(review.errors.length, 0);
   Expect.equal(review.warnings.length, 0);
@@ -281,8 +283,8 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
 
 @:test function batchSelection():Void {
   final plan = sheetHouse();
-  final first = archkit.SheetEdit.revise(plan, "f10", "P01", "2026-12-10", "First").unwrap();
-  final latest = archkit.SheetEdit.revise(first, "f10", "P02", "2026-12-23", "Review").unwrap();
+  final first = SheetEdit.revise(plan, "f10", "P01", "2026-12-10", "First").unwrap();
+  final latest = SheetEdit.revise(first, "f10", "P02", "2026-12-23", "Review").unwrap();
   final batch = SheetExport.review(latest, null, ["f20", "f10", "f20"]);
   Expect.that(batch.batch && !batch.all);
   Expect.equal(batch.errors.length, 0);
@@ -334,20 +336,20 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   }
   final resized = plan.setLength("a8", "width", 1150).unwrap();
   Expect.that(SheetSvg.render(Sheets.compose(resized, "b01").unwrap()).unwrap().contains(">1150</text>"));
-  final hidden = archkit.SheetEdit.pinnedDimensions(plan, "b02", false).unwrap();
+  final hidden = SheetEdit.pinnedDimensions(plan, "b02", false).unwrap();
   final single = SheetSvg.render(Sheets.compose(hidden, "b01").unwrap()).unwrap();
   Expect.equal(single.split(">6000</text>").length, 2);
-  final copied = archkit.SheetEdit.create(hidden, "b01").unwrap();
+  final copied = SheetEdit.create(hidden, "b01").unwrap();
   Expect.that(!copied.binding.value.sheet[1].viewport[0].pinnedDimensions);
-  final off = archkit.SheetEdit.pinnedDimensions(hidden, "b03", false).unwrap();
+  final off = SheetEdit.pinnedDimensions(hidden, "b03", false).unwrap();
   Expect.equal(SheetSvg.render(Sheets.compose(off, "b01").unwrap()).unwrap(),
     SheetSvg.render(Sheets.compose(base, "b01").unwrap()).unwrap());
-  final all = archkit.SheetEdit.dimensions(plan, "b02", true).unwrap();
+  final all = SheetEdit.dimensions(plan, "b02", true).unwrap();
   final combined = SheetSvg.render(Sheets.compose(all, "b01").unwrap()).unwrap();
   Expect.that(combined.contains(">6300</text>") && combined.contains(">6000</text>"));
   final outside = archkit.WallDimensions.move(plan, "10", "a1", -18000).unwrap();
   Expect.that(SheetSvg.render(Sheets.compose(outside, "b01").unwrap()).isErr());
-  Expect.that(archkit.SheetEdit.pinnedDimensions(sheetHouse(), "f13", true).isErr());
+  Expect.that(SheetEdit.pinnedDimensions(sheetHouse(), "f13", true).isErr());
 }
 
 @:test function recessedWallDimensions():Void {
@@ -398,7 +400,7 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   Expect.equal(saved.dimensions.editable(1005), "1.005");
   Expect.equal(saved.dimensions.label(2000), "2.00 m");
   Expect.equal(saved.dimensions.label(25), "0.03 m");
-  final enabled = archkit.SheetEdit.dimensions(saved, "f11", true).unwrap();
+  final enabled = SheetEdit.dimensions(saved, "f11", true).unwrap();
   final sheet = Sheets.compose(enabled, "f10").unwrap();
   final svg = SheetSvg.render(sheet).unwrap();
   Expect.that(svg.contains(">0.90 m</text>") && svg.contains(">10.30 m</text>"));
@@ -415,7 +417,7 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
 }
 
 @:test function dimensionStyles():Void {
-  final base = archkit.SheetEdit.dimensions(sheetHouse(), "f11", true).unwrap();
+  final base = SheetEdit.dimensions(sheetHouse(), "f11", true).unwrap();
   Expect.equal(base.dimensions.marker, "tick");
   Expect.equal(base.dimensions.textHeight, 2.5);
   final ticks = Sheets.compose(base, "f10").unwrap().views[0];
@@ -518,13 +520,13 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   Expect.that(roomSvg.contains("Ground") && roomSvg.contains("First") && roomSvg.contains("Second"));
 
   // Placing a roof plan on a building without roofs is rejected.
-  final noRoof = archkit.SheetEdit.create(Plan.load(Embed.text("../../examples/stack.hxon")).unwrap()).unwrap();
+  final noRoof = SheetEdit.create(Plan.load(Embed.text("../../examples/stack.hxon")).unwrap()).unwrap();
   final sid = noRoof.binding.value.sheet[0].header.id ?? "";
-  Expect.that(archkit.SheetEdit.place(noRoof, sid, Sheets.roofPlanView, 100).isErr());
+  Expect.that(SheetEdit.place(noRoof, sid, Sheets.roofPlanView, 100).isErr());
 }
 
 @:test function sheetExportDxfR12():Void {
-  final plan = archkit.SheetEdit.dimensions(sheetHouse(), "f11", true).unwrap();
+  final plan = SheetEdit.dimensions(sheetHouse(), "f11", true).unwrap();
   final dxf = SheetExport.dxfText(plan, "f10").unwrap();
   Expect.that(dxf.contains("0\nSECTION\n2\nHEADER\n"));
   Expect.that(dxf.contains("9\n$ACADVER\n1\nAC1009\n"));
@@ -574,4 +576,96 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
     final text = SheetExport.dxfText(multi, s.header.id ?? "").unwrap();
     Expect.that(text.contains("AC1009") && text.contains("ENTITIES") && text.contains("EOF"));
   }
+}
+
+@:test function sheetSnapExtractionAndAnnotations():Void {
+  final base = sheetHouse();
+  final basePage = Sheets.compose(base, "f10").unwrap();
+  final groundVp = basePage.viewportById("f11");
+  Expect.that(groundVp != null && groundVp.transform != null);
+
+  // 1. SheetSnap extracts wall/opening vertices & midpoints with exact model<->paper round-trip.
+  final targets = SheetSnap.extract(basePage);
+  final groundVerts = targets.filter(t -> t.viewId == "f11" && t.kind == "vertex");
+  final groundMids = targets.filter(t -> t.viewId == "f11" && t.kind == "midpoint");
+  Expect.that(groundVerts.length >= 8, 'Expected floor plan vertices, got ${groundVerts.length}');
+  Expect.that(groundMids.length >= 4, 'Expected floor plan midpoints, got ${groundMids.length}');
+  if (groundVp != null) {
+    final sample = groundVerts[0];
+    final paperRt = groundVp.modelToPaper(sample.modelX, sample.modelY);
+    final modelRt = groundVp.paperToModel(sample.paperX, sample.paperY);
+    Expect.that(paperRt != null && Math.abs(paperRt.x - sample.paperX) < 1e-4
+      && Math.abs(paperRt.y - sample.paperY) < 1e-4);
+    Expect.that(modelRt != null && Math.abs(modelRt.x - sample.modelX) < 1e-4
+      && Math.abs(modelRt.y - sample.modelY) < 1e-4);
+  }
+
+  // 2. Author assoc_dim, detail, and section_cut on sheet #f10 via SheetEdit and round-trip through HXON.
+  // First verify that a completely packed A3 sheet cleanly rejects detail placement when no room remains.
+  Expect.that(SheetEdit.addDetailCallout(base, "f10", "f11", 2500.0, 2000.0, 1200.0, 2.5).isErr());
+  final spaced = Sheets.move(base, "f11", 26, 12).unwrap();
+  final withDim = SheetEdit.addAssocDim(spaced, "f10", "f11", 0.0, 0.0, 5000.0, 0.0, 8.0).unwrap();
+  final withDetail = SheetEdit.addDetailCallout(withDim, "f10", "f11", 2500.0, 2000.0, 1200.0, 2.5).unwrap();
+  final withCut = SheetEdit.addSectionCut(withDetail, "f10", "f11", 0.0, 2500.0, 5000.0, 2500.0, 0.0, 1.0).unwrap();
+
+  final reloaded = Plan.load(withCut.binding.document.source).unwrap();
+  final sheetDef = reloaded.binding.value.sheet.find(s -> s.header.id == "f10");
+  Expect.that(sheetDef != null);
+  if (sheetDef == null) return;
+  Expect.that(sheetDef.assocDim.length == 1 && sheetDef.detail.length == 1 && sheetDef.sectionCut.length == 1);
+  Expect.equal(sheetDef.detail[0].header.labels[0], "A");
+  Expect.equal(sheetDef.sectionCut[0].header.labels[0], "A");
+
+  final composed = Sheets.compose(reloaded, "f10").unwrap();
+  Expect.equal(composed.problem(), "");
+  Expect.equal(composed.views.length, basePage.views.length + 1);
+  final detailId = sheetDef.detail[0].header.id ?? "";
+  final detailVp = composed.viewportById(detailId);
+  Expect.that(detailVp != null && detailVp.transform != null);
+
+  // Dragging/moving the detail viewport updates its dx/dy offset cleanly.
+  if (detailVp != null) {
+    final moved = Sheets.move(reloaded, detailId, Math.round(detailVp.x) + 12, Math.round(detailVp.y)).unwrap();
+    final movedVp = Sheets.compose(moved, "f10").unwrap().viewportById(detailId);
+    Expect.that(movedVp != null && Math.abs(movedVp.x - (detailVp.x + 12.0)) < 1.5
+      && Math.abs(movedVp.y - detailVp.y) < 1.5);
+  }
+
+  // 3. SVG & R12 DXF render native circles, dimension lines/text, and section cuts.
+  final svg = SheetSvg.render(composed).unwrap();
+  Expect.that(svg.contains("<circle ") && svg.contains("5000 mm") && svg.contains("Detail A"));
+  final dxf = SheetExport.dxfText(reloaded, "f10").unwrap();
+  Expect.that(dxf.contains("0\nSECTION\n") && dxf.contains("0\nCIRCLE\n") && dxf.contains("8\nDIMENSION\n")
+    && dxf.contains("8\nCENTER\n") && dxf.contains("5000 mm") && dxf.contains("Detail A") && dxf.contains("0\nEOF\n"));
+
+  // 4. Duplicating the sheet preserves all annotations with fresh unique #ids and remapped viewport references.
+  final duplicated = SheetEdit.create(reloaded, "f10").unwrap();
+  final copyDef = duplicated.binding.value.sheet[duplicated.binding.value.sheet.length - 1];
+  Expect.equal(copyDef.assocDim.length, 1);
+  Expect.equal(copyDef.detail.length, 1);
+  Expect.equal(copyDef.sectionCut.length, 1);
+  Expect.that(copyDef.assocDim[0].header.id != sheetDef.assocDim[0].header.id);
+  Expect.that(copyDef.detail[0].header.id != detailId);
+  Expect.that(copyDef.sectionCut[0].header.id != sheetDef.sectionCut[0].header.id);
+  Expect.equal(copyDef.detail[0].parent, copyDef.viewport[0].header.id);
+  Expect.equal(copyDef.sectionCut[0].view, copyDef.viewport[0].header.id);
+  Expect.equal(copyDef.assocDim[0].header.labels[0], copyDef.viewport[0].header.id);
+  final copyPage = Sheets.compose(duplicated, copyDef.header.id ?? "").unwrap();
+  Expect.equal(copyPage.problem(), "");
+  Expect.equal(copyPage.views.length, basePage.views.length + 1);
+
+  // 5. Validation rejects invalid references, radii, magnification, and degenerate cuts.
+  Expect.that(SheetEdit.addAssocDim(base, "f10", "missing", 0.0, 0.0, 1000.0, 0.0).isErr());
+  Expect.that(SheetEdit.addDetailCallout(base, "f10", "missing", 0.0, 0.0, 1000.0, 2.5).isErr());
+  Expect.that(SheetEdit.addDetailCallout(base, "f10", "f11", 0.0, 0.0, 0.0, 2.5).isErr());
+  Expect.that(SheetEdit.addDetailCallout(base, "f10", "f11", 0.0, 0.0, 1000.0, 1.0).isErr());
+  Expect.that(SheetEdit.addSectionCut(base, "f10", "missing", 0.0, 0.0, 1000.0, 0.0).isErr());
+  Expect.that(SheetEdit.addSectionCut(base, "f10", "f11", 100.0, 100.0, 100.0, 100.0).isErr());
+
+  // 6. clearAnnotations removes all assoc_dim, detail, and section_cut entries cleanly.
+  final cleared = SheetEdit.clearAnnotations(reloaded, "f10").unwrap();
+  final clearedDef = cleared.binding.value.sheet.find(s -> s.header.id == "f10");
+  Expect.that(clearedDef != null && clearedDef.assocDim.length == 0 && clearedDef.detail.length == 0
+    && clearedDef.sectionCut.length == 0);
+  Expect.equal(Sheets.compose(cleared, "f10").unwrap().views.length, basePage.views.length);
 }

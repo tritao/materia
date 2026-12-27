@@ -1,0 +1,139 @@
+package tests;
+
+import app.drawing.SheetToolController;
+import app.drawing.SheetToolController.SheetAnnotationTool;
+import archkit.Plan;
+import archkit.Sheets;
+import drawingkit.Sheet;
+import drawingkit.Sheet.MarkStyle;
+import drawingkit.Sheet.PaperContent;
+import drawingkit.Sheet.Viewport;
+import drawingkit.Sheet.ViewportTransform;
+import drawingkit.SheetSnap;
+import std.fs.Files;
+
+/** Verifies shared `SheetToolController` reticle, snapped-dim, and detail resolution on AEC and mechanical sheets. */
+class SheetToolControllerTests {
+  static function check(ok:Bool, reason:String):Void {
+    if (!ok) throw new Exception(reason);
+  }
+
+  public static function run():Void {
+    checkAecSheet();
+    checkMechanicalSheet();
+    println("SheetToolControllerTests: AEC & mechanical reticles, snapped dims, and detail targets passed");
+  }
+
+  static function checkAecSheet():Void {
+    final source = Files.readText(TestPaths.of("aec/archkit/examples/house.hxon")).unwrap();
+    final plan = Plan.load(source).unwrap();
+    final page = Sheets.compose(plan, "f10").unwrap();
+    final snaps = SheetSnap.extract(page);
+    final groundVerts = snaps.filter(t -> t.viewId == "f11" && t.kind == "vertex");
+    final groundMids = snaps.filter(t -> t.viewId == "f11" && t.kind == "midpoint");
+    final upperVerts = snaps.filter(t -> t.viewId == "f12" && t.kind == "vertex");
+    check(groundVerts.length >= 4 && groundMids.length >= 2 && upperVerts.length >= 2,
+      "AEC sheet extracted snaps across floor plan viewports");
+
+    final groundVp = page.viewportById("f11");
+    check(groundVp != null, "Ground floor viewport f11 exists");
+    if (groundVp == null) return;
+    final swPaper = groundVp.modelToPaper(0.0, 0.0);
+    final nePaper = groundVp.modelToPaper(10000.0, 8000.0);
+    check(swPaper != null && nePaper != null, "Ground floor model corners map to paper");
+    if (swPaper == null || nePaper == null) return;
+
+    final v0 = SheetSnap.nearest(groundVerts, swPaper.x, swPaper.y, 4.0);
+    final v1 = SheetSnap.nearest(groundVerts, nePaper.x, nePaper.y, 4.0);
+    final m0 = groundMids[0];
+    check(v0 != null && v1 != null, "Ground floor outer corners exist as vertex snap targets");
+    if (v0 == null || v1 == null) return;
+
+    check(SheetToolController.resolveReticle(page, snaps, SheetAnnotationTool.Select, v0.paperX, v0.paperY) == null,
+      "Select tool produces no hover reticle");
+
+    final vRet = SheetToolController.resolveReticle(page, snaps, SheetAnnotationTool.SnappedDim, v0.paperX + 0.15,
+      v0.paperY - 0.15);
+    check(vRet != null && vRet.kind == "vertex" && Math.abs(vRet.paperX - v0.paperX) < 1e-4,
+      "AEC SnappedDim reticle snaps to wall vertex");
+
+    final mRet = SheetToolController.resolveReticle(page, snaps, SheetAnnotationTool.SnappedDim, m0.paperX,
+      m0.paperY, {x: v0.paperX, y: v0.paperY});
+    check(mRet != null && (mRet.kind == "midpoint" || mRet.kind == "vertex"),
+      "AEC SnappedDim reticle resolves second point with pending start");
+
+    final dRet = SheetToolController.resolveReticle(page, snaps, SheetAnnotationTool.Detail, v0.paperX, v0.paperY,
+      null, "Detail callout");
+    check(dRet != null && dRet.kind == "detail" && dRet.label == "Detail callout",
+      "AEC Detail reticle activates inside scaled floor plan viewport");
+
+    switch SheetToolController.resolveSnappedDim(page, snaps, v0.paperX + 0.15, v0.paperY - 0.15, v1.paperX - 0.15,
+      v1.paperY + 0.15, 9.0) {
+      case Assoc(viewId, x1, y1, x2, y2, off):
+        check(viewId == "f11" && Math.abs(x1 - v0.modelX) < 1e-3 && Math.abs(y1 - v0.modelY) < 1e-3
+          && Math.abs(x2 - v1.modelX) < 1e-3 && Math.abs(y2 - v1.modelY) < 1e-3 && Math.abs(off - 9.0) < 1e-6,
+          "Same-view AEC snapped dim resolves to exact Assoc model coordinates");
+      case Paper(_, _, _, _, _):
+        throw new Exception("Expected Assoc resolution for same-viewport AEC clicks");
+    }
+
+    // Cross-viewport dimension falls back to Paper resolution.
+    final cross = SheetToolController.resolveSnappedDim(page, snaps, v0.paperX, v0.paperY, upperVerts[0].paperX,
+      upperVerts[0].paperY, 8.0);
+    check(cross.match(Paper(_, _, _, _, _)), "Cross-viewport dimension falls back to Paper");
+
+    final det = SheetToolController.resolveDetailTarget(page, snaps, v0.paperX + 0.15, v0.paperY - 0.15);
+    check(det != null && det.viewId == "f11" && Math.abs(det.cxModel - v0.modelX) < 1e-3
+      && Math.abs(det.cyModel - v0.modelY) < 1e-3, "AEC detail target snaps to vertex model coords");
+    check(SheetToolController.resolveDetailTarget(page, snaps, 2.0, 2.0) == null,
+      "Detail target outside any viewport returns null");
+  }
+
+  static function checkMechanicalSheet():Void {
+    final sheet = new Sheet("M1", "Flange", "Mechanical", "M101", "A3", false);
+    final tr = new ViewportTransform(1.0, 0.0, 100.0, 10.0, 10.0);
+    final vp = Viewport.paper("Top", 20.0, 20.0, new PaperContent(120.0, 120.0, []), tr);
+    vp.addMark(Box(tr.localX(0.0), tr.localY(100.0), 100.0, 100.0, "#ffffff", 0.3),
+      new MarkStyle(styleName: "visible"));
+    vp.addMark(Circle(tr.localX(50.0), tr.localY(50.0), 8.0, Sheet.dark, 0.25), new MarkStyle(styleName: "visible"));
+    sheet.views.push(vp);
+
+    final snaps = SheetSnap.extract(sheet);
+    final centerPaper = vp.modelToPaper(50.0, 50.0);
+    final cornerPaper = vp.modelToPaper(0.0, 100.0);
+    check(centerPaper != null && cornerPaper != null, "Mechanical viewport transforms points");
+    if (centerPaper == null || cornerPaper == null) return;
+
+    final diaRet = SheetToolController.resolveReticle(sheet, snaps, SheetAnnotationTool.Diameter,
+      centerPaper.x + 8.0, centerPaper.y);
+    check(diaRet != null && diaRet.kind == "circle" && diaRet.label == "∅16 mm",
+      'Mechanical Diameter reticle highlights Ø16 bore (got ${diaRet?.label})');
+
+    final centerRet = SheetToolController.resolveReticle(sheet, snaps, SheetAnnotationTool.SnappedDim,
+      centerPaper.x + 0.5, centerPaper.y - 0.5);
+    check(centerRet != null && centerRet.kind == "circle" && centerRet.label == "Center ∅16",
+      'Mechanical SnappedDim reticle snaps to bore center (got ${centerRet?.label})');
+
+    switch SheetToolController.resolveSnappedDim(sheet, snaps, cornerPaper.x + 0.5, cornerPaper.y + 0.5,
+      centerPaper.x - 0.5, centerPaper.y + 0.5, 6.0) {
+      case Assoc(viewId, x1, y1, x2, y2, off):
+        check(viewId == "Top" && Math.abs(x1 - 0.0) < 1e-3 && Math.abs(y1 - 100.0) < 1e-3
+          && Math.abs(x2 - 50.0) < 1e-3 && Math.abs(y2 - 50.0) < 1e-3 && Math.abs(off - 6.0) < 1e-6,
+          "Mechanical snapped dim resolves corner-to-bore Assoc coordinates");
+      case Paper(_, _, _, _, _):
+        throw new Exception("Expected Assoc resolution inside Top viewport");
+    }
+
+    final detNearBore = SheetToolController.resolveDetailTarget(sheet, snaps, centerPaper.x + 1.0, centerPaper.y);
+    check(detNearBore != null && detNearBore.viewId == "Top" && Math.abs(detNearBore.cxModel - 50.0) < 1e-3
+      && Math.abs(detNearBore.cyModel - 50.0) < 1e-3, "Mechanical detail target snaps onto bore center");
+
+    final openPaper = vp.modelToPaper(25.0, 25.0);
+    check(openPaper != null, "Open interior point mapped");
+    if (openPaper != null) {
+      final detOpen = SheetToolController.resolveDetailTarget(sheet, snaps, openPaper.x, openPaper.y);
+      check(detOpen != null && detOpen.viewId == "Top" && Math.abs(detOpen.cxModel - 25.0) < 1e-3
+        && Math.abs(detOpen.cyModel - 25.0) < 1e-3, "Detail target falls back to viewport paperToModel");
+    }
+  }
+}
