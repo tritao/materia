@@ -1,9 +1,6 @@
-package app.editor.machine;
+package machinekit.ui;
 
-import app.Main.ReferenceEditorApp;
-import app.project.ScriptOwnership;
-import app.simulation.ApplicationPresentationSnapshot;
-import app.simulation.ApplicationSimulation;
+import app.core.ui.EditorStyles;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -16,6 +13,7 @@ import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
+import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.semantics.Semantics;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
@@ -30,23 +28,81 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import machinekit.process.perception.LaserProfileSessionProvider;
-import machinekit.ui.FidelityPanel;
-import machinekit.ui.SensorConfiguration;
+import machinekit.ui.FidelityPanel.FidelityPreviewHost;
+import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
+import materia.assembly.AssemblyDefinition;
 import processkit.session.AssemblyRobot;
 import robotkit.core.SensorFrame;
+import robotkit.model.RobotModel;
+import robotkit.model.Sensor;
+import robotkit.runtime.RobotCompileDiagnostic;
 import std.Int64;
+
+/** Minimal script-ownership override contract implemented directly by `app.project.ScriptOwnership`. */
+interface ScriptOwnershipSurface {
+  public private(set) var reference:String;
+  public private(set) var configurationVersion:Int;
+  public private(set) var overridesEnabled:Bool;
+  public private(set) var diagnostics:Array<String>;
+
+  public function setOverridesEnabled(value:Bool):Bool;
+  public function setSensorRate(robotId:String, sensorId:String, value:Float):Bool;
+  public function revertSensorRate(robotId:String, sensorId:String):Bool;
+  public function setOverride(targetId:String, property:String, kind:String, value:Null<Any>):Bool;
+  public function propertyOrigins(targetId:String, properties:Array<String>):Array<String>;
+  public function revertTarget(targetId:String):Bool;
+  public function removeStaleOverrides():Bool;
+}
+
+/** Minimal frame-snapshot surface read by sensor readouts; implemented by `ApplicationPresentationSnapshot`. */
+interface SensorPresentationSnapshot {
+  public final simulationTime:Float;
+  public function sensorFrame(robotId:Null<String>, sensorId:String):Null<SensorFrame>;
+}
+
+/** Host surface implemented directly by `ReferenceEditorApp` for the Sensors dock panel. */
+interface SensorPanelHost extends FidelityPreviewHost {
+  public var sensors:SensorConfiguration {
+    get;
+  }
+  public var machineSession:MachineDocumentSurface {
+    get;
+  }
+  public var machineSimulation:SimulationControlSurface {
+    get;
+  }
+
+  public function scriptOwnership():Null<ScriptOwnershipSurface>;
+  public function isSimulationPending():Bool;
+  public function sensorPresentation():Null<SensorPresentationSnapshot>;
+  public function simulatedCameraProblems():Array<String>;
+  public function simulatedCameraStatus(id:String):String;
+  public function reloadScript():Void;
+  public function refreshScriptMaterialization(message:String):Void;
+}
 
 /** Sensor dock panel and its script-owned controls. */
 class SensorPanel {
+  public static inline final SIMULATION_TARGET:String = "simulation";
+  public static inline final BACKEND_DETERMINISTIC:Int = 0;
+  public static inline final BACKEND_MUJOCO:Int = 1;
+
+  /** The selected sensor's rows, rebuilt only when the selection or sensor model changes. */
+  var sensorProperties:Null<Array<PropertyDescriptor>> = null;
+  var sensorInspectorSensor:Null<Sensor> = null;
+  var sensorInspectorModel:Null<RobotModel> = null;
+
+  public function new() {}
+
   static function actionRowStyle():LayoutStyle {
-    final rowStyle = ReferenceEditorApp.actionRowStyle();
+    final rowStyle = EditorStyles.actionRowStyle();
     rowStyle.childGap = 6.0;
     rowStyle.rowGap = 6.0;
     return rowStyle;
   }
 
   static function actionColumnStyle():LayoutStyle {
-    final columnStyle = ReferenceEditorApp.actionColumnStyle();
+    final columnStyle = EditorStyles.actionColumnStyle();
     columnStyle.childGap = 8.0;
     return columnStyle;
   }
@@ -56,16 +112,16 @@ class SensorPanel {
   }
 
   // A section heading needs air above it to read as the start of a new group.
-  static function spacedHeading(app:ReferenceEditorApp, label:String):View {
+  static function spacedHeading(host:SensorPanelHost, label:String):View {
     final headingStyle = LayoutStyle {padding = Insets(0.0, 12.0, 0.0, 0.0)};
-    return app.sectionHeading(label, headingStyle);
+    return EditorStyles.sectionHeading(label, host.themeTokens(), headingStyle);
   }
 
-  static function buildRobotRows(app:ReferenceEditorApp, assembly:Null<materia.assembly.AssemblyDefinition>,
-      ownership:Null<ScriptOwnership>, machineIds:Array<String>):Array<Keyed> {
-    final sensors = app.sensors;
+  static function buildRobotRows(host:SensorPanelHost, assembly:Null<AssemblyDefinition>,
+      ownership:Null<ScriptOwnershipSurface>, machineIds:Array<String>):Array<Keyed> {
+    final sensors = host.sensors;
     final robotRows:Array<Keyed> = [];
-    final worldIds = app.world.robotIds().copy();
+    final worldIds = host.machineSimulation.world.robotIds().copy();
     final configuredIds = sensors.configuredRobotIds();
     for (id in configuredIds.concat(machineIds)) {
       if (!worldIds.contains(id)) worldIds.push(id);
@@ -79,7 +135,7 @@ class SensorPanel {
       }
       final robotButton = Button(id, null, () -> {
         sensors.showRobot(id);
-        app.invalidateView();
+        host.invalidateView();
       }, configured, null, configured && id == sensors.robotId);
       robotRows.push(Keyed("robot:" + id, robotButton));
     }
@@ -88,16 +144,16 @@ class SensorPanel {
       robotRows.push(Keyed("add-robot",
         Button("Add robot", null, () -> {
           sensors.addRobotConfiguration(worldIds);
-          app.invalidateView();
+          host.invalidateView();
         }, ownership == null, null, null, null, IconName.Plus, accessibilityLabel: "Add robot configuration")));
     }
     return robotRows;
   }
 
-  static function buildDeviceRows(app:ReferenceEditorApp, assembly:Null<materia.assembly.AssemblyDefinition>,
+  static function buildDeviceRows(host:SensorPanelHost, assembly:Null<AssemblyDefinition>,
       machineNote:String):Array<Keyed> {
-    final sensors = app.sensors;
-    final tokens = app.appearance.theme.tokens;
+    final sensors = host.sensors;
+    final tokens = host.themeTokens();
     final rows:Array<Keyed> = [];
     if (assembly != null) {
       rows.push(Keyed("machine-sensors", Text(machineNote, null,
@@ -109,14 +165,14 @@ class SensorPanel {
         TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
         TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     }
-    final simulating = app.simulation.isActive();
+    final simulating = host.machineSimulation.isActive();
     if (assembly != null) {
-      for (declared in app.session.robotSensors) {
+      for (declared in host.machineSession.robotSensors) {
         rows.push(Keyed("declared:" + declared.id,
           Text(declared.id + " · " + declared.kind + " · defined in the project")));
         if (simulating) {
           rows.push(live("declared:" + declared.id,
-            () -> declaredReading(app, declared.id, declared.kind)));
+            () -> declaredReading(host, declared.id, declared.kind)));
         }
       }
     }
@@ -127,21 +183,21 @@ class SensorPanel {
       final fullLabel = sensor.name + " · " + sensor.kind + (mountOnly ? " (mount only)" : "");
       final button = Button(mountOnly ? sensor.name + " · mount" : fullLabel, null, () -> {
         sensors.select(index);
-        app.invalidateView();
+        host.invalidateView();
       }, null, null, index == sensors.selectedIndex, accessibilityLabel: fullLabel);
       rows.push(Keyed("sensor:" + sensor.id, button));
       final robotId = sensors.robotId;
       if (simulating && !SensorConfiguration.isMountOnly(sensor)) {
         rows.push(live(robotId + "/" + sensor.id,
-          () -> SensorReadings.latest(app.currentFramePresentation(), robotId, sensor.id, sensor.maxRange)));
+          () -> SensorReadings.latest(host.sensorPresentation(), robotId, sensor.id, sensor.maxRange)));
       }
     }
     return rows;
   }
 
-  static function buildDeviceActions(app:ReferenceEditorApp, assembly:Null<materia.assembly.AssemblyDefinition>,
-      ownership:Null<ScriptOwnership>, editableSensors:Bool, machineNote:String):View {
-    final sensors = app.sensors;
+  static function buildDeviceActions(host:SensorPanelHost, assembly:Null<AssemblyDefinition>,
+      ownership:Null<ScriptOwnershipSurface>, editableSensors:Bool, machineNote:String):View {
+    final sensors = host.sensors;
     final canAdd = ownership == null && assembly == null && editableSensors;
     function addHelp(help:String):String return if (assembly != null) machineNote else if (ownership != null)
       "Sensors of this scene are defined by its script" else if (!editableSensors)
@@ -160,9 +216,9 @@ class SensorPanel {
     ], actionRowStyle());
   }
 
-  static function buildRuntimeActions(app:ReferenceEditorApp, context:BuildContext, ownership:Null<ScriptOwnership>,
-      outdated:Bool):View {
-    final commands = app.commands;
+  static function buildRuntimeActions(host:SensorPanelHost, context:BuildContext,
+      ownership:Null<ScriptOwnershipSurface>, outdated:Bool):View {
+    final commands = host.commands;
     // The command owns each action's enabled state, so nothing here can be pressed that the toolbar refuses.
     function commandAction(commandId:String, label:String, explanation:String,
         variant:ButtonVariant = ButtonVariant.Secondary):View {
@@ -175,7 +231,7 @@ class SensorPanel {
       return Tooltip(Button(label, null, () -> _ = commands.execute(commandId), enabled,
         accessibilityLabel: "Sensors: " + label), Text(explanation), placement: TooltipPlacement.Below);
     }
-    final applied = app.simulation.appliedRevision != 0;
+    final applied = host.machineSimulation.appliedRevision != 0;
     final apply = Keyed("apply", commandAction("sim.rebuild", applied ? "Rebuild" : "Apply",
       applied ? "Rebuild the simulation with the current configuration"
       : "Build the simulation with the current configuration",
@@ -185,26 +241,26 @@ class SensorPanel {
     // overridden from this panel, repeats them here.
     if (ownership == null) {
       runtimeRows.push(Keyed("configuration", Row([apply], actionRowStyle())));
-    }
-    else {
+    } else {
       runtimeRows.push(Keyed("configuration", Row([
         Keyed("undo",
-          repeatedAction("editor.undo", "Undo", "Undo" + app.shortcutHint("editor.undo") + ": revert the last edit")),
+          repeatedAction("editor.undo", "Undo", "Undo" + host.shortcutHint("editor.undo") + ": revert the last edit")),
         Keyed("redo",
-          repeatedAction("editor.redo", "Redo", "Redo" + app.shortcutHint("editor.redo") + ": repeat the undone edit")),
+          repeatedAction("editor.redo", "Redo",
+          "Redo" + host.shortcutHint("editor.redo") + ": repeat the undone edit")),
         apply
       ], actionRowStyle())));
       runtimeRows.push(Keyed("playback", Row([
         Keyed("run", commandAction("sim.play", "Run",
-          "Run" + app.shortcutHint("sim.toggle") + ": start or resume the simulation")),
+          "Run" + host.shortcutHint("sim.toggle") + ": start or resume the simulation")),
         Keyed("pause", repeatedAction("sim.pause", "Pause",
-          "Pause" + app.shortcutHint("sim.toggle") + ": freeze time, keeping the simulation")),
+          "Pause" + host.shortcutHint("sim.toggle") + ": freeze time, keeping the simulation")),
         Keyed("step", repeatedAction("sim.step", "Step",
-          "Step" + app.shortcutHint("sim.step") + ": advance the simulation by one step")),
+          "Step" + host.shortcutHint("sim.step") + ": advance the simulation by one step")),
         Keyed("reset", repeatedAction("sim.reset", "Reset",
-          "Reset" + app.shortcutHint("sim.reset") + ": return to the starting state and stay in Simulate")),
+          "Reset" + host.shortcutHint("sim.reset") + ": return to the starting state and stay in Simulate")),
         Keyed("design", repeatedAction("sim.stop", "Stop",
-          "Stop" + app.shortcutHint("sim.stop") + ": discard the simulation and return to editing"))
+          "Stop" + host.shortcutHint("sim.stop") + ": discard the simulation and return to editing"))
       ], actionRowStyle())));
     }
     final runtimeGroup = RootModifier();
@@ -212,62 +268,53 @@ class SensorPanel {
     return runtimeGroup.modify(Column(runtimeRows, actionColumnStyle()));
   }
 
-  static function buildBackendActions(app:ReferenceEditorApp, ownership:Null<ScriptOwnership>):View {
-    final simulation = app.simulation;
+  static function buildBackendActions(host:SensorPanelHost, ownership:Null<ScriptOwnershipSurface>):View {
+    final simulation = host.machineSimulation;
     function setBackend(target:Int):Void {
       if (ownership == null) simulation.setBackend(target);
       else try {
-        ownership.setOverride(ScriptOwnership.SIMULATION_TARGET, "backend", "integer", target);
-        app.refreshScriptMaterialization("Physics backend override changed");
-      } catch (error:Exception) app.log("Override rejected: " + '$error');
+        ownership.setOverride(SIMULATION_TARGET, "backend", "integer", target);
+        host.refreshScriptMaterialization("Physics backend override changed");
+      } catch (error:Exception) host.log("Override rejected: " + '$error');
     }
     return Row([
       Keyed("deterministic", Button("Test backend", null,
-        () -> setBackend(ApplicationSimulation.DETERMINISTIC),
-        selected: simulation.backend == ApplicationSimulation.DETERMINISTIC)),
-      Keyed("mujoco", Button("MuJoCo", null, () -> setBackend(ApplicationSimulation.MUJOCO),
-        selected: simulation.backend == ApplicationSimulation.MUJOCO))
+        () -> setBackend(BACKEND_DETERMINISTIC),
+        selected: simulation.backend == BACKEND_DETERMINISTIC)),
+      Keyed("mujoco", Button("MuJoCo", null, () -> setBackend(BACKEND_MUJOCO),
+        selected: simulation.backend == BACKEND_MUJOCO))
     ], actionRowStyle());
   }
 
-  static function insertScriptOwnershipControls(app:ReferenceEditorApp, ownership:ScriptOwnership,
+  static function insertScriptOwnershipControls(host:SensorPanelHost, ownership:ScriptOwnershipSurface,
       content:Array<Keyed>):Void {
     final overrideLabel = ownership.overridesEnabled ? "Disable overrides" : "Enable overrides";
     content.insert(4, Keyed("script-actions",
-      Column([Keyed("source", Row([Keyed("reload", Button("Reload script", null, () -> {
-        try {
-          final result = app.session.reloadScript();
-          app.simulation.setBackend(result.backend);
-          app.simulation.setTimestep(result.timestep);
-          app.documentChanged();
-          app.log("Script reloaded; Apply/Rebuild restarts simulation");
-        } catch (error:Exception) app.log("Script reload rejected; active simulation unchanged: " + '$error');
-      })),
-        Keyed("overrides", Button(overrideLabel, null, () -> {
-      ownership.setOverridesEnabled(!ownership.overridesEnabled);
-      app.refreshScriptMaterialization(ownership.overridesEnabled ? "Overrides enabled" : "Overrides disabled");
-    }))], actionRowStyle())),
-      Keyed("revert", Row([Keyed("revert-simulation", Button("Revert simulation", null, () -> {
-      if (ownership.revertTarget(ScriptOwnership.SIMULATION_TARGET))
-        app.refreshScriptMaterialization("Simulation settings reverted to script values");
+      Column([Keyed("source", Row([Keyed("reload", Button("Reload script", null, () -> host.reloadScript())),
+      Keyed("overrides", Button(overrideLabel, null, () -> {
+        ownership.setOverridesEnabled(!ownership.overridesEnabled);
+        host.refreshScriptMaterialization(ownership.overridesEnabled ? "Overrides enabled" : "Overrides disabled");
+      }))], actionRowStyle())),
+        Keyed("revert", Row([Keyed("revert-simulation", Button("Revert simulation", null, () -> {
+      if (ownership.revertTarget(SIMULATION_TARGET))
+        host.refreshScriptMaterialization("Simulation settings reverted to script values");
     })),
       Keyed("remove-stale", Button("Remove stale", null, () -> {
-      if (ownership.removeStaleOverrides()) app.refreshScriptMaterialization("Stale overrides removed");
+      if (ownership.removeStaleOverrides()) host.refreshScriptMaterialization("Stale overrides removed");
     }))], actionRowStyle()))], actionColumnStyle())));
     content.insert(5, Keyed("simulation-origins",
-      ReferenceEditorApp.textLines(ownership.propertyOrigins(ScriptOwnership.SIMULATION_TARGET,
-      ["backend", "timestep"]))));
+      EditorStyles.textLines(ownership.propertyOrigins(SIMULATION_TARGET, ["backend", "timestep"]))));
     content.insert(6, Keyed("robot-origins",
-      ReferenceEditorApp.textLines(["Robot pose"].concat(ownership.propertyOrigins(app.sensors.robotId,
+      EditorStyles.textLines(["Robot pose"].concat(ownership.propertyOrigins(host.sensors.robotId,
       ["position", "rotation"])))));
   }
 
-  static function appendSelectedSensor(app:ReferenceEditorApp, selected:robotkit.model.Sensor,
-      ownership:Null<ScriptOwnership>, editableSensors:Bool, content:Array<Keyed>):Void {
-    final sensors = app.sensors;
+  function appendSelectedSensor(host:SensorPanelHost, selected:Sensor,
+      ownership:Null<ScriptOwnershipSurface>, editableSensors:Bool, content:Array<Keyed>):Void {
+    final sensors = host.sensors;
     if (ownership != null) {
       final sensorTarget = sensors.robotId + "/" + selected.id;
-      final sensorProperties = [
+      final sensorFields = [
         "updateRate",
         "noiseStddev",
         "noiseSeed",
@@ -276,104 +323,104 @@ class SensorPanel {
         "mount.rotation"
       ];
       if (selected.kind == "lidar") {
-        sensorProperties.push("rayCount");
-        sensorProperties.push("maxRange");
-        sensorProperties.push("startAngleRadians");
-        sensorProperties.push("fieldOfViewRadians");
+        sensorFields.push("rayCount");
+        sensorFields.push("maxRange");
+        sensorFields.push("startAngleRadians");
+        sensorFields.push("fieldOfViewRadians");
       }
       content.push(Keyed("sensor-origin",
-        ReferenceEditorApp.textLines(["Value origins"].concat(ownership.propertyOrigins(sensorTarget,
-        sensorProperties)))));
+        EditorStyles.textLines(["Value origins"].concat(ownership.propertyOrigins(sensorTarget, sensorFields)))));
       content.push(Keyed("rate-actions", Row([Keyed("decrease", Button("Rate -1 Hz", null, () -> {
         try {
           ownership.setSensorRate(sensors.robotId, selected.id, Math.max(0, selected.updateRate - 1));
-          app.refreshScriptMaterialization("Sensor rate override changed");
-        } catch (error:Exception) app.log("Override rejected: " + '$error');
+          host.refreshScriptMaterialization("Sensor rate override changed");
+        } catch (error:Exception) host.log("Override rejected: " + '$error');
       }, ownership.overridesEnabled)),
         Keyed("increase", Button("Rate +1 Hz", null, () -> {
         try {
           ownership.setSensorRate(sensors.robotId, selected.id, selected.updateRate + 1);
-          app.refreshScriptMaterialization("Sensor rate override changed");
-        } catch (error:Exception) app.log("Override rejected: " + '$error');
+          host.refreshScriptMaterialization("Sensor rate override changed");
+        } catch (error:Exception) host.log("Override rejected: " + '$error');
       }, ownership.overridesEnabled)),
         Keyed("revert", Button("Revert rate", null, () -> {
         if (ownership.revertSensorRate(sensors.robotId, selected.id))
-          app.refreshScriptMaterialization("Sensor rate reverted to script value");
+          host.refreshScriptMaterialization("Sensor rate reverted to script value");
       }, ownership.overridesEnabled))], actionRowStyle())));
       if (!ownership.overridesEnabled) {
         content.push(Keyed("rate-locked",
           Text("Enable overrides above to change the script's values.", null,
-          app.appearance.theme.tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+          host.themeTokens().textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
       }
       content.push(Keyed("sensor-revert", Button("Revert selected sensor", null, () -> {
-        if (ownership.revertTarget(sensorTarget)) app.refreshScriptMaterialization("Sensor overrides reverted");
+        if (ownership.revertTarget(sensorTarget)) host.refreshScriptMaterialization("Sensor overrides reverted");
       }, ownership.overridesEnabled)));
     }
     final editable = ownership == null && editableSensors;
-    var properties = app.sensorProperties;
-    if (properties == null || app.sensorInspectorSensor != selected || app.sensorInspectorModel != sensors.model) {
+    var properties = sensorProperties;
+    if (properties == null || sensorInspectorSensor != selected || sensorInspectorModel != sensors.model) {
       properties = sensors.properties();
-      app.sensorProperties = properties;
-      app.sensorInspectorSensor = selected;
-      app.sensorInspectorModel = sensors.model;
+      sensorProperties = properties;
+      sensorInspectorSensor = selected;
+      sensorInspectorModel = sensors.model;
     }
     // A narrow dock has no room for a name beside its value, such as the list of sensors that share a mount.
     final inspectorStyle = LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit()};
     final inspector = PropertyInspector(properties, inspectorStyle, null, null, null, "Sensor configuration",
-      enabled: editable, labelWidth: 100.0, stackedRows: app.viewportWidth < 1180.0, scrollable: false);
+      enabled: editable, labelWidth: 100.0, stackedRows: host.viewportWidthPx() < 1180.0, scrollable: false);
     // Each sensor has its own mount, so edited controls reset when the selection changes.
     content.push(Keyed("properties:" + selected.id, inspector));
   }
 
   /** Retained by the observable document, sensor, simulation, session, and world fields it reads. */
-  public static function build(app:ReferenceEditorApp, context:BuildContext):View {
-    final simulation = app.simulation;
-    final session = app.session;
-    final sensors = app.sensors;
-    final ownership = session.scriptOwnership;
-    final pending = simulation.pending(sensors, app.scene);
+  public function build(host:SensorPanelHost, context:BuildContext):View {
+    final simulation = host.machineSimulation;
+    final session = host.machineSession;
+    final sensors = host.sensors;
+    final ownership = host.scriptOwnership();
+    final pending = host.isSimulationPending();
     final backend = simulation.userBackendName();
     final editableSensors = sensors.isEditable();
+    final tokens = host.themeTokens();
     // A generated machine has its robots and sensors from its project; sensors added here would be on another robot.
     final assembly = session.projectAssemblyDefinition;
     final machineNote = "Sensors of this machine are defined in its project";
     final machineIds = assembly == null ? [] : assemblyRobotIds(session, assembly);
-    final style = ReferenceEditorApp.fillStyle();
-    style.background = app.appearance.theme.tokens.surface;
+    final style = EditorStyles.fillStyle();
+    style.background = tokens.surface;
     final outdated = pending && simulation.isActive();
 
     final content:Array<Keyed> = [
-      Keyed("heading", app.sectionHeading("SENSORS")),
+      Keyed("heading", EditorStyles.sectionHeading("SENSORS", tokens)),
       Keyed("apply-state", Text(if (outdated) "Pending changes · rebuild required" else if (simulation.isActive())
         "Configuration applied" else "No active simulation · Play builds one", null,
-        app.appearance.theme.tokens.textSecondary, TextStyleOverride.text(Length.px(12.0)))),
+        tokens.textSecondary, TextStyleOverride.text(Length.px(12.0)))),
       Keyed("simulation-mode",
         Text("Mode: "
         + (if (simulation.isActive())(if (simulation.isRunning()) "Running" else "Paused") else "Design"))),
-      Keyed("ownership", ownership == null ? Text("Origin: document") : ReferenceEditorApp.textLines([
+      Keyed("ownership", ownership == null ? Text("Origin: document") : EditorStyles.textLines([
         "Origin: script",
         ownership.reference,
         'configuration v${ownership.configurationVersion}'
       ])),
-      Keyed("robots-heading", spacedHeading(app, "ROBOTS")),
-      Keyed("robots", Column(buildRobotRows(app, assembly, ownership, machineIds), listStyle())),
-      Keyed("backend-heading", spacedHeading(app, "PHYSICS · " + backend.toUpperCase())),
-      Keyed("backend-actions", buildBackendActions(app, ownership)),
-      Keyed("devices-heading", spacedHeading(app, "DEVICES")),
-      Keyed("actions", buildDeviceActions(app, assembly, ownership, editableSensors, machineNote)),
-      Keyed("list", Column(buildDeviceRows(app, assembly, machineNote), listStyle()))
+      Keyed("robots-heading", spacedHeading(host, "ROBOTS")),
+      Keyed("robots", Column(buildRobotRows(host, assembly, ownership, machineIds), listStyle())),
+      Keyed("backend-heading", spacedHeading(host, "PHYSICS · " + backend.toUpperCase())),
+      Keyed("backend-actions", buildBackendActions(host, ownership)),
+      Keyed("devices-heading", spacedHeading(host, "DEVICES")),
+      Keyed("actions", buildDeviceActions(host, assembly, ownership, editableSensors, machineNote)),
+      Keyed("list", Column(buildDeviceRows(host, assembly, machineNote), listStyle()))
     ];
-    if (ownership != null) insertScriptOwnershipControls(app, ownership, content);
+    if (ownership != null) insertScriptOwnershipControls(host, ownership, content);
     if (!editableSensors) {
       content.push(Keyed("read-only",
         Text("Remote robot configuration is read-only")));
     }
     final selected = sensors.selected();
-    if (selected != null) appendSelectedSensor(app, selected, ownership, editableSensors, content);
-    content.push(Keyed("fidelity-heading", spacedHeading(app, "PREVIEW FIDELITY")));
-    content.push(Keyed("fidelity", FidelityPanel.build(app)));
-    content.push(Keyed("runtime-heading", spacedHeading(app, "SIMULATION")));
-    content.push(Keyed("runtime-actions", buildRuntimeActions(app, context, ownership, outdated)));
+    if (selected != null) appendSelectedSensor(host, selected, ownership, editableSensors, content);
+    content.push(Keyed("fidelity-heading", spacedHeading(host, "PREVIEW FIDELITY")));
+    content.push(Keyed("fidelity", FidelityPanel.build(host)));
+    content.push(Keyed("runtime-heading", spacedHeading(host, "SIMULATION")));
+    content.push(Keyed("runtime-actions", buildRuntimeActions(host, context, ownership, outdated)));
 
     // Problems come first: the panel is long, and below its settings nobody would see them.
     var problems = [for (diagnostic in sensors.diagnostics()) diagnosticText(sensors, diagnostic)];
@@ -381,10 +428,10 @@ class SensorPanel {
     problems = problems.concat(simulation.collisionWarnings).concat(sensors.repairs());
     if (ownership != null) problems = problems.concat(ownership.diagnostics);
     content.insert(1, Keyed("live-problems", TrackedScope("live-problems", () -> {
-      app.currentFramePresentation();
-      return problemLines(app, deviceProblems(app));
+      host.sensorPresentation();
+      return problemLines(host, deviceProblems(host));
     })));
-    if (problems.length > 0) content.insert(1, Keyed("problems", problemLines(app, problems)));
+    if (problems.length > 0) content.insert(1, Keyed("problems", problemLines(host, problems)));
     final contentStyle = LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
@@ -395,17 +442,16 @@ class SensorPanel {
     return ScrollView(Column(content, contentStyle), style);
   }
 
-  static function problemLines(app:ReferenceEditorApp, lines:Array<String>):View {
+  static function problemLines(host:SensorPanelHost, lines:Array<String>):View {
     final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 4.0};
     return Column([
       for (index in 0...lines.length) Keyed("problem:" + index, Text(lines[index], null,
-        app.appearance.theme.tokens.danger, TextStyleOverride.paragraph(TextWrap.WordCharacter)))
+        host.themeTokens().danger, TextStyleOverride.paragraph(TextWrap.WordCharacter)))
     ], style);
   }
 
   /** A model problem in words, with the sensor it is about: its code and path mean nothing to a user. */
-  static function diagnosticText(sensors:SensorConfiguration,
-      diagnostic:robotkit.runtime.RobotCompileDiagnostic):String {
+  static function diagnosticText(sensors:SensorConfiguration, diagnostic:RobotCompileDiagnostic):String {
     for (index in 0...sensors.model.sensors.length) {
       final path = "sensors[" + index + "]";
       if (diagnostic.path == path || diagnostic.path.startsWith(path + "."))
@@ -415,32 +461,28 @@ class SensorPanel {
   }
 
   /** What stopped the running simulation's lasers and cameras. */
-  static function deviceProblems(app:ReferenceEditorApp):Array<String> {
-    if (!app.simulation.isActive()) return [];
-    final lasers = LaserProfileSessionProvider.host(app.simulation);
-    final cameras = app.simulation.simulatedCameras();
+  static function deviceProblems(host:SensorPanelHost):Array<String> {
+    if (!host.machineSimulation.isActive()) return [];
+    final lasers = LaserProfileSessionProvider.host(host.machineSimulation);
     final laserFailure = lasers?.failure;
     return (laserFailure == null ? [] : ["Laser sensors stopped: " + laserFailure])
-      .concat(cameras == null ? [] : cameras.problems());
+      .concat(host.simulatedCameraProblems());
   }
 
   /** The latest from a sensor the project declares: its laser or camera host's state, or its robot's stream. */
-  static function declaredReading(app:ReferenceEditorApp, id:String, kind:String):String {
-    final frame = app.currentFramePresentation();
+  static function declaredReading(host:SensorPanelHost, id:String, kind:String):String {
+    final frame = host.sensorPresentation();
     if (kind == "laser") {
-      final lasers = LaserProfileSessionProvider.host(app.simulation);
+      final lasers = LaserProfileSessionProvider.host(host.machineSimulation);
       return lasers == null ? "Not simulated" : lasers.status(id);
     }
-    if (kind == "camera") {
-      final cameras = app.simulation.simulatedCameras();
-      return cameras == null ? "Not simulated" : cameras.status(id);
-    }
+    if (kind == "camera") return host.simulatedCameraStatus(id);
     return SensorReadings.latest(frame, null, id);
   }
 
   /** The robots a simulation builds from the project's own machine, one for each of its controllers. */
-  static function assemblyRobotIds(session:app.project.ProjectDocumentSession,
-      assembly:materia.assembly.AssemblyDefinition):Array<String> {
+  static function assemblyRobotIds(session:MachineDocumentSurface,
+      assembly:AssemblyDefinition):Array<String> {
     final controllers = session.controllers;
     return controllers.length <= 1 ? [AssemblyRobot.idFor(assembly, null)] : [
       for (control in controllers) AssemblyRobot.idFor(assembly, control.id)
@@ -456,20 +498,13 @@ private class SensorReadings {
    * The latest reading of sensor `id` on robot `robotId`, or on any robot when that is null. `maxRange` is what a LiDAR
    * gives for a ray that hits nothing.
    */
-  public static function latest(presentation:Null<ApplicationPresentationSnapshot>, robotId:Null<String>, id:String,
+  public static function latest(presentation:Null<SensorPresentationSnapshot>, robotId:Null<String>, id:String,
       ?maxRange:Float):String {
-    if (presentation != null) {
-      for (robot in presentation.robots) {
-        if (robotId == null || robot.id == robotId) {
-          for (frame in robot.sensors) {
-            if (frame.sensorId == id) {
-              final age = presentation.simulationTime - Int64.toFloat(frame.sourceTimestampNs) * 1e-9;
-              // The presented pose can be a little older than the newest reading.
-              return describe(frame, maxRange) + (age < -0.1 ? "" : " · " + rounded(Math.max(0.0, age)) + " s ago");
-            }
-          }
-        }
-      }
+    final frame = presentation?.sensorFrame(robotId, id);
+    if (presentation != null && frame != null) {
+      final age = presentation.simulationTime - Int64.toFloat(frame.sourceTimestampNs) * 1e-9;
+      // The presented pose can be a little older than the newest reading.
+      return describe(frame, maxRange) + (age < -0.1 ? "" : " · " + rounded(Math.max(0.0, age)) + " s ago");
     }
     return "No reading yet";
   }

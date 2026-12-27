@@ -1,9 +1,7 @@
-package app.editor.machine;
-
-import app.editor.viewport.PresentationControls;
-import std.Observable;
+package app.editor.viewport;
 
 import app.Main.ReferenceEditorApp;
+import app.simulation.ProjectKinematicPreview;
 import app.ui.EditorPerspectiveViewport;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -14,7 +12,7 @@ import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.NodeId;
 import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.TextStyleOverride;
-import haxeon.ui.core.UiEvent;
+import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
@@ -28,9 +26,11 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.SizedBox;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
+import std.Disposable;
+import std.Observable;
 
 /** One independent presentation cursor, hosted either in a dock or a picture-in-picture layer. */
-class InspectionCameraPanel implements Observable implements std.Disposable {
+class InspectionCameraPanel implements Observable implements Disposable {
   /** The nearest and farthest the view zooms, as the viewport's distance scale. */
   static inline final NEAREST = 0.2;
   static inline final FARTHEST = 8.0;
@@ -43,7 +43,7 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
   var zoom = 1.0;
   var simulationRevision = -1;
   var simulationActive = false;
-  var shownPreview:Null<app.simulation.ProjectKinematicPreview> = null;
+  var shownPreview:Null<ProjectKinematicPreview> = null;
   @:unobservable var zoomInId:Null<NodeId> = null;
   @:unobservable var zoomOutId:Null<NodeId> = null;
   public function new() {}

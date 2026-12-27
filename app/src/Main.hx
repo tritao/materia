@@ -28,6 +28,8 @@ import app.ui.PresentationViewportController;
 import app.core.ui.SceneSurface;
 import projectkit.scene.HxonFileWatcher;
 import machinekit.ui.MachineControlModel;
+import machinekit.ui.MachineControlPanel;
+import machinekit.ui.MachineControlPanel.MachineControlHost;
 import machinekit.ui.MissionController;
 import processkit.moonraker.PrinterLink;
 import machinekit.ui.PrinterMirror;
@@ -41,6 +43,12 @@ import app.project.SceneCollision;
 import app.project.SceneDocumentController;
 import app.core.project.SceneFileDialogs;
 import machinekit.ui.SensorConfiguration;
+import machinekit.ui.SensorPanel.ScriptOwnershipSurface;
+import machinekit.ui.SensorPanel.SensorPanelHost;
+import machinekit.ui.SensorPanel.SensorPresentationSnapshot;
+import machinekit.ui.SimulationControlSurface;
+import machinekit.ui.SimulationControlSurface.JointEditHandle;
+import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import app.simulation.SimulationBuildJob;
 import app.simulation.SimulationStopJob;
 import app.core.ui.ViewportAnnotations;
@@ -223,17 +231,15 @@ class EditorSession {
 @:allow(app.editor.chrome.EditorToolbar)
 @:allow(app.editor.chrome.ExampleCatalog)
 @:allow(app.editor.HierarchyPanel)
-@:allow(app.editor.machine.InspectionCameraPanel)
+@:allow(app.editor.viewport.InspectionCameraPanel)
 @:allow(app.editor.InspectorPanel)
 @:allow(app.editor.ProjectUiExtension)
-@:allow(app.editor.machine.MachineControlPanel)
 @:allow(app.editor.ObservableInspectorHeading)
 @:allow(app.recipe.RecipeDocumentDomain)
 @:allow(app.workbench.BimWorkbench)
 @:allow(app.workbench.BlueprintDocumentDomain)
 @:allow(app.editor.commands.SceneObjectCommands)
 @:allow(app.editor.commands.SceneViewCommands)
-@:allow(app.editor.machine.SensorPanel)
 @:allow(app.editor.chrome.StartPanel)
 @:allow(app.workbench.CadWorkbench)
 @:allow(tests.DepthCapture)
@@ -264,10 +270,55 @@ class EditorSession {
 @:allow(tests.MachineControlRetention)
 @:allow(tests.CncRetention)
 @:allow(app.PrinterPreviewAcceptanceTests)
-class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements EditorWorkbenchHost implements ExtrusionWorkbenchHost implements ExtrusionPanelHost implements PrinterWorkbenchHost implements SimulationWorkbenchHost implements FidelityPreviewHost implements SketchViewportHost implements Observable implements std.Disposable {
+class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements EditorWorkbenchHost implements ExtrusionWorkbenchHost implements ExtrusionPanelHost implements PrinterWorkbenchHost implements SimulationWorkbenchHost implements FidelityPreviewHost implements SketchViewportHost implements MachineControlHost implements SensorPanelHost implements Observable implements std.Disposable {
   public function lookAtSketch():Bool return perspectiveViewport?.lookAtSketch() ?? false;
   public function toggleSketchSlice():Void perspectiveViewport?.toggleSlice();
   public function isSketchSliced():Bool return perspectiveViewport?.isSliced() == true;
+  public var machineSession:MachineDocumentSurface {
+    get return session;
+  }
+  public var machineSimulation:SimulationControlSurface {
+    get return simulation;
+  }
+  public function isSimulationStopping():Bool return simulationStop != null;
+  public function cancelPointer(pointerId:Int, x:Float, y:Float):Void ui.pointerCancel(pointerId, x, y);
+  public function beginAssemblyJointEdit(jointId:String):JointEditHandle return session.beginAssemblyJointEdit(jointId);
+  public function isSectionActive():Bool {
+    final viewport = perspectiveViewport;
+    return viewport != null && viewport.sectionActive();
+  }
+  public function inspectSection(sceneObjectId:String):Void {
+    final viewport = perspectiveViewport;
+    if (viewport != null) PresentationViewportController.inspectSection(viewport, sceneObjectId);
+  }
+  public function flipSection():Void {
+    final viewport = perspectiveViewport;
+    if (viewport != null) PresentationViewportController.flipSection(viewport);
+  }
+  public function closeSection(fitAll:Bool = false):Void {
+    final viewport = perspectiveViewport;
+    if (viewport != null) PresentationViewportController.closeSection(viewport, fitAll);
+  }
+  public function scriptOwnership():Null<ScriptOwnershipSurface> return session.scriptOwnership;
+  public function isSimulationPending():Bool return simulation.pending(sensors, scene);
+  public function sensorPresentation():Null<SensorPresentationSnapshot> return currentFramePresentation();
+  public function simulatedCameraProblems():Array<String> {
+    final cameras = simulation.simulatedCameras();
+    return cameras == null ? [] : cameras.problems();
+  }
+  public function simulatedCameraStatus(id:String):String {
+    final cameras = simulation.simulatedCameras();
+    return cameras == null ? "Not simulated" : cameras.status(id);
+  }
+  public function reloadScript():Void {
+    try {
+      final result = session.reloadScript();
+      simulation.setBackend(result.backend);
+      simulation.setTimestep(result.timestep);
+      documentChanged();
+      log("Script reloaded; Apply/Rebuild restarts simulation");
+    } catch (error:Exception) log("Script reload rejected; active simulation unchanged: " + '$error');
+  }
   public function themeTokens():haxeon.ui.theme.ThemeTokens return appearance.theme.tokens;
   public function isDocumentBlocked():Bool return documents.blocked();
   public function copyToClipboard(text:String):Void ui.clipboard.writeText(text);
@@ -506,8 +557,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public final drawingSession = cadkit.ui.MechanicalDrawingSession();
   @:allow(tests.MachineControlRetention) @:allow(app.editor
     .commands.EditorDocumentCommands) @:allow(app.workbench.SimulationWorkbench) final machineControlPanel =
-    app.editor.machine.MachineControlPanel();
-  @:allow(tests.HeadlessEditorProfile) internal final inspectionCamera = app.editor.machine.InspectionCameraPanel();
+    MachineControlPanel();
+  @:allow(tests.HeadlessEditorProfile) internal final inspectionCamera = app.editor.viewport.InspectionCameraPanel();
   final sceneCard = app.editor.viewport.SceneControlsCard();
   var inspectionCameraRequested = false;
   static inline final MAX_LOG_LINES:Int = 1000;
@@ -531,11 +582,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var gridSnapEnabled:Bool = false;
   @:allow(app.editor.commands.SceneViewCommands) var gridSpacing:Float = 0.25;
   /** The viewport's lighting preset number, from the saved setting. */
-  @:allow(app.editor.machine.InspectionCameraPanel) @:allow(app.editor
+  @:allow(app.editor.viewport.InspectionCameraPanel) @:allow(app.editor
     .commands.SceneViewCommands) var lightingPreset:Int = 0;
   var paletteVisible:Bool = false;
   var toolbarMenuVisible:Bool = false;
-  @:allow(app.editor.machine.SensorPanel) var viewportWidth:Float =
+  var viewportWidth:Float =
     Main.DEFAULT_WINDOW_WIDTH;
   var viewportHeight:Float = Main.DEFAULT_WINDOW_HEIGHT;
   var toolbarDensity:EditorToolbarDensity = Full;
@@ -598,7 +649,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var componentLab:Null<ComponentLab> = null;
   var characterPreview:Null<CharacterPreview> = null;
   public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
-  @:allow(app.editor.machine.InspectionCameraPanel) final hostContext:Null<UiHostContext>;
+  @:allow(app.editor.viewport.InspectionCameraPanel) final hostContext:Null<UiHostContext>;
   @:unobservable final hxonWatcher:HxonFileWatcher;
   /**
    * The editor's root, one description submitted every frame: a component over the editor's observed state, so a frame in
@@ -617,10 +668,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:unobservable var recentInspectors:Array<RecentInspector> = [];
 
   function inspectorState(key:String):PropertyInspectorController return InspectorPanel.inspectorState(this, key);
-  /** The selected sensor's rows, made again when it or the sensor model changes. */
-  @:unobservable var sensorProperties:Null<Array<haxeon.ui.properties.PropertyDescriptor>> = null;
-  @:unobservable var sensorInspectorSensor:Null<robotkit.model.Sensor> = null;
-  @:unobservable var sensorInspectorModel:Null<robotkit.model.RobotModel> = null;
   internal var printerRevision:Int = 0;
   @:unobservable var reportedPrinterConfirmation:Null<processkit.moonraker.PrinterLink.PrinterConfirmation> = null;
   @:unobservable var reportedPrinterPhase:processkit.moonraker.PrinterLink.PrinterPhase =
@@ -634,7 +681,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:unobservable var idleFramePresentation:Null<ApplicationPresentationSnapshot> = null;
 
   @:allow(app.editor
-    .machine.InspectionCameraPanel) internal function currentFramePresentation():Null<ApplicationPresentationSnapshot>
+    .viewport.InspectionCameraPanel) internal function currentFramePresentation():Null<ApplicationPresentationSnapshot>
     return simulation.isActive() || kinematicPreview != null ? activeFramePresentation : idleFramePresentation;
   @:unobservable var syncedPerspectiveViewport:Null<EditorPerspectiveViewport> = null;
   @:unobservable var syncedPerspectiveFrame:Null<ApplicationPresentationSnapshot> = null;
@@ -675,6 +722,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     this.recipeRegistry = recipeRegistry;
     this.hostContext = hostContext;
     cncPanel.attachReport(app.workbench.CncWorkbench.hobbingReport());
+    machineControlPanel.attachExtension(app.workbench.CncWorkbench.hobberCupControls());
     var renderRoot:() -> View = () -> Text("");
     root = TrackedScope("editor", () -> renderRoot());
     #if !wasm
@@ -1334,8 +1382,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   @:allow(app.editor.ObservableInspectorHeading) @:allow(app.editor.InspectorPanel)
-  @:allow(app.editor.ProjectUiExtension) @:allow(app.editor
-    .machine.MachineControlPanel) @:allow(app.recipe.RecipeDocumentDomain) @:allow(app.workbench.CadWorkbench) @:allow(app.workbench.SimulationWorkbench) function sectionHeading(label:String,
+  @:allow(app.editor.ProjectUiExtension) @:allow(app.recipe.RecipeDocumentDomain) @:allow(app.workbench.CadWorkbench) @:allow(app.workbench.SimulationWorkbench) function sectionHeading(label:String,
       ?style:LayoutStyle):Text {
     return Text(label, style, appearance.theme.tokens.textSecondary,
       TextStyleOverride.text(Length.px(11.0), Length.px(0.8)));
@@ -1379,7 +1426,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   public function documentChanged():Void EditorSessionManager.documentChanged(this);
 
-  function refreshScriptMaterialization(message:String):Void {
+  public function refreshScriptMaterialization(message:String):Void {
     try {
       final result = session.refreshScriptOverrides();
       simulation.setBackend(result.backend);
@@ -1549,7 +1596,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     invalidateView();
   }
 
-  @:allow(app.editor.machine.SensorPanel) @:allow(app.editor.InspectorPanel)
+  @:allow(app.editor.InspectorPanel)
   @:allow(app.editor.ProjectUiExtension) @:allow(app.workbench.CadWorkbench) @:allow(app.workbench.SimulationWorkbench) static function fillStyle():LayoutStyle
     return EditorStyles.fillStyle();
 

@@ -336,4 +336,36 @@ class PresentationViewportController {
 
     app.invalidateView();
   }
+
+  /** Cuts through part `id` and frames it. Only this viewport's display changes; the document and its views do not. */
+  public static function inspectSection(viewport:EditorPerspectiveViewport, id:String):Void {
+    if (viewport.presentation == null) throw "Section view needs an open assembly";
+    final before = viewport.camera.state();
+    viewport.onSectionEdit = planes -> showSection(viewport, planes, before);
+    viewport.inspectObject(id);
+  }
+
+  public static function flipSection(viewport:EditorPerspectiveViewport):Void {
+    viewport.onSectionEdit = planes -> showSection(viewport, planes);
+    viewport.flipSection();
+  }
+
+  static function showSection(viewport:EditorPerspectiveViewport, planes:Array<SectionPlane>,
+      ?camera:Array<Float>):Void {
+    // Ends an offset edit's preview and drops the evaluated frame, so the next one takes the new section.
+    viewport.cancelPresentationOffsetEdit();
+    final controller = viewport.presentation;
+    controller?.showInspection(planes, camera);
+    viewport.preparePresentationFrame();
+  }
+
+  /** Returns to the view and camera from before the inspection. */
+  public static function closeSection(viewport:EditorPerspectiveViewport, fitAll:Bool = false):Void {
+    viewport.cancelPresentationOffsetEdit();
+    final controller = viewport.presentation;
+    final camera = controller?.closeInspection();
+    if (camera != null) viewport.camera.restore(camera);
+    viewport.preparePresentationFrame();
+    if (fitAll) viewport.fitAll();
+  }
 }

@@ -21,6 +21,7 @@ import haxeon.ui.theme.ThemeRules;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
 
@@ -62,6 +63,16 @@ class EditorStyles {
     };
     return style;
   }
+
+  /** Standard vertical action button column layout shared by panels and menus. */
+  public static function actionColumnStyle():LayoutStyle {
+    final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 4.0};
+    return style;
+  }
+
+  /** Vertical stack of plain text lines, keyed by index. */
+  public static function textLines(lines:Array<String>):View
+    return Column([for (index in 0...lines.length) Keyed("line:" + index, Text(lines[index]))]);
 
   /** Standard uppercase/secondary panel section heading. */
   public static function sectionHeading(label:String, tokens:ThemeTokens, ?style:LayoutStyle):Text

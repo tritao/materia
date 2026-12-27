@@ -1,9 +1,10 @@
 package app.project;
 
+import machinekit.ui.SimulationControlSurface.JointEditHandle;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 
 /** A live coordinate preview which records only the final position on release. */
-class ProjectJointEdit {
+class ProjectJointEdit implements JointEditHandle {
   final generation:Int;
   var finished = false;
   public function new(final session:ProjectDocumentSession, final joint:String, final before:AssemblyStateRecord) {

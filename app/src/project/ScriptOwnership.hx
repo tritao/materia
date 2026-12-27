@@ -5,6 +5,7 @@ import app.ui.EditorScene;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import machinekit.ui.SensorConfiguration;
+import machinekit.ui.SensorPanel.ScriptOwnershipSurface;
 import materia.project.CanonicalJson;
 import projectkit.scene.SceneObjectData;
 import projectkit.scene.ScriptOverrideRecord;
@@ -25,7 +26,7 @@ private class ScriptSettings {
 }
 
 /** Owns a script baseline plus stable-ID document overrides. Scripts are unsandboxed compiled Haxe. */
-class ScriptOwnership implements std.Disposable {
+class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposable {
   public static inline final OVERRIDE_VERSION:Int = 2;
   public static inline final SIMULATION_TARGET:String = "simulation";
   public final document:EditorDocument;

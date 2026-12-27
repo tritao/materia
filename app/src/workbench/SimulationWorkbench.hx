@@ -7,7 +7,6 @@ import app.Main.ReferenceEditorApp;
 import app.core.ui.EditorMode;
 import app.editor.HierarchyPanel;
 import app.editor.commands.SimulationCommands;
-import app.editor.machine.SensorPanel;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -25,6 +24,7 @@ import haxeon.ui.widgets.text.Text;
 import humankit.sim.WorkforceSessionProvider;
 import humankit.ui.HumanWorkerKind;
 import machinekit.process.perception.LaserProfileSessionProvider;
+import machinekit.ui.SensorPanel;
 import machinekit.ui.TelemetryPanel;
 import processkit.session.MissionSessionProvider;
 import processkit.session.RobotMotionSessionProvider;
@@ -36,6 +36,7 @@ class SimulationWorkbench {
 
   public static function create():Workbench {
     var telemetry:Null<TelemetryPanel> = null;
+    final sensorPanel = SensorPanel();
     return DeclaredWorkbench(WorkbenchDescriptor("simulation", "Simulation", Simulation,
       "Run the scene's machines, robots and workers", true, [
         "sim.play",
@@ -78,7 +79,7 @@ class SimulationWorkbench {
             : host.machineControlPanel.build(host, context)));
           contents.push(DockPanelContent.observing("inspection-camera", _ -> host.inspectionCamera.build(host)));
           contents.push(DockPanelContent.observing("sensors",
-            context -> host.scene.part == null ? SensorPanel.build(host, context)
+            context -> host.scene.part == null ? sensorPanel.build(host, context)
             : Text("Sensor editing is available in scene documents.")));
           contents.push(DockPanelContent.observing("telemetry", _ -> {
             var active = telemetry;

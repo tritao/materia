@@ -4,8 +4,11 @@ import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import haxeon.ui.core.View;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;
 import materia.project.SceneArtifact.SceneArtifactMission;
+import materia.project.SceneArtifact.SceneArtifactRobotSensor;
+import nativekit.sim.SimSession;
 import nativekit.sim.SimulationFidelity;
 import processkit.session.SessionMembers;
 import robotkit.world.RobotWorld;
@@ -24,10 +27,19 @@ interface SimulationFrameSummary {
  */
 interface SimulationControlSurface extends SessionMembers {
   public final world:RobotWorld;
+  public private(set) var appliedRevision:Int;
+  public private(set) var backend:Int;
+  public private(set) var error:Null<String>;
+  public private(set) var collisionWarnings:Array<String>;
+
   public function isActive():Bool;
   public function isRunning():Bool;
   public function start():Void;
+  public function stop():Void;
   public function reset():Bool;
+  public function setBackend(value:Int):Bool;
+  public function userBackendName():String;
+  @:borrowed public function activeSession():Null<SimSession>;
   public function control(action:() -> Void):Void;
   public function retryFailedStep():Bool;
   public function restartToolpath(line:Int):Bool;
@@ -35,13 +47,25 @@ interface SimulationControlSurface extends SessionMembers {
 }
 
 /**
- * Minimal document surface read by machine control, CNC, mission, and guard panels.
+ * Live joint-coordinate preview handle that records only the final position on commit.
+ * Implemented directly by `app.project.ProjectJointEdit` without adapter wrappers.
+ */
+interface JointEditHandle {
+  public function update(value:Float):Void;
+  public function commit():Bool;
+  public function cancel():Void;
+}
+
+/**
+ * Minimal document surface read by machine control, CNC, mission, sensor, and guard panels.
  * Implemented directly by `app.project.ProjectDocumentSession` without adapter wrappers.
  */
 interface MachineDocumentSurface {
   public private(set) var generation:Int;
   public private(set) var missions:Null<Array<SceneArtifactMission>>;
   public private(set) var machineMotion:Null<SceneArtifactMachineMotion>;
+  public private(set) var robotSensors:Array<SceneArtifactRobotSensor>;
+  public private(set) var controllers:Array<SceneArtifactCellController>;
   public var hobbingScenario:Null<String>;
   public private(set) var projectAssemblyDefinition:Null<AssemblyDefinition>;
   public private(set) var projectAssemblyState:Null<AssemblyStateRecord>;
@@ -52,6 +76,8 @@ interface MachineDocumentSurface {
   public function attachedPayloads():Array<ExtensionCapability>;
   public function hasScriptOwnership():Bool;
   public function assemblyUnitMetres():Float;
+  public function assemblySceneId(occurrenceId:String):String;
+  public function saveCurrentPoseAsInitial():Bool;
   public function initialJointCoordinate(id:String, fallback:Float):Float;
   public function assemblyJointIsDependent(jointId:String):Bool;
   public function setAssemblyJointCoordinate(jointId:String, value:Float):Bool;

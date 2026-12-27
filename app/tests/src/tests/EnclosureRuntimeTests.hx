@@ -6,13 +6,14 @@ import haxeon.ui.core.UiEvent.UiEventPhase;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
+import machinekit.ui.MachineControlPanel;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.project.SceneArtifact;
 import robotkit.world.RobotWorld;
 
 /** Real assembly, native runtime switches and velocity snapshots; no substituted guard feedback. */
 class EnclosureRuntimeTests {
-  static function panelView(panel:app.editor.machine.MachineControlPanel,
+  static function panelView(panel:MachineControlPanel,
       editor:app.Main.ReferenceEditorApp):haxeon.ui.core.View {
     panel.update(editor);
     return panel.build(editor, editor.ui.buildContext);
@@ -440,7 +441,7 @@ class EnclosureRuntimeTests {
       && beforeHistory == editor.session.document.history.undoCount,
       "Enclosure presentation never changes document visibility or history");
     mainCamera.dispose();
-    final machinePanel = app.editor.machine.MachineControlPanel();
+    final machinePanel = MachineControlPanel();
     final frame = haxeon.ui.LayoutFrame(900, 1600);
     tree = editor.ui.submit(panelView(machinePanel, editor), frame);
     check(has(tree, "ENCLOSURE · DESIGN PREVIEW") && has(tree, "Open door") && has(tree, "Close door"),

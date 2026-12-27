@@ -4,13 +4,13 @@ import app.Present;
 import app.project.ProjectDocumentSession;
 import cadkit.modeling.AssemblyModel;
 import machinekit.ui.MachineControlModel;
+import machinekit.ui.MachineControlPanel;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import projectkit.scene.SceneObjectData;
 
-@:access(app.Main.ReferenceEditorApp) @:access(app.project.ProjectDocumentSession) @:access(app.ui.EditorScene) @:access(app.editor
-  .machine.MachineControlPanel) class MachineControlTests {
-  static function panelView(panel:app.editor.machine.MachineControlPanel,
+@:access(app.Main.ReferenceEditorApp) @:access(app.project.ProjectDocumentSession) @:access(app.ui.EditorScene) class MachineControlTests {
+  static function panelView(panel:MachineControlPanel,
       editor:app.Main.ReferenceEditorApp):haxeon.ui.core.View {
     panel.update(editor);
     return panel.build(editor, editor.ui.buildContext);
@@ -183,9 +183,9 @@ import projectkit.scene.SceneObjectData;
     near(app.core.ui.MachineAngleControl.deltaAngle(350, 10), 20, "dial wraps forward across zero");
     near(app.core.ui.MachineAngleControl.deltaAngle(10, 350), -20, "dial wraps backward across zero");
     near(app.core.ui.MachineAngleControl.deltaAngle(1080, 90), 90, "accumulated turns retain orientation");
-    check(app.editor.machine.MachineControlPanel.rotaryTitle("spindle/rotor-turn") == "Spindle rotation",
+    check(MachineControlPanel.rotaryTitle("spindle/rotor-turn") == "Spindle rotation",
       "rotor label is readable");
-    check(app.editor.machine.MachineControlPanel.rotaryTitle("mill/spindle/rotor-turn") == "mill · Spindle rotation",
+    check(MachineControlPanel.rotaryTitle("mill/spindle/rotor-turn") == "mill · Spindle rotation",
       "multiple machines retain their scope labels");
     final session = fixture("mm");
     final fonts = haxeon.ui.FontCollection.create();
@@ -399,7 +399,7 @@ import projectkit.scene.SceneObjectData;
     final editor = app.Main.ReferenceEditorApp(fonts, null, null, {demo: true});
     final session = fixture("mm",
       editor.session);
-    final panel = app.editor.machine.MachineControlPanel();
+    final panel = MachineControlPanel();
     final frame = haxeon.ui.LayoutFrame(360,
       1600);
     defer {
@@ -466,7 +466,7 @@ import projectkit.scene.SceneObjectData;
     };
     editor.documentChanged();
     MachineControlModel.set(session, "x", 25, true);
-    check(!panel.live.keys().hasNext(), "nothing is live before a simulation");
+    check(!panel.hasLiveReadings(), "nothing is live before a simulation");
     check(editor.simulation.rebuild(editor.sensors, editor.scene, session),
       "machine simulation builds: " + editor.simulation.error);
     editor.workspace.activate("machine-control");
@@ -481,9 +481,9 @@ import projectkit.scene.SceneObjectData;
     final moved = robot.snapshot().positions.get(x) * 1000;
     check(Math.abs(moved) > 1, "the simulated axis moves: " + moved);
     editor.submit(frame);
-    check(panel.live.get("x") == '${(25 + moved).roundTo(2)} mm',
-      "the readout adds the travel to the design position: " + panel.live.get("x"));
-    check(shows("Live · " + panel.live.get("x")), "the panel shows the new position in the next frame");
+    check(panel.liveReading("x") == '${(25 + moved).roundTo(2)} mm',
+      "the readout adds the travel to the design position: " + panel.liveReading("x"));
+    check(shows("Live · " + panel.liveReading("x")), "the panel shows the new position in the next frame");
     near(MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value, 25, "the design pose stays");
 
     editor.openTabs.push(editor.makeTab(ProjectDocumentSession(false)));
@@ -501,7 +501,7 @@ import projectkit.scene.SceneObjectData;
     check(editor.activeTabIndex == 1 && !editor.simulation.isActive(), "Stop and switch does both");
     _ = editor.commands.execute("editor.next-tab");
     check(editor.activeTabIndex == 0 && !shows("Stop simulation and switch?"), "no simulation, no question");
-    check(!panel.live.keys().hasNext(), "live readouts end with the simulation");
+    check(!panel.hasLiveReadings(), "live readouts end with the simulation");
     check(editor.simulation.rebuild(editor.sensors, editor.scene, session), "the machine simulates again");
     editor.switchTab(1);
     check(editor.activeTabIndex == 1 && !editor.simulation.isActive(), "a direct switch stays immediate");
@@ -512,7 +512,7 @@ import projectkit.scene.SceneObjectData;
     fonts.add(TestPaths.font());
     final editor = app.Main.ReferenceEditorApp(fonts, null, null, {demo: true});
     final session = editor.session;
-    final panel = app.editor.machine.MachineControlPanel();
+    final panel = MachineControlPanel();
     final frame = haxeon.ui.LayoutFrame(320,
       1000);
     session.openGeneratedProject(generated, path);
@@ -599,7 +599,7 @@ import projectkit.scene.SceneObjectData;
     fonts.add(TestPaths.font());
     final editor = app.Main.ReferenceEditorApp(fonts, null, null, {demo: true});
     final session = editor.session;
-    final panel = app.editor.machine.MachineControlPanel();
+    final panel = MachineControlPanel();
     final frame = haxeon.ui.LayoutFrame(360,
       2000);
     try {

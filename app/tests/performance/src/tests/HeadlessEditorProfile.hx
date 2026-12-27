@@ -67,7 +67,7 @@ private typedef InputProbe = {
 @:access(app.ui.EditorScene)
 @:access(app.project.ProjectDocumentSession)
 @:access(app.Main.ReferenceEditorApp)
-@:access(app.editor.machine.InspectionCameraPanel)
+@:access(app.editor.viewport.InspectionCameraPanel)
 @:access(app.ui.EditorPerspectiveViewport) class HeadlessEditorProfile {
 
   // Measurement-only: exact second occurrence, stopped before timeline serialization.

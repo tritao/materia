@@ -11,6 +11,7 @@ import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
 import hobber.session.HobbingProgramPlayer;
 import hobber.session.HobbingSessionProvider;
+import hobber.ui.HobberCupControls;
 import hobber.ui.HobberScenePanel;
 import hobber.ui.HobbingGearReport;
 import hobber.ui.HobbingReportData;
@@ -20,6 +21,7 @@ import machinekit.process.pressbrake.PressBrakeSessionProvider;
 import machinekit.process.pressbrake.SheetStockSessionProvider;
 import machinekit.process.program.MachineDigitalProgramSessionProvider;
 import machinekit.process.program.MachineProgramSessionProvider;
+import machinekit.ui.MachineControlPanel.MachineControlExtension;
 import machinekit.ui.SimulationControlSurface.MachineProcessReport;
 import machinekit.ui.StockSimulationKind;
 import processkit.session.SessionMembers;
@@ -32,6 +34,9 @@ class CncWorkbench {
 
   /** Creates a `MachineProcessReport` presenting live gear-hobbing telemetry inside `CncPanel`. */
   public static function hobbingReport():MachineProcessReport return HobbingProcessReport();
+
+  /** Creates a `MachineControlExtension` presenting flexspline cup controls inside `MachineControlPanel`. */
+  public static function hobberCupControls():MachineControlExtension return HobberCupControls();
 
   public static function create():Workbench {
     return DeclaredWorkbench(WorkbenchDescriptor("cnc", "CNC", Machining,
