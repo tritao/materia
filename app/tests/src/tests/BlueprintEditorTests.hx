@@ -4,7 +4,7 @@ import app.Main.ReferenceEditorApp;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.ViewportAnnotations;
 import app.editor.InspectorPanel;
-import app.editor.blueprint.BlueprintViewportHandles;
+import simkit.blueprint.ui.BlueprintViewportHandles;
 import app.editor.cad.MechanicalDrawingPanel;
 import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.project.ProjectDocumentSession;
@@ -2888,7 +2888,7 @@ assembly "Locked Drive Cell" {
       final bp = docSession.blueprintAssembly ?? throw Exception("Missing blueprintAssembly");
       final scene = docSession.scene;
       final frameSceneId = BlueprintScene.objectId("frm1");
-      handles = BlueprintViewportHandles(docSession, bp);
+      handles = BlueprintViewportHandles(bp, docSession.scene, () -> docSession.blueprintAssembly == bp);
 
       final camera = PerspectiveCamera();
       camera.setTarget(0.0, 0.0, 0.375, 2.4);
@@ -2906,9 +2906,9 @@ assembly "Locked Drive Cell" {
       final dimHandles = handles.dimensionHandles(camera, vpW, vpH);
       check(dimHandles.length == 3, 'ExtrusionFrame exposes 3 orthogonal dimension handles (got ${dimHandles.length})');
 
-      var widthHandle:Null<app.editor.blueprint.BlueprintViewportHandles.DimensionHandle3D> = null;
-      var depthHandle:Null<app.editor.blueprint.BlueprintViewportHandles.DimensionHandle3D> = null;
-      var heightHandle:Null<app.editor.blueprint.BlueprintViewportHandles.DimensionHandle3D> = null;
+      var widthHandle:Null<simkit.blueprint.ui.BlueprintViewportHandles.DimensionHandle3D> = null;
+      var depthHandle:Null<simkit.blueprint.ui.BlueprintViewportHandles.DimensionHandle3D> = null;
+      var heightHandle:Null<simkit.blueprint.ui.BlueprintViewportHandles.DimensionHandle3D> = null;
       for (h in dimHandles) {
         if (h.paramName == "width" && h.axisIndex == 0) widthHandle = h;
         else if (h.paramName == "depth" && h.axisIndex == 1) depthHandle = h;
@@ -3642,7 +3642,7 @@ assembly "Locked Drive Cell" {
       docSession.open(asmPath);
       final bp = docSession.blueprintAssembly ?? throw Exception("Missing blueprintAssembly");
       final scene = docSession.scene;
-      final handles = BlueprintViewportHandles(docSession, bp);
+      final handles = BlueprintViewportHandles(bp, docSession.scene, () -> docSession.blueprintAssembly == bp);
       defer handles.dispose();
 
       final carriageSceneId = BlueprintScene.objectId("carriage");

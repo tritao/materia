@@ -40,7 +40,7 @@ class CadObjectKinds {
       correspondence:String, result:Array<PropertyDescriptor>):Void {
     final model = scene.cadSession(id).model;
     if (!(model is CadImportedModel)) return;
-    final product = app.cad.CadExtrusionModel.readSupplierProduct(model);
+    final product = machinekit.ui.CadExtrusionModel.readSupplierProduct(model);
     if (product == null) return;
     final supplierOptions = PropertyDescriptorOptions {category = "Supplier", readOnly = true};
     function field(key:String, label:String, text:String):Void result.push(PropertyDescriptor(prefix + key, label,

@@ -5,7 +5,7 @@ import app.ProjectSourceTestSupport.checkLimitsFromDrives;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import app.simulation.MissionOverlayView;
+import machinekit.ui.MissionOverlayView;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyDefinition;
 import materia.project.SceneArtifact;

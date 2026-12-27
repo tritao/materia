@@ -1,6 +1,6 @@
-package app.simulation;
+package machinekit.ui;
 
-import app.project.ProjectDocumentSession;
+import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
 import processkit.moonraker.MoonrakerStatus;
 
@@ -18,7 +18,7 @@ class PrinterMirror {
    * Why `project` cannot show the machine now, or null when it can. A simulation or a geometry preview moves the same
    * parts, so the two would fight over where they are.
    */
-  public static function blocked(project:ProjectDocumentSession, simulating:Bool, previewing:Bool):Null<String> {
+  public static function blocked(project:MachineDocumentSurface, simulating:Bool, previewing:Bool):Null<String> {
     return project.printJob == null ? "the document in front has no print job"
       : simulating ? "a simulation moves the model; stop it first"
       : previewing ? "a preview moves the model; close it first" : null;
@@ -32,18 +32,18 @@ class PrinterMirror {
   final passed:Map<String, Bool> = [];
 
   /** Remembers `project`'s pose, for `restore`. */
-  public function new(public final project:ProjectDocumentSession) {
+  public function new(public final project:MachineDocumentSurface) {
     job = jobOf(project);
     design = poseOf(project, job);
   }
 
-  static function jobOf(project:ProjectDocumentSession):SceneArtifactPrinting {
+  static function jobOf(project:MachineDocumentSurface):SceneArtifactPrinting {
     final job = project.printJob;
     if (job == null) throw "The project has no printer to mirror";
     return job;
   }
 
-  static function poseOf(project:ProjectDocumentSession, job:SceneArtifactPrinting):Map<String, Float> {
+  static function poseOf(project:MachineDocumentSurface, job:SceneArtifactPrinting):Map<String, Float> {
     final state = project.projectAssemblyState;
     if (state == null) throw "This project has no assembly state to show";
     final driven = job.axes.concat([job.extruder]);

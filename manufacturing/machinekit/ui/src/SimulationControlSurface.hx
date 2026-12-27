@@ -47,7 +47,9 @@ interface MachineDocumentSurface {
   public private(set) var wireJob:Null<WireCutJob>;
   public private(set) var missions:Null<Array<SceneArtifactMission>>;
   public private(set) var machineMotion:Null<SceneArtifactMachineMotion>;
+  public var hobbingScenario:Null<String>;
   public private(set) var projectAssemblyDefinition:Null<AssemblyDefinition>;
+  public private(set) var projectAssemblyState:Null<AssemblyStateRecord>;
   public var liveAssemblyState:Null<AssemblyStateRecord> {
     get;
   }
@@ -57,6 +59,7 @@ interface MachineDocumentSurface {
   public function initialJointCoordinate(id:String, fallback:Float):Float;
   public function assemblyJointIsDependent(jointId:String):Bool;
   public function setAssemblyJointCoordinate(jointId:String, value:Float):Bool;
+  public function previewAssemblyJoints(values:Map<String, Float>):Void;
 }
 
 /**

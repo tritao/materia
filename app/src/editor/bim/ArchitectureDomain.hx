@@ -14,6 +14,7 @@ import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import bimkit.ui.AecDeliveryPanel;
 import bimkit.ui.ArchKitPanel;
 import bimkit.ui.ArchitectureHandles;
+import bimkit.ui.ArchitectureHierarchy;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.SheetInspector;
 import haxeon.ui.core.BuildContext;

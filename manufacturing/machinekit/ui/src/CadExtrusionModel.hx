@@ -1,4 +1,4 @@
-package app.cad;
+package machinekit.ui;
 
 import cadkit.ui.CadImportedModel;
 

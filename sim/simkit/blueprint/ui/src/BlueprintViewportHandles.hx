@@ -1,23 +1,14 @@
-package app.editor.blueprint;
+package simkit.blueprint.ui;
 
-import simkit.blueprint.ui.BlueprintAssemblySession;
-import simkit.blueprint.ui.BlueprintIntegrityOverlay;
-import simkit.blueprint.ui.BlueprintJointGizmo;
-import simkit.blueprint.ui.BlueprintPortSnapTool;
-import simkit.blueprint.ui.BlueprintQuantityInput;
-
-import simkit.blueprint.ui.BlueprintIntegrityOverlay.IntegrityIssueKind;
-import simkit.blueprint.ui.BlueprintJointGizmo.JointGizmoHandle;
-import simkit.blueprint.ui.BlueprintPortSnapTool.PortMarker3D;
 import app.core.drawing.DrawingSurface;
-import cadkit.ui.FastPreviewController;
 import app.core.editor.viewport.ViewportHandleGizmo;
-import app.project.ProjectDocumentSession;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
+import app.core.ui.SceneSurface;
 import app.core.ui.ViewportParameters;
 import app.core.ui.ViewportParameters.ViewportDraft;
 import cadkit.scene.CadSceneGeometry;
+import cadkit.ui.FastPreviewController;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
@@ -25,6 +16,9 @@ import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
+import simkit.blueprint.ui.BlueprintIntegrityOverlay.IntegrityIssueKind;
+import simkit.blueprint.ui.BlueprintJointGizmo.JointGizmoHandle;
+import simkit.blueprint.ui.BlueprintPortSnapTool.PortMarker3D;
 import std.expression.Value;
 
 /** 3D visual and interaction descriptor for one parametric dimension drag handle (world metres). */
@@ -123,10 +117,11 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   var hoveredDimensionKey:Null<String> = null;
   var dimensionDragRevision:Int = 0;
 
-  public function new(final session:ProjectDocumentSession, final blueprint:BlueprintAssemblySession) {}
+  public function new(final blueprint:BlueprintAssemblySession, final scene:SceneSurface,
+      final isCurrent:() -> Bool) {}
 
   public function key():String {
-    return session.scene.selectedId + ":" + blueprint.revision + ":" + blueprint.jointPreviewRevision + ":"
+    return scene.selectedId + ":" + blueprint.revision + ":" + blueprint.jointPreviewRevision + ":"
       + (blueprint.liveJointClashCheck ? "1" : "0") + ":" + blueprint.parameterPreviewRevision + ":"
       + (blueprint.fastPreviewActive ? "1" : "0") + ":" + blueprint.integrityRevision + ":"
       + blueprint.authoringToolRevision + ":" + BlueprintQuantityInput.systemLabel(blueprint.displayUnitSystem) + ":"
@@ -149,7 +144,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
    * kinematic joint triggers a live clash (`"Clash detected (N pairs, X.X mm³)"` vs `"Clear"`).
    */
   public function jointClashHudStatus():Null<{text:String, clashing:Bool}> {
-    if (session.blueprintAssembly != blueprint || blueprint.closed || !blueprint.liveJointClashCheck) return null;
+    if (!isCurrent() || blueprint.closed || !blueprint.liveJointClashCheck) return null;
     final draggingJoint = blueprint.jointGizmo.isDragging();
     final hasClashes = blueprint.integrityOverlay.clashPairs.length > 0;
     final dirtyJoint = blueprint.hasDirtyJointPreview();
@@ -183,11 +178,11 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
    * compiled (or live Manifold preview) bounds.
    */
   public function dimensionHandles(camera:PerspectiveCamera, width:Float, height:Float):Array<DimensionHandle3D> {
-    if (session.blueprintAssembly != blueprint || blueprint.closed) return [];
+    if (!isCurrent() || blueprint.closed) return [];
     final assembly = blueprint.evaluated();
     if (assembly == null) return [];
 
-    final selectedTarget = ProjectBlueprintController.selectedBlueprintTarget(session);
+    final selectedTarget = BlueprintScene.targetId(blueprint, scene.selectedId);
     if (selectedTarget == null) return [];
 
     var occ:Null<ResolvedOccurrence> = assembly.occurrence(selectedTarget);
@@ -278,7 +273,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   /** Update hovered 3D dimension handle for viewport highlight feedback; returns the hovered handle or null. */
   public function hoverAt(camera:PerspectiveCamera, width:Float, height:Float, x:Float,
       y:Float):Null<DimensionHandle3D> {
-    if (session.blueprintAssembly != blueprint || blueprint.closed || blueprint.portSnapTool.active) {
+    if (!isCurrent() || blueprint.closed || blueprint.portSnapTool.active) {
       clearHover();
       return null;
     }
@@ -300,7 +295,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
 
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float):Void {
-    if (session.blueprintAssembly != blueprint || blueprint.closed) return;
+    if (!isCurrent() || blueprint.closed) return;
     surface.beginPaint();
     paintIntegrityOverlay(canvas, fonts, camera, width, height);
     paintJointGizmos(canvas, fonts, camera, width, height);
@@ -312,7 +307,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   }
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
-    if (session.blueprintAssembly != blueprint || blueprint.closed) return false;
+    if (!isCurrent() || blueprint.closed) return false;
     final ray = camera.screenRay(x, y, width, height);
     final origin = [ray.originX, ray.originY, ray.originZ];
     final dir = [ray.directionX, ray.directionY, ray.directionZ];

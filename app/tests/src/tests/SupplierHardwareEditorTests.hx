@@ -76,9 +76,9 @@ import std.fs.Files;
       "Hardware BOM uses the actual supplier identity");
     final snapshot = model.encode();
     reject(() -> {
-      app.cad.CadExtrusionModel.open(snapshot.replace('S5IBR2020', 'S5IBR2021'));
+      machinekit.ui.CadExtrusionModel.open(snapshot.replace('S5IBR2020', 'S5IBR2021'));
     });
-    final changed = app.cad.CadExtrusionModel(cadkit.parametric.DocumentCodec.decode(snapshot));
+    final changed = machinekit.ui.CadExtrusionModel(cadkit.parametric.DocumentCodec.decode(snapshot));
     changed.document.add(cadkit.parametric.features.BlockFeature(1, 1, 1));
     reject(() -> changed.component());
     changed.close();

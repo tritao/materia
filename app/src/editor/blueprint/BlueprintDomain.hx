@@ -3,19 +3,16 @@ package app.editor.blueprint;
 import simkit.blueprint.ui.BlueprintInspectorPanel;
 
 import app.Main.ReferenceEditorApp;
-import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
-import simkit.blueprint.ui.BlueprintAssemblySession;
-import simkit.blueprint.ui.BlueprintScene;
-import app.core.project.SceneFileDialogs;
-import app.core.ui.EditorWorkspaceLayout;
-import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.editor.SceneHierarchyProvider;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchyGroup;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
+import app.core.project.SceneFileDialogs;
+import app.core.ui.EditorWorkspaceLayout;
+import app.core.ui.SceneCollisionPair;
+import app.core.workbench.Workbench.WorkbenchHost;
 import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserSection;
 import app.editor.commands.AssemblyCommands;
 import app.project.ProjectDocumentSession;
-import app.core.ui.SceneCollisionPair;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import haxeon.ui.core.BuildContext;
@@ -23,6 +20,10 @@ import haxeon.ui.core.View;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
+import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
+import simkit.blueprint.ui.BlueprintAssemblySession;
+import simkit.blueprint.ui.BlueprintScene;
+import simkit.blueprint.ui.BlueprintViewportHandles;
 
 /** Live editor domain for ADR-006 fixed-grammar `.assembly.hxon` blueprint assemblies. */
 class BlueprintDomain implements EditorDomain {
@@ -66,7 +67,7 @@ class BlueprintDomain implements EditorDomain {
     _ = scene;
     final bp = session.blueprintAssembly;
     if (viewport.parameters == null && bp != null && !bp.closed) {
-      viewport.parameters = BlueprintViewportHandles(session, bp);
+      viewport.parameters = BlueprintViewportHandles(bp, session.scene, () -> session.blueprintAssembly == bp);
     }
   }
   public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool {

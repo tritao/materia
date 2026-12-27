@@ -6,7 +6,7 @@ import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
-import app.simulation.PrinterMirror;
+import machinekit.ui.PrinterMirror;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
 import haxeon.platform.app.Runtime;

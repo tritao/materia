@@ -3,7 +3,6 @@ package app.editor.machine;
 import hobber.ui.HobberScenarioSelector;
 
 import app.Main.ReferenceEditorApp;
-import app.simulation.HobbingScenarioControl;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -13,6 +12,7 @@ import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.text.Text;
+import hobber.ui.HobbingScenarioControl;
 
 /** Process selection and presentation are independent; neither edits the authored assembly. */
 class HobberScenePanel {

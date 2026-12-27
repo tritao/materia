@@ -1,12 +1,12 @@
 package app.editor.extrusion;
 
-import app.cad.CadExtrusionModel;
 import app.ui.EditorScene;
 import cadkit.modeling.AssemblyModel;
 import machinekit.extrusion.ExtrusionAccessory;
 import machinekit.extrusion.ExtrusionMember;
 import machinekit.extrusion.ExtrusionMount;
 import machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate;
+import machinekit.ui.CadExtrusionModel;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import spatialkit.Metres;

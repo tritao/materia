@@ -1,11 +1,12 @@
-package app.simulation;
+package hobber.ui;
 
-import app.project.ProjectDocumentSession;
 import hobber.session.HobbingSessionProvider;
+import machinekit.ui.SimulationControlSurface;
+import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 
 /** Switches the hobber's scenario: a fresh runtime and stock, without editing the machine document. */
 class HobbingScenarioControl {
-  public static function select(simulation:ApplicationSimulation, project:ProjectDocumentSession, id:String):Void {
+  public static function select(simulation:SimulationControlSurface, project:MachineDocumentSurface, id:String):Void {
     if ((switch id {
       case "idle" | "cutting" | "loading": false;
       default: true;

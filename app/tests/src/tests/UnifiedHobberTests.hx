@@ -154,11 +154,11 @@ class UnifiedHobberTests {
     check(stages.exists("securing") && stages.exists("cutting"),
       "Automatic cut closes the initial open door before cutting");
     if (!cuttingOnly) {
-      app.simulation.HobbingScenarioControl.select(simulation, project, "idle");
+      hobber.ui.HobbingScenarioControl.select(simulation, project, "idle");
       for (_ in 0...3000) simulation.step();
       check(!player.cutStarted && player.stock.stream.passes == 0, "Idle never executes the cutting program");
       check(!guard.status().canStart, "Idle disables manual cutting");
-      app.simulation.HobbingScenarioControl.select(simulation, project, "loading");
+      hobber.ui.HobbingScenarioControl.select(simulation, project, "loading");
       stages.clear();
       complete("Load, cut and unload");
       for (stage in ["parking", "loading", "cutting", "unloading"]) {
@@ -168,7 +168,7 @@ class UnifiedHobberTests {
       check(player.headRetracted && player.cutCompleted && guard.status().open,
         "Full cycle retracts and opens before unloading");
       check(player.sleeveMeshUploads == 1, "Both scenarios share one cached sleeve mesh");
-      app.simulation.HobbingScenarioControl.select(simulation, project, "cutting");
+      hobber.ui.HobbingScenarioControl.select(simulation, project, "cutting");
       guard.setBoundaryClear(false);
       for (_ in 0...2000) simulation.step();
       check(guard.status().fault && !player.cutStarted, "Scenario cannot bypass a guard boundary fault");

@@ -1,6 +1,5 @@
 package app.editor.extrusion;
 
-import app.cad.CadExtrusionModel;
 import app.core.ui.SceneSurface;
 import app.editor.cad.CadObjectKinds;
 import app.ui.EditorScene;
@@ -10,6 +9,7 @@ import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import machinekit.ui.CadExtrusionModel;
 import projectkit.scene.SceneObjectData;
 
 /** Authored library parts retain their recipe and use scene-level history. */

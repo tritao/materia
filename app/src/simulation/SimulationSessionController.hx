@@ -7,6 +7,7 @@ import machinekit.process.perception.LaserProfileSessionProvider;
 import app.Main.ReferenceEditorApp;
 import app.ui.EditorSessionManager;
 import machinekit.ui.LiveControls;
+import machinekit.ui.PrinterMirror;
 import processkit.moonraker.MoonrakerStatus;
 
 /**

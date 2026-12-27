@@ -3,7 +3,6 @@ package app.editor.viewport;
 import app.core.ui.ViewportParameters.InlineNumericEdit;
 import app.core.ui.ViewportParameters.PrecisionDrag;
 import app.core.ui.ViewportParameters.ViewportDraft;
-import app.editor.blueprint.BlueprintViewportHandles;
 import app.recipe.FrameAssemblyDrag;
 import app.recipe.MatePickTool;
 import app.ui.EditorPerspectiveViewport;
@@ -16,6 +15,7 @@ import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import nativekit.ffi.NativeKitTypes.ScrollSource;
+import simkit.blueprint.ui.BlueprintViewportHandles;
 
 /** Pointer, keyboard, touchpad, picking, hover, and drag interaction for `EditorPerspectiveViewport`. */
 class ViewportInputController {

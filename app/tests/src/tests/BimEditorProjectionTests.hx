@@ -132,7 +132,7 @@ class BimEditorProjectionTests {
 
     // The tree lists every run with its points, and a point can be inspected.
     final ids = [for (r in scene.records()) r.id];
-    final tree = app.editor.bim.ArchitectureHierarchy(() -> editing.plan.building, () -> editing.shownServices())
+    final tree = bimkit.ui.ArchitectureHierarchy(() -> editing.plan.building, () -> editing.shownServices())
       .build(ids, id -> at(id).label) ?? throw Exception("Missing tree");
     check(tree.children["arch:service:r1"]?.join(",")
       == "hxon:p2,hxon:r1:derived:segment/1,hxon:p3,hxon:r1:derived:segment/2,hxon:p4",

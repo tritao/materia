@@ -1,4 +1,4 @@
-package app.editor.bim;
+package bimkit.ui;
 
 import app.core.editor.SceneHierarchyProvider;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchyGroup;

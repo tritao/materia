@@ -30,7 +30,7 @@ import projectkit.scene.HxonFileWatcher;
 import machinekit.ui.MachineControlModel;
 import machinekit.ui.MissionController;
 import processkit.moonraker.PrinterLink;
-import app.simulation.PrinterMirror;
+import machinekit.ui.PrinterMirror;
 import app.project.ProjectDocumentSession;
 import app.simulation.ProjectKinematicPreview;
 import projectkit.scene.ProjectLoadControl;

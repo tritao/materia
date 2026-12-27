@@ -2,7 +2,7 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.cad.CadExtrusionModel;
+import machinekit.ui.CadExtrusionModel;
 import app.editor.extrusion.ExtrusionBrowser;
 import app.editor.extrusion.ExtrusionLibraryPanel;
 import app.editor.extrusion.ExtrusionObjectKind;

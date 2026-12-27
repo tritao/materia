@@ -9,8 +9,8 @@ import app.core.ui.ViewportParameters.ViewportDraft;
 import app.project.SceneCollision;
 import app.recipe.FrameAssemblyDrag;
 import app.recipe.MatePickTool;
-import app.simulation.MissionOverlayView;
 import app.simulation.ViewportRobotAnnotations;
+import machinekit.ui.MissionOverlayView;
 
 import haxeon.ui.core.Component;
 import haxeon.ui.core.Key;
