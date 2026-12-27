@@ -1,12 +1,12 @@
 package app.workbench;
 
+import app.Main.ReferenceEditorApp;
+import app.core.ui.CatalogBrowser;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchDescriptor;
-
-import app.Main.ReferenceEditorApp;
 import app.editor.blueprint.BlueprintContextBar;
 import app.editor.commands.AssemblyCommands;
-import app.editor.extrusion.ExtrusionLibraryPanel;
+import app.editor.extrusion.ExtrusionLibraryPanel.ExtrusionCatalogSource;
 import app.editor.extrusion.ExtrusionObjectKind;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
@@ -45,8 +45,10 @@ class AssemblyWorkbench {
         DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube)
       ], (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {
+          final browser = CatalogBrowser();
+          browser.register(ExtrusionCatalogSource(host));
           contents.push(DockPanelContent.observing("extrusions",
-            context -> ExtrusionLibraryPanel.build(host, context)));
+            context -> browser.build(context, host.invalidateView)));
         }
       }, null, null, null, (host, _width) -> {
       if (host is ReferenceEditorApp && host.scene.part == null) {

@@ -1,4 +1,4 @@
-package app.editor.extrusion;
+package app.editor.machine;
 
 import app.simulation.ApplicationSimulation;
 import haxeon.ui.Color;

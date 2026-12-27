@@ -1,6 +1,8 @@
 package app.editor.extrusion;
 
 import app.Main.ReferenceEditorApp;
+import app.core.ui.CatalogBrowser.CatalogBrowserWidgets;
+import app.core.ui.CatalogBrowser.CatalogSource;
 import app.project.ProjectArtifactLoader;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
@@ -8,86 +10,62 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.Length;
 import haxeon.ui.Path.PathBuilder;
-import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
-import haxeon.ui.properties.PropertyEditor;
 import haxeon.ui.widgets.CanvasView;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
-import haxeon.ui.widgets.controls.SearchField;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Column;
-import haxeon.ui.widgets.overlays.Tooltip;
-import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import machinekit.extrusion.ExtrusionCatalog;
 import materia.project.AtomicWrite;
 
+/** Catalog source adapter registering the extrusion and supplier catalog inside `CatalogBrowser`. */
+class ExtrusionCatalogSource implements CatalogSource {
+  public function new(final app:ReferenceEditorApp) {}
+
+  public function id():String return "extrusions";
+
+  public function title():String return "Extrusions & Supplier Catalog";
+
+  public function build(context:BuildContext):View return ExtrusionLibraryPanel.build(app, context);
+}
+
 /** Docked library: filters, actual geometry preview, insertion and repeat. */
 class ExtrusionLibraryPanel {
-  /** About five results, which scroll inside the panel. */
-  static inline final RESULTS_HEIGHT = 200.0;
+  static inline function stretchStyle():LayoutStyle return CatalogBrowserWidgets.stretchStyle();
 
-  static function stretchStyle():LayoutStyle {
-    final style = LayoutStyle();
-    style.width = LayoutAxis.stretch();
-    return style;
-  }
-
-  static function actionButton(label:String,
-      onClick:() -> Void,
+  static inline function actionButton(label:String,
+      escaping onClick:() -> Void,
       enabled:Bool = true,
       variant:ButtonVariant = ButtonVariant.Secondary,
       selected:Bool = false,
-      ?accessibilityLabel:String):Button {
-    // A narrow dock shortens a long label instead of cutting it off; the accessible name stays whole.
-    return Button(label, stretchStyle(), onClick, enabled, variant, selected, ellipsizeLabel: true,
-      accessibilityLabel:);
-  }
+      ?accessibilityLabel:String):Button
+    return CatalogBrowserWidgets.actionButton(label, onClick, enabled, variant, selected, accessibilityLabel);
 
-  /**
-   * A full-width action that `reason`, when there is one, keeps off and explains on hover and keyboard focus. Without
-   * one, hovering tells the whole name of an action the panel is too narrow for.
-   */
-  public static function guardedButton(label:String,
-      onClick:() -> Void,
+  static inline function guardedButton(label:String,
+      escaping onClick:() -> Void,
       reason:Null<String>,
       variant:ButtonVariant = ButtonVariant.Secondary,
-      ?accessibilityLabel:String):View {
-    final button = actionButton(label, onClick, reason == null, variant, false, accessibilityLabel);
-    return Tooltip(button, Text(reason ?? accessibilityLabel ?? label), placement: TooltipPlacement.Below,
-      fillAnchor: true, onlyWhenTruncated: reason == null);
-  }
+      ?accessibilityLabel:String):View
+    return CatalogBrowserWidgets.guardedButton(label, onClick, reason, variant, accessibilityLabel);
 
-  /** "1 part", "2 parts". */
-  public static function counted(count:Int, noun:String):String return '$count $noun' + (count == 1 ? "" : "s");
+  static inline function counted(count:Int, noun:String):String return CatalogBrowserWidgets.counted(count, noun);
 
-  /**
-   * A text field in the inspector's box, which keeps its height while it is empty: a field without a box is as tall as
-   * its text, and disappears with it.
-   */
-  static function inputField(value:String, onChange:(String) -> Void, label:String, ?placeholder:String,
-      ?onSubmit:(String) -> Void):TextField
-    return TextField(value, onChange, fieldStyle(), label, placeholder:, classes: [PropertyEditor.InputClass],
-      onSubmit:);
+  static inline function inputField(value:String, escaping onChange:(String) -> Void, label:String,
+      ?placeholder:String, escaping ?onSubmit:(String) -> Void):TextField
+    return CatalogBrowserWidgets.inputField(value, onChange, label, placeholder, onSubmit);
 
-  /** Text that wraps at the panel's width. */
-  public static function note(text:String, color:Color, size:Float = 12):Text
-    return Text(text, stretchStyle(), color, TextStyleOverride.combine(TextStyleOverride.text(Length.px(size)),
-      TextStyleOverride.paragraph(TextWrap.WordCharacter)));
+  static inline function note(text:String, color:Color, size:Float = 12):Text
+    return CatalogBrowserWidgets.note(text, color, size);
 
-  /** Fills a narrow dock and stops growing in a wide one. */
-  static function fieldStyle():LayoutStyle {
-    final style = LayoutStyle();
-    style.width = LayoutAxis.grow(0, 360);
-    return style;
-  }
+  static inline function fieldStyle():LayoutStyle return CatalogBrowserWidgets.fieldStyle();
 
   /** Why the kind of document that is open can never take an extrusion, or null for a scene. */
   static function documentLock(app:ReferenceEditorApp):Null<String> {
@@ -153,19 +131,18 @@ class ExtrusionLibraryPanel {
       browser.error = null;
       app.invalidateView();
     })),
-      Keyed("search", SearchField(browser.query, value -> {
+      Keyed("search", CatalogBrowserWidgets.searchField(browser.query, value -> {
       browser.query = value;
       browser.error = null;
       app.invalidateView();
-    }, null, "Search parts…"))];
-    final filterStyle = LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(36)};
+    }, "Search parts…"))];
     final series = [SelectOption<String>("all", "All series", "")];
     for (id in ExtrusionCatalog.seriesIds()) series.push(SelectOption<String>(id, id, id));
-    rows.push(Keyed("series", Select<String>(series, browser.series, value -> {
+    rows.push(Keyed("series", CatalogBrowserWidgets.facetSelect(series, browser.series, value -> {
       browser.series = value;
       browser.error = null;
       app.invalidateView();
-    }, filterStyle, true, "Extrusion series")));
+    }, "Extrusion series")));
     final types = [SelectOption<String>("all", "All parts", "")];
     for (item in [
       {id: "profile", label: "Profiles"},
@@ -175,11 +152,11 @@ class ExtrusionLibraryPanel {
     ]) {
       types.push(SelectOption<String>(item.id, item.label, item.id));
     }
-    rows.push(Keyed("kind", Select<String>(types, browser.kind, value -> {
+    rows.push(Keyed("kind", CatalogBrowserWidgets.facetSelect(types, browser.kind, value -> {
       browser.kind = value;
       browser.error = null;
       app.invalidateView();
-    }, filterStyle, true, "Part type")));
+    }, "Part type")));
     final found = browser.filtered();
     rows.push(Keyed("count", Text(counted(found.length, "part"), null, tokens.textSecondary,
       TextStyleOverride.text(Length.px(12)))));
@@ -203,12 +180,8 @@ class ExtrusionLibraryPanel {
           })));
       }
     } else {
-      final listStyle = stretchStyle();
-      listStyle.childGap = 4;
-      final listViewport = stretchStyle();
-      listViewport.height = LayoutAxis.fixed(Math.min(RESULTS_HEIGHT, results.length * 40));
       rows.push(Keyed("results:" + browser.query + ":" + browser.series + ":" + browser.kind,
-        ScrollView(Column(results, listStyle), listViewport)));
+        CatalogBrowserWidgets.resultsList(results)));
     }
     return rows;
   }

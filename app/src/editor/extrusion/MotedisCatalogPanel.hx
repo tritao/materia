@@ -1,15 +1,11 @@
 package app.editor.extrusion;
 
 import app.Main.ReferenceEditorApp;
-import haxeon.ui.Insets;
-import haxeon.ui.LayoutAxis;
-import haxeon.ui.LayoutStyle;
+import app.core.ui.CatalogBrowser.CatalogBrowserWidgets;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
-import haxeon.ui.widgets.controls.SearchField;
-import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.scroll.ScrollView;
@@ -24,14 +20,14 @@ class MotedisCatalogPanel {
   public static function build(app:ReferenceEditorApp, _context:BuildContext):View {
     final state = app.extrusionBrowser;
     final tokens = app.appearance.theme.tokens;
-    final style = LayoutStyle {width = LayoutAxis.stretch(), padding = Insets(10, 10, 10, 10), childGap = 7};
+    final style = CatalogBrowserWidgets.panelStyle();
     final rows:Array<Keyed> = [Keyed("heading", app.sectionHeading("MOTEDIS PRODUCTS"))];
     function note(key:String, text:String):Void
-      rows.push(Keyed(key, ExtrusionLibraryPanel.note(text, tokens.textSecondary)));
+      rows.push(Keyed(key, CatalogBrowserWidgets.note(text, tokens.textSecondary)));
     /** An action whose reason for being off is its tooltip, and whose failure shows right below it. */
     function action(key:String, label:String, run:() -> Void, ?reason:String,
         variant:ButtonVariant = ButtonVariant.Secondary, ?accessibilityLabel:String):Void {
-      rows.push(Keyed(key, ExtrusionLibraryPanel.guardedButton(label, () -> {
+      rows.push(Keyed(key, CatalogBrowserWidgets.guardedButton(label, () -> {
         state.motedisError = null;
         run();
         app.invalidateView();
@@ -39,30 +35,29 @@ class MotedisCatalogPanel {
       final failed = state.motedisError;
       if (failed != null && failed.action == key) {
         rows.push(Keyed(key + ":error",
-          ExtrusionLibraryPanel.note(failed.message, tokens.danger)));
+          CatalogBrowserWidgets.note(failed.message, tokens.danger)));
       }
     }
     action("back", "Back to library", () -> state.motedisEnabled = false, null, ButtonVariant.Secondary,
       "Back to extrusion library");
-    rows.push(Keyed("search", SearchField(state.motedisQuery, value -> {
+    rows.push(Keyed("search", CatalogBrowserWidgets.searchField(state.motedisQuery, value -> {
       state.motedisQuery = value;
       state.motedisSelected = "";
       state.motedisLimit = 50;
       state.motedisError = null;
       app.invalidateView();
-    }, null, "Search products…")));
+    }, "Search products…")));
     final options = [SelectOption<String>("all", "All categories", "")];
     for (category in MotedisCatalog.categories()) options.push(SelectOption<String>(category, category, category));
-    final selectStyle = LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(36)};
-    rows.push(Keyed("category", Select<String>(options, state.motedisCategory, value -> {
+    rows.push(Keyed("category", CatalogBrowserWidgets.facetSelect(options, state.motedisCategory, value -> {
       state.motedisCategory = value;
       state.motedisSelected = "";
       state.motedisLimit = 50;
       state.motedisError = null;
       app.invalidateView();
-    }, selectStyle, true, "Motedis category")));
+    }, "Motedis category")));
     final found = MotedisCatalog.search(state.motedisQuery, state.motedisCategory);
-    rows.push(Keyed("count", Text(ExtrusionLibraryPanel.counted(found.length, "product") + " · checked "
+    rows.push(Keyed("count", Text(CatalogBrowserWidgets.counted(found.length, "product") + " · checked "
       + MotedisCatalog.checkedDate())));
     if (state.motedisSelected == "") {
       final shown = found.slice(0, state.motedisLimit);
@@ -83,7 +78,7 @@ class MotedisCatalogPanel {
       action("results", "Back to product results", () -> state.motedisSelected = "");
       final product = MotedisCatalog.product(state.motedisSelected);
       // Some products have no article number of their own.
-      rows.push(Keyed("selected", ExtrusionLibraryPanel.note(product.name + "\nSKU: " + product.sku
+      rows.push(Keyed("selected", CatalogBrowserWidgets.note(product.name + "\nSKU: " + product.sku
         + (product.articleNumber == "" ? "" : "\nArticle: " + product.articleNumber)
         + (product.mpn == "" ? "" : "\nMPN: " + product.mpn), tokens.textPrimary)));
       for (property in product.properties) {

@@ -1,6 +1,5 @@
 package app.editor.machine;
 
-import app.editor.extrusion.EnclosureGuardPanel;
 import std.Observable;
 
 import app.Main.ReferenceEditorApp;
