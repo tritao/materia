@@ -2,9 +2,9 @@ package cadkit.parametric;
 
 import cadkit.Geometry;
 import cadkit.Mesh;
+import cadkit.ir.FeatureGraphLowerer.LoweredProfile2D;
 import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
-import componentkit.FeatureGraphLowerer.LoweredProfile2D;
 
 /**
  * Reusable, zero-reparse Manifold FeatureGraph command buffer.

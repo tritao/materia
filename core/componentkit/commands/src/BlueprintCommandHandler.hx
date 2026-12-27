@@ -1,7 +1,5 @@
 package componentkit.commands;
 
-import archkit.AecComponentRegistry;
-import cabinetrykit.KitchenCabinetBlueprint;
 import cadkit.Mesh;
 import cadkit.Shape;
 import cadkit.commands.CadExportHelpers;
@@ -20,7 +18,6 @@ import drawingkit.Sheet;
 import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSvg;
-import machinekit.blueprints.MachineKitBlueprints;
 import materia.project.HxonInput;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -465,7 +462,8 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     if (path != null && source != null) {
       return Err(CommandError("ambiguous_input", 'Provide either "path" or "source", not both'));
     }
-    final resolvedPath = path != null ? HxonInput.absolutePath(path) : (sourcePath != null ? HxonInput.absolutePath(sourcePath) : null);
+    final resolvedPath = path != null
+      ? HxonInput.absolutePath(path) : (sourcePath != null ? HxonInput.absolutePath(sourcePath) : null);
     final rawSource = if (path != null) {
       switch Files.readText(resolvedPath ?? path) {
         case Ok(text): text;
@@ -502,16 +500,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
 
   static function buildRegistry(resolvedPath:Null<String>, source:String):Result<ComponentRegistry, String> {
     final registry = new ComponentRegistry();
-    _ = try MachineKitBlueprints.registerAll(registry);
-    for (descriptor in AecComponentRegistry.descriptors()) {
-      if (!registry.has(descriptor.id, descriptor.version)) {
-        _ = try registry.register(descriptor);
-      }
-    }
-    final cabinet = KitchenCabinetBlueprint.descriptor();
-    if (!registry.has(cabinet.id, cabinet.version)) {
-      _ = try registry.register(cabinet);
-    }
+    _ = try BuiltinBlueprints.registerAll(registry);
     if (resolvedPath != null && resolvedPath.trim() != "") {
       final parent = Path.of(resolvedPath).parent();
       if (parent != null) {

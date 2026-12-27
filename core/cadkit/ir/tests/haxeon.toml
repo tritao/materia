@@ -1,0 +1,10 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "cadkit.ir.tests"
+
+[package]
+name = "cadkit-ir-tests"
+
+[dependencies]
+"cadkit.ir" = { workspace = true }
+componentkit = { workspace = true }

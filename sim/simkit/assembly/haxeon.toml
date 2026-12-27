@@ -6,6 +6,7 @@ rootPackage = "simkit.assembly"
 name = "simkit-assembly"
 
 [dependencies]
+"cadkit.ir" = { workspace = true }
 componentkit = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }

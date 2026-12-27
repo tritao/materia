@@ -10,6 +10,7 @@ name = "cadkit-smoke"
 drawingkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 cadkit = { workspace = true }
+"cadkit.ir" = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 "cadkit.commands" = { workspace = true }
 componentkit = { workspace = true }

@@ -1,5 +1,7 @@
 package cadkit.parametric.features;
 
+import cadkit.ir.FeatureGraphLowerer.LoweredPoint2D;
+import cadkit.ir.FeatureGraphProgram;
 import cadkit.modeling.Plane;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.EvaluationContext;
@@ -9,8 +11,6 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
 import cadkit.sketch.ProfileCurve;
 import componentkit.Blueprint.BlueprintFeature;
-import componentkit.FeatureGraphLowerer.LoweredPoint2D;
-import componentkit.FeatureGraphProgram;
 import spatialkit.LengthUnit;
 import std.collections.ReadonlyArray;
 import std.expression.Value;

@@ -1,21 +1,20 @@
+package cadkit.commands;
+
 import cadkit.Shape;
-import cadkit.commands.CadCommandHandler;
-import cadkit.commands.CadExportHelpers;
 import cadkit.sheetmetal.SheetHxon;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.commands.DrawingCommandHandler.DrawingAssemblyInput;
 import projectkit.commands.DrawingCommandHandler.DrawingPartInput;
 import projectkit.commands.DrawingCommandHandler.DrawingSourceProvider;
 import projectkit.commands.ProjectCommandHandler;
-import projectkit.commands.ProjectCommandHandler.ProjectDocumentOrigin;
-import materia.project.SceneArtifact.SceneArtifactPart;
 
 /**
- * Thin MCP adapter bridging `CadCommandHandler` and `ProjectCommandHandler` into the
- * generic `projectkit.commands.DrawingCommandHandler` (`cad.export_drawing`).
+ * Adapter bridging `CadCommandHandler` and `ProjectCommandHandler` into the generic
+ * `projectkit.commands.DrawingCommandHandler` (`cad.export_drawing`).
  */
-class McpDrawingSourceProvider implements DrawingSourceProvider {
+class CadDrawingSourceProvider implements DrawingSourceProvider {
   final cad:CadCommandHandler;
   final project:ProjectCommandHandler;
 

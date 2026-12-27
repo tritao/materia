@@ -1,5 +1,6 @@
 package cadkit.parametric.features;
 
+import cadkit.ir.FeatureGraphProgram;
 import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.EvaluationContext;
@@ -8,7 +9,6 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
 import componentkit.Blueprint.BlueprintFeature;
-import componentkit.FeatureGraphProgram;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 

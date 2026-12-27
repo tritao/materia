@@ -1,18 +1,18 @@
 package machines.web;
 
+import cadkit.ir.FeatureGraphLowerer;
+import cadkit.ir.FeatureGraphProgram;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import componentkit.Blueprint.BlueprintFeature;
-import componentkit.FeatureGraphLowerer;
-import componentkit.FeatureGraphProgram;
-import componentkit.FeatureGraphProgram.FeatureGraphProgramData;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 import std.json.JsonField;
 
 /**
- * Thin adapter over Layer-1 `componentkit.FeatureGraphProgram` for `machines/web` preview scenes.
+ * Thin adapter over Layer-1 `cadkit.ir.FeatureGraphProgram` for `machines/web` preview scenes.
  */
 class FeatureGraphProgramEncoder {
-  /** Encode a `BlueprintFeature` graph via `componentkit.FeatureGraphProgram`. */
+  /** Encode a `BlueprintFeature` graph via `cadkit.ir.FeatureGraphProgram`. */
   public static function encodeFeatures(features:ReadonlyArray<BlueprintFeature>,
       ?explicitOutputId:String):Null<FeatureGraphProgramData> {
     return switch FeatureGraphProgram.fromFeatures(features, 0, "", explicitOutputId) {
@@ -21,7 +21,7 @@ class FeatureGraphProgramEncoder {
     };
   }
 
-  /** Lower and encode a `.part.hxon` source string via `componentkit.FeatureGraphLowerer`. */
+  /** Lower and encode a `.part.hxon` source string via `cadkit.ir.FeatureGraphLowerer`. */
   public static function lowerHxonPart(source:String,
       ?params:Map<String, Value>):Null<FeatureGraphProgramData> {
     return switch FeatureGraphLowerer.lowerHxonPart(source, params) {

@@ -1,24 +1,24 @@
 package cadkit.parametric;
 
+import cadkit.ir.FeatureGraphLowerer.LoweredFeatureGraph;
+import cadkit.ir.FeatureGraphLowerer.LoweredPlane3D;
+import cadkit.ir.FeatureGraphLowerer.LoweredPoint2D;
+import cadkit.ir.FeatureGraphProgram;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sketch.ProfileCurve;
 import cadkit.sketch.SketchProfile;
-import componentkit.FeatureGraphLowerer.LoweredFeatureGraph;
-import componentkit.FeatureGraphLowerer.LoweredPlane3D;
-import componentkit.FeatureGraphLowerer.LoweredPoint2D;
-import componentkit.FeatureGraphProgram;
 import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.expression.Units;
 import std.schema.HxonDocument;
 
 /** Pre-solved constrained sketch profile supplied during live drag fast previews. */
-typedef SolvedSketchProfile = componentkit.FeatureGraphLowerer.SolvedSketchProfile;
+typedef SolvedSketchProfile = cadkit.ir.FeatureGraphLowerer.SolvedSketchProfile;
 
 /**
- * CadKit bridge over Layer-1 `componentkit.FeatureGraphLowerer`: validates `.part.hxon` sources
+ * CadKit bridge over Layer-1 `cadkit.ir.FeatureGraphLowerer`: validates `.part.hxon` sources
  * against `DocumentHxonSchema` and samples OCCT-solved `ConstrainedSketchFeature` profiles for
  * Manifold live-drag fast previews while delegating all pure-data lowering to `componentkit`.
  */
@@ -31,7 +31,7 @@ class FeatureGraphLowerer {
       case Ok(hxon):
         Ok(tryLowerDocument(hxon, solvedProfiles, targetOutputId));
       case Err(schemaErr):
-        switch componentkit.FeatureGraphLowerer.tryLowerSource(source, null, solvedProfiles, targetOutputId) {
+        switch cadkit.ir.FeatureGraphLowerer.tryLowerSource(source, null, solvedProfiles, targetOutputId) {
           case Ok(lowered) if (lowered != null): Ok(lowered);
           default: Err(schemaErr);
         }
@@ -42,7 +42,7 @@ class FeatureGraphLowerer {
   public static function tryLowerDocument(hxon:HxonDocument<HxonPart>,
       ?solvedProfiles:Map<String, SolvedSketchProfile>,
       ?targetOutputId:String):Null<LoweredFeatureGraph> {
-    return componentkit.FeatureGraphLowerer.tryLowerParsedDocument(hxon.document, null, solvedProfiles,
+    return cadkit.ir.FeatureGraphLowerer.tryLowerParsedDocument(hxon.document, null, solvedProfiles,
       targetOutputId);
   }
 
@@ -101,12 +101,12 @@ class FeatureGraphLowerer {
       if (regions.length != 1) return null;
       final region = regions[0];
       final outerRaw = sampleProfileLoop(region.outer(), arcSegments);
-      if (!componentkit.FeatureGraphLowerer.isValidSimpleLoop(outerRaw)) return null;
+      if (!cadkit.ir.FeatureGraphLowerer.isValidSimpleLoop(outerRaw)) return null;
       final outer = FeatureGraphProgram.normalizeLoopWinding(outerRaw, true);
       final holes:Array<Array<LoweredPoint2D>> = [];
       for (holeCurves in region.holes()) {
         final raw = sampleProfileLoop(holeCurves, arcSegments);
-        if (!componentkit.FeatureGraphLowerer.isValidSimpleLoop(raw)) return null;
+        if (!cadkit.ir.FeatureGraphLowerer.isValidSimpleLoop(raw)) return null;
         holes.push(FeatureGraphProgram.normalizeLoopWinding(raw, false));
       }
       final wp = feature.workplane();

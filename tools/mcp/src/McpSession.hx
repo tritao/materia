@@ -1,4 +1,3 @@
-import DrawingMcpCommands.McpDrawingSourceProvider;
 import archkit.Plan;
 import archkit.commands.ArchCommandHandler;
 import archkit.commands.ArchCommandService.archCommands;
@@ -7,6 +6,7 @@ import cadkit.commands.AssemblyCommandService.assemblyCommands;
 import cadkit.commands.CadCommandHandler;
 import cadkit.commands.CadCommandService.CadCommandError;
 import cadkit.commands.CadCommandService.cadCommands;
+import cadkit.commands.CadDrawingSourceProvider;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentHxon;
 import cnckit.commands.CncCommandHandler;
@@ -97,7 +97,7 @@ class McpSession implements std.Disposable {
     if (want("blueprint")) registry.register(blueprintCommands(blueprint));
     if (want("cad")) {
       registry.register(cadCommands(cad));
-      registry.register(drawingCommands(new DrawingCommandHandler(new McpDrawingSourceProvider(cad, project))));
+      registry.register(drawingCommands(new DrawingCommandHandler(new CadDrawingSourceProvider(cad, project))));
     }
     if (want("assembly")) registry.register(assemblyCommands(assembly));
     if (want("cnc")) registry.register(cncCommands(cnc));

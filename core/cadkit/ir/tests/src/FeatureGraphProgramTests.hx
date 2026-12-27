@@ -1,7 +1,7 @@
+import cadkit.ir.FeatureGraphLowerer;
+import cadkit.ir.FeatureGraphProgram;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode;
 import componentkit.Blueprint.BlueprintFeature;
-import componentkit.FeatureGraphLowerer;
-import componentkit.FeatureGraphProgram;
-import componentkit.FeatureGraphProgram.FeatureGraphOpCode;
 import std.expression.Units;
 import std.expression.Value;
 import std.test.Expect;
@@ -1150,23 +1150,23 @@ part "Bad Rib" #br1 {
 }
 
 @:test function partFeatureSemanticsUnifiesShellMirrorDraftAndEdgeSelectors():Void {
-  Expect.that(!componentkit.PartFeatureSemantics.isShellOutward(-3.0, null, false));
-  Expect.that(!componentkit.PartFeatureSemantics.isShellOutward(2.0, null, true));
-  Expect.that(componentkit.PartFeatureSemantics.isShellOutward(2.0, true, true));
-  Expect.that(componentkit.PartFeatureSemantics.isShellOutward(2.0, null, false));
-  Expect.near(componentkit.PartFeatureSemantics.signedShellThickness(2.0, null, true), -2.0, 1e-9);
-  Expect.near(componentkit.PartFeatureSemantics.signedShellThickness(2.0, true, true), 2.0, 1e-9);
-  Expect.that(componentkit.PartFeatureSemantics.resolveShellOpenFaces(["top"]).match(Ok(AxisMax)));
-  Expect.that(componentkit.PartFeatureSemantics.resolveShellOpenFaces(["top", "bottom"]).match(Ok(AxisEnds)));
-  Expect.that(componentkit.PartFeatureSemantics.resolveShellOpenFaces(["ends"]).match(Ok(AxisEnds)));
-  Expect.that(componentkit.PartFeatureSemantics.resolveShellOpenFaces(["bogus"]).isErr());
-  Expect.that(componentkit.PartFeatureSemantics.mirrorKeepOriginal("copy").match(Ok(false)));
-  Expect.that(componentkit.PartFeatureSemantics.mirrorKeepOriginal("both").match(Ok(true)));
-  Expect.that(componentkit.PartFeatureSemantics.mirrorKeepOriginal("fuse").match(Ok(true)));
-  Expect.that(componentkit.PartFeatureSemantics.mirrorKeepOriginal("bad").isErr());
-  Expect.that(componentkit.PartFeatureSemantics.isValidDraftAngleDeg(10.0));
-  Expect.that(!componentkit.PartFeatureSemantics.isValidDraftAngleDeg(85.0));
-  Expect.equal(componentkit.PartFeatureSemantics.edgePositionSelectors("ends").unwrap().join(","), "top,bottom");
-  Expect.that(componentkit.PartFeatureSemantics.isValidEdgeSelectorToken("vertical"));
-  Expect.that(!componentkit.PartFeatureSemantics.isValidEdgeSelectorToken("diagonal"));
+  Expect.that(!cadkit.ir.PartFeatureSemantics.isShellOutward(-3.0, null, false));
+  Expect.that(!cadkit.ir.PartFeatureSemantics.isShellOutward(2.0, null, true));
+  Expect.that(cadkit.ir.PartFeatureSemantics.isShellOutward(2.0, true, true));
+  Expect.that(cadkit.ir.PartFeatureSemantics.isShellOutward(2.0, null, false));
+  Expect.near(cadkit.ir.PartFeatureSemantics.signedShellThickness(2.0, null, true), -2.0, 1e-9);
+  Expect.near(cadkit.ir.PartFeatureSemantics.signedShellThickness(2.0, true, true), 2.0, 1e-9);
+  Expect.that(cadkit.ir.PartFeatureSemantics.resolveShellOpenFaces(["top"]).match(Ok(AxisMax)));
+  Expect.that(cadkit.ir.PartFeatureSemantics.resolveShellOpenFaces(["top", "bottom"]).match(Ok(AxisEnds)));
+  Expect.that(cadkit.ir.PartFeatureSemantics.resolveShellOpenFaces(["ends"]).match(Ok(AxisEnds)));
+  Expect.that(cadkit.ir.PartFeatureSemantics.resolveShellOpenFaces(["bogus"]).isErr());
+  Expect.that(cadkit.ir.PartFeatureSemantics.mirrorKeepOriginal("copy").match(Ok(false)));
+  Expect.that(cadkit.ir.PartFeatureSemantics.mirrorKeepOriginal("both").match(Ok(true)));
+  Expect.that(cadkit.ir.PartFeatureSemantics.mirrorKeepOriginal("fuse").match(Ok(true)));
+  Expect.that(cadkit.ir.PartFeatureSemantics.mirrorKeepOriginal("bad").isErr());
+  Expect.that(cadkit.ir.PartFeatureSemantics.isValidDraftAngleDeg(10.0));
+  Expect.that(!cadkit.ir.PartFeatureSemantics.isValidDraftAngleDeg(85.0));
+  Expect.equal(cadkit.ir.PartFeatureSemantics.edgePositionSelectors("ends").unwrap().join(","), "top,bottom");
+  Expect.that(cadkit.ir.PartFeatureSemantics.isValidEdgeSelectorToken("vertical"));
+  Expect.that(!cadkit.ir.PartFeatureSemantics.isValidEdgeSelectorToken("diagonal"));
 }

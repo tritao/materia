@@ -8,6 +8,7 @@ outputDir = "build"
 name = "machines-web"
 
 [dependencies]
+"cadkit.ir" = { workspace = true }
 componentkit = { workspace = true }
 "haxeon-expression" = { workspace = true }
 machinekit-core = { workspace = true }

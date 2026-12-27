@@ -59,6 +59,7 @@ cadbridge-bim = { path = "manufacturing/machinekit/cadbridge/bim" }
 cadbridge-process = { path = "manufacturing/machinekit/cadbridge/process" }
 cadkit = { path = "core/cadkit" }
 "cadkit.commands" = { path = "core/cadkit/commands" }
+"cadkit.ir" = { path = "core/cadkit/ir" }
 "cadkit.scene" = { path = "core/cadkit/scene" }
 "cadkit.sheetmetal" = { path = "core/cadkit/sheetmetal" }
 camkit = { path = "manufacturing/camkit" }
@@ -224,7 +225,7 @@ layers = [
   # L0: Core leaf primitives
   ["core/*"],
   # L1: Core shared data, 2D drawing/DXF, kinematics, scene & pure domain leaves
-  ["terrainkit", "drawingkit", "projectkit", "projectkit.authoring", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit.gizmo", "sensorkit.laser"],
+  ["terrainkit", "cadkit.ir", "drawingkit", "projectkit", "projectkit.authoring", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit.gizmo", "sensorkit.laser"],
   # L2: OCCT-free engines, semantic cores & presentation/drawing adapters
   ["manufacturing/*", "manufacturingkit.sheet", "robotics/*", "sensorkit.wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit.render", "projectkit.drawing", "projectkit.presentation", "projectkit.scene", "processkit.moonraker"],
   # L3: Solid CAD kernel, native collision, runtime cores, headless AEC peers & L2 command packages

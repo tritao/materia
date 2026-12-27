@@ -1,4 +1,4 @@
-package componentkit;
+package cadkit.ir;
 
 import componentkit.Blueprint.BlueprintFeature;
 import std.Int64;

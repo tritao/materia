@@ -1,9 +1,9 @@
 package simkit.assembly;
 
+import cadkit.ir.FeatureGraphLowerer;
+import cadkit.ir.FeatureGraphProgram;
 import componentkit.Blueprint;
 import componentkit.ComponentRegistry;
-import componentkit.FeatureGraphLowerer;
-import componentkit.FeatureGraphProgram;
 import nativekit.sim.MotionType;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;

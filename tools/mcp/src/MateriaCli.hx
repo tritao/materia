@@ -1,4 +1,3 @@
-import DrawingMcpCommands.McpDrawingSourceProvider;
 import MateriaMcpMain.openProject;
 import archkit.commands.ArchCommandService.ListRoomsRequest;
 import archkit.commands.ArchCommandService.PlanInput;
@@ -12,6 +11,7 @@ import cadkit.commands.CadCommandService.ExportSheetFlatRequest;
 import cadkit.commands.CadCommandService.ExportStepRequest;
 import cadkit.commands.CadCommandService.ExportStlRequest;
 import cadkit.commands.CadCommandService.RenderViewsRequest;
+import cadkit.commands.CadDrawingSourceProvider;
 import componentkit.commands.BlueprintCommandHandler;
 import componentkit.commands.BlueprintCommandService.BlueprintCheckRequest;
 import componentkit.commands.BlueprintCommandService.BlueprintExportRequest;
@@ -442,7 +442,7 @@ class MateriaCli {
         case Ok(v) if (Math.isFinite(v) && v > 0.0 && v <= 1.0): v;
         default: 0.0;
       };
-      final drawing = new DrawingCommandHandler(new McpDrawingSourceProvider(session.cad, session.project));
+      final drawing = new DrawingCommandHandler(new CadDrawingSourceProvider(session.cad, session.project));
       final res = try drawing.exportDrawing(ExportDrawingRequest(outPath,
         srcKind == "scene" ? "assembly" : "part",
         state.format,
@@ -494,7 +494,7 @@ class MateriaCli {
       case Ok(v) if (Math.isFinite(v) && v >= 0.0 && v <= 1.0): v;
       default: 0.0;
     };
-    final drawing = new DrawingCommandHandler(new McpDrawingSourceProvider(session.cad, session.project));
+    final drawing = new DrawingCommandHandler(new CadDrawingSourceProvider(session.cad, session.project));
     final res = try drawing.exportDrawing(ExportDrawingRequest(outPath,
       kind == "scene" ? "assembly" : "part",
       format,

@@ -1,8 +1,8 @@
-package componentkit;
+package cadkit.ir;
 
 /**
  * Canonical face-removal selector resolved from `.part.hxon` `shell.open_faces`.
- * Shared between `componentkit.FeatureGraphLowerer` (Manifold / FeatureGraph IR)
+ * Shared between `cadkit.ir.FeatureGraphLowerer` (Manifold / FeatureGraph IR)
  * and `cadkit.parametric.DocumentHxonCompiler` (OCCT `ShellFeature`) so both backends
  * interpret shell selectors identically.
  */
@@ -60,7 +60,7 @@ class PartFeatureSemantics {
     final normalized = [for (tok in tokens) tok.trim().toLowerCase()];
     if (normalized.length == 2
       && ((normalized[0] == "top" && normalized[1] == "bottom")
-        || (normalized[0] == "bottom" && normalized[1] == "top"))) {
+      || (normalized[0] == "bottom" && normalized[1] == "top"))) {
       return Ok(AxisEnds);
     }
     if (normalized.length != 1) {

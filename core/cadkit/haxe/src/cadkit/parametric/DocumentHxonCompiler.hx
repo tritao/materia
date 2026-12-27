@@ -27,7 +27,7 @@ import cadkit.parametric.features.LoftFeature;
 import cadkit.parametric.features.HelixFeature;
 import cadkit.parametric.features.RibFeature;
 import cadkit.parametric.features.SketchFeature;
-import componentkit.PartFeatureSemantics;
+import cadkit.ir.PartFeatureSemantics;
 import spatialkit.LengthUnit;
 import std.document.Block;
 import std.schema.Binding;

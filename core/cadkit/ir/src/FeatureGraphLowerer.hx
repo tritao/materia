@@ -1,8 +1,8 @@
-package componentkit;
+package cadkit.ir;
 
+import cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import componentkit.Blueprint.BlueprintFeature;
-import componentkit.FeatureGraphProgram.FeatureGraphOpCode;
-import componentkit.FeatureGraphProgram.FeatureGraphProgramData;
 import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.document.Document;

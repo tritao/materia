@@ -1,11 +1,11 @@
 package machines.web;
 
+import cadkit.ir.FeatureGraphProgram;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphOpData;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import componentkit.Blueprint;
 import componentkit.ComponentRegistry;
-import componentkit.FeatureGraphProgram;
-import componentkit.FeatureGraphProgram.FeatureGraphOpCode;
-import componentkit.FeatureGraphProgram.FeatureGraphOpData;
-import componentkit.FeatureGraphProgram.FeatureGraphProgramData;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -34,7 +34,7 @@ private typedef Vec3 = {
  *
  * Lowers every resolved occurrence (including recursively expanded `SubAssembly` children,
  * `FeatureGraph` blueprints, and `.part.hxon` documents) ONCE into Layer-1
- * `componentkit.FeatureGraphProgramData` via `FeatureGraphProgramEncoder`, then derives BOTH:
+ * `cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData` via `FeatureGraphProgramEncoder`, then derives BOTH:
  * 1. Exact local-space `FeatureGraph` op programs + 2D profile tables (`parts`) for real
  *    Manifold-WASM watertight CSG triangle meshes rendered in WebGL, and
  * 2. Tight world-space `bounds` and lightweight Canvas-2D `primitives` fallback directly from
